@@ -1,0 +1,77 @@
+# Demo script (5 minutes)
+
+For the prototype video (12 Dec) and the finale (27 Dec). Built from what the dashboard does today; every
+amount and text below is what the scenario shows. Spec §9 is the original plan; differences are listed at the end.
+
+**People:** the **speaker** talks and drives the laptop (owner and CA clicks). **Manju** (a teammate) holds the
+phone with the Telegram demo chat and answers by voice. Everything else is a click.
+
+## Before going on (10 minutes)
+
+1. Laptop on charge, phone on charge, phone hotspot ready in case the hall Wi-Fi fails.
+2. `.env` has the Gemini key (and Groq as backup), the Sarvam key and the Telegram bot keys.
+   Check the names only: `grep -o '^[A-Z_]*=' .env`.
+3. Start the dashboard: `uv run python -m gstagent.dashboard --lang <LANG> --channel telegram`
+   (`ta-IN` is rehearsed live; use `hi-IN` or `kn-IN` only after a live run in that language).
+4. Open http://localhost:8000. The banner must say Telegram, not "simulated", and show "Last AI answer: …".
+   Start-up takes about 6 s.
+5. Click **Reset scenario** once (it asks first) and check that 6 cases are listed and the meter shows 0 of 6.
+6. On the phone: Telegram open on the demo chat, volume up, mic allowed.
+7. In a second terminal, have this ready (offline, no network needed):
+   `uv run python -m gstagent.ca_queue tests/fixtures/bills/nandi_missing_in_2b.png --replay tests/fixtures/bills/nandi_missing_in_2b.reply.json`
+
+## The 5 minutes
+
+| Time | Do | Say (in your own words) |
+|---|---|---|
+| 0:00–0:20 | Dashboard on screen. | "A small trader buys from 25 suppliers. Every month, GSTR-2B and IMS show what the suppliers reported. When a supplier's record and the shop's bills don't agree, the trader loses input tax credit, or accepts a bill for goods that never came. Today an accountant sorts this by phone, one client at a time." |
+| 0:20–0:50 | Run the prepared `ca_queue` command. Point at the fields, the confidence, the rule and its citation. | "The shop sends a photo of a bill. The model only reads it: every field, with how sure it is; unclear means blank, never a guess. Python checks the GSTIN, the tax split and the sums. Then a tested rule card says what's wrong, with the section of the Act: this supplier hasn't reported the bill, ₹2,610 of credit at risk. The model never works out a number." |
+| 0:50–2:20 | **W1.** Open *Chamundi Packaging CP/7781*. Show the message to Manju in `<LANG>` with the English below it. Click **Approve as owner (demo)**. | "The opposite case: ₹73,160 from Chamundi Packaging is on the portal, but there's no bill. Before it's deemed accepted, the agent asks the person who receives goods, in their language, by voice. It drafts; the owner approves the exact text." |
+| | Manju's phone plays the voice note. Manju answers **by voice, in `<LANG>`: "No, we never ordered this."** | "Manju just answers out loud." |
+| | The reply appears on the case with what it was read as. The agent drafts a hand-off to the CA. Read out: *"One staff answer is not proof. The CA decides whether to reject it in IMS."* Click **Send to the CA (owner approves)**. | "It never rejects by itself and never calls the supplier a fraud. One 'no' from staff goes to the accountant." |
+| | The CA panel shows the IMS record and four buttons. Click **Keep Pending in IMS**. | "The accountant keeps it Pending while they check. That's saved on the (simulated) portal. One case done." |
+| 2:20–3:10 | **W2.** Open *Bharath Electricals BE/6074*. Show the drafted message (GSTIN, invoice, taxable ₹24,000, GST ₹4,320). Click **Approve as owner (demo)**, then **A day passes**. | "Here the shop has the bill but the supplier never reported it. With the owner's OK, the agent asks the supplier to fix it, then checks the portal every day." |
+| | Case closes. Read the outcome: the credit flows into the Nov 2026 GSTR-2B, generated 14 Dec, not October's. | "The supplier filed a correction; the agent matched it and closed the case. It even says which month the credit lands in: that's a rule card, not the model. A supplier who stays silent goes to the CA after three checks (*Tumkur Steel Works*)." |
+| 3:10–4:00 | **W3.** Open *Chamundi Packaging* (W3). Show: registration cancelled with effect from 01-07-2026, 3 bills, GST ₹16,047, each with what GSTR-2B showed and when it was observed. Click **Send to the CA**, show the proof list (present / not found). | "Now the supplier's registration is cancelled back to July. Three bills are exposed. The agent builds an evidence pack along the lines of the Punjab and Haryana High Court's *Shaurya Alloys* judgment: invoices, e-way bills, transport receipts and so on, marking what we have and what's missing. It's persuasive, not binding outside that state, and it guarantees nothing. The accountant judges whether it's enough." |
+| 4:00–4:30 | Point at the readiness meter and the banner. | "What's real: the bill reading, the rules, the agent, messages in the person's own language (English and 10 Indian languages), voice replies, the Telegram messages. What's simulated, and labelled so: the GST portal, because student teams can't get GSTN access. It prepares; the owner approves every message; the accountant files. It never files and never touches money." |
+| 4:30–5:00 | Deck: business model slide. | "The accountant pays: ₹499 a month for up to 25 clients, ₹999 for up to 75. The trader uses it free. Our ask: [the ask from the deck]." |
+
+**Timing check:** in rehearsal each Telegram send took 4–7 s and each voice reply was understood in 2–10 s.
+W1 must fit in 90 s; if it runs long, drop the Tumkur sentence in W2 first.
+
+## If something goes wrong
+
+| What | Do |
+|---|---|
+| Banner says "simulated" or the page is blank | Wait 10 s (it shows "Loading…" while starting). Still wrong: restart the dashboard command. |
+| Voice note doesn't reach the phone in 15 s | Say "the network's slow, here's the same step typed" and type Manju's answer in the **Demo** box on the case. |
+| Reply read as unclear | That's the designed path: the agent asks once more. Manju repeats it more clearly. Two unclear answers also go to the CA, so the story still ends at Keep Pending. |
+| An AI service is busy | Nothing to do: it moves to the next model by itself (the banner shows which answered). |
+| Error banner on a case | Click **Try again** on that case. |
+| Hall internet is down | Switch to the phone hotspot. No internet at all: restart without `--channel telegram` (offline, typed replies only) and say so. |
+| Wrong case clicked or a case finished early | **Reset scenario** (it asks first, under 1 s). |
+
+## Questions judges may ask
+
+- **"How accurate is the bill reading?"** On 40 synthetic printed bills, 600 of 600 fields right. Real bills
+  (thermal, handwritten, creased) will be lower; we are measuring 20–40 real bills shared with consent. Don't claim
+  100% as the accuracy figure.
+- **"Why Telegram, not WhatsApp?"** The WhatsApp adapter is built; Meta locks new accounts until the business is
+  verified. The channel is one file.
+- **"What if Manju is wrong or lying?"** One staff answer is never proof. "Never ordered" only sends the case to
+  the accountant; nothing is rejected automatically.
+- **"Can the model make up a number?"** Every figure comes from a rule card or Python. The number guard blocks
+  any message containing a number the case didn't compute.
+- **"Is the GSTIN sent to the AI?"** Not in text: GSTINs and PANs are masked before any prompt. The bill photo
+  is sent only with the owner's consent.
+- **"Why does W3 list three Chamundi bills but not CP/7781?"** CP/7781 has no bill in the shop's books; that's
+  the W1 case.
+- **"Is this legal advice?"** No. It prepares cases and cites the rule; the accountant decides and files.
+
+## Different from spec §9
+
+- **Not shown:** bill photo through the dashboard (shown through the `ca_queue` command instead), the composition
+  supplier ("no credit on this bill"), and the read-back before filing; not on the dashboard yet.
+- **W1 answer:** "never ordered" as in §9. Rehearsed live in Tamil were "still coming", "arrived" and unclear
+  twice. **Rehearse "never ordered" by voice at least once before recording.**
+- **W2 order:** the closing case is shown first; the silent supplier is a sentence.
