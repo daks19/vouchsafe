@@ -11,7 +11,7 @@ Taking a task? Put your name in its Owner cell first, so two people (or two agen
 | 29 Nov | **P0 pipeline** | Bill photo → Claude fields → validators → matcher → CA-queue exception with reason and cited rule (synthetic data) | Done; fixtures are live Gemini recordings (27 Nov) | Dakshan |
 | 3 Dec | **Agent + three workflows** | LangGraph loop runs W1, W2, W3 end to end on the mock portal, twice in a row, with approval pauses | Built, merged (PR #1); live run passed in Hindi, Tamil, Telugu (26 Nov) | Dakshan |
 | 7 Dec | **Real channels** | Question and Sarvam voice reply in Hindi, Tamil, Telugu, Kannada, English and the other supported languages on a low-cost Android, through a Telegram bot (WhatsApp is locked, see Known gaps) | Live W1 on Telegram worked end to end in Tamil (27 Nov); other languages not run live yet | Dakshan |
-| 10 Dec | **CA dashboard + accuracy** | Dashboard shows each case with replies and proof; extraction accuracy measured on 20–40 real bills | Dashboard built (28 Nov, offline-checked; live Telegram rehearsal pending). Accuracy not started | Dakshan |
+| 10 Dec | **CA dashboard + accuracy** | Dashboard shows each case with replies and proof; extraction accuracy measured on 20–40 real bills | Dashboard built and rehearsed live (28 Nov). Synthetic accuracy run: 40/40 bills, 600/600 fields. Real bills not started | Dakshan |
 | 12 Dec | **Hardening** | Demo script rehearsed, video recorded, README says what is simulated and what was reused | Not started |  |
 | 13 Dec | **Prototype submitted** | | |  |
 
@@ -75,6 +75,14 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
+
+### 2026-11-28 (late night) · Dakshan (with Claude)
+- 40-bill accuracy test (branch `dakshan/accuracy-40`): `python -m gstagent.accuracy` renders 40 fictional bills with
+  known answers (half with day <= 12, `-`/`/`/`.` dates, dim, tilted, blurred) and scores each field. Live run:
+  **600/600 fields, 40/40 bills right**, nothing slipped through, all answered by gemini-3.5-flash-lite. 289 tests.
+- **What it does not show:** these are clean computer-printed bills. Real bills (thermal, handwritten, creased,
+  phone-shot at an angle) will score lower; the spec's figure must come from 20–40 consented real bills.
+- **Next:** collect real bills with written consent, label them, score them the same way.
 
 ### 2026-11-28 (night) · Dakshan (with Claude)
 - **Live rehearsal, 3 runs, all passed** (`--lang ta-IN --channel telegram`, Tamil voice replies from the phone):

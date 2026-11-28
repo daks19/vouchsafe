@@ -67,10 +67,11 @@ def render(b: dict) -> Image.Image:
     ink, grey = (25, 25, 40), (90, 90, 100)
     d.text((W // 2, 50), b["supplier"].upper(), font=f(44), fill=ink, anchor="mm")
     d.text((W // 2, 100), b["addr"], font=f(22), fill=grey, anchor="mm")
-    d.text((W // 2, 132), f"GSTIN: {b['gstin']}    State: Karnataka (29)", font=f(22), fill=ink, anchor="mm")
+    d.text((W // 2, 132), f"GSTIN: {b['gstin']}    State: {b.get('state', 'Karnataka (29)')}", font=f(22), fill=ink,
+           anchor="mm")
     d.text((W // 2, 185), "TAX INVOICE", font=f(32), fill=ink, anchor="mm")
     d.line((50, 210, W - 50, 210), fill=ink, width=2)
-    dd = "-".join(reversed(b["date"].split("-")))
+    dd = b.get("date_sep", "-").join(reversed(b["date"].split("-")))
     d.text((60, 230), f"Invoice No: {b['inv']}", font=f(24), fill=ink)
     d.text((W - 60, 230), f"Date: {dd}", font=f(24), fill=ink, anchor="ra")
     d.text((60, 275), f"Bill to: {BUYER[0]}", font=f(22), fill=ink)
@@ -106,10 +107,12 @@ def render(b: dict) -> Image.Image:
     # Make it look photographed: slight tilt on a table, soft focus, uneven light.
     rnd = random.Random(b["name"])
     photo = Image.new("RGB", (W + 160, H + 160), (118, 96, 72))
-    photo.paste(page.rotate(rnd.uniform(-2.5, 2.5), expand=False, fillcolor=(118, 96, 72)), (80, 80))
-    shade = Image.linear_gradient("L").resize(photo.size).point(lambda p: 205 + p // 5)
+    tilt = rnd.uniform(-2.5, 2.5) * b.get("tilt", 1)
+    photo.paste(page.rotate(tilt, expand=False, fillcolor=(118, 96, 72)), (80, 80))
+    dark = b.get("dark", 0)  # 0 = room light; higher = dimmer shop
+    shade = Image.linear_gradient("L").resize(photo.size).point(lambda p: 205 - dark + p // 5)
     photo = Image.composite(photo, Image.new("RGB", photo.size, (0, 0, 0)), shade)
-    return photo.filter(ImageFilter.GaussianBlur(0.7))
+    return photo.filter(ImageFilter.GaussianBlur(b.get("blur", 0.7)))
 
 
 def main() -> None:
