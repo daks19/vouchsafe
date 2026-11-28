@@ -5,6 +5,7 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Added
+- `docs/DEMO.md`: the 5-minute demo script, with a setup checklist, fallbacks and likely judge questions.
 - `gstagent.accuracy`: 40 fictional bill photos with known answers (mixed date separators, half the days <= 12, dim light, tilt, blur), scored field by field; counts wrong reads the validators missed. First live run: 600/600 fields right (gemini-3.5-flash-lite).
 - Dashboard shows which AI model answered last ("Last AI answer: gemini …"), from `llm.LAST`.
 - Live rehearsal results (3 Tamil voice runs over Telegram, all passed) in the PLAN.md Progress log.

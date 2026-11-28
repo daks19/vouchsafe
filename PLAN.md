@@ -12,7 +12,7 @@ Taking a task? Put your name in its Owner cell first, so two people (or two agen
 | 3 Dec | **Agent + three workflows** | LangGraph loop runs W1, W2, W3 end to end on the mock portal, twice in a row, with approval pauses | Built, merged (PR #1); live run passed in Hindi, Tamil, Telugu (26 Nov) | Dakshan |
 | 7 Dec | **Real channels** | Question and Sarvam voice reply in Hindi, Tamil, Telugu, Kannada, English and the other supported languages on a low-cost Android, through a Telegram bot (WhatsApp is locked, see Known gaps) | Live W1 on Telegram worked end to end in Tamil (27 Nov); other languages not run live yet | Dakshan |
 | 10 Dec | **CA dashboard + accuracy** | Dashboard shows each case with replies and proof; extraction accuracy measured on 20–40 real bills | Dashboard built and rehearsed live (28 Nov). Synthetic accuracy run: 40/40 bills, 600/600 fields. Real bills not started | Dakshan |
-| 12 Dec | **Hardening** | Demo script rehearsed, video recorded, README says what is simulated and what was reused | Not started |  |
+| 12 Dec | **Hardening** | Demo script rehearsed, video recorded, README says what is simulated and what was reused | Script drafted (`docs/DEMO.md`, 29 Nov); not rehearsed as a whole; video not recorded | Dakshan |
 | 13 Dec | **Prototype submitted** | | |  |
 
 **Cut order if time runs short:** Q&A copilot → rule-change alert → notice check → Tally export. **Never cut W1.**
@@ -75,6 +75,14 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
+
+### 2026-11-29 · Dakshan (with Claude)
+- Demo script drafted (branch `dakshan/demo-script`): `docs/DEMO.md`, 5 minutes, built from what the dashboard
+  shows today (each step driven through the API to get the real texts and buttons). Setup checklist, what to do
+  when something breaks, likely judge questions.
+- **Not rehearsed:** "never ordered" by voice (the script's W1 answer) has not been run live; nor the whole 5
+  minutes. The ask and the cost numbers in the opening still come from the deck.
+- **Next:** one full timed run of the script with the phone; then record the video.
 
 ### 2026-11-28 (late night) · Dakshan (with Claude)
 - 40-bill accuracy test (branch `dakshan/accuracy-40`): `python -m gstagent.accuracy` renders 40 fictional bills with
