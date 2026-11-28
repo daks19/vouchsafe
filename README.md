@@ -15,7 +15,7 @@ his own language what is about to be filed in his name, and **stops at the line 
 > (`dashboard.py` + `frontend/`). Synthetic data, simulated GST portal and message channel.
 > Sarvam voice is tested live; the live demo channel is a Telegram bot (WhatsApp needs a verified business). See [PLAN.md](PLAN.md).
 
-Build plan: [PLAN.md](PLAN.md) · Rules for contributors and AI agents: [AGENTS.md](AGENTS.md) · Changes: [CHANGELOG.md](CHANGELOG.md)
+Build plan: [PLAN.md](PLAN.md) · Demo script: [docs/DEMO.md](docs/DEMO.md) · Rules for contributors and AI agents: [AGENTS.md](AGENTS.md) · Changes: [CHANGELOG.md](CHANGELOG.md)
 
 ## Quick start
 
