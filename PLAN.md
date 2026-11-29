@@ -27,7 +27,8 @@ Dakshan keeps the code and the phone runs; Sachin takes the work that needs no c
 | 30 Nov – 2 Dec | Hindi and Kannada live runs; fix what breaks | Dakshan | |
 | 3–6 Dec | Owner's read-back before filing ("what is being filed in your name", in their language, through `guard.check()`) | Dakshan | Built 29 Nov (dashboard card) |
 | As bills arrive | Score real bills against Sachin's labels (`gstagent.accuracy` reading a labels file) | Dakshan | |
-| From 29 Nov | Collect 20–40 real bills, each with **written consent**; label each in `docs/bill-labels-template.csv` | Sachin | |
+| From 29 Nov | Collect 20–40 real bills, each with **written consent**; label each in `docs/bill-labels-template.csv` | Sachin | Consent form drafted (`docs/bill-consent-form.md`, 29 Nov); no bills yet |
+
 | 30 Nov – 3 Dec | Certified copy of *Shaurya Alloys* (P&H HC, CWP-34296-2024): check paras 103(vi) and 103(iv) against `itc.evidence_pack@2`; then the 13 cards marked `verify_before_finale` against CBIC text | Sachin | Started 29 Nov: findings in `docs/legal-check.md`; judgment text still needed |
 | 1–8 Dec | Deck: cost numbers, the ask, accuracy result; pick the persona (see Known gaps) | Sachin | |
 | Anytime | Native speakers to check the Hindi, Kannada and Tamil messages | Sachin | |
@@ -98,6 +99,20 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-11-30 · Dakshan (with Claude)
+- **Live rehearsal of `docs/DEMO.md`, all steps passed** (`--lang ta-IN --channel telegram`), no errors, no manual
+  steps: bill photo (Nandi, read by gemini-3.5-flash-lite, new W2 case with a Kannada message) → W1 "never ordered"
+  by voice in Tamil (sent in 8 s, transcribed word for word, understood in 19 s by Groq) → CA Keep Pending → W2
+  closed after a day → W3 proof requested → read-back in Tamil, numbers intact, owner confirmed. Not timed end to end.
+- **Found:** start-up took ~75 s and the photo read was slow: Gemini was busy and each call waits out the full
+  timeout on every busy model (6 s for text, 120 s for a photo) before Groq or flash-lite answers. Long GSTINs
+  spill out of the narrow side-by-side message boxes. The hand-off shows "(read as: never_ordered)". The read-back
+  says "your CA decides" for W3 after the CA already asked for proof.
+- **Fixed after the run** (same branch): busy Gemini models skipped for 5 minutes (start-up 75 s → 17 s, photo
+  read 3.3 s, both live); the Telegram listener retries a failed first call; read-back wording from the real
+  outcome; plain words in the hand-off; GSTINs wrap. 297 tests.
+- **Next:** a timed run of the whole script, then Hindi and Kannada.
+
 ### 2026-11-29 (late night) · Sachin (with Claude)
 - Legal check started (branch `sachin/legal-check`): `docs/legal-check.md`. No card files changed.
 - **For Dakshan:** `itc.gstr1a_flow` uses the 14th as cut-off; the rule's cut-off is the GSTR-1 due date (11th/13th).
@@ -106,6 +121,13 @@ left, and what the next person should do first. Keep each entry to a few lines; 
 - **Not verified:** *Shaurya Alloys* paras 103(iv)/(vi) checked against commentary only (they agree with the card);
   rows marked "Not re-read" need the official text opened.
 - **Next:** Sachin: download the judgment from phhc.gov.in and check para 103 word for word.
+
+### 2026-11-29 (night) · Sachin (with Claude)
+- Consent form for real bills (branch `sachin/real-bills`): `docs/bill-consent-form.md`. Print one per shop; only
+  the overall score goes public; paid AI only (owner ticks Claude or Gemini); deleted by 31 Jan 2027. Signed forms
+  stay offline; the labels file's `consent_from` column takes the form number, not the owner's name.
+- **To check:** that the paid Claude/Gemini terms really exclude training, and that we have a paid key for each.
+- **Next:** Sachin: first 8–10 bills from 2–3 shops, labelled in `data/real_bills/labels.csv`.
 
 ### 2026-11-29 (night) · Dakshan (with Claude)
 - Owner's read-back before filing (branch `dakshan/read-back`): `readback.py` + a dashboard card; demo script

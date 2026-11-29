@@ -16,6 +16,7 @@ Callers never put GSTIN or PAN into the text they send (spec §4 guardrails).
 from __future__ import annotations
 
 import os
+import time
 from pathlib import Path
 
 import anthropic
@@ -30,6 +31,8 @@ KEYS = {"gemini": "GEMINI_API_KEY", "groq": "GROQ_API_KEY", "claude": "ANTHROPIC
 TIMEOUT = 120  # bill photos
 TEXT_TIMEOUT = 6  # short messages: a model this slow is overloaded, so hand over to the next one
 LAST: str | None = None  # "provider model" of the last answer, shown on the dashboard
+SKIP_BUSY = 300  # seconds a busy Gemini model is skipped, so each call doesn't wait out its timeout again
+_busy_until: dict[str, float] = {}
 
 
 class LLMError(Exception):
@@ -106,7 +109,8 @@ def _gemini(content: list[dict], schema: dict, key: str, model: str | None = Non
     parts = [{"type": "text", "text": b["text"]} if b["type"] == "text"
              else {"type": "image", "data": b["source"]["data"], "mime_type": b["source"]["media_type"]}
              for b in content]
-    models = [model] if model else list(GEMINI_MODELS)
+    now = time.monotonic()
+    models = [model] if model else ([m for m in GEMINI_MODELS if _busy_until.get(m, 0) <= now] or list(GEMINI_MODELS))
     timeout = TIMEOUT if any(b["type"] == "image" for b in content) else TEXT_TIMEOUT
     for i, model in enumerate(models):
         try:
@@ -117,6 +121,7 @@ def _gemini(content: list[dict], schema: dict, key: str, model: str | None = Non
                         timeout)
             break
         except Busy:
+            _busy_until[model] = time.monotonic() + SKIP_BUSY
             if i == len(models) - 1:
                 raise
     global LAST
