@@ -7,6 +7,7 @@ import CaseQueue from './components/CaseQueue';
 import StatTile from './components/ui/StatTile';
 import CaseDetail from './components/CaseDetail';
 import DemoControls from './components/DemoControls';
+import BillUpload from './components/BillUpload';
 
 const POLL_MS = 2000;
 
@@ -86,6 +87,7 @@ export default function App() {
             <StatTile value={count('waiting_reply', 'waiting_supplier')} label="Waiting on others" tone="accent" />
             <StatTile value={count('resolved')} label="Resolved" tone="success" />
           </div>
+          <BillUpload busy={busy} act={act} onOpen={setSelectedId} />
           <CaseQueue cases={cases} selectedId={selectedId} onSelect={setSelectedId} />
         </section>
         <section className="card p-6 space-y-5 self-start" aria-label="Case detail">
