@@ -5,6 +5,7 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Added
+- `docs/bill-consent-form.md`: one-page written consent for shop owners who lend real bills for the accuracy test (only the overall score is public, paid AI only, deleted by 31 Jan 2027, can withdraw any time). Filled-in forms stay offline.
 - PLAN.md: who does what until 13 Dec (Dakshan: code and phone runs; Sachin: real bills, legal checks, deck). `docs/bill-labels-template.csv` for labelling real bills; `data/real_bills/` is git-ignored.
 - Dashboard: **Add a bill photo**. The photo is read, checked and matched (`POST /api/bills`, reusing `ca_queue.process`); a bill the supplier hasn't reported opens a new W2 case, a matching bill points to its case, a bad photo asks for a re-snap, a repeat is counted once. Offline it reads the sample photos from their recordings.
 - `docs/DEMO.md`: the 5-minute demo script, with a setup checklist, fallbacks and likely judge questions.
