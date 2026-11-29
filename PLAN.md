@@ -76,6 +76,14 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-11-29 (later) · Dakshan (with Claude)
+- Bill photo upload on the dashboard (branch `dakshan/photo-upload`): photo → read → validators → matcher, then a
+  new W2 case if the supplier hasn't reported it. Checked offline in the browser with the Nandi and Chamundi
+  samples; 291 tests. `docs/DEMO.md` now shows the photo on the dashboard.
+- Live read checked through the endpoint: Nandi photo read in 5.8 s (gemini-3.5-flash-lite), W2 case opened.
+  **Not checked:** a live read clicked through the page itself, and photos other than the samples.
+- **Next:** rehearse the script with the phone ("never ordered" by voice), then record the video.
+
 ### 2026-11-29 · Dakshan (with Claude)
 - Demo script drafted (branch `dakshan/demo-script`): `docs/DEMO.md`, 5 minutes, built from what the dashboard
   shows today (each step driven through the API to get the real texts and buttons). Setup checklist, what to do

@@ -5,6 +5,7 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Added
+- Dashboard: **Add a bill photo**. The photo is read, checked and matched (`POST /api/bills`, reusing `ca_queue.process`); a bill the supplier hasn't reported opens a new W2 case, a matching bill points to its case, a bad photo asks for a re-snap, a repeat is counted once. Offline it reads the sample photos from their recordings.
 - `docs/DEMO.md`: the 5-minute demo script, with a setup checklist, fallbacks and likely judge questions.
 - `gstagent.accuracy`: 40 fictional bill photos with known answers (mixed date separators, half the days <= 12, dim light, tilt, blur), scored field by field; counts wrong reads the validators missed. First live run: 600/600 fields right (gemini-3.5-flash-lite).
 - Dashboard shows which AI model answered last ("Last AI answer: gemini …"), from `llm.LAST`.
@@ -29,6 +30,8 @@ All notable changes to this project. Newest first. Dates are when the work lande
   only, on the CA's click. 13 offline tests.
 
 ### Changed
+- W2 cases name the supplier as registered (a photo gives the name as printed, often in capitals).
+- Demo script: the bill photo step is now on the dashboard, not a terminal command.
 - Dashboard Reset reuses live translations (was ~40 s, now under 1 s) and asks before starting over;
   the banner says "Loading…" instead of "Messages are simulated" until data arrives; the hand-off button
   reads "Send to the CA (owner approves)" and says the CA chooses next.
