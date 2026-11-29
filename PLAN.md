@@ -28,7 +28,7 @@ Dakshan keeps the code and the phone runs; Sachin takes the work that needs no c
 | 3–6 Dec | Owner's read-back before filing ("what is being filed in your name", in their language, through `guard.check()`) | Dakshan | Built 29 Nov (dashboard card) |
 | As bills arrive | Score real bills against Sachin's labels (`gstagent.accuracy` reading a labels file) | Dakshan | |
 | From 29 Nov | Collect 20–40 real bills, each with **written consent**; label each in `docs/bill-labels-template.csv` | Sachin | |
-| 30 Nov – 3 Dec | Certified copy of *Shaurya Alloys* (P&H HC, CWP-34296-2024): check paras 103(vi) and 103(iv) against `itc.evidence_pack@2`; then the 13 cards marked `verify_before_finale` against CBIC text | Sachin | |
+| 30 Nov – 3 Dec | Certified copy of *Shaurya Alloys* (P&H HC, CWP-34296-2024): check paras 103(vi) and 103(iv) against `itc.evidence_pack@2`; then the 13 cards marked `verify_before_finale` against CBIC text | Sachin | Started 29 Nov: findings in `docs/legal-check.md`; judgment text still needed |
 | 1–8 Dec | Deck: cost numbers, the ask, accuracy result; pick the persona (see Known gaps) | Sachin | |
 | Anytime | Native speakers to check the Hindi, Kannada and Tamil messages | Sachin | |
 | 9–10 Dec | Full rehearsals; Sachin plays Manju on the phone | Both | |
@@ -97,6 +97,15 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
+
+### 2026-11-29 (late night) · Sachin (with Claude)
+- Legal check started (branch `sachin/legal-check`): `docs/legal-check.md`. No card files changed.
+- **For Dakshan:** `itc.gstr1a_flow` uses the 14th as cut-off; the rule's cut-off is the GSTR-1 due date (11th/13th).
+  `gst.rate_check` keeps 28%, but tobacco moved to 40% from 01-02-2026. `tds.contractor` payment codes disagree
+  between sources (1023/1024 vs 1017).
+- **Not verified:** *Shaurya Alloys* paras 103(iv)/(vi) checked against commentary only (they agree with the card);
+  rows marked "Not re-read" need the official text opened.
+- **Next:** Sachin: download the judgment from phhc.gov.in and check para 103 word for word.
 
 ### 2026-11-29 (night) · Dakshan (with Claude)
 - Owner's read-back before filing (branch `dakshan/read-back`): `readback.py` + a dashboard card; demo script
