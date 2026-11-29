@@ -1,0 +1,53 @@
+"""The owner's read-back before filing: computed figures only, same numbers in every language, hash-bound yes."""
+
+from fastapi.testclient import TestClient
+
+from gstagent import dashboard, readback
+from gstagent.llm import LLMError
+from gstagent.mock_gstn.app import app as mock_app
+
+
+def client():
+    TestClient(mock_app).post("/mock-gstn/reset")
+    return TestClient(dashboard.make_app(lang="ta-IN"))
+
+
+def test_read_back_lists_what_is_held_and_what_moves_to_a_later_month():
+    c = client()
+    text = c.get("/api/readback").json()["text"]
+    assert "31 bills match what your suppliers filed, with GST of ₹1,61,970.50" in text  # W3's 3 bills not counted
+    assert "Chamundi Packaging: 3 bills, GST ₹16,047" in text and "BE/6074: GST ₹4,320 not claimed" in text
+    assert "SIMULATED" in text and "later month" not in text
+
+    cid = "W2:B029"  # the supplier files GSTR-1A: that credit moves to a later month
+    run = c.get("/api/cases").json()["run"]
+    c.post(f"/api/cases/{cid}/approve", json={"approve": True, "sha256": c.get(f"/api/cases/{cid}").json()["waiting"]["sha256"]})
+    c.post(f"/api/cases/{cid}/day", json={"run": run})
+    text = c.get("/api/readback").json()["text"]
+    assert "Comes in a later month:\n- Bharath Electricals invoice BE/6074: GST ₹4,320" in text
+
+
+def test_owner_confirms_only_the_text_shown_and_only_while_it_still_holds():
+    c = client()
+    rb = c.get("/api/readback").json()
+    assert not rb["confirmed"] and rb["note"]  # offline: shown in English, with a note saying so
+    assert c.post("/api/readback/confirm", json={"sha256": "other"}).status_code == 409
+    assert c.post("/api/readback/confirm", json={"sha256": rb["sha256"]}).json()["confirmed"]
+    assert c.get("/api/readback").json()["confirmed"]
+
+    c.post("/api/bills", content=(dashboard.SAMPLE_BILLS / "nandi_missing_in_2b.png").read_bytes(),
+           headers={"content-type": "image/png"})  # a new case: the confirmed text no longer holds
+    rb2 = c.get("/api/readback").json()
+    assert not rb2["confirmed"] and "NH/2291" in rb2["text"]
+
+
+def test_translation_must_carry_exactly_the_same_numbers():
+    text = "GST ₹4,320 not claimed for now; 3 bills."
+    same = readback.in_language(text, "hi-IN", lambda t, lang: "GST ₹4,320 अभी क्लेम नहीं; 3 bills.")
+    assert same["text_en"] == text and same["lang"] == "hi-IN" and same["note"] is None
+    dropped = readback.in_language(text, "hi-IN", lambda t, lang: "GST ₹4,320 अभी क्लेम नहीं।")
+    assert dropped["text"] == text and "same numbers" in dropped["note"]
+
+    def down(t, lang):
+        raise LLMError("busy")
+    assert readback.in_language(text, "kn-IN", down)["note"].startswith("Shown in English: no Kannada")
