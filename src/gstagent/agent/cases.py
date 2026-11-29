@@ -35,10 +35,11 @@ def from_matches(matches: list[Match], books: list[BookEntry], portal: list[Port
             if not g.valid:
                 continue  # can't message a supplier we can't identify; the CA queue already shows it
             sup = suppliers.get(g.gstin, {})
-            facts = {"period": period, "ctin": g.gstin, "supplier": b.supplier_name, "invoice_no": b.invoice_no,
+            name = sup.get("name") or b.supplier_name  # a photo gives the name as printed, often in capitals
+            facts = {"period": period, "ctin": g.gstin, "supplier": name, "invoice_no": b.invoice_no,
                      "invoice_date": b.invoice_date.isoformat(), "taxable": str(b.taxable_value), "tax": str(b.tax),
                      "at_risk": str(m.itc_at_risk),
-                     "problem": m.status.value, "to": f"{b.supplier_name} ({sup.get('phone', 'no phone on file')})",
+                     "problem": m.status.value, "to": f"{name} ({sup.get('phone', 'no phone on file')})",
                      "lang": sup.get("language") or STATE_LANGUAGE.get(g.gstin[:2], "en-IN")}
             if m.status == MatchStatus.AMOUNT_MISMATCH:
                 facts["filed_taxable"] = str(by_key[m.portal_key].txval)

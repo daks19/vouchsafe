@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import functools
+import hashlib
 import logging
 import threading
 from contextlib import asynccontextmanager
@@ -20,13 +21,13 @@ from pathlib import Path
 from typing import Callable
 
 import uvicorn
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.staticfiles import StaticFiles
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
 
-from gstagent import data, language, llm
-from gstagent.agent import demo, reply
+from gstagent import ca_queue, data, extract, language, llm
+from gstagent.agent import cases as agent_cases, demo, reply
 from gstagent.agent.graph import RULES, Agent, ca_problem
 from gstagent.channels import live, telegram
 from gstagent.mock_gstn.app import app as mock_app
@@ -37,6 +38,18 @@ RULE_IDS = {"W1": ["ims.treatment"], "W2": ["itc.time_limit_16_4", "itc.gstr1a_f
 STATUS = {"approval": "waiting_approval", "reply": "waiting_reply", "event": "waiting_supplier",
           "ca_decision": "waiting_ca"}
 SAMPLES = ["Kaveri Textiles (sample)", "Nandini Medicals (sample)"]  # not clickable: the demo has one client
+# shortcut: offline, only the sample photos can be read (their recorded replies); live reads any photo.
+SAMPLE_BILLS = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "bills"
+MAX_PHOTO = 10_000_000
+
+
+def replay_sample(image: bytes, media_type: str) -> str:
+    """Offline stand-in for the vision call: the recorded reply of a sample bill photo."""
+    digest = hashlib.sha256(image).hexdigest()
+    for png in SAMPLE_BILLS.glob("*.png"):
+        if hashlib.sha256(png.read_bytes()).hexdigest() == digest:
+            return png.with_suffix(".reply.json").read_text()
+    raise llm.NoCredentials("offline: only the sample bills in tests/fixtures/bills can be read; start with --live")
 
 
 def shop_only(send: Callable[[dict], str]) -> Callable[[dict], str]:
@@ -66,11 +79,13 @@ class Reply(Run):
 
 
 def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
-             classify: Callable[[str, str], str] | None = None) -> FastAPI:
+             classify: Callable[[str, str], str] | None = None,
+             read_photo: Callable[[bytes, str], str] | None = None) -> FastAPI:
     real = live_llm or channel == "telegram"
     classify = classify or (reply.classify if real else (lambda q, r: demo.SCRIPTED.get(r, "unclear")))
     # the scenario's drafts are the same on every Reset, so translate each once (Reset was ~40 s)
     translate = functools.cache(language.translate) if real else demo.offline_translate
+    read_photo = read_photo or (extract.call_claude if real else replay_sample)
     deliver = shop_only(live.deliver) if channel == "telegram" else None
     portal = TestClient(mock_app)
     lock = threading.Lock()  # one agent call at a time: page clicks and the Telegram thread share it
@@ -82,7 +97,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         s["run"] += 1
         s["cases"] = {c["case_id"]: c for c in demo.cases_for(portal, lang)}
         s["agent"] = Agent(portal, classify=classify, today=demo.TODAY, translate=translate, deliver=deliver)
-        s["voice"], s["last_error"] = {}, None
+        s["voice"], s["last_error"], s["seen"] = {}, None, []
         for c in s["cases"].values():
             s["agent"].open(c)
 
@@ -238,6 +253,44 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
                      for r in RULE_IDS[s["cases"][cid]["workflow"]]]
             return {**v, "facts": v["facts"] or s["cases"][cid]["facts"], "status": status(cid, v), "run": s["run"],
                     "voice_replies": s["voice"].get(cid, []), "rules": rules}
+
+    @app.post("/api/bills")
+    async def add_bill(request: Request):
+        """A bill photo: read it, check it, match it. A bill the supplier hasn't reported opens a W2 case."""
+        media_type = request.headers.get("content-type", "").split(";")[0]
+        if media_type not in extract.MEDIA_TYPES.values():
+            raise HTTPException(415, "Send a PNG, JPEG or WebP photo.")
+        image = await request.body()
+        if not image or len(image) > MAX_PHOTO:
+            raise HTTPException(413, "The photo is empty or over 10 MB.")
+        with lock:
+            run_now, seen = s["run"], list(s["seen"])
+        try:  # the vision call takes seconds: outside the lock, so the page keeps refreshing
+            result = ca_queue.process(image, media_type, call=read_photo, seen=seen)
+        except llm.LLMError as e:
+            raise HTTPException(502, f"Could not read the photo: {e}") from None
+        with lock:
+            same_run(run_now)
+            opened = matched = None
+            if result.bill:
+                result.bill.id = f"IMG{len(s['seen']) + 1:03d}"  # another photo may have landed meanwhile
+                for m in result.matches:
+                    m.book_id = result.bill.id
+                for q in result.queue:
+                    q.bill_id = result.bill.id
+                s["seen"].append(result.bill)
+                portal_records = data.portal_records_from_2b(data.load_json("gstr2b_102026.json"))
+                for c in agent_cases.from_matches(result.matches, [result.bill], portal_records, demo.PERIOD, lang):
+                    s["cases"][c["case_id"]] = c
+                    s["agent"].open(c)
+                    opened = c["case_id"]
+                matched = next((f"W1:{m.portal_key}" for m in result.matches
+                                if m.portal_key and f"W1:{m.portal_key}" in s["cases"]), None)
+            return {"read": {k: getattr(result.read, k) and getattr(result.read, k).model_dump()
+                             for k in extract.FIELDS},
+                    "bill_id": result.bill.id if result.bill else None,
+                    "rows": [q.model_dump(mode="json") for q in result.queue], "case_id": opened,
+                    "matched_case": matched}
 
     @app.post("/api/reset")
     def reset_route():

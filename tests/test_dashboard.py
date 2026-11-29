@@ -304,3 +304,35 @@ def test_reset_reuses_live_translations(monkeypatch):
     assert first and c.get("/api/cases").json()["llm"] is None  # no model has answered in this offline test
     assert c.post("/api/reset").status_code == 200 and len(calls) == first
     TestClient(mock_app).post("/mock-gstn/reset")
+
+
+def photo(c, name, media_type="image/png"):
+    return c.post("/api/bills", content=(dashboard.SAMPLE_BILLS / f"{name}.png").read_bytes(),
+                  headers={"content-type": media_type})
+
+
+def test_bill_photo_opens_a_case_matches_or_asks_for_a_resnap(client):
+    r = photo(client, "nandi_missing_in_2b").json()   # not in GSTR-2B: a new W2 case, by its registered name
+    assert r["case_id"] == "W2:IMG001" and r["read"]["invoice_no"]["value"] == "NH/2291"
+    assert r["rows"][0]["issue"] == "Supplier has not reported this bill"
+    titles = [x["title"] for x in client.get("/api/cases").json()["cases"]]
+    assert "Nandi Hardware NH/2291" in titles and len(titles) == 7
+    assert case(client, "W2:IMG001")["waiting"]["action"] == "message"
+
+    r = photo(client, "chamundi_matches_2b").json()   # the bill the W1 case was waiting for
+    assert r["case_id"] is None and r["rows"] == [] and r["matched_case"] == W1
+
+    r = photo(client, "kaveri_wrong_split").json()    # IGST inside one state: re-snap, no bill, no case
+    assert r["bill_id"] is None and r["rows"][0]["issue"] == "Photo needs a re-snap"
+
+    r = photo(client, "nandi_missing_in_2b").json()   # sent twice: counted once
+    assert r["case_id"] is None and r["rows"][0]["issue"] == "Same bill sent twice"
+
+    client.post("/api/reset")
+    assert len(client.get("/api/cases").json()["cases"]) == 6  # Reset forgets the photos
+
+
+def test_bill_photo_refuses_other_files_and_unknown_photos_offline(client):
+    assert photo(client, "nandi_missing_in_2b", "text/plain").status_code == 415
+    r = client.post("/api/bills", content=b"not a sample", headers={"content-type": "image/jpeg"})
+    assert r.status_code == 502 and "--live" in r.json()["detail"]

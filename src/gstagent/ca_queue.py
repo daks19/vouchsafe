@@ -49,6 +49,7 @@ class Result:
     read: BillRead
     bill: BookEntry | None
     queue: list[QueueItem] = field(default_factory=list)
+    matches: list[Match] = field(default_factory=list)  # this bill's matcher results (the dashboard opens cases)
 
 
 # status (or matched tier) -> (issue, rule id, recommended action). Never "reject": that is the CA's call.
@@ -107,7 +108,8 @@ def process(image: bytes, media_type: str, call: Callable[[bytes, str], str] = e
         return result
 
     matches = reconcile(data.load_books() + list(seen) + [checked.bill], data.portal_records_from_2b(gstr2b), RULES, period_start)
-    result.queue += [r for m in matches if m.book_id == bill_id and (r := _row(m, period_start))]
+    result.matches = [m for m in matches if m.book_id == bill_id]
+    result.queue += [r for m in result.matches if (r := _row(m, period_start))]
 
     rate = RULES.evaluate("gst.rate_check", checked.bill.invoice_date, rate=checked.bill.rate)
     if rate.value["category"] != "standard":
