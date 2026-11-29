@@ -9,7 +9,7 @@ citations:
   - "CGST Rule 60(7)(iia), inserted by Notification 12/2024-CT (10-07-2024): supplies declared or amended in GSTR-1A are made available in the next open GSTR-2B"
   - "CGST Rule 60(7): GSTR-2B for a month is generated on the 14th of the following month"
   - "GSTN IMS FAQ: supplier records saved in GSTR-1/IFF/1A appear in IMS once saved"
-verify_before_finale: true
+verify_before_release: true
 notes: >-
   Workflow 2 closes the matching case when the GSTR-1A record shows in IMS, but the credit does not
   move back into the original period: it lands in the next GSTR-2B generated after the GSTR-1A is

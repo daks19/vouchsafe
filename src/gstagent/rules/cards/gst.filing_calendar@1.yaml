@@ -15,7 +15,7 @@ params:
 citations:
   - "CGST Act s.37, s.39; CGST Rules 59, 61, 62"
   - "QRMP scheme: Notification 84/2020-CT and related due-date notifications"
-verify_before_finale: true
+verify_before_release: true
 notes: >
   Due dates are routinely extended by notification; check the portal for the period.
   Group A (22nd) state list must be checked against the current notification.

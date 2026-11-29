@@ -4,7 +4,7 @@ Instructions for AI coding agents (and new teammates) working in this repo.
 
 ## What this is
 
-Vouchsafe: an agentic GST assistant for small traders and their CAs (Tech4Bharat 2026, PS 3.1, Agentic AI track).
+Vouchsafe: an agentic GST assistant for small traders and their CAs.
 Shops send bill photos; Claude reads them; tested rule cards match them against GSTR-2B/IMS; the agent asks
 the right person about each mismatch and keeps evidence. It prepares. A human approves and files.
 

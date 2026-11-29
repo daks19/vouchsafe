@@ -1,9 +1,5 @@
 # Vouchsafe (gst-agent)
 
-Team Neo Frontier.
-
-Tech4Bharat 2026, Problem Statement 3.1: *Micro enterprises lose time and profit to compliance paperwork.*
-
 An agent that runs a micro business's GST close, from the bills in its WhatsApp chat to a CA-ready pack.
 It chases the suppliers whose filings put the owner's input credit at risk, explains to the owner in
 his own language what is about to be filed in his name, and **stops at the line where a professional files**.
@@ -113,8 +109,8 @@ state → re-snap). Their `.reply.json` files are live Gemini recordings (27 Nov
 `effective_from`, close the old card with `effective_to`, update `params`, `citations` and `examples`,
 then run `uv run pytest -q`. The engine refuses overlapping windows and cards without logic.
 
-Cards marked `verify_before_finale: true` rest on secondary sources. Check each against the primary
-text (CBIC/GSTN/Income-tax Department) before the finale.
+Cards marked `verify_before_release: true` rest on secondary sources. Check each against the primary
+text (CBIC/GSTN/Income-tax Department) before the final demo.
 
 ## Synthetic scenarios (`data/synthetic/expected_matches.json`)
 
@@ -140,12 +136,12 @@ All names, GSTINs (checksum-valid), phone numbers and amounts are fictional.
 
 ## Pattern ledger (provenance)
 
-The hackathon requires original work. Ideas we borrowed are listed here. All code in this repo is our own; the
+Ideas we borrowed are listed here. All code in this repo is our own; the
 dashboard's small UI parts are adapted from IPO SHERPA, built by members of this team (credited in each file).
 
 | Idea | Seen in | How we implemented it |
 |---|---|---|
-| Schema as single source of truth; deterministic checks with citation and fix steps; seeded demo data; "professional signs off" gate | IPO SHERPA (cjagadheesh/Automated-IPO-Drafter, SEBI TechSprint 2026) | `models.py`, rule cards with citations, `synth/`, approval model |
+| Schema as single source of truth; deterministic checks with citation and fix steps; seeded demo data; "professional signs off" gate | IPO SHERPA (cjagadheesh/Automated-IPO-Drafter) | `models.py`, rule cards with citations, `synth/`, approval model |
 | Dashboard UI kit (card, badge, stat tile, theme), readiness arc, audit-trail layout | IPO SHERPA (same team) | `frontend/src/components/ui/`, `Readiness.jsx`, `Timeline.jsx`, `index.css`; SEBI/ICDR wording removed |
 | Tiered reconciliation with a reason per row | KedarDamale/Automated-Reconcillation | `matcher.py` (4 tiers, stdlib only) |
 | Degrade gracefully when services fail | DoAideAi/GSTBot | Planned for the agent loop |

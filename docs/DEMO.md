@@ -1,6 +1,6 @@
 # Demo script (5 minutes)
 
-For the prototype video (12 Dec) and the finale (27 Dec). Built from what the dashboard does today; every
+For the prototype video (12 Dec) and the final demo (27 Dec). Built from what the dashboard does today; every
 amount and text below is what the scenario shows. Spec §9 is the original plan; differences are listed at the end.
 
 **People:** the **speaker** talks and drives the laptop (owner and CA clicks). **Manju** (a teammate) holds the

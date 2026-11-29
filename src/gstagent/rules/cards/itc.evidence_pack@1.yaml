@@ -17,7 +17,7 @@ params:
 citations:
   - "Shaurya Alloys Pvt. Ltd. v. State of Punjab, CWP-34296-2024 (P&H HC, Oct 2026), Guideline 6: documents a purchasing dealer may produce to show a genuine purchase"
   - "Binding within the Punjab and Haryana High Court's jurisdiction (Punjab, Haryana, Chandigarh); persuasive elsewhere"
-verify_before_finale: true
+verify_before_release: true
 notes: >-
   The document list comes from secondary reports of the judgment (LiveLaw, KNN); check it against the
   judgment text. The pack shows what is present and what is missing. It never says the credit is safe.

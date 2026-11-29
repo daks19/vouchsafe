@@ -15,7 +15,7 @@ citations:
   - "Income-tax Act 2025, s.393(1) table (payments to contractors); s.393(4) Sl. 8 (transporter with ten or fewer goods carriages, with PAN declaration)"
   - "s.397(2): higher rate when the payee has no PAN"
   - "CBDT Circular 23/2017 (TDS on amount excluding GST when shown separately), continued by s.536(2)"
-verify_before_finale: true
+verify_before_release: true
 notes: >
   Purchase of goods is not contract work. Once the year's total crosses the aggregate threshold,
   TDS is due on the whole total, not only the latest bill. Payment codes must be checked against TRACES.

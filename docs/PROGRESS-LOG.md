@@ -7,13 +7,12 @@ Repo: github.com/daks19/vouchsafe. Source of truth for the product: [SPEC.md](SP
 
 ## 1. What Vouchsafe is
 
-An agentic GST assistant for small Indian traders and their accountants (Tech4Bharat 2026, PS 3.1, Agentic AI
-track). A shop sends bill photos. An LLM reads them; tested rule cards match them against GSTR-2B and IMS. For
+An agentic GST assistant for small Indian traders and their accountants. A shop sends bill photos. An LLM reads them; tested rule cards match them against GSTR-2B and IMS. For
 every mismatch, the agent asks the right person in their own language (by voice), follows up, and keeps proof.
 **It prepares; a human approves and files.** It never files, never moves money, never auto-rejects an invoice.
 
-- Prototype due **13 Dec 2026**; finale **27 Dec** (Bangalore Palace).
-- Team Neo Frontier: four registered students (Dakshan Kumar S, Adithyan Benoy, Sachin Saravanan, Shaisanjai P);
+- Prototype due **13 Dec 2026**; final demo **27 Dec**.
+- Team: four registered students (Dakshan Kumar S, Adithyan Benoy, Sachin Saravanan, Shaisanjai P);
   two write code, each with AI agents. One branch per task, merged by PR.
 - All data is fictional. The GST portal is simulated (student teams can't get GSTN/GSP access).
 
@@ -150,7 +149,7 @@ Full design: [superpowers/specs/2026-11-27-ca-dashboard-design.md](superpowers/s
 
 Three AI reviews of this log disagreed in places. What we kept:
 
-- **Roster is fine.** The rules want 4 students; SPEC names 4. Only confirm the names match the HackCulture
+- **Roster is fine.** The rules want 4 students; SPEC names 4. Only confirm the names match the
   registration. (Claude's audit called this an emergency; it was wrong.)
 - **Keep Telegram.** Tell judges exactly what is live (Telegram + Sarvam voice) and what is simulated (portal,
   supplier). Twilio is optional, after the core path works. Don't put unverified Meta error codes in the pitch.
