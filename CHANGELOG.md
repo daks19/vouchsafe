@@ -5,6 +5,7 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Added
+- Read-back as a voice note: **Send to the owner's phone (voice)** on the read-back card sends the exact text shown (text plus Sarvam voice note, owner's language) to the demo chat; refused if the read-back changed since it was shown. Offline it is recorded as simulated. The Tamil note runs ~100 s.
 - `docs/native-check-texts.md`: live Hindi, Kannada and Tamil translations of the three demo messages (W1 question, read-back, supplier message) for the native-speaker check; all carry the same numbers as the English.
 - `itc.gstr1a_flow@2` (from 30 Nov 2026): a GSTR-1A correction goes into the GSTR-2B of the period whose GSTR-1 due date (11th; 13th for quarterly filers) it beats, per Rule 60(7)(iia). v1 used the 14th, so a correction filed on the 12th or 13th was shown a month early. Found by Sachin's legal check; v1 kept for old results.
 - `docs/native-check.md`: sheet for Hindi, Kannada and Tamil readers to check the demo messages (W1 question, read-back, W2 supplier message, scripted replies), with what to look for and a findings table.
