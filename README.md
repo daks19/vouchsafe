@@ -21,7 +21,7 @@ Build plan: [PLAN.md](PLAN.md) · Demo script: [docs/DEMO.md](docs/DEMO.md) · R
 
 ```bash
 uv sync
-uv run pytest -q                                    # 291 tests: rule cards, matcher, guard, mock portal, bill pipeline, agent, languages, channels, dashboard
+uv run pytest -q                                    # 294 tests: rule cards, matcher, guard, mock portal, bill pipeline, agent, languages, channels, dashboard
 uv run python -m gstagent.demo                      # reconciliation + rule checks on the synthetic trader
 uv run python -m gstagent.synth.generate            # regenerate data/synthetic (deterministic, --seed 7)
 uv run uvicorn gstagent.mock_gstn.app:app --port 8100   # simulated GST portal; docs at /docs
@@ -71,6 +71,7 @@ state → re-snap). Their `.reply.json` files are live Gemini recordings (27 Nov
 | `src/gstagent/snapshots.py` | What GSTR-2B showed about a bill's supplier, timestamped and hashed (W3 evidence). |
 | `src/gstagent/matcher.py` | Bills vs GSTR-2B in 4 tiers (exact, normalised, fuzzy, anchored), with a plain reason on every row. |
 | `src/gstagent/guard.py` | Number guard: blocks any message containing a figure the case did not compute. |
+| `src/gstagent/readback.py` | Owner's read-back before filing: what matches, what's held back and why, computed in Python; the translation must carry the same numbers. |
 | `src/gstagent/mock_gstn/` | **Simulated** GST portal: GSTR-2B (GSP-documented JSON shape), IMS view/save, "supplier files GSTR-1A" trigger. |
 | `src/gstagent/synth/` | Synthetic data generator with seeded scenarios. |
 | `data/synthetic/` | Generated data for a fictional QRMP trader in Mysuru, period 10/2026. |
