@@ -88,10 +88,12 @@ def messages(updates: list[dict]) -> list[dict]:
 def poll(on_message: Callable[[dict], None]) -> None:
     """Forever: each new message from the demo chat goes to on_message. Messages sent before start are skipped."""
     demo = setting("TELEGRAM_DEMO_CHAT")
-    old = _call("getUpdates", timeout=0)
-    offset = old[-1]["update_id"] + 1 if old else 0
+    offset = None  # set once the old messages are skipped
     while True:
-        try:
+        try:  # a blip at start-up must not stop the listener: replies would silently never arrive
+            if offset is None:
+                old = _call("getUpdates", timeout=0)
+                offset = old[-1]["update_id"] + 1 if old else 0
             updates = _call("getUpdates", offset=offset, timeout=POLL_SECONDS, allowed_updates=["message"])
         except TelegramError:
             time.sleep(3)  # network blip: try again
