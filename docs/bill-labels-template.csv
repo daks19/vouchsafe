@@ -1,0 +1,2 @@
+file,consent_from,consent_date,supplier_name,supplier_gstin,buyer_gstin,doc_type,invoice_no,invoice_date,invoice_date_printed,place_of_supply,hsn,taxable_value,rate,igst,cgst,sgst,total,notes
+example.jpg,Shop owner name (signed form kept offline),2026-11-30,Sample Traders,29AAAAA0000A1Z5,29BBBBB1111B1Z5,INV,SG/123,2026-10-05,05/10/2026,29,"8302, 7318",14500.00,18,0,1305.00,1305.00,17110.00,"one row per bill; copy every field exactly as printed; leave a cell empty if it is not on the bill; INV, CRN or DBN; date as YYYY-MM-DD; money as digits and a decimal point"

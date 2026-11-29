@@ -11,11 +11,33 @@ Taking a task? Put your name in its Owner cell first, so two people (or two agen
 | 29 Nov | **P0 pipeline** | Bill photo → Claude fields → validators → matcher → CA-queue exception with reason and cited rule (synthetic data) | Done; fixtures are live Gemini recordings (27 Nov) | Dakshan |
 | 3 Dec | **Agent + three workflows** | LangGraph loop runs W1, W2, W3 end to end on the mock portal, twice in a row, with approval pauses | Built, merged (PR #1); live run passed in Hindi, Tamil, Telugu (26 Nov) | Dakshan |
 | 7 Dec | **Real channels** | Question and Sarvam voice reply in Hindi, Tamil, Telugu, Kannada, English and the other supported languages on a low-cost Android, through a Telegram bot (WhatsApp is locked, see Known gaps) | Live W1 on Telegram worked end to end in Tamil (27 Nov); other languages not run live yet | Dakshan |
-| 10 Dec | **CA dashboard + accuracy** | Dashboard shows each case with replies and proof; extraction accuracy measured on 20–40 real bills | Dashboard built and rehearsed live (28 Nov). Synthetic accuracy run: 40/40 bills, 600/600 fields. Real bills not started | Dakshan |
-| 12 Dec | **Hardening** | Demo script rehearsed, video recorded, README says what is simulated and what was reused | Script drafted (`docs/DEMO.md`, 29 Nov); not rehearsed as a whole; video not recorded | Dakshan |
-| 13 Dec | **Prototype submitted** | | |  |
+| 10 Dec | **CA dashboard + accuracy** | Dashboard shows each case with replies and proof; extraction accuracy measured on 20–40 real bills | Dashboard built and rehearsed live (28 Nov). Synthetic accuracy run: 40/40 bills, 600/600 fields. Real bills not started | Dakshan; real bills: Sachin |
+| 12 Dec | **Hardening** | Demo script rehearsed, video recorded, README says what is simulated and what was reused | Script drafted (`docs/DEMO.md`, 29 Nov); not rehearsed as a whole; video not recorded | Dakshan, Sachin |
+| 13 Dec | **Prototype submitted** | | | Dakshan, Sachin |
 
 **Cut order if time runs short:** Q&A copilot → rule-change alert → notice check → Tally export. **Never cut W1.**
+
+## Who does what, 29 Nov – 13 Dec
+
+Dakshan keeps the code and the phone runs; Sachin takes the work that needs no code. Nobody edits the other's files.
+
+| When | Task | Owner | Status |
+|---|---|---|---|
+| 29 Nov | Live rehearsal of `docs/DEMO.md` with the phone: "never ordered" by voice, photo upload clicked through the page | Dakshan | |
+| 30 Nov – 2 Dec | Hindi and Kannada live runs; fix what breaks | Dakshan | |
+| 3–6 Dec | Owner's read-back before filing ("what is being filed in your name", in their language, through `guard.check()`) | Dakshan | |
+| As bills arrive | Score real bills against Sachin's labels (`gstagent.accuracy` reading a labels file) | Dakshan | |
+| From 29 Nov | Collect 20–40 real bills, each with **written consent**; label each in `docs/bill-labels-template.csv` | Sachin | |
+| 30 Nov – 3 Dec | Certified copy of *Shaurya Alloys* (P&H HC, CWP-34296-2024): check paras 103(vi) and 103(iv) against `itc.evidence_pack@2`; then the 13 cards marked `verify_before_finale` against CBIC text | Sachin | |
+| 1–8 Dec | Deck: cost numbers, the ask, accuracy result; pick the persona (see Known gaps) | Sachin | |
+| Anytime | Native speakers to check the Hindi, Kannada and Tamil messages | Sachin | |
+| 9–10 Dec | Full rehearsals; Sachin plays Manju on the phone | Both | |
+| 11–12 Dec | Record the video | Both | |
+| 13 Dec | Submit | Both | |
+
+**Real bills:** never in the repo (it is public) and never through the free Gemini tier (Google may train on it).
+Photos and filled-in labels go in `data/real_bills/` (git-ignored); only the final score is committed. Reading them
+with the AI needs a paid key or each owner's OK for that.
 
 ## P0: left to finish (by 29 Nov)
 
@@ -75,6 +97,11 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
+
+### 2026-11-29 (evening) · Dakshan (with Claude)
+- Work split with Sachin from today: table "Who does what" at the top. Sachin starts on real bills (template
+  `docs/bill-labels-template.csv`, files in git-ignored `data/real_bills/`) and the *Shaurya Alloys* copy.
+- **Next:** Dakshan: live rehearsal with the phone. Sachin: read AGENTS.md, then the first bills.
 
 ### 2026-11-29 (later) · Dakshan (with Claude)
 - Bill photo upload on the dashboard (branch `dakshan/photo-upload`): photo → read → validators → matcher, then a
