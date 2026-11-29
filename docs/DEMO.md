@@ -33,7 +33,7 @@ phone with the Telegram demo chat and answers by voice. Everything else is a cli
 | 2:20–3:10 | **W2.** Open *Bharath Electricals BE/6074*. Show the drafted message (GSTIN, invoice, taxable ₹24,000, GST ₹4,320). Click **Approve as owner (demo)**, then **A day passes**. | "Here the shop has the bill but the supplier never reported it. With the owner's OK, the agent asks the supplier to fix it, then checks the portal every day." |
 | | Case closes. Read the outcome: the credit flows into the Nov 2026 GSTR-2B, generated 14 Dec, not October's. | "The supplier filed a correction; the agent matched it and closed the case. It even says which month the credit lands in: that's a rule card, not the model. A supplier who stays silent goes to the CA after three checks (*Tumkur Steel Works*)." |
 | 3:10–4:00 | **W3.** Open *Chamundi Packaging* (W3). Show: registration cancelled with effect from 01-07-2026, 3 bills, GST ₹16,047, each with what GSTR-2B showed and when it was observed. Click **Send to the CA**, show the proof list (present / not found). | "Now the supplier's registration is cancelled back to July. Three bills are exposed. The agent builds an evidence pack along the lines of the Punjab and Haryana High Court's *Shaurya Alloys* judgment: invoices, e-way bills, transport receipts and so on, marking what we have and what's missing. It's persuasive, not binding outside that state, and it guarantees nothing. The accountant judges whether it's enough." |
-| 4:00–4:30 | Point at the readiness meter and the banner. | "What's real: the bill reading, the rules, the agent, messages in the person's own language (English and 10 Indian languages), voice replies, the Telegram messages. What's simulated, and labelled so: the GST portal, because student teams can't get GSTN access. It prepares; the owner approves every message; the accountant files. It never files and never touches money." |
+| 4:00–4:30 | Click **Prepare the read-back** (up to 15 s live: start talking). Show the owner's text in `<LANG>`, then **Owner confirms (demo)**: "Ready for CA filing (SIMULATED)". | "Before anything is filed, the owner reads what's being prepared in their name, in their language: what matches, what's held back and why. Every figure is computed; the translation must carry exactly the same numbers. What's real: the bill reading, the rules, the agent, messages in the person's own language (English and 10 Indian languages), voice replies, the Telegram messages. What's simulated, and labelled so: the GST portal, because student teams can't get GSTN access. It prepares; the owner approves every message; the accountant files. It never files and never touches money." |
 | 4:30–5:00 | Deck: business model slide. | "The accountant pays: ₹499 a month for up to 25 clients, ₹999 for up to 75. The trader uses it free. Our ask: [the ask from the deck]." |
 
 **Timing check:** in rehearsal each Telegram send took 4–7 s and each voice reply was understood in 2–10 s.
@@ -71,8 +71,7 @@ W1 must fit in 90 s; if it runs long, drop the Tumkur sentence in W2 first.
 
 ## Different from spec §9
 
-- **Not shown:** the composition supplier ("no credit on this bill") and the read-back before filing; not on the
-  dashboard yet.
+- **Not shown:** the composition supplier ("no credit on this bill"); not on the dashboard yet.
 - **W1 answer:** "never ordered" as in §9. Rehearsed live in Tamil were "still coming", "arrived" and unclear
   twice. **Rehearse "never ordered" by voice at least once before recording.**
 - **W2 order:** the closing case is shown first; the silent supplier is a sentence.

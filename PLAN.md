@@ -25,7 +25,7 @@ Dakshan keeps the code and the phone runs; Sachin takes the work that needs no c
 |---|---|---|---|
 | 29 Nov | Live rehearsal of `docs/DEMO.md` with the phone: "never ordered" by voice, photo upload clicked through the page | Dakshan | |
 | 30 Nov – 2 Dec | Hindi and Kannada live runs; fix what breaks | Dakshan | |
-| 3–6 Dec | Owner's read-back before filing ("what is being filed in your name", in their language, through `guard.check()`) | Dakshan | |
+| 3–6 Dec | Owner's read-back before filing ("what is being filed in your name", in their language, through `guard.check()`) | Dakshan | Built 29 Nov (dashboard card) |
 | As bills arrive | Score real bills against Sachin's labels (`gstagent.accuracy` reading a labels file) | Dakshan | |
 | From 29 Nov | Collect 20–40 real bills, each with **written consent**; label each in `docs/bill-labels-template.csv` | Sachin | Consent form drafted (`docs/bill-consent-form.md`, 29 Nov); no bills yet |
 | 30 Nov – 3 Dec | Certified copy of *Shaurya Alloys* (P&H HC, CWP-34296-2024): check paras 103(vi) and 103(iv) against `itc.evidence_pack@2`; then the 13 cards marked `verify_before_finale` against CBIC text | Sachin | |
@@ -104,6 +104,13 @@ left, and what the next person should do first. Keep each entry to a few lines; 
   stay offline; the labels file's `consent_from` column takes the form number, not the owner's name.
 - **To check:** that the paid Claude/Gemini terms really exclude training, and that we have a paid key for each.
 - **Next:** Sachin: first 8–10 bills from 2–3 shops, labelled in `data/real_bills/labels.csv`.
+
+### 2026-11-29 (night) · Dakshan (with Claude)
+- Owner's read-back before filing (branch `dakshan/read-back`): `readback.py` + a dashboard card; demo script
+  step 4:00 uses it. Checked live: Tamil and Hindi, numbers carried both ways (~14 s each: the two faster Gemini
+  models were busy and timed out first). Clicked through offline in the browser. 294 tests.
+- **Not done:** sending the read-back to the owner's phone as a voice note; it's only on the dashboard.
+- **Next:** the live rehearsal with the phone (now includes the read-back).
 
 ### 2026-11-29 (evening) · Dakshan (with Claude)
 - Work split with Sachin from today: table "Who does what" at the top. Sachin starts on real bills (template

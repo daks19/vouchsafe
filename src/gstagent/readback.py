@@ -1,0 +1,88 @@
+"""The owner's read-back before filing: what the CA is preparing for this period, in the owner's own words.
+
+Built in Python from the matcher and the cases, so every figure is computed, never written by the model. The model
+only translates it, and the translation must carry exactly the same numbers (none added, changed or dropped).
+Nothing here files anything: the owner confirms on the dashboard, then the CA files (simulated).
+"""
+
+from __future__ import annotations
+
+import hashlib
+from datetime import date
+from decimal import Decimal
+from typing import Callable
+
+from gstagent import guard, language
+from gstagent.llm import LLMError
+from gstagent.models import BookEntry, Match, MatchStatus
+from gstagent.rules.logic import rupees
+
+
+def _w1(f: dict, outcome: str | None) -> str:
+    state = ("your CA kept it Pending in IMS" if "Pending" in (outcome or "")
+             else "goods arrived; it will be matched when the bill comes" if "arrived" in (outcome or "")
+             else "still being checked" if not outcome else "settled by your CA")
+    return f"- {f['supplier']} invoice {f['invoice_no']}, {rupees(Decimal(f['value']))}: on the GST portal, " \
+           f"but you have no bill. Not claimed; {state}."
+
+
+def draft(period: str, matches: list[Match], bills: dict[str, BookEntry], cases: list[dict]) -> tuple[str, list]:
+    """English read-back and the facts its numbers come from. `cases`: each case's view plus its waiting state."""
+    held = {s["bill_id"] for c in cases if c["workflow"] == "W3" for s in c["snapshots"]}
+    ok = [bills[m.book_id] for m in matches if m.status == MatchStatus.MATCHED and m.book_id not in held]
+    gst = sum((b.tax for b in ok), Decimal("0"))
+    month = date(int(period[2:]), int(period[:2]), 1)
+    facts: list = [len(ok), gst, month.year]
+    lines = [f"Before your CA files anything for your {month:%B %Y} purchases, please check this.",
+             f"{len(ok)} bills match what your suppliers filed, with GST of {rupees(gst)}. Your CA checks them "
+             "before claiming."]
+    later, held_lines = [], []
+    for c in cases:
+        f, out = c["facts"], c["outcome"]
+        if c["workflow"] == "W1":
+            held_lines.append(_w1(f, out))
+            facts += [f["invoice_no"], Decimal(f["value"])]
+        elif c["workflow"] == "W2" and (out or "").startswith("Supplier fixed"):
+            later.append(f"- {f['supplier']} invoice {f['invoice_no']}: GST {rupees(Decimal(f['tax']))}. The supplier "
+                         "corrected it, so this credit comes in a later month.")
+            facts += [f["invoice_no"], Decimal(f["tax"])]
+        elif c["workflow"] == "W2":
+            amt = rupees(Decimal(f["at_risk"]))
+            held_lines.append(f"- {f['supplier']} invoice {f['invoice_no']}: " + (
+                f"GST {amt} not claimed for now; the supplier has not reported it." if f["problem"] == "missing_in_2b"
+                else f"the supplier filed a different amount, so {amt} of its GST is at risk; your CA decides what "
+                     "to claim."))
+            facts += [f["invoice_no"], Decimal(f["at_risk"])]
+        elif c["workflow"] == "W3" and c["snapshots"]:
+            tax = sum((bills[s["bill_id"]].tax for s in c["snapshots"]), Decimal("0"))
+            held_lines.append(f"- {f['supplier']}: {len(c['snapshots'])} bills, GST {rupees(tax)}. The supplier's "
+                              "registration was cancelled from an earlier date; your CA decides, using the evidence pack.")
+            facts += [len(c["snapshots"]), tax]
+    if held_lines:
+        lines += ["Not claimed for now:", *held_lines]
+    if later:
+        lines += ["Comes in a later month:", *later]
+    lines.append("Nothing is filed until you say yes here and your CA files it (SIMULATED).")
+    text = "\n".join(lines)
+    g = guard.check(text, facts)
+    if not g.ok:
+        raise ValueError(f"number guard blocked the read-back: {g.unknown}")
+    return text, facts
+
+
+def in_language(text: str, lang: str, translate: Callable[[str, str], str]) -> dict:
+    """The read-back in the owner's language, English beside it; the hash binds the owner's yes to this exact text."""
+    out = {"text": text, "text_en": None, "lang": "en-IN", "note": None}
+    if lang != "en-IN":
+        name = language.LANGUAGES.get(lang, lang)
+        try:
+            t = translate(text, lang)
+        except LLMError as e:
+            out["note"] = f"Shown in English: no {name} version yet ({e})."
+        else:
+            if guard.check(t, [text]).ok and guard.check(text, [t]).ok:  # same numbers both ways: none dropped
+                out = {"text": t, "text_en": text, "lang": lang, "note": None}
+            else:
+                out["note"] = f"Shown in English: the {name} version did not carry the same numbers."
+    out["sha256"] = hashlib.sha256(out["text"].encode()).hexdigest()
+    return out

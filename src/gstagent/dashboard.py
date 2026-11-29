@@ -26,10 +26,11 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
 
-from gstagent import ca_queue, data, extract, language, llm
+from gstagent import ca_queue, data, extract, language, llm, readback
 from gstagent.agent import cases as agent_cases, demo, reply
 from gstagent.agent.graph import RULES, Agent, ca_problem
 from gstagent.channels import live, telegram
+from gstagent.matcher import reconcile
 from gstagent.mock_gstn.app import app as mock_app
 
 log = logging.getLogger("gstagent.dashboard")
@@ -70,6 +71,10 @@ class Decision(BaseModel):
     sha256: str
 
 
+class Confirm(BaseModel):
+    sha256: str  # hash of the read-back text the owner saw
+
+
 class Run(BaseModel):
     run: int  # the scenario run the page loaded; a tab left open across Reset gets 409
 
@@ -98,6 +103,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         s["cases"] = {c["case_id"]: c for c in demo.cases_for(portal, lang)}
         s["agent"] = Agent(portal, classify=classify, today=demo.TODAY, translate=translate, deliver=deliver)
         s["voice"], s["last_error"], s["seen"] = {}, None, []
+        s["readback"], s["confirmed"] = None, None  # last read-back shown; the hash the owner said yes to
         for c in s["cases"].values():
             s["agent"].open(c)
 
@@ -291,6 +297,35 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
                     "bill_id": result.bill.id if result.bill else None,
                     "rows": [q.model_dump(mode="json") for q in result.queue], "case_id": opened,
                     "matched_case": matched}
+
+    def readback_en() -> str:
+        """The English read-back for the cases as they stand now (call under the lock)."""
+        books = data.load_books() + s["seen"]
+        records = data.portal_records_from_2b(data.load_json("gstr2b_102026.json"))
+        matches = reconcile(books, records, RULES, agent_cases.period_start(demo.PERIOD))
+        views = [{**(v := s["agent"].view(cid)), "facts": v["facts"] or c["facts"], "workflow": c["workflow"]}
+                 for cid, c in s["cases"].items()]
+        return readback.draft(demo.PERIOD, matches, {b.id: b for b in books}, views)[0]
+
+    @app.get("/api/readback")
+    def get_readback():
+        """What the CA is preparing to file, in the owner's language, for the owner to confirm."""
+        with lock:
+            text, run_now = readback_en(), s["run"]
+        rb = readback.in_language(text, lang, translate)  # translation outside the lock: it can take seconds
+        with lock:
+            same_run(run_now)
+            s["readback"] = rb
+            return {**rb, "confirmed": rb["sha256"] == s["confirmed"]}
+
+    @app.post("/api/readback/confirm")
+    def confirm_readback(body: Confirm):
+        with lock:
+            rb = s["readback"]
+            if not rb or body.sha256 != rb["sha256"] or readback_en() != (rb["text_en"] or rb["text"]):
+                raise HTTPException(409, "The read-back changed since it was shown. Open it again before confirming.")
+            s["confirmed"] = rb["sha256"]
+            return {**rb, "confirmed": True}
 
     @app.post("/api/reset")
     def reset_route():
