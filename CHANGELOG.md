@@ -5,6 +5,7 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Added
+- `docs/legal-check.md`: findings from checking *Shaurya Alloys* para 103 (commentary only so far) and the 13 `verify_before_finale` cards. Three need a look: `itc.gstr1a_flow` (cut-off is the GSTR-1 due date, not the 14th), `gst.rate_check` (28% gone from 01-02-2026), `tds.contractor` (payment codes disagree).
 - `docs/bill-consent-form.md`: one-page written consent for shop owners who lend real bills for the accuracy test (only the overall score is public, paid AI only, deleted by 31 Jan 2027, can withdraw any time). Filled-in forms stay offline.
 - Owner's read-back before filing (`readback.py`, dashboard card): what matches the suppliers' filings, what's held back and why, what comes in a later month, all computed in Python, in the owner's language. The translation must carry exactly the same numbers (none dropped); the owner's yes is bound to the exact text and lapses when a case changes. Then "Ready for CA filing (SIMULATED)".
 - PLAN.md: who does what until 13 Dec (Dakshan: code and phone runs; Sachin: real bills, legal checks, deck). `docs/bill-labels-template.csv` for labelling real bills; `data/real_bills/` is git-ignored.
