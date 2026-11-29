@@ -1,0 +1,31 @@
+id: itc.gstr1a_flow
+version: 2
+title: When a supplier's GSTR-1A correction reaches the buyer (IMS now, GSTR-2B by the GSTR-1 due date)
+effective_from: 2026-11-30
+selects_on: the date the supplier files GSTR-1A
+params: {gstr2b_generation_day: 14, gstr1_due_day: {monthly: 11, quarterly: 13}}
+citations:
+  - "CGST Rule 60(7)(iia), inserted by Notification 12/2024-CT (10-07-2024): a GSTR-1A filed after the due date of the previous period's GSTR-1, up to the due date of this period's GSTR-1, goes into this period's GSTR-2B"
+  - "GSTR-1 due date: 11th of the next month; 13th for IFF and quarterly GSTR-1 (QRMP)"
+  - "CGST Rule 60(7): GSTR-2B for a month is generated on the 14th of the following month"
+  - "GSTN IMS FAQ: supplier records saved in GSTR-1/IFF/1A appear in IMS once saved"
+verify_before_finale: true
+notes: >-
+  Version 1 used the 14th (GSTR-2B generation day) as the cut-off; the legal check (docs/legal-check.md, 29 Nov 2026)
+  found the rule's cut-off is the supplier's GSTR-1 due date. A GSTR-1A filed on the 12th or 13th therefore goes
+  into the next period's GSTR-2B (13th for a supplier filing IFF/quarterly). When the supplier's filing type is not
+  known, monthly (the 11th) is assumed: it never shows a credit earlier than it arrives. Version 1 is kept so old
+  results can be reproduced. Rule wording read via two write-ups; open the notification itself before the finale.
+examples:
+  - {name: filed on the GSTR-1 due date makes the original period, as_of: 2026-12-11,
+     inputs: {original_period: "112026", gstr1a_filed_on: 2026-12-11},
+     expect: {in_ims_now: true, itc_2b_period: "112026", itc_2b_available_on: 2026-12-14, later_than_original_period: false}}
+  - {name: filed the day after the due date lands in the next period, as_of: 2026-12-12,
+     inputs: {original_period: "112026", gstr1a_filed_on: 2026-12-12},
+     expect: {itc_2b_period: "122026", itc_2b_available_on: 2027-01-14, later_than_original_period: true}}
+  - {name: a quarterly supplier has until the 13th, as_of: 2026-12-13,
+     inputs: {original_period: "112026", gstr1a_filed_on: 2026-12-13, supplier_files: quarterly},
+     expect: {itc_2b_period: "112026", later_than_original_period: false}}
+  - {name: filed late in the month goes to that month's GSTR-2B, as_of: 2026-12-20,
+     inputs: {original_period: "102026", gstr1a_filed_on: 2026-12-20},
+     expect: {itc_2b_period: "122026", itc_2b_available_on: 2027-01-14, later_than_original_period: true}}

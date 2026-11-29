@@ -21,7 +21,7 @@ Build plan: [PLAN.md](PLAN.md) · Demo script: [docs/DEMO.md](docs/DEMO.md) · R
 
 ```bash
 uv sync
-uv run pytest -q                                    # 297 tests: rule cards, matcher, guard, mock portal, bill pipeline, agent, languages, channels, dashboard
+uv run pytest -q                                    # 301 tests: rule cards, matcher, guard, mock portal, bill pipeline, agent, languages, channels, dashboard
 uv run python -m gstagent.demo                      # reconciliation + rule checks on the synthetic trader
 uv run python -m gstagent.synth.generate            # regenerate data/synthetic (deterministic, --seed 7)
 uv run uvicorn gstagent.mock_gstn.app:app --port 8100   # simulated GST portal; docs at /docs
@@ -95,7 +95,7 @@ state → re-snap). Their `.reply.json` files are live Gemini recordings (27 Nov
 | `gst.tax_split` | 1 | Same state → CGST + SGST in equal halves; different states → IGST only (IGST Act s.5, 7, 8; CGST Act s.9). SEZ/imports not detected, so a mismatch is a review |
 | `gst.rate_check` | 1 (to 21 Sep 2025), 2 (from 22 Sep 2025) | Judged on the invoice's own date; never auto-reject |
 | `itc.time_limit_16_4` | 1 | 30 November after the financial year, or the annual return date if earlier (pass `annual_return_filed_on`). With `filing_scheme`, also the last GSTR-3B that can carry the claim: October's for monthly filers (due 20 Nov), the Jul–Sep quarter's for QRMP filers (due 22/24 Oct) |
-| `itc.gstr1a_flow` | 1 (*verify*) | A GSTR-1A record shows in IMS once saved; its ITC lands in the next GSTR-2B generated after filing (usually the next period's), Rule 60(7)(iia) |
+| `itc.gstr1a_flow` | 2 (*verify*) | A GSTR-1A record shows in IMS once saved; its ITC lands in the GSTR-2B of the period whose GSTR-1 due date (11th, or 13th for quarterly) it beats, Rule 60(7)(iia). v1 used the 14th |
 | `itc.evidence_pack` | 1, 2 (*verify*) | *Shaurya Alloys* para 103(vi): proof such as invoices, e-way bills, transport receipts, weighbridge slips, stock and consumption records (examples, not a checklist; no score). v2 lists bank payment and toll receipts as other useful proof. Binding only in Punjab, Haryana and Chandigarh; never a guarantee |
 | `itc.supplier_reported` | 1 (to Sep 2022), 2 (adds 16(2)(ba) from Oct 2022) | ITC at risk if the supplier has not reported, or if the ITC is restricted under Section 38; reporting is never treated as proof of payment |
 | `itc.rule_37a` | 1 (*verify*) | Supplier's GSTR-3B missing on 30 Sep after the FY → reverse by 30 Nov, re-avail when filed; a year-end check, not a payment detector |

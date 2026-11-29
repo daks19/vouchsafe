@@ -2,6 +2,7 @@ id: itc.gstr1a_flow
 version: 1
 title: When a supplier's GSTR-1A correction reaches the buyer (IMS now, GSTR-2B next)
 effective_from: 2024-07-10
+effective_to: 2026-11-29
 selects_on: the date the supplier files GSTR-1A
 params: {gstr2b_generation_day: 14}
 citations:
