@@ -18,12 +18,16 @@ from gstagent.models import BookEntry, Match, MatchStatus
 from gstagent.rules.logic import rupees
 
 
-def _w1(f: dict, outcome: str | None) -> str:
-    state = ("your CA kept it Pending in IMS" if "Pending" in (outcome or "")
-             else "goods arrived; it will be matched when the bill comes" if "arrived" in (outcome or "")
-             else "still being checked" if not outcome else "settled by your CA")
-    return f"- {f['supplier']} invoice {f['invoice_no']}, {rupees(Decimal(f['value']))}: on the GST portal, " \
-           f"but you have no bill. Not claimed; {state}."
+def _state(outcome: str | None, default: str) -> str:
+    """Who did what on the case, in a few words; `default` while nobody has decided yet."""
+    o = (outcome or "").removesuffix(".").replace(" (SIMULATED)", "")
+    for start, says in (("Closed by the CA", "closed by your CA"),  # its reason is free text: never repeated here
+                        ("Marked Pending", "marked Pending in IMS until the goods arrive"),
+                        ("Goods arrived", "goods arrived; it will be matched when the bill comes"),
+                        ("Owner declined", "you chose not to send the message")):
+        if o.startswith(start):
+            return says
+    return "your CA " + o.removeprefix("The CA ") if o.startswith("The CA ") else default
 
 
 def draft(period: str, matches: list[Match], bills: dict[str, BookEntry], cases: list[dict]) -> tuple[str, list]:
@@ -40,7 +44,8 @@ def draft(period: str, matches: list[Match], bills: dict[str, BookEntry], cases:
     for c in cases:
         f, out = c["facts"], c["outcome"]
         if c["workflow"] == "W1":
-            held_lines.append(_w1(f, out))
+            held_lines.append(f"- {f['supplier']} invoice {f['invoice_no']}, {rupees(Decimal(f['value']))}: on the GST "
+                              f"portal, but you have no bill. Not claimed; {_state(out, 'still being checked')}.")
             facts += [f["invoice_no"], Decimal(f["value"])]
         elif c["workflow"] == "W2" and (out or "").startswith("Supplier fixed"):
             later.append(f"- {f['supplier']} invoice {f['invoice_no']}: GST {rupees(Decimal(f['tax']))}. The supplier "
@@ -49,14 +54,15 @@ def draft(period: str, matches: list[Match], bills: dict[str, BookEntry], cases:
         elif c["workflow"] == "W2":
             amt = rupees(Decimal(f["at_risk"]))
             held_lines.append(f"- {f['supplier']} invoice {f['invoice_no']}: " + (
-                f"GST {amt} not claimed for now; the supplier has not reported it." if f["problem"] == "missing_in_2b"
-                else f"the supplier filed a different amount, so {amt} of its GST is at risk; your CA decides what "
-                     "to claim."))
+                f"GST {amt} not claimed for now; the supplier has not reported it" + (f"; {_state(out, '')}." if out else ".")
+                if f["problem"] == "missing_in_2b"
+                else f"the supplier filed a different amount, so {amt} of its GST is at risk; "
+                     f"{_state(out, 'your CA decides what to claim')}."))
             facts += [f["invoice_no"], Decimal(f["at_risk"])]
         elif c["workflow"] == "W3" and c["snapshots"]:
             tax = sum((bills[s["bill_id"]].tax for s in c["snapshots"]), Decimal("0"))
             held_lines.append(f"- {f['supplier']}: {len(c['snapshots'])} bills, GST {rupees(tax)}. The supplier's "
-                              "registration was cancelled from an earlier date; your CA decides, using the evidence pack.")
+                              f"registration was cancelled from an earlier date; {_state(out, 'your CA decides, using the evidence pack')}.")
             facts += [len(c["snapshots"]), tax]
     if held_lines:
         lines += ["Not claimed for now:", *held_lines]

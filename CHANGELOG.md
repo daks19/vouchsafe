@@ -32,6 +32,10 @@ All notable changes to this project. Newest first. Dates are when the work lande
   only, on the CA's click. 13 offline tests.
 
 ### Changed
+- The Telegram listener retries if Telegram can't be reached at start-up (it used to stop for good, so replies never arrived).
+- A busy Gemini model is skipped for 5 minutes instead of being waited on again by every call. Live: start-up 75 s → 17 s, bill photo read 3.3 s.
+- The read-back says who really decided (the owner's IMS Pending vs the CA's; the CA's proof request on W3).
+- The hand-off reads "read as: never ordered", not the code word; long GSTINs wrap in the message boxes.
 - Translations keep the line breaks.
 - W2 cases name the supplier as registered (a photo gives the name as printed, often in capitals).
 - Demo script: the bill photo step is now on the dashboard, not a terminal command.
