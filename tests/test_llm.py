@@ -17,6 +17,7 @@ def env(monkeypatch, tmp_path):
     monkeypatch.chdir(tmp_path)  # no real .env leaks in
     for k in ("LLM_PROVIDER", "LLM_MODEL", *llm.KEYS.values()):
         monkeypatch.delenv(k, raising=False)
+    monkeypatch.setattr(llm, "_busy_until", {})  # no busy model carried over from another test
     return monkeypatch
 
 
@@ -167,3 +168,23 @@ def test_without_a_groq_key_busy_gemini_is_still_an_error(env):
     env.setattr(llm.httpx, "post", fake_post({"error": {}}, status=503)[0])
     with pytest.raises(llm.Busy):
         llm.ask_json([TEXT], SCHEMA)
+
+
+def test_a_busy_gemini_model_is_skipped_for_a_while(env):
+    env.setenv("GEMINI_API_KEY", "g")
+    sent = []
+
+    def post(url, headers, json, timeout):
+        sent.append(json["model"])
+        if json["model"] == llm.GEMINI_MODELS[0]:
+            raise httpx.ReadTimeout("busy")
+        return httpx.Response(200, request=httpx.Request("POST", url), json={"status": "completed", "steps": [
+            {"type": "model_output", "content": [{"type": "text", "text": "{}"}]}]})
+    env.setattr(llm.httpx, "post", post)
+    llm.ask_json([TEXT], SCHEMA)
+    llm.ask_json([TEXT], SCHEMA)  # the second call goes straight to the next model: no second wait
+    assert sent == [llm.GEMINI_MODELS[0], llm.GEMINI_MODELS[1], llm.GEMINI_MODELS[1]]
+    env.setattr(llm, "_busy_until", {m: float("inf") for m in llm.GEMINI_MODELS})
+    sent.clear()
+    llm.ask_json([TEXT], SCHEMA)  # all marked busy: try them all again rather than give up
+    assert sent[0] == llm.GEMINI_MODELS[0]
