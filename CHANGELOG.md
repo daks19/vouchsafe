@@ -5,6 +5,7 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Added
+- `docs/native-check.md`: sheet for Hindi, Kannada and Tamil readers to check the demo messages (W1 question, read-back, W2 supplier message, scripted replies), with what to look for and a findings table.
 - Owner's read-back before filing (`readback.py`, dashboard card): what matches the suppliers' filings, what's held back and why, what comes in a later month, all computed in Python, in the owner's language. The translation must carry exactly the same numbers (none dropped); the owner's yes is bound to the exact text and lapses when a case changes. Then "Ready for CA filing (SIMULATED)".
 - PLAN.md: who does what until 13 Dec (Dakshan: code and phone runs; Sachin: real bills, legal checks, deck). `docs/bill-labels-template.csv` for labelling real bills; `data/real_bills/` is git-ignored.
 - Dashboard: **Add a bill photo**. The photo is read, checked and matched (`POST /api/bills`, reusing `ca_queue.process`); a bill the supplier hasn't reported opens a new W2 case, a matching bill points to its case, a bad photo asks for a re-snap, a repeat is counted once. Offline it reads the sample photos from their recordings.

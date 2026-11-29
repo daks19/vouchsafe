@@ -30,7 +30,7 @@ Dakshan keeps the code and the phone runs; Sachin takes the work that needs no c
 | From 29 Nov | Collect 20–40 real bills, each with **written consent**; label each in `docs/bill-labels-template.csv` | Sachin | |
 | 30 Nov – 3 Dec | Certified copy of *Shaurya Alloys* (P&H HC, CWP-34296-2024): check paras 103(vi) and 103(iv) against `itc.evidence_pack@2`; then the 13 cards marked `verify_before_finale` against CBIC text | Sachin | |
 | 1–8 Dec | Deck: cost numbers, the ask, accuracy result; pick the persona (see Known gaps) | Sachin | |
-| Anytime | Native speakers to check the Hindi, Kannada and Tamil messages | Sachin | |
+| Anytime | Native speakers to check the Hindi, Kannada and Tamil messages | Sachin | Started 29 Nov: sheet in `docs/native-check.md`; live translations needed |
 | 9–10 Dec | Full rehearsals; Sachin plays Manju on the phone | Both | |
 | 11–12 Dec | Record the video | Both | |
 | 13 Dec | Submit | Both | |
@@ -97,6 +97,14 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
+
+### 2026-11-29 (very late) · Sachin (with Claude)
+- Native-speaker check started (branch `sachin/native-check`): `docs/native-check.md` lists the messages that go
+  out in Hindi, Kannada or Tamil (W1 question, read-back, a W2 supplier message, the scripted reply), what to look
+  for, and a findings table. English texts taken from an offline demo run.
+- **Blocked on:** the live translations (need an AI key). Dakshan: please share texts or screenshots from your next
+  live run in hi, kn and ta.
+- **Next:** Sachin: find one reader per language; the scripted replies (part D) can be checked now.
 
 ### 2026-11-29 (night) · Dakshan (with Claude)
 - Owner's read-back before filing (branch `dakshan/read-back`): `readback.py` + a dashboard card; demo script
