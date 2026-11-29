@@ -352,7 +352,7 @@ def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date
         extra = (st["effective_from"], str(len(bills)), rupees(total), *(rupees(b.tax) for b in bills),
                  *(b.invoice_no for b in bills), *(b.invoice_date.isoformat() for b in bills),
                  *(sn["sha256"][:12] for sn in snaps), *(p.explanation for p in packs), *seen)
-        return {"snapshots": snaps, "missing": missing, "facts": {**f, "supplier": name},
+        return {"snapshots": snaps, "missing": missing, "facts": {**f, "supplier": name, "effective_from": st["effective_from"]},
                 "draft": _draft(s, "ca_handoff", "CA", "\n".join(lines), then="handoff", extra=extra),
                 "timeline": [_event("portal.checked", f"cancelled from {st['effective_from']}; {len(bills)} bills exposed")]}
 

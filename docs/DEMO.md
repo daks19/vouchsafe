@@ -14,7 +14,8 @@ phone with the Telegram demo chat and answers by voice. Everything else is a cli
 3. Start the dashboard: `uv run python -m gstagent.dashboard --lang <LANG> --channel telegram`
    (`ta-IN` is rehearsed live; use `hi-IN` or `kn-IN` only after a live run in that language).
 4. Open http://localhost:8000. The banner must say Telegram, not "simulated", and show "Last AI answer: …".
-   Start-up takes about 6 s.
+   Start it 2 minutes before going on: start-up takes 15–20 s when Gemini is busy, and the page won't load until
+   it's up.
 5. Click **Reset scenario** once (it asks first) and check that 6 cases are listed and the meter shows 0 of 6.
 6. On the phone: Telegram open on the demo chat, volume up, mic allowed.
 7. Have the sample photo `tests/fixtures/bills/nandi_missing_in_2b.png` on the desktop, ready to pick. In this
@@ -43,7 +44,7 @@ W1 must fit in 90 s; if it runs long, drop the Tumkur sentence in W2 first.
 
 | What | Do |
 |---|---|
-| Banner says "simulated" or the page is blank | Wait 10 s (it shows "Loading…" while starting). Still wrong: restart the dashboard command. |
+| Banner says "simulated" or the page won't load | It is still starting: wait 20 s and reload. Still wrong: restart the dashboard command. |
 | Voice note doesn't reach the phone in 15 s | Say "the network's slow, here's the same step typed" and type Manju's answer in the **Demo** box on the case. |
 | Reply read as unclear | That's the designed path: the agent asks once more. Manju repeats it more clearly. Two unclear answers also go to the CA, so the story still ends at Keep Pending. |
 | An AI service is busy | Nothing to do: it moves to the next model by itself (the banner shows which answered). |
@@ -72,6 +73,5 @@ W1 must fit in 90 s; if it runs long, drop the Tumkur sentence in W2 first.
 ## Different from spec §9
 
 - **Not shown:** the composition supplier ("no credit on this bill"); not on the dashboard yet.
-- **W1 answer:** "never ordered" as in §9. Rehearsed live in Tamil were "still coming", "arrived" and unclear
-  twice. **Rehearse "never ordered" by voice at least once before recording.**
+- **W1 answer:** "never ordered" as in §9; rehearsed live by voice in Tamil on 30 Nov (all steps passed).
 - **W2 order:** the closing case is shown first; the silent supplier is a sentence.

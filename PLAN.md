@@ -12,7 +12,7 @@ Taking a task? Put your name in its Owner cell first, so two people (or two agen
 | 3 Dec | **Agent + three workflows** | LangGraph loop runs W1, W2, W3 end to end on the mock portal, twice in a row, with approval pauses | Built, merged (PR #1); live run passed in Hindi, Tamil, Telugu (26 Nov) | Dakshan |
 | 7 Dec | **Real channels** | Question and Sarvam voice reply in Hindi, Tamil, Telugu, Kannada, English and the other supported languages on a low-cost Android, through a Telegram bot (WhatsApp is locked, see Known gaps) | Live W1 on Telegram worked end to end in Tamil (27 Nov); other languages not run live yet | Dakshan |
 | 10 Dec | **CA dashboard + accuracy** | Dashboard shows each case with replies and proof; extraction accuracy measured on 20–40 real bills | Dashboard built and rehearsed live (28 Nov). Synthetic accuracy run: 40/40 bills, 600/600 fields. Real bills not started | Dakshan |
-| 12 Dec | **Hardening** | Demo script rehearsed, video recorded, README says what is simulated and what was reused | Script drafted (`docs/DEMO.md`, 29 Nov); not rehearsed as a whole; video not recorded | Dakshan |
+| 12 Dec | **Hardening** | Demo script rehearsed, video recorded, README says what is simulated and what was reused | Script drafted (`docs/DEMO.md`, 29 Nov); rehearsed live end to end 30 Nov (all steps passed, not timed); video not recorded | Dakshan |
 | 13 Dec | **Prototype submitted** | | | Dakshan |
 
 **Cut order if time runs short:** Q&A copilot → rule-change alert → notice check → Tally export. **Never cut W1.**
@@ -23,7 +23,7 @@ From 1 Dec Dakshan works alone; Sachin's started tasks moved to him (see the Pro
 
 | When | Task | Owner | Status |
 |---|---|---|---|
-| 29 Nov | Live rehearsal of `docs/DEMO.md` with the phone: "never ordered" by voice, photo upload clicked through the page | Dakshan | |
+| 29 Nov | Live rehearsal of `docs/DEMO.md` with the phone: "never ordered" by voice, photo upload clicked through the page | Dakshan | Done 30 Nov: all steps passed (see Progress log) |
 | 30 Nov – 2 Dec | Hindi and Kannada live runs; fix what breaks | Dakshan | |
 | 3–6 Dec | Owner's read-back before filing ("what is being filed in your name", in their language, through `guard.check()`) | Dakshan | Built 29 Nov (dashboard card) |
 | As bills arrive | Score real bills against the labels (`gstagent.accuracy` reading a labels file) | Dakshan | |
@@ -98,6 +98,13 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
+
+### 2026-12-01 (later) · Dakshan (with Claude)
+- Rechecked everything merged since the split (#17–#25): code reread, demo flow driven end to end through the API,
+  every read-back figure recomputed by hand from the data (all match). Found and fixed (branch
+  `dakshan/readback-late-bill`): after the Chamundi photo, the read-back counted CP/7781 as a clean match *and*
+  listed it as "no bill". Now counted once, with the cancelled supplier's exposed bills. Stale lines in DEMO.md
+  and PLAN.md fixed. 304 tests.
 
 ### 2026-12-01 · Dakshan (with Claude)
 - **Sachin has left the project; Dakshan works alone from here.** All of Sachin's work is on `main` (PRs #18, #19,
