@@ -12,7 +12,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Callable
 
-from gstagent import guard, language
+from gstagent import guard, gstin, language
 from gstagent.llm import LLMError
 from gstagent.models import BookEntry, Match, MatchStatus
 from gstagent.rules.logic import rupees
@@ -32,7 +32,18 @@ def _state(outcome: str | None, default: str) -> str:
 
 def draft(period: str, matches: list[Match], bills: dict[str, BookEntry], cases: list[dict]) -> tuple[str, list]:
     """English read-back and the facts its numbers come from. `cases`: each case's view plus its waiting state."""
-    held = {s["bill_id"] for c in cases if c["workflow"] == "W3" for s in c["snapshots"]}
+    dup = {m.book_id for m in matches if m.status == MatchStatus.DUPLICATE_IN_BOOKS}
+    exposed = {}  # W3 case -> bills of a cancelled supplier dated on or after the cancellation (photos included)
+    for c in cases:
+        f = c["facts"]
+        if c["workflow"] == "W3" and c["snapshots"]:
+            ids = {s["bill_id"] for s in c["snapshots"]}
+            if f.get("effective_from"):
+                ids |= {b.id for b in bills.values() if gstin.check(b.supplier_gstin_raw).gstin == f["ctin"]
+                        and b.invoice_date >= date.fromisoformat(f["effective_from"])}
+            exposed[c["case_id"]] = sorted(ids - dup)
+    held = {i for ids in exposed.values() for i in ids}
+    matched = {m.portal_key: m.book_id for m in matches if m.status == MatchStatus.MATCHED}
     ok = [bills[m.book_id] for m in matches if m.status == MatchStatus.MATCHED and m.book_id not in held]
     gst = sum((b.tax for b in ok), Decimal("0"))
     month = date(int(period[2:]), int(period[:2]), 1)
@@ -43,6 +54,8 @@ def draft(period: str, matches: list[Match], bills: dict[str, BookEntry], cases:
     later, held_lines = [], []
     for c in cases:
         f, out = c["facts"], c["outcome"]
+        if c["workflow"] == "W1" and f"{f['ctin']}|{f['invoice_no']}" in matched:
+            continue  # its bill came in later: counted with the bills that match, or with the cancelled supplier's
         if c["workflow"] == "W1":
             held_lines.append(f"- {f['supplier']} invoice {f['invoice_no']}, {rupees(Decimal(f['value']))}: on the GST "
                               f"portal, but you have no bill. Not claimed; {_state(out, 'still being checked')}.")
@@ -60,10 +73,11 @@ def draft(period: str, matches: list[Match], bills: dict[str, BookEntry], cases:
                      f"{_state(out, 'your CA decides what to claim')}."))
             facts += [f["invoice_no"], Decimal(f["at_risk"])]
         elif c["workflow"] == "W3" and c["snapshots"]:
-            tax = sum((bills[s["bill_id"]].tax for s in c["snapshots"]), Decimal("0"))
-            held_lines.append(f"- {f['supplier']}: {len(c['snapshots'])} bills, GST {rupees(tax)}. The supplier's "
+            ids = exposed[c["case_id"]]
+            tax = sum((bills[i].tax for i in ids), Decimal("0"))
+            held_lines.append(f"- {f['supplier']}: {len(ids)} bills, GST {rupees(tax)}. The supplier's "
                               f"registration was cancelled from an earlier date; {_state(out, 'your CA decides, using the evidence pack')}.")
-            facts += [len(c["snapshots"]), tax]
+            facts += [len(ids), tax]
     if held_lines:
         lines += ["Not claimed for now:", *held_lines]
     if later:
