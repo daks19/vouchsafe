@@ -98,6 +98,20 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-11-30 · Dakshan (with Claude)
+- **Live rehearsal of `docs/DEMO.md`, all steps passed** (`--lang ta-IN --channel telegram`), no errors, no manual
+  steps: bill photo (Nandi, read by gemini-3.5-flash-lite, new W2 case with a Kannada message) → W1 "never ordered"
+  by voice in Tamil (sent in 8 s, transcribed word for word, understood in 19 s by Groq) → CA Keep Pending → W2
+  closed after a day → W3 proof requested → read-back in Tamil, numbers intact, owner confirmed. Not timed end to end.
+- **Found:** start-up took ~75 s and the photo read was slow: Gemini was busy and each call waits out the full
+  timeout on every busy model (6 s for text, 120 s for a photo) before Groq or flash-lite answers. Long GSTINs
+  spill out of the narrow side-by-side message boxes. The hand-off shows "(read as: never_ordered)". The read-back
+  says "your CA decides" for W3 after the CA already asked for proof.
+- **Fixed after the run** (same branch): busy Gemini models skipped for 5 minutes (start-up 75 s → 17 s, photo
+  read 3.3 s, both live); the Telegram listener retries a failed first call; read-back wording from the real
+  outcome; plain words in the hand-off; GSTINs wrap. 297 tests.
+- **Next:** a timed run of the whole script, then Hindi and Kannada.
+
 ### 2026-11-29 (night) · Dakshan (with Claude)
 - Owner's read-back before filing (branch `dakshan/read-back`): `readback.py` + a dashboard card; demo script
   step 4:00 uses it. Checked live: Tamil and Hindi, numbers carried both ways (~14 s each: the two faster Gemini
