@@ -161,7 +161,7 @@ def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date
         if s["workflow"] == "W1":
             text = (f"{f['supplier']} invoice {f['invoice_no']} dated {_dd(f['invoice_date'])} for "
                     f"{rupees(Decimal(f['value']))} is in GSTR-2B with no bill. {f['to']} replied: \"{s.get('reply', '')}\" "
-                    f"(read as: {s.get('answer', 'no answer')}). One staff answer is not proof. "
+                    f"(read as: {s.get('answer', 'no answer').replace('_', ' ')}). One staff answer is not proof. "
                     "The CA decides whether to reject it in IMS.")
             return {"draft": _draft(s, "ca_handoff", "CA", text, then="handoff", extra=(s.get("reply", ""),))}
         tl = RULES.evaluate("itc.time_limit_16_4", today, invoice_date=f["invoice_date"], check_date=today,
