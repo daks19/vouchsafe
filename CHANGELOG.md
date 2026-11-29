@@ -5,6 +5,7 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Added
+- Draft prototype deck (13 slides, kept as a Claude artifact, linked in the PLAN.md Progress log): persona settled as Ramesh of Sri Lakshmi Agro Traders; cost to serve about ₹11 per client a month (estimate, assumptions on the slide); placeholders for the problem numbers, the ask and the real-bill accuracy.
 - `docs/native-check-texts.md`: live Hindi, Kannada and Tamil translations of the three demo messages (W1 question, read-back, supplier message) for the native-speaker check; all carry the same numbers as the English.
 - `itc.gstr1a_flow@2` (from 30 Nov 2026): a GSTR-1A correction goes into the GSTR-2B of the period whose GSTR-1 due date (11th; 13th for quarterly filers) it beats, per Rule 60(7)(iia). v1 used the 14th, so a correction filed on the 12th or 13th was shown a month early. Found by Sachin's legal check; v1 kept for old results.
 - `docs/native-check.md`: sheet for Hindi, Kannada and Tamil readers to check the demo messages (W1 question, read-back, W2 supplier message, scripted replies), with what to look for and a findings table.

@@ -29,7 +29,7 @@ Dakshan keeps the code and the phone runs; Sachin takes the work that needs no c
 | As bills arrive | Score real bills against Sachin's labels (`gstagent.accuracy` reading a labels file) | Dakshan | |
 | From 29 Nov | Collect 20–40 real bills, each with **written consent**; label each in `docs/bill-labels-template.csv` | Sachin | Consent form drafted (`docs/bill-consent-form.md`, 29 Nov); no bills yet |
 | 30 Nov – 3 Dec | Certified copy of *Shaurya Alloys* (P&H HC, CWP-34296-2024): check paras 103(vi) and 103(iv) against `itc.evidence_pack@2`; then the 13 cards marked `verify_before_finale` against CBIC text | Sachin | Started 29 Nov: findings in `docs/legal-check.md`; judgment text still needed |
-| 1–8 Dec | Deck: cost numbers, the ask, accuracy result; pick the persona (see Known gaps) | Sachin | |
+| 1–8 Dec | Deck: cost numbers, the ask, accuracy result; pick the persona (see Known gaps) | Sachin | Draft deck built 30 Nov (13 slides, Claude artifact; link in the Progress log); placeholders: problem numbers, the ask, real-bill accuracy |
 | Anytime | Native speakers to check the Hindi, Kannada and Tamil messages | Sachin | Started 29 Nov: sheet in `docs/native-check.md`; live translations in `docs/native-check-texts.md` (30 Nov) |
 | 9–10 Dec | Full rehearsals; Sachin plays Manju on the phone | Both | |
 | 11–12 Dec | Record the video | Both | |
@@ -87,7 +87,8 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 - Image duplicate check is an exact-bytes hash; switch to a perceptual hash once real photos come in.
 - Arithmetic check assumes one GST rate per bill.
 - CA-queue API keeps its state in memory.
-- Demo persona is "Ramesh, hardware trader", but the synthetic trade name is "Sri Lakshmi Agro Traders". Pick one before the video.
+- Demo persona: decided 30 Nov. Ramesh owns Sri Lakshmi Agro Traders (farm supplies and hardware, Mysuru), so the
+  deck matches the synthetic data; no code change. Say "farm supplies and hardware", not "hardware trader".
 - Groq reads bills worse than Gemini (1 of 3 fully right on 27 Nov); it is only the backup. `claude` (paid) is
   untested live.
 - Lyzr AI credits: terms unknown. Keep LangGraph unless the hackathon requires Lyzr.
@@ -97,6 +98,15 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
+
+### 2026-11-30 (night) · Sachin (with Claude)
+- Draft prototype deck, 13 slides: https://claude.ai/artifact/JtpDhi73XtXFhheuAq8VtE (private until shared from
+  its Share menu). Persona settled (see Known gaps). Cost to serve worked out: about ₹11 per client a month
+  (Gemini 3.5 Flash-Lite bill reading ₹7.2, text ₹2.1, Sarvam voice ₹1.7; ~₹7.4 with batch reading), against
+  ₹13–20 earned. Assumptions are on the slide.
+- **Placeholders:** the problem slide's two numbers (from the v4 deck), the ask, the real-bill accuracy result.
+- **Not checked:** how the slides render (no preview here); Gemini's official rate sheet; the ₹88/$ rate.
+- **Next:** team fills the placeholders; Dakshan's `docs/DEMO.md` line "[the ask from the deck]" follows the ask.
 
 ### 2026-11-30 (evening) · Dakshan (with Claude)
 - Merged Sachin's #21 (native-speaker check sheet). Unblocked it: `docs/native-check-texts.md` has messages A, B
