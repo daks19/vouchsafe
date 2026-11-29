@@ -81,3 +81,14 @@ def test_offline_the_read_back_is_sent_on_the_simulated_channel():
     rb = c.get("/api/readback").json()
     assert c.post("/api/readback/send", json={"sha256": rb["sha256"]}).json()["sent"] == "simulated channel"
     assert c.get("/api/readback").json()["sent"] == "simulated channel"
+
+
+def test_a_bill_that_comes_in_late_is_counted_once_and_with_its_cancelled_supplier():
+    c = client()
+    photo = (dashboard.SAMPLE_BILLS / "chamundi_matches_2b.png").read_bytes()
+    for _ in range(2):  # the second copy is a duplicate: still counted once
+        c.post("/api/bills", content=photo, headers={"content-type": "image/png"})
+    text = c.get("/api/readback").json()["text"]
+    assert "31 bills match what your suppliers filed, with GST of ₹1,61,970.50" in text  # not a clean match
+    assert "you have no bill" not in text  # the W1 line goes once its bill is in
+    assert "Chamundi Packaging: 4 bills, GST ₹27,207" in text  # ₹16,047 + CP/7781's ₹11,160, Chamundi cancelled

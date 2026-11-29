@@ -39,6 +39,7 @@ All notable changes to this project. Newest first. Dates are when the work lande
   only, on the CA's click. 13 offline tests.
 
 ### Changed
+- Read-back: a bill whose photo comes in after its W1 question is counted once (its W1 line goes), and a cancelled supplier's late bill is counted with that supplier's exposed bills, not as a clean match. W3 cases keep the cancellation date. Demo script and PLAN brought up to date (start-up time, rehearsal done).
 - PLAN.md: Sachin has left; his tasks (real bills, legal check leftovers, deck, native speakers) and the rehearsals, video and submission now name Dakshan.
 - Label template: `consent_from` takes the consent form's number, not the owner's name (matches the form).
 - The Telegram listener retries if Telegram can't be reached at start-up (it used to stop for good, so replies never arrived).
