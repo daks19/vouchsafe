@@ -30,7 +30,7 @@ Dakshan keeps the code and the phone runs; Sachin takes the work that needs no c
 | From 29 Nov | Collect 20–40 real bills, each with **written consent**; label each in `docs/bill-labels-template.csv` | Sachin | Consent form drafted (`docs/bill-consent-form.md`, 29 Nov); no bills yet |
 | 30 Nov – 3 Dec | Certified copy of *Shaurya Alloys* (P&H HC, CWP-34296-2024): check paras 103(vi) and 103(iv) against `itc.evidence_pack@2`; then the 13 cards marked `verify_before_finale` against CBIC text | Sachin | Started 29 Nov: findings in `docs/legal-check.md`; judgment text still needed |
 | 1–8 Dec | Deck: cost numbers, the ask, accuracy result; pick the persona (see Known gaps) | Sachin | |
-| Anytime | Native speakers to check the Hindi, Kannada and Tamil messages | Sachin | |
+| Anytime | Native speakers to check the Hindi, Kannada and Tamil messages | Sachin | Started 29 Nov: sheet in `docs/native-check.md`; live translations needed |
 | 9–10 Dec | Full rehearsals; Sachin plays Manju on the phone | Both | |
 | 11–12 Dec | Record the video | Both | |
 | 13 Dec | Submit | Both | |
@@ -120,6 +120,14 @@ left, and what the next person should do first. Keep each entry to a few lines; 
   read 3.3 s, both live); the Telegram listener retries a failed first call; read-back wording from the real
   outcome; plain words in the hand-off; GSTINs wrap. 297 tests.
 - **Next:** a timed run of the whole script, then Hindi and Kannada.
+
+### 2026-11-29 (very late) · Sachin (with Claude)
+- Native-speaker check started (branch `sachin/native-check`): `docs/native-check.md` lists the messages that go
+  out in Hindi, Kannada or Tamil (W1 question, read-back, a W2 supplier message, the scripted reply), what to look
+  for, and a findings table. English texts taken from an offline demo run.
+- **Blocked on:** the live translations (need an AI key). Dakshan: please share texts or screenshots from your next
+  live run in hi, kn and ta.
+- **Next:** Sachin: find one reader per language; the scripted replies (part D) can be checked now.
 
 ### 2026-11-29 (late night) · Sachin (with Claude)
 - Legal check started (branch `sachin/legal-check`): `docs/legal-check.md`. No card files changed.
