@@ -9,7 +9,7 @@ params:
 citations:
   - "CBIC Circular No. 64/38/2018-GST dated 14-09-2018, para 5 (a)-(f)"
   - "CGST Act s.125 (general penalty), s.129 (detention)"
-verify_before_finale: true
+verify_before_release: true
 notes: >
   Administrative guidance: proceedings 'may not be initiated'. Applies only when the goods carry
   both an invoice and an e-way bill. State squads may cite the state's corresponding circular.

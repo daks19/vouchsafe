@@ -7,7 +7,7 @@ params: {km_per_day: 200, odc_km_per_day: 20}
 citations:
   - "CGST Rule 138(10) and Explanation: each day expires at midnight of the day following the start date"
   - "Notification 94/2020-CT: 1 day per 200 km w.e.f. 01-01-2021 (over-dimensional cargo 1 day per 20 km)"
-verify_before_finale: true
+verify_before_release: true
 notes: Validity starts at generation, or at the first Part-B entry when Part A was generated alone (portal behaviour); confirm.
 examples:
   - {name: 150 km, as_of: 2026-11-14, inputs: {validity_start_at: "2026-11-14T10:00:00", distance_km: 150},

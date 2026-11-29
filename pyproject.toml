@@ -1,7 +1,7 @@
 [project]
 name = "gstagent"
 version = "0.1.0"
-description = "Agentic GST compliance assistant for micro enterprises (Tech4Bharat 2026 PS 3.1)"
+description = "Agentic GST compliance assistant for micro enterprises"
 readme = "README.md"
 authors = [
     { name = "Dakshan Kumar" }

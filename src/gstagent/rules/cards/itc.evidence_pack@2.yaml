@@ -19,7 +19,7 @@ citations:
   - "Same judgment, para 103(iv): relied-upon material, which may include e-way bill, vehicle, toll or banking data, must be supplied to the dealer"
   - "CGST Act s.16(2), second proviso: credit is paid back if the supplier is not paid within 180 days of the invoice"
   - "Binding within the Punjab and Haryana High Court's jurisdiction (Punjab, Haryana, Chandigarh); persuasive elsewhere"
-verify_before_finale: true
+verify_before_release: true
 notes: >-
   v1 took its list of seven from early news reports. v2 follows para 103(vi) as quoted in later commentary:
   toll receipts and bank payment move out of the judgment's list into other proof. The window starts the day
