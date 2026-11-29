@@ -11,29 +11,29 @@ Taking a task? Put your name in its Owner cell first, so two people (or two agen
 | 29 Nov | **P0 pipeline** | Bill photo → Claude fields → validators → matcher → CA-queue exception with reason and cited rule (synthetic data) | Done; fixtures are live Gemini recordings (27 Nov) | Dakshan |
 | 3 Dec | **Agent + three workflows** | LangGraph loop runs W1, W2, W3 end to end on the mock portal, twice in a row, with approval pauses | Built, merged (PR #1); live run passed in Hindi, Tamil, Telugu (26 Nov) | Dakshan |
 | 7 Dec | **Real channels** | Question and Sarvam voice reply in Hindi, Tamil, Telugu, Kannada, English and the other supported languages on a low-cost Android, through a Telegram bot (WhatsApp is locked, see Known gaps) | Live W1 on Telegram worked end to end in Tamil (27 Nov); other languages not run live yet | Dakshan |
-| 10 Dec | **CA dashboard + accuracy** | Dashboard shows each case with replies and proof; extraction accuracy measured on 20–40 real bills | Dashboard built and rehearsed live (28 Nov). Synthetic accuracy run: 40/40 bills, 600/600 fields. Real bills not started | Dakshan; real bills: Sachin |
-| 12 Dec | **Hardening** | Demo script rehearsed, video recorded, README says what is simulated and what was reused | Script drafted (`docs/DEMO.md`, 29 Nov); not rehearsed as a whole; video not recorded | Dakshan, Sachin |
-| 13 Dec | **Prototype submitted** | | | Dakshan, Sachin |
+| 10 Dec | **CA dashboard + accuracy** | Dashboard shows each case with replies and proof; extraction accuracy measured on 20–40 real bills | Dashboard built and rehearsed live (28 Nov). Synthetic accuracy run: 40/40 bills, 600/600 fields. Real bills not started | Dakshan |
+| 12 Dec | **Hardening** | Demo script rehearsed, video recorded, README says what is simulated and what was reused | Script drafted (`docs/DEMO.md`, 29 Nov); not rehearsed as a whole; video not recorded | Dakshan |
+| 13 Dec | **Prototype submitted** | | | Dakshan |
 
 **Cut order if time runs short:** Q&A copilot → rule-change alert → notice check → Tally export. **Never cut W1.**
 
 ## Who does what, 29 Nov – 13 Dec
 
-Dakshan keeps the code and the phone runs; Sachin takes the work that needs no code. Nobody edits the other's files.
+From 1 Dec Dakshan works alone; Sachin's started tasks moved to him (see the Progress log for where each stands).
 
 | When | Task | Owner | Status |
 |---|---|---|---|
 | 29 Nov | Live rehearsal of `docs/DEMO.md` with the phone: "never ordered" by voice, photo upload clicked through the page | Dakshan | |
 | 30 Nov – 2 Dec | Hindi and Kannada live runs; fix what breaks | Dakshan | |
 | 3–6 Dec | Owner's read-back before filing ("what is being filed in your name", in their language, through `guard.check()`) | Dakshan | Built 29 Nov (dashboard card) |
-| As bills arrive | Score real bills against Sachin's labels (`gstagent.accuracy` reading a labels file) | Dakshan | |
-| From 29 Nov | Collect 20–40 real bills, each with **written consent**; label each in `docs/bill-labels-template.csv` | Sachin | Consent form drafted (`docs/bill-consent-form.md`, 29 Nov); no bills yet |
-| 30 Nov – 3 Dec | Certified copy of *Shaurya Alloys* (P&H HC, CWP-34296-2024): check paras 103(vi) and 103(iv) against `itc.evidence_pack@2`; then the 13 cards marked `verify_before_finale` against CBIC text | Sachin | Started 29 Nov: findings in `docs/legal-check.md`; judgment text still needed |
-| 1–8 Dec | Deck: cost numbers, the ask, accuracy result; pick the persona (see Known gaps) | Sachin | |
-| Anytime | Native speakers to check the Hindi, Kannada and Tamil messages | Sachin | Started 29 Nov: sheet in `docs/native-check.md`; live translations in `docs/native-check-texts.md` (30 Nov) |
-| 9–10 Dec | Full rehearsals; Sachin plays Manju on the phone | Both | |
-| 11–12 Dec | Record the video | Both | |
-| 13 Dec | Submit | Both | |
+| As bills arrive | Score real bills against the labels (`gstagent.accuracy` reading a labels file) | Dakshan | |
+| From 29 Nov | Collect 20–40 real bills, each with **written consent**; label each in `docs/bill-labels-template.csv` | Dakshan | Consent form drafted (`docs/bill-consent-form.md`, 29 Nov); no bills yet |
+| 30 Nov – 3 Dec | Certified copy of *Shaurya Alloys* (P&H HC, CWP-34296-2024): check paras 103(vi) and 103(iv) against `itc.evidence_pack@2`; then the 13 cards marked `verify_before_finale` against CBIC text | Dakshan | Started 29 Nov: findings in `docs/legal-check.md`; judgment text still needed |
+| 1–8 Dec | Deck: cost numbers, the ask, accuracy result; pick the persona (see Known gaps) | Dakshan | Draft deck built 30 Nov (13 slides, Claude artifact; link in the Progress log); placeholders: problem numbers, the ask, real-bill accuracy |
+| Anytime | Native speakers to check the Hindi, Kannada and Tamil messages | Dakshan | Started 29 Nov: sheet in `docs/native-check.md`; live translations in `docs/native-check-texts.md` (30 Nov) |
+| 9–10 Dec | Full rehearsals; a helper holds the phone as Manju (or Dakshan plays both) | Dakshan | |
+| 11–12 Dec | Record the video | Dakshan | |
+| 13 Dec | Submit | Dakshan | |
 
 **Real bills:** never in the repo (it is public) and never through the free Gemini tier (Google may train on it).
 Photos and filled-in labels go in `data/real_bills/` (git-ignored); only the final score is committed. Reading them
@@ -87,7 +87,8 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 - Image duplicate check is an exact-bytes hash; switch to a perceptual hash once real photos come in.
 - Arithmetic check assumes one GST rate per bill.
 - CA-queue API keeps its state in memory.
-- Demo persona is "Ramesh, hardware trader", but the synthetic trade name is "Sri Lakshmi Agro Traders". Pick one before the video.
+- Demo persona: decided 30 Nov. Ramesh owns Sri Lakshmi Agro Traders (farm supplies and hardware, Mysuru), so the
+  deck matches the synthetic data; no code change. Say "farm supplies and hardware", not "hardware trader".
 - Groq reads bills worse than Gemini (1 of 3 fully right on 27 Nov); it is only the backup. `claude` (paid) is
   untested live.
 - Lyzr AI credits: terms unknown. Keep LangGraph unless the hackathon requires Lyzr.
@@ -98,12 +99,31 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-01 · Dakshan (with Claude)
+- **Sachin has left the project; Dakshan works alone from here.** All of Sachin's work is on `main` (PRs #18, #19,
+  #21, #24; docs only, checked: no real data, keys or AI credit lines). His four tasks now name Dakshan.
+- **Where his tasks stand:** consent form ready, no real bills collected; legal check done except the 28% rate,
+  the TDS payment codes and the judgment text itself; native-check sheet and live texts ready, no readers yet; deck
+  drafted with placeholders (problem numbers, the ask, real-bill accuracy).
+- **Get from Sachin while he's reachable:** the deck (a claude.ai artifact in his account, not shared yet:
+  https://claude.ai/artifact/JtpDhi73XtXFhheuAq8VtE). His ₹11-per-client cost figure is unchecked (Gemini price
+  sheet, ₹88/$ rate).
+
 ### 2026-11-30 (night) · Dakshan (with Claude)
 - Read-back as a voice note (branch `dakshan/voice-readback`): a button on the read-back card sends the shown text
   plus a Sarvam voice note in the owner's language to the demo chat. Live check of the voice part: Tamil read-back
   voiced in 5.8 s, 98 s long (demo script: play 5 s). Clicked through offline. 303 tests.
 - **Not checked:** the real Telegram send from the button (same path as W1's voice note, which works); needs the phone.
 - **Next:** timed run of the script in Hindi (with the phone).
+
+### 2026-11-30 (night) · Sachin (with Claude)
+- Draft prototype deck, 13 slides: https://claude.ai/artifact/JtpDhi73XtXFhheuAq8VtE (private until shared from
+  its Share menu). Persona settled (see Known gaps). Cost to serve worked out: about ₹11 per client a month
+  (Gemini 3.5 Flash-Lite bill reading ₹7.2, text ₹2.1, Sarvam voice ₹1.7; ~₹7.4 with batch reading), against
+  ₹13–20 earned. Assumptions are on the slide.
+- **Placeholders:** the problem slide's two numbers (from the v4 deck), the ask, the real-bill accuracy result.
+- **Not checked:** how the slides render (no preview here); Gemini's official rate sheet; the ₹88/$ rate.
+- **Next:** team fills the placeholders; Dakshan's `docs/DEMO.md` line "[the ask from the deck]" follows the ask.
 
 ### 2026-11-30 (evening) · Dakshan (with Claude)
 - Merged Sachin's #21 (native-speaker check sheet). Unblocked it: `docs/native-check-texts.md` has messages A, B
