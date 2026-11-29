@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { CheckCircle2, FileCheck2 } from 'lucide-react';
-import { confirmReadback, getReadback } from '../api';
+import { CheckCircle2, FileCheck2, Smartphone } from 'lucide-react';
+import { confirmReadback, getReadback, sendReadback } from '../api';
 import { LANGUAGE } from '../status';
 
 // Before the CA files: the owner reads, in their own language, what is being prepared in their name.
@@ -31,6 +31,12 @@ export default function ReadBack({ busy, act }) {
             </details>
           )}
           {rb.note && <p className="text-xs text-amber-800">{rb.note}</p>}
+          {rb.sent
+            ? <p className="flex items-center gap-1.5 text-xs text-gray-600"><Smartphone className="w-3.5 h-3.5" />Sent to the owner's phone: {rb.sent}</p>
+            : <button type="button" className={`${btn} border border-gray-300 bg-white text-gray-700 hover:bg-gray-50`} disabled={busy}
+                      onClick={() => act(async () => setRb(await sendReadback(rb.sha256)))}>
+                <Smartphone className="w-4 h-4" />Send to the owner's phone (voice)
+              </button>}
           {rb.confirmed
             ? <p className="flex items-center gap-1.5 text-sm font-semibold text-emerald-700"><CheckCircle2 className="w-4 h-4" />Owner confirmed. Ready for CA filing (SIMULATED).</p>
             : <button type="button" className={`${btn} bg-accent-600 text-white hover:bg-accent-700`} disabled={busy}

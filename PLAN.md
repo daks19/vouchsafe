@@ -98,6 +98,13 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-11-30 (night) · Dakshan (with Claude)
+- Read-back as a voice note (branch `dakshan/voice-readback`): a button on the read-back card sends the shown text
+  plus a Sarvam voice note in the owner's language to the demo chat. Live check of the voice part: Tamil read-back
+  voiced in 5.8 s, 98 s long (demo script: play 5 s). Clicked through offline. 303 tests.
+- **Not checked:** the real Telegram send from the button (same path as W1's voice note, which works); needs the phone.
+- **Next:** timed run of the script in Hindi (with the phone).
+
 ### 2026-11-30 (evening) · Dakshan (with Claude)
 - Merged Sachin's #21 (native-speaker check sheet). Unblocked it: `docs/native-check-texts.md` has messages A, B
   and C translated live into Hindi, Kannada and Tamil (gemini-3.5-flash-lite), all with the same numbers.

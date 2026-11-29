@@ -60,3 +60,24 @@ def test_each_line_says_who_really_decided():
         "marked Pending in IMS until the goods arrive"  # the owner approved this one, not the CA
     assert readback._state("The CA asked for the missing proof.", "x") == "your CA asked for the missing proof"
     assert readback._state("Closed by the CA: paid 4,000 in cash", "x") == "closed by your CA"  # free text left out
+
+
+def test_read_back_goes_to_the_owners_phone_as_text_and_voice(monkeypatch):
+    sent = []
+    monkeypatch.setattr(dashboard.live, "deliver", lambda item: sent.append(item) or "Telegram text and voice note")
+    monkeypatch.setattr(dashboard.language, "translate", lambda text, lang: text)  # no live LLM in tests
+    TestClient(mock_app).post("/mock-gstn/reset")
+    c = TestClient(dashboard.make_app(lang="hi-IN", channel="telegram"))
+    rb = c.get("/api/readback").json()
+    assert c.post("/api/readback/send", json={"sha256": "stale"}).status_code == 409
+    r = c.post("/api/readback/send", json={"sha256": rb["sha256"]}).json()
+    assert r["sent"] == "Telegram text and voice note" and not r["confirmed"]
+    assert sent == [{"to": "owner", "lang": "hi-IN", "text": rb["text"], "voice": True}]  # voice: really sent
+    assert client().post("/api/readback/send", json={"sha256": "x"}).status_code == 409  # nothing shown yet
+
+
+def test_offline_the_read_back_is_sent_on_the_simulated_channel():
+    c = client()
+    rb = c.get("/api/readback").json()
+    assert c.post("/api/readback/send", json={"sha256": rb["sha256"]}).json()["sent"] == "simulated channel"
+    assert c.get("/api/readback").json()["sent"] == "simulated channel"
