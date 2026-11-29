@@ -17,15 +17,15 @@ phone with the Telegram demo chat and answers by voice. Everything else is a cli
    Start-up takes about 6 s.
 5. Click **Reset scenario** once (it asks first) and check that 6 cases are listed and the meter shows 0 of 6.
 6. On the phone: Telegram open on the demo chat, volume up, mic allowed.
-7. In a second terminal, have this ready (offline, no network needed):
-   `uv run python -m gstagent.ca_queue tests/fixtures/bills/nandi_missing_in_2b.png --replay tests/fixtures/bills/nandi_missing_in_2b.reply.json`
+7. Have the sample photo `tests/fixtures/bills/nandi_missing_in_2b.png` on the desktop, ready to pick. In this
+   mode the AI reads it live (about 10 s).
 
 ## The 5 minutes
 
 | Time | Do | Say (in your own words) |
 |---|---|---|
 | 0:00–0:20 | Dashboard on screen. | "A small trader buys from 25 suppliers. Every month, GSTR-2B and IMS show what the suppliers reported. When a supplier's record and the shop's bills don't agree, the trader loses input tax credit, or accepts a bill for goods that never came. Today an accountant sorts this by phone, one client at a time." |
-| 0:20–0:50 | Run the prepared `ca_queue` command. Point at the fields, the confidence, the rule and its citation. | "The shop sends a photo of a bill. The model only reads it: every field, with how sure it is; unclear means blank, never a guess. Python checks the GSTIN, the tax split and the sums. Then a tested rule card says what's wrong, with the section of the Act: this supplier hasn't reported the bill, ₹2,610 of credit at risk. The model never works out a number." |
+| 0:20–0:50 | Click **Add a bill photo**, pick the Nandi photo. Point at the fields, the confidence, the rule and its citation; a new case *Nandi Hardware NH/2291* opens on the right with a message to the supplier. | "The shop sends a photo of a bill. The model only reads it: every field, with how sure it is; unclear means blank, never a guess. Python checks the GSTIN, the tax split and the sums. Then a tested rule card says what's wrong, with the section of the Act: this supplier hasn't reported the bill, ₹2,610 of credit at risk. The model never works out a number. And a case is already open to chase the supplier." |
 | 0:50–2:20 | **W1.** Open *Chamundi Packaging CP/7781*. Show the message to Manju in `<LANG>` with the English below it. Click **Approve as owner (demo)**. | "The opposite case: ₹73,160 from Chamundi Packaging is on the portal, but there's no bill. Before it's deemed accepted, the agent asks the person who receives goods, in their language, by voice. It drafts; the owner approves the exact text." |
 | | Manju's phone plays the voice note. Manju answers **by voice, in `<LANG>`: "No, we never ordered this."** | "Manju just answers out loud." |
 | | The reply appears on the case with what it was read as. The agent drafts a hand-off to the CA. Read out: *"One staff answer is not proof. The CA decides whether to reject it in IMS."* Click **Send to the CA (owner approves)**. | "It never rejects by itself and never calls the supplier a fraud. One 'no' from staff goes to the accountant." |
@@ -48,6 +48,7 @@ W1 must fit in 90 s; if it runs long, drop the Tumkur sentence in W2 first.
 | Reply read as unclear | That's the designed path: the agent asks once more. Manju repeats it more clearly. Two unclear answers also go to the CA, so the story still ends at Keep Pending. |
 | An AI service is busy | Nothing to do: it moves to the next model by itself (the banner shows which answered). |
 | Error banner on a case | Click **Try again** on that case. |
+| Bill photo not read ("Could not read the photo") | Pick it again; the AI may have been busy. Still failing: the offline dashboard reads the sample photos from their recordings. |
 | Hall internet is down | Switch to the phone hotspot. No internet at all: restart without `--channel telegram` (offline, typed replies only) and say so. |
 | Wrong case clicked or a case finished early | **Reset scenario** (it asks first, under 1 s). |
 
@@ -70,8 +71,8 @@ W1 must fit in 90 s; if it runs long, drop the Tumkur sentence in W2 first.
 
 ## Different from spec §9
 
-- **Not shown:** bill photo through the dashboard (shown through the `ca_queue` command instead), the composition
-  supplier ("no credit on this bill"), and the read-back before filing; not on the dashboard yet.
+- **Not shown:** the composition supplier ("no credit on this bill") and the read-back before filing; not on the
+  dashboard yet.
 - **W1 answer:** "never ordered" as in §9. Rehearsed live in Tamil were "still coming", "arrived" and unclear
   twice. **Rehearse "never ordered" by voice at least once before recording.**
 - **W2 order:** the closing case is shown first; the silent supplier is a sentence.
