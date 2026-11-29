@@ -237,3 +237,26 @@ def test_sarvam_network_failure_is_a_voice_error(env, monkeypatch, call):
     monkeypatch.setattr(httpx, "post", down)
     with pytest.raises(voice.VoiceError, match="Sarvam"):
         call()
+
+
+def test_telegram_poll_survives_a_network_blip_at_start(env):
+    class Done(Exception):
+        pass
+    replies = iter([telegram.TelegramError("Telegram getUpdates: ConnectError"), [],
+                    [update(1, 4242, text="arrived")]])
+
+    def call(method, files=None, **params):
+        r = next(replies)
+        if isinstance(r, Exception):
+            raise r
+        return r
+    env.setattr(telegram, "_call", call)
+    env.setattr(telegram.time, "sleep", lambda s: None)
+    got = []
+
+    def on_message(m):
+        got.append(m["text"])
+        raise Done
+    with pytest.raises(Done):
+        telegram.poll(on_message)
+    assert got == ["arrived"]
