@@ -18,3 +18,4 @@ wheels/
 # Frontend
 node_modules/
 data/accuracy/
+data/real_bills/
