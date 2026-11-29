@@ -27,7 +27,7 @@ Dakshan keeps the code and the phone runs; Sachin takes the work that needs no c
 | 30 Nov – 2 Dec | Hindi and Kannada live runs; fix what breaks | Dakshan | |
 | 3–6 Dec | Owner's read-back before filing ("what is being filed in your name", in their language, through `guard.check()`) | Dakshan | Built 29 Nov (dashboard card) |
 | As bills arrive | Score real bills against Sachin's labels (`gstagent.accuracy` reading a labels file) | Dakshan | |
-| From 29 Nov | Collect 20–40 real bills, each with **written consent**; label each in `docs/bill-labels-template.csv` | Sachin | |
+| From 29 Nov | Collect 20–40 real bills, each with **written consent**; label each in `docs/bill-labels-template.csv` | Sachin | Consent form drafted (`docs/bill-consent-form.md`, 29 Nov); no bills yet |
 | 30 Nov – 3 Dec | Certified copy of *Shaurya Alloys* (P&H HC, CWP-34296-2024): check paras 103(vi) and 103(iv) against `itc.evidence_pack@2`; then the 13 cards marked `verify_before_finale` against CBIC text | Sachin | |
 | 1–8 Dec | Deck: cost numbers, the ask, accuracy result; pick the persona (see Known gaps) | Sachin | |
 | Anytime | Native speakers to check the Hindi, Kannada and Tamil messages | Sachin | |
@@ -111,6 +111,13 @@ left, and what the next person should do first. Keep each entry to a few lines; 
   read 3.3 s, both live); the Telegram listener retries a failed first call; read-back wording from the real
   outcome; plain words in the hand-off; GSTINs wrap. 297 tests.
 - **Next:** a timed run of the whole script, then Hindi and Kannada.
+
+### 2026-11-29 (night) · Sachin (with Claude)
+- Consent form for real bills (branch `sachin/real-bills`): `docs/bill-consent-form.md`. Print one per shop; only
+  the overall score goes public; paid AI only (owner ticks Claude or Gemini); deleted by 31 Jan 2027. Signed forms
+  stay offline; the labels file's `consent_from` column takes the form number, not the owner's name.
+- **To check:** that the paid Claude/Gemini terms really exclude training, and that we have a paid key for each.
+- **Next:** Sachin: first 8–10 bills from 2–3 shops, labelled in `data/real_bills/labels.csv`.
 
 ### 2026-11-29 (night) · Dakshan (with Claude)
 - Owner's read-back before filing (branch `dakshan/read-back`): `readback.py` + a dashboard card; demo script
