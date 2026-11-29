@@ -6,6 +6,7 @@ All notable changes to this project. Newest first. Dates are when the work lande
 
 ### Added
 - `docs/bill-consent-form.md`: one-page written consent for shop owners who lend real bills for the accuracy test (only the overall score is public, paid AI only, deleted by 31 Jan 2027, can withdraw any time). Filled-in forms stay offline.
+- Owner's read-back before filing (`readback.py`, dashboard card): what matches the suppliers' filings, what's held back and why, what comes in a later month, all computed in Python, in the owner's language. The translation must carry exactly the same numbers (none dropped); the owner's yes is bound to the exact text and lapses when a case changes. Then "Ready for CA filing (SIMULATED)".
 - PLAN.md: who does what until 13 Dec (Dakshan: code and phone runs; Sachin: real bills, legal checks, deck). `docs/bill-labels-template.csv` for labelling real bills; `data/real_bills/` is git-ignored.
 - Dashboard: **Add a bill photo**. The photo is read, checked and matched (`POST /api/bills`, reusing `ca_queue.process`); a bill the supplier hasn't reported opens a new W2 case, a matching bill points to its case, a bad photo asks for a re-snap, a repeat is counted once. Offline it reads the sample photos from their recordings.
 - `docs/DEMO.md`: the 5-minute demo script, with a setup checklist, fallbacks and likely judge questions.
@@ -32,6 +33,7 @@ All notable changes to this project. Newest first. Dates are when the work lande
   only, on the CA's click. 13 offline tests.
 
 ### Changed
+- Translations keep the line breaks.
 - W2 cases name the supplier as registered (a photo gives the name as printed, often in capitals).
 - Demo script: the bill photo step is now on the dashboard, not a terminal command.
 - Dashboard Reset reuses live translations (was ~40 s, now under 1 s) and asks before starting over;

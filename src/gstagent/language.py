@@ -72,7 +72,7 @@ def translate(text: str, lang: str) -> str:
         "(not Latin letters), for a small business in India. Use plain, polite, "
         "everyday words a shopkeeper would use; keep English trade words people say anyway (bill, invoice, GST). "
         "Keep every number, ₹ amount, date, invoice number, form name (GSTR-2B, GSTR-1A, GSTR-1, IFF, IMS) and every "
-        "[[ID..]] token exactly as written, in Western digits.\n\n" + masked)}], SCHEMA, effort="low")
+        "[[ID..]] token exactly as written, in Western digits. Keep the line breaks.\n\n" + masked)}], SCHEMA, effort="low")
     try:
         result = json.loads(out)["text"]
     except (json.JSONDecodeError, KeyError) as e:
