@@ -6,6 +6,7 @@ All notable changes to this project. Newest first. Dates are when the work lande
 
 ### Added
 - `itc.gstr1a_flow@2` (from 30 Nov 2026): a GSTR-1A correction goes into the GSTR-2B of the period whose GSTR-1 due date (11th; 13th for quarterly filers) it beats, per Rule 60(7)(iia). v1 used the 14th, so a correction filed on the 12th or 13th was shown a month early. Found by Sachin's legal check; v1 kept for old results.
+- `docs/native-check.md`: sheet for Hindi, Kannada and Tamil readers to check the demo messages (W1 question, read-back, W2 supplier message, scripted replies), with what to look for and a findings table.
 - `docs/legal-check.md`: findings from checking *Shaurya Alloys* para 103 (commentary only so far) and the 13 `verify_before_finale` cards. Three need a look: `itc.gstr1a_flow` (cut-off is the GSTR-1 due date, not the 14th), `gst.rate_check` (28% gone from 01-02-2026), `tds.contractor` (payment codes disagree).
 - `docs/bill-consent-form.md`: one-page written consent for shop owners who lend real bills for the accuracy test (only the overall score is public, paid AI only, deleted by 31 Jan 2027, can withdraw any time). Filled-in forms stay offline.
 - Owner's read-back before filing (`readback.py`, dashboard card): what matches the suppliers' filings, what's held back and why, what comes in a later month, all computed in Python, in the owner's language. The translation must carry exactly the same numbers (none dropped); the owner's yes is bound to the exact text and lapses when a case changes. Then "Ready for CA filing (SIMULATED)".
