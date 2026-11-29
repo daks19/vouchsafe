@@ -28,7 +28,6 @@ Dakshan keeps the code and the phone runs; Sachin takes the work that needs no c
 | 3–6 Dec | Owner's read-back before filing ("what is being filed in your name", in their language, through `guard.check()`) | Dakshan | Built 29 Nov (dashboard card) |
 | As bills arrive | Score real bills against Sachin's labels (`gstagent.accuracy` reading a labels file) | Dakshan | |
 | From 29 Nov | Collect 20–40 real bills, each with **written consent**; label each in `docs/bill-labels-template.csv` | Sachin | Consent form drafted (`docs/bill-consent-form.md`, 29 Nov); no bills yet |
-
 | 30 Nov – 3 Dec | Certified copy of *Shaurya Alloys* (P&H HC, CWP-34296-2024): check paras 103(vi) and 103(iv) against `itc.evidence_pack@2`; then the 13 cards marked `verify_before_finale` against CBIC text | Sachin | Started 29 Nov: findings in `docs/legal-check.md`; judgment text still needed |
 | 1–8 Dec | Deck: cost numbers, the ask, accuracy result; pick the persona (see Known gaps) | Sachin | |
 | Anytime | Native speakers to check the Hindi, Kannada and Tamil messages | Sachin | |
@@ -98,6 +97,15 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
+
+### 2026-11-30 (later) · Dakshan (with Claude)
+- Reviewed and merged Sachin's PRs #18 (consent form) and #19 (legal check), after merging `main` into each.
+- From his legal check: `itc.gstr1a_flow@2` (branch `dakshan/gstr1a-v2`): the cut-off is the supplier's GSTR-1
+  due date (11th, 13th for quarterly), not the 14th. The demo is unaffected (its GSTR-1A is filed 18 Nov, same
+  answer either way). 301 tests. Label template now asks for the form number, as the consent form says.
+- **Left from the legal check:** 28% in `gst.rate_check` (confirm the CBIC notification first); TDS payment codes
+  in `tds.contractor` (check on the income-tax portal); the *Shaurya Alloys* judgment itself (phhc.gov.in, by hand).
+- **Before real bills are read:** a paid AI key (Gemini with billing, or Claude). We only have a free Gemini key.
 
 ### 2026-11-30 · Dakshan (with Claude)
 - **Live rehearsal of `docs/DEMO.md`, all steps passed** (`--lang ta-IN --channel telegram`), no errors, no manual
