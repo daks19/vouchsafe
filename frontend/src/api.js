@@ -17,3 +17,4 @@ export const caseAction = (caseId, action, body) => post(`/api/cases/${id(caseId
 export const uploadBill = (file) => call('/api/bills', { method: 'POST', headers: { 'Content-Type': file.type }, body: file });
 export const getReadback = () => call('/api/readback');
 export const confirmReadback = (sha256) => post('/api/readback/confirm', { sha256 });
+export const sendReadback = (sha256) => post('/api/readback/send', { sha256 });

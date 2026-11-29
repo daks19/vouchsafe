@@ -5,6 +5,7 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Added
+- Read-back as a voice note: **Send to the owner's phone (voice)** on the read-back card sends the exact text shown (text plus Sarvam voice note, owner's language) to the demo chat; refused if the read-back changed since it was shown. Offline it is recorded as simulated. The Tamil note runs ~100 s.
 - Draft prototype deck (13 slides, kept as a Claude artifact, linked in the PLAN.md Progress log): persona settled as Ramesh of Sri Lakshmi Agro Traders; cost to serve about ₹11 per client a month (estimate, assumptions on the slide); placeholders for the problem numbers, the ask and the real-bill accuracy.
 - `docs/native-check-texts.md`: live Hindi, Kannada and Tamil translations of the three demo messages (W1 question, read-back, supplier message) for the native-speaker check; all carry the same numbers as the English.
 - `itc.gstr1a_flow@2` (from 30 Nov 2026): a GSTR-1A correction goes into the GSTR-2B of the period whose GSTR-1 due date (11th; 13th for quarterly filers) it beats, per Rule 60(7)(iia). v1 used the 14th, so a correction filed on the 12th or 13th was shown a month early. Found by Sachin's legal check; v1 kept for old results.
@@ -38,6 +39,7 @@ All notable changes to this project. Newest first. Dates are when the work lande
   only, on the CA's click. 13 offline tests.
 
 ### Changed
+- PLAN.md: Sachin has left; his tasks (real bills, legal check leftovers, deck, native speakers) and the rehearsals, video and submission now name Dakshan.
 - Label template: `consent_from` takes the consent form's number, not the owner's name (matches the form).
 - The Telegram listener retries if Telegram can't be reached at start-up (it used to stop for good, so replies never arrived).
 - A busy Gemini model is skipped for 5 minutes instead of being waited on again by every call. Live: start-up 75 s → 17 s, bill photo read 3.3 s.

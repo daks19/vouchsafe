@@ -104,6 +104,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         s["agent"] = Agent(portal, classify=classify, today=demo.TODAY, translate=translate, deliver=deliver)
         s["voice"], s["last_error"], s["seen"] = {}, None, []
         s["readback"], s["confirmed"] = None, None  # last read-back shown; the hash the owner said yes to
+        s["readback_sent"] = None  # (hash, how) of the read-back last sent to the owner's phone
         for c in s["cases"].values():
             s["agent"].open(c)
 
@@ -316,16 +317,40 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         with lock:
             same_run(run_now)
             s["readback"] = rb
-            return {**rb, "confirmed": rb["sha256"] == s["confirmed"]}
+            return readback_view()
+
+    def readback_view() -> dict:
+        rb, sent = s["readback"], s["readback_sent"]
+        return {**rb, "confirmed": rb["sha256"] == s["confirmed"],
+                "sent": sent[1] if sent and sent[0] == rb["sha256"] else None}
+
+    def shown_readback(sha256: str) -> dict:
+        """The read-back the page showed, if it still holds for the cases as they are now (call under the lock)."""
+        rb = s["readback"]
+        if not rb or sha256 != rb["sha256"] or readback_en() != (rb["text_en"] or rb["text"]):
+            raise HTTPException(409, "The read-back changed since it was shown. Open it again first.")
+        return rb
+
+    @app.post("/api/readback/send")
+    def send_readback(body: Confirm):
+        """The CA sends the read-back to the owner's phone: text plus a voice note, in the owner's language."""
+        with lock:
+            rb, run_now = shown_readback(body.sha256), s["run"]
+        try:  # speech and sending take seconds: outside the lock
+            how = deliver({"to": "owner", "lang": rb["lang"], "text": rb["text"], "voice": True}) if deliver \
+                else "simulated channel"
+        except live.ERRORS as e:
+            raise HTTPException(502, f"Could not send the read-back: {e}. Press it again.") from None
+        with lock:
+            same_run(run_now)
+            s["readback_sent"] = (rb["sha256"], how)
+            return readback_view()
 
     @app.post("/api/readback/confirm")
     def confirm_readback(body: Confirm):
         with lock:
-            rb = s["readback"]
-            if not rb or body.sha256 != rb["sha256"] or readback_en() != (rb["text_en"] or rb["text"]):
-                raise HTTPException(409, "The read-back changed since it was shown. Open it again before confirming.")
-            s["confirmed"] = rb["sha256"]
-            return {**rb, "confirmed": True}
+            s["confirmed"] = shown_readback(body.sha256)["sha256"]
+            return readback_view()
 
     @app.post("/api/reset")
     def reset_route():
