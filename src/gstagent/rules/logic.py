@@ -252,11 +252,15 @@ def itc_gstr1a_flow(card: RuleCard, i: dict) -> tuple[dict, str]:
     orig = str(i["original_period"])
     orig_start = date(int(orig[2:]), int(orig[:2]), 1)
     gen_day = card.params["gstr2b_generation_day"]
-    # GSTR-2B for period P is generated on gen_day of the month after P. A GSTR-1A record goes
-    # into the next GSTR-2B generated after it is filed.
-    gen = date(filed.year, filed.month, gen_day)
-    if filed >= gen:
-        gen = _next_month(gen, gen_day)
+    if "gstr1_due_day" in card.params:  # v2+: Rule 60(7)(iia) cuts off at the supplier's GSTR-1 due date
+        due = card.params["gstr1_due_day"][i.get("supplier_files", "monthly")]  # unknown: monthly, never too early
+        month = filed.replace(day=1)
+        period_start = (month - timedelta(days=1)).replace(day=1) if filed.day <= due else month
+        gen = _next_month(period_start, gen_day)
+    else:  # v1: the next GSTR-2B generated after it is filed
+        gen = date(filed.year, filed.month, gen_day)
+        if filed >= gen:
+            gen = _next_month(gen, gen_day)
     p_end = gen.replace(day=1) - timedelta(days=1)
     period = f"{p_end:%m%Y}"
     later = p_end.replace(day=1) > orig_start
