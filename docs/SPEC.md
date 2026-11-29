@@ -1,9 +1,8 @@
 # Vouchsafe: product spec (prototype round)
 
-Tech4Bharat 2026 · Theme 3 (MSME Finance and Compliance) · PS 3.1 · Agentic AI track
-Team Neo Frontier: Dakshan Kumar S (lead), Adithyan Benoy, Sachin Saravanan, Shaisanjai P
-Status: shortlisted for prototyping on 24 Nov 2026. **Prototype deadline 13 Dec 2026.** Finale 27 Dec, Bangalore Palace.
-Repo: https://github.com/daks19/vouchsafe · Deck: `Vouchsafe - Neo Frontier final v4.pdf` (13 slides) and form text `HackCulture idea submission.md` are in the team's shared folder, not in this repo
+Team: Dakshan Kumar S (lead), Adithyan Benoy, Sachin Saravanan, Shaisanjai P
+Status: prototype started 24 Nov 2026. **Prototype deadline 13 Dec 2026.** Final demo 27 Dec.
+Repo: https://github.com/daks19/vouchsafe · Deck: the deck (13 slides) and the idea form text are in the team's shared folder, not in this repo
 Last updated 26 Nov 2026 to match the submitted deck and form.
 
 ## 1. The product in one line
@@ -134,7 +133,7 @@ Three sources: **gst-agent** (built: this repo), **IPO SHERPA** (the team's earl
 | 10 Dec | CA dashboard + accuracy | Dashboard shows each case with replies and proof; extraction accuracy measured on 20–40 real bills |
 | 12 Dec | Hardening | Demo script rehearsed; video recorded; README states what is simulated and what was reused |
 | 13 Dec | Prototype submitted | |
-| 27 Dec | Finale | Live demo at Bangalore Palace |
+| 27 Dec | Final demo | Live demo |
 
 Cut order if time runs short: Q&A copilot, then rule-change alert, then notice check, then Tally export. Never cut W1.
 
@@ -168,15 +167,15 @@ Accountant pays a flat workspace fee (₹499 a month for up to 25 clients, ₹99
 | Risk | Handling |
 |---|---|
 | Scope too big by 13 Dec | P0 first; cut order above; W1 never cut |
-| A juror recognises IPO SHERPA code | Disclose reuse in the README; rename every domain term |
+| A reviewer recognises IPO SHERPA code | Disclose reuse in the README; rename every domain term |
 | LLM invents a number | Number guard on every outgoing message |
 | Claude misreads a bill | Validators + confidence; low confidence asks for a re-snap or read-back |
 | API costs and quotas | Claude and Sarvam keys with low limits; Sarvam free credit is only ₹100; check Lyzr credits |
 | WhatsApp locked until business verification | Telegram bot for the prototype; in-app phone screen as the last fallback |
-| Rule mistakes in front of a CA juror | Rule cards cited and tested; cards marked `verify_before_finale` checked against primary text |
+| Rule mistakes in front of a CA reviewer | Rule cards cited and tested; cards marked `verify_before_release` checked against primary text |
 
 ## 13. Credits line for the README
 
-> Number guard pattern, approval workflow, audit log, evidence-pack generator and UI components adapted from IPO SHERPA (2nd place, GFF SEBI TechSprint 2026), built by members of this team. The GST rule engine, matcher, mock GST portal, Claude extraction, LangGraph agent loop and WhatsApp/voice channel are new for Tech4Bharat.
+> Number guard pattern, approval workflow, audit log, evidence-pack generator and UI components adapted from IPO SHERPA, built by members of this team. The GST rule engine, matcher, mock GST portal, Claude extraction, LangGraph agent loop and WhatsApp/voice channel are new in this project.
 
 When IPO SHERPA modules are copied in, replace the README's "all code in this repo is our own" line with this credit.

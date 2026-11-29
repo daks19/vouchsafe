@@ -1,6 +1,6 @@
 # PLAN.md
 
-Build plan for the Tech4Bharat prototype. Prototype due **13 Dec 2026**; finale **27 Dec** (Bangalore Palace).
+Build plan for the prototype. Prototype due **13 Dec 2026**; final demo **27 Dec**.
 Full detail lives in [docs/SPEC.md](docs/SPEC.md) §8. Update this file when a milestone moves.
 Taking a task? Put your name in its Owner cell first, so two people (or two agents) never build the same thing.
 
@@ -28,7 +28,7 @@ From 1 Dec Dakshan works alone; Sachin's started tasks moved to him (see the Pro
 | 3–6 Dec | Owner's read-back before filing ("what is being filed in your name", in their language, through `guard.check()`) | Dakshan | Built 29 Nov (dashboard card) |
 | As bills arrive | Score real bills against the labels (`gstagent.accuracy` reading a labels file) | Dakshan | |
 | From 29 Nov | Collect 20–40 real bills, each with **written consent**; label each in `docs/bill-labels-template.csv` | Dakshan | Consent form drafted (`docs/bill-consent-form.md`, 29 Nov); no bills yet |
-| 30 Nov – 3 Dec | Certified copy of *Shaurya Alloys* (P&H HC, CWP-34296-2024): check paras 103(vi) and 103(iv) against `itc.evidence_pack@2`; then the 13 cards marked `verify_before_finale` against CBIC text | Dakshan | Started 29 Nov: findings in `docs/legal-check.md`; judgment text still needed |
+| 30 Nov – 3 Dec | Certified copy of *Shaurya Alloys* (P&H HC, CWP-34296-2024): check paras 103(vi) and 103(iv) against `itc.evidence_pack@2`; then the 13 cards marked `verify_before_release` against CBIC text | Dakshan | Started 29 Nov: findings in `docs/legal-check.md`; judgment text still needed |
 | 1–8 Dec | Deck: cost numbers, the ask, accuracy result; pick the persona (see Known gaps) | Dakshan | Draft deck built 30 Nov (13 slides, Claude artifact; link in the Progress log); placeholders: problem numbers, the ask, real-bill accuracy |
 | Anytime | Native speakers to check the Hindi, Kannada and Tamil messages | Dakshan | Started 29 Nov: sheet in `docs/native-check.md`; live translations in `docs/native-check-texts.md` (30 Nov) |
 | 9–10 Dec | Full rehearsals; a helper holds the phone as Manju (or Dakshan plays both) | Dakshan | |
@@ -91,13 +91,21 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
   deck matches the synthetic data; no code change. Say "farm supplies and hardware", not "hardware trader".
 - Groq reads bills worse than Gemini (1 of 3 fully right on 27 Nov); it is only the backup. `claude` (paid) is
   untested live.
-- Lyzr AI credits: terms unknown. Keep LangGraph unless the hackathon requires Lyzr.
-- Cards marked `verify_before_finale: true` need checking against primary text (CBIC/GSTN) before 27 Dec.
+- Lyzr AI credits: terms unknown. Keep LangGraph unless Lyzr becomes a requirement.
+- Cards marked `verify_before_release: true` need checking against primary text (CBIC/GSTN) before 27 Dec.
 
 ## Progress log
 
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
+
+### 2026-12-01 (scrub) · Dakshan (with Claude)
+
+- Removed the event, problem-statement, venue and team names from every tracked file (docs, README, pyproject,
+  one card note), so a public copy of the repo can't be found by searching for them. The card flag
+  `verify_before_finale` is now `verify_before_release` (engine and all 15 cards). 304 tests pass.
+- **Not changed:** git history (2 old commit messages still name the event) and the IPO SHERPA credit (needed for
+  the original-work rule). The GitHub repo is private; keep it private until submission.
 
 ### 2026-12-01 (later) · Dakshan (with Claude)
 - Rechecked everything merged since the split (#17–#25): code reread, demo flow driven end to end through the API,
@@ -241,7 +249,7 @@ left, and what the next person should do first. Keep each entry to a few lines; 
 - `itc.evidence_pack` v2 (branch `dakshan/evidence-pack-v2`): list per *Shaurya Alloys* para 103(vi); toll and bank
   proof are "also worth having"; no "X of 7" score. 286 tests.
 - **Unverified:** the para 103(vi) wording comes from commentary, not the judgment itself; get the certified copy
-  (P&H HC site) before the finale. **Next:** live Telegram rehearsal (needs the phone), 3 runs.
+  (P&H HC site) before the final demo. **Next:** live Telegram rehearsal (needs the phone), 3 runs.
 
 ### 2026-11-28 (later) · Dakshan (with Claude)
 - Date check (branch `dakshan/date-check`): bills now carry the date as printed; read day first, it must agree with

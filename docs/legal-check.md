@@ -1,4 +1,4 @@
-# Legal check of rule cards (before the finale)
+# Legal check of rule cards (before the final demo)
 
 Sachin, started 29 Nov 2026. Findings only: Dakshan changes the card files. A card's facts are never edited in place;
 a fix means a new card version with its own window, citations and examples (AGENTS.md).
@@ -27,7 +27,7 @@ Other facts confirmed by several write-ups: decided 01-10-2026 by Chief Justice 
 Rohit Kapoor; 424 petitions disposed of; s.16(2)(c) upheld but not to be applied mechanically. Citations seen:
 [2026] LiveLaw (P&H) 582; 2026 TAXSCAN (HC) 894; 2026-VIL-1131-P&H.
 
-## 2. The 13 cards marked `verify_before_finale`
+## 2. The 13 cards marked `verify_before_release`
 
 | Card | What it says | What the source says | Fix needed | How checked |
 |---|---|---|---|---|

@@ -6,7 +6,7 @@ selects_on: the invoice's time of supply (use invoice date as a proxy)
 params: {standard: ["0", "5", "18", "40"], special: ["0.1", "0.25", "1.5", "3", "28"]}
 citations:
   - "GST rate rationalisation recommended by the 56th GST Council, effective 22-09-2025"
-verify_before_finale: true
+verify_before_release: true
 notes: >
   12% and most 28% entries were removed from 22-09-2025. 28% is kept here as a special
   rate to review (specified goods during transition); confirm the current schedule.

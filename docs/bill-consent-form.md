@@ -7,13 +7,13 @@ repo** (it is public). Write the form's number in the `consent_from` column of t
 
 ---
 
-**Vouchsafe · Team Neo Frontier · Tech4Bharat 2026 hackathon**
+**Vouchsafe · student project**
 
 Form no. ______
 
 ### What we are asking
 
-We are building a tool that reads photos of GST purchase bills. Before the hackathon finale (27 Dec 2026) we need
+We are building a tool that reads photos of GST purchase bills. Before our final demo (27 Dec 2026) we need
 to test how often it reads real bills correctly. We ask to photograph some of your purchase bills for this test.
 
 ### What we will do with the photos

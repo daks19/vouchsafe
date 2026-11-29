@@ -42,7 +42,7 @@ class RuleCard(BaseModel):
     selects_on: str = "the date passed as `on`"
     params: dict[str, Any] = Field(default_factory=dict)
     citations: list[str]
-    verify_before_finale: bool = False
+    verify_before_release: bool = False
     notes: str = ""
     examples: list[Example] = Field(default_factory=list)
 
@@ -58,7 +58,7 @@ class RuleResult:
     explanation: str
     citations: list[str]
     status: str
-    verify_before_finale: bool
+    verify_before_release: bool
 
 
 LogicFn = Callable[[RuleCard, dict[str, Any]], tuple[dict[str, Any], str]]
@@ -124,5 +124,5 @@ class RuleBook:
             explanation=explanation,
             citations=card.citations,
             status=card.status,
-            verify_before_finale=card.verify_before_finale,
+            verify_before_release=card.verify_before_release,
         )
