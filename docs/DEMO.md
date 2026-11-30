@@ -41,6 +41,21 @@ phone with the Telegram demo chat and answers by voice. Everything else is a cli
 (Telegram): keep talking after approve. A voice reply was understood 1–7 s after it arrived.
 W1 must fit in 90 s; if it runs long, drop the Tumkur sentence in W2 first.
 
+## Extra moments (use one or two if time allows)
+
+- **Guard, live.** On any message waiting for approval, click **Demo: what if the AI changed an amount?** The
+  page shows the text with ₹73,160 changed to ₹78,160, blocked by the same number check the agent uses, and that
+  the owner's yes wouldn't count either. Say: "the model never gets to make up a number."
+- **JanAI Café.** After two unclear replies the CA can click **Send a JanAI Café helper to check**. Kavya (a
+  fictional café helper) gets the question, checks in person and answers; the same W1 steps follow, and the case
+  is marked "Assisted by JanAI Café". Say: "shops that can't do this themselves get a local helper, who is paid
+  per resolved case: that's the job this creates."
+- **Deadlines.** Each W1/W2 case shows when this quarter's GSTR-3B is due and the last return that can claim the
+  credit (s.16(4)), both from rule cards.
+- **Payment tip.** Open W2 cases tell the owner to hold back the GST at risk from the next payment to that
+  supplier until it shows in GSTR-2B. Advice only: nothing is paid.
+- **Evidence pack on paper.** On the W3 case, **Print / save as PDF** prints just the case panel.
+
 ## If something goes wrong
 
 | What | Do |

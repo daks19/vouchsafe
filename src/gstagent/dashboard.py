@@ -12,6 +12,8 @@ to TELEGRAM_DEMO_CHAT; messages to suppliers stay simulated (one phone on stage)
 from __future__ import annotations
 
 import argparse
+from datetime import date
+from decimal import Decimal
 import functools
 import hashlib
 import logging
@@ -28,7 +30,8 @@ from pydantic import BaseModel
 
 from gstagent import ca_queue, data, extract, language, llm, readback
 from gstagent.agent import cases as agent_cases, demo, reply
-from gstagent.agent.graph import RULES, Agent, ca_problem
+from gstagent.rules.logic import rupees
+from gstagent.agent.graph import RULES, Agent, ca_problem, guard_demo
 from gstagent.channels import live, telegram
 from gstagent.matcher import reconcile
 from gstagent.mock_gstn.app import app as mock_app
@@ -81,6 +84,23 @@ class Run(BaseModel):
 
 class Reply(Run):
     text: str
+
+
+def deadlines(facts: dict, today) -> list[dict]:
+    """The dates that make a W1/W2 case urgent, each from a rule card: this quarter's GSTR-3B and the s.16(4) limit."""
+    if not facts.get("invoice_date") or not facts.get("period"):
+        return []
+    p = data.load_profile()
+    mm, yyyy = int(facts["period"][:2]), int(facts["period"][2:])
+    if p.scheme.value == "regular_qrmp":
+        mm = -(-mm // 3) * 3  # the quarter's last month: its GSTR-3B covers the whole quarter
+    cal = RULES.evaluate("gst.filing_calendar", date(yyyy, mm, 1), scheme=p.scheme.value, state_code=p.state_code,
+                         period=f"{mm:02d}{yyyy}").value
+    tl = RULES.evaluate("itc.time_limit_16_4", today, invoice_date=facts["invoice_date"], check_date=today,
+                        filing_scheme=p.scheme.value, state_code=p.state_code).value
+    out = [("GSTR-3B for this period due", cal.get("gstr3b"), "gst.filing_calendar"),
+           ("Last return that can claim this credit (s.16(4))", tl.get("claim_by") or tl["deadline"], "itc.time_limit_16_4")]
+    return [{"label": label, "date": d.isoformat(), "days_left": (d - today).days, "rule": rule} for label, d, rule in out if d]
 
 
 def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
@@ -251,6 +271,16 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
             s["last_error"] = None
             return run(lambda: s["agent"].retry(cid))
 
+    @app.get("/api/cases/{cid:path}/guard-test")
+    def guard_test(cid: str):
+        """Stage demo: change one amount in the waiting text and show the number guard blocking it. Changes nothing."""
+        with lock:
+            w = waiting_for(cid, "approval")
+            out = guard_demo(w, s["agent"].view(cid)["facts"] or s["cases"][cid]["facts"])
+        if out is None:
+            raise HTTPException(409, "This message has no amount to change.")
+        return out
+
     @app.get("/api/cases/{cid:path}")
     def one(cid: str):
         with lock:
@@ -258,8 +288,12 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
             v = s["agent"].view(cid)
             rules = [{"id": r, "title": (card := RULES.get(r, demo.TODAY)).title, "citations": card.citations}
                      for r in RULE_IDS[s["cases"][cid]["workflow"]]]
-            return {**v, "facts": v["facts"] or s["cases"][cid]["facts"], "status": status(cid, v), "run": s["run"],
-                    "voice_replies": s["voice"].get(cid, []), "rules": rules}
+            facts = v["facts"] or s["cases"][cid]["facts"]
+            return {**v, "facts": facts, "status": status(cid, v), "run": s["run"],
+                    "voice_replies": s["voice"].get(cid, []), "rules": rules,
+                    "deadlines": deadlines(facts, demo.TODAY) if v["workflow"] in ("W1", "W2") else [],
+                    # a CA's usual advice while the supplier hasn't reported the bill; advice only, nothing is paid
+                    "hold": rupees(Decimal(facts["at_risk"])) if v["workflow"] == "W2" and not v["outcome"] else None}
 
     @app.post("/api/bills")
     async def add_bill(request: Request):
@@ -369,11 +403,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--channel", choices=["none", "telegram"], default="none")
     ap.add_argument("--live", action="store_true", help="the LLM translates and reads replies (key in .env)")
     ap.add_argument("--port", type=int, default=8000)
+    ap.add_argument("--host", default="127.0.0.1", help="0.0.0.0 to serve a public demo (offline mode only)")
     a = ap.parse_args(argv)
     if a.channel == "telegram":
         for name in live.SETTINGS["telegram"]:
             telegram.setting(name)  # fail now, not on the first click
-    uvicorn.run(make_app(a.lang, a.channel, a.live), port=a.port, log_level="warning")
+    if a.host != "127.0.0.1" and (a.live or a.channel != "none"):
+        ap.error("a public host serves the offline demo only: no keys, no real messages")
+    uvicorn.run(make_app(a.lang, a.channel, a.live), host=a.host, port=a.port, log_level="warning")
     return 0
 
 

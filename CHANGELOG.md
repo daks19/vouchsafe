@@ -5,6 +5,12 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Added
+- Dashboard **guard demo**: "what if the AI changed an amount?" shows the number guard blocking a changed figure on a copy of the waiting text (`GET /api/cases/{id}/guard-test`); the case is untouched.
+- **JanAI Café assisted path**: on a W1 hand-off the CA can send a café helper to check in person (once per case); the reply runs the same W1 steps and the case shows "Assisted by JanAI Café".
+- W1/W2 cases show their **deadlines** (this period's GSTR-3B, the last return that can claim the credit under s.16(4)), from rule cards.
+- Open W2 cases show a **payment tip**: hold back the GST at risk from the next payment until the supplier files (advice only).
+- W3 **evidence pack print / save as PDF** (the case panel only).
+- `Dockerfile` for a public offline demo; `--host` flag, which refuses live mode on a public host.
 - Read-back as a voice note: **Send to the owner's phone (voice)** on the read-back card sends the exact text shown (text plus Sarvam voice note, owner's language) to the demo chat; refused if the read-back changed since it was shown. Offline it is recorded as simulated. The Tamil note runs ~100 s.
 - Draft prototype deck (13 slides, kept as a Claude artifact, linked in the PLAN.md Progress log): persona settled as Ramesh of Sri Lakshmi Agro Traders; cost to serve about ₹11 per client a month (estimate, assumptions on the slide); placeholders for the problem numbers, the ask and the real-bill accuracy.
 - `docs/native-check-texts.md`: live Hindi, Kannada and Tamil translations of the three demo messages (W1 question, read-back, supplier message) for the native-speaker check; all carry the same numbers as the English.

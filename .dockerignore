@@ -1,0 +1,8 @@
+.env
+.env.*
+.venv
+**/node_modules
+frontend/dist
+data/accuracy
+data/real_bills
+.git

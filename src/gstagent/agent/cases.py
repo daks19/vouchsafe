@@ -10,6 +10,7 @@ from gstagent.matcher import key
 from gstagent.models import BookEntry, Match, MatchStatus, PortalRecord
 
 RECEIVER = "Manju (receives goods at the shop)"  # fictional demo persona (spec §2)
+CAFE_HELPER = "Kavya (JanAI Café helper, visits the shop)"  # the assisted path: a local helper checks in person
 
 
 def from_matches(matches: list[Match], books: list[BookEntry], portal: list[PortalRecord], period: str,
