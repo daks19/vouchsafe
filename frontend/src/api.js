@@ -11,6 +11,7 @@ async function call(path, options) {
 export const getCases = () => call('/api/cases');
 export const getClients = () => call('/api/clients');
 export const getCase = (caseId) => call(`/api/cases/${id(caseId)}`);
+export const guardTest = (caseId) => call(`/api/cases/${id(caseId)}/guard-test`);
 export const post = (path, body) =>
   call(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body ?? {}) });
 export const caseAction = (caseId, action, body) => post(`/api/cases/${id(caseId)}/${action}`, body);

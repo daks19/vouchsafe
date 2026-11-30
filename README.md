@@ -17,7 +17,7 @@ Build plan: [PLAN.md](PLAN.md) · Demo script: [docs/DEMO.md](docs/DEMO.md) · R
 
 ```bash
 uv sync
-uv run pytest -q                                    # 304 tests: rule cards, matcher, guard, mock portal, bill pipeline, agent, languages, channels, dashboard
+uv run pytest -q                                    # 311 tests: rule cards, matcher, guard, mock portal, bill pipeline, agent, languages, channels, dashboard
 uv run python -m gstagent.demo                      # reconciliation + rule checks on the synthetic trader
 uv run python -m gstagent.synth.generate            # regenerate data/synthetic (deterministic, --seed 7)
 uv run uvicorn gstagent.mock_gstn.app:app --port 8100   # simulated GST portal; docs at /docs
@@ -42,6 +42,10 @@ uv run python -m gstagent.dashboard                             # rehearsal: off
 uv run python -m gstagent.dashboard --lang ta-IN --channel telegram   # W1 to the Telegram demo chat (live LLM + voice)
 # On the page, "Add a bill photo" reads, checks and matches a photo; a bill the supplier hasn't reported opens a W2 case.
 # Offline it reads only the three sample photos (their recorded replies); live it reads any photo.
+
+# Public demo (offline only: sample data, simulated portal and channel, no keys). Any Docker host, e.g. a
+# Hugging Face Space (Docker, port 7860). The dashboard refuses --live or --channel on a public host.
+docker build -t vouchsafe-demo . && docker run -p 7860:7860 vouchsafe-demo
 ```
 
 Fixture bills (`tests/fixtures/bills/`): `nandi_missing_in_2b` (supplier hasn't reported it → ITC at risk),
@@ -158,7 +162,8 @@ dashboard's small UI parts are adapted from IPO SHERPA, built by members of this
 - **WhatsApp**: adapter built (`channels/whatsapp.py`), but Meta locks a new account until the business is verified,
   so the prototype uses a Telegram bot.
 - **Voice**: Sarvam STT/TTS (`channels/voice.py`), tested live.
-- **JanAI Café / Asha**: no public API; any integration must be shown as a labelled mock.
+- **JanAI Café**: no public API. The CA can send a café helper ("Kavya", fictional) to check a W1 bill in person;
+  the request goes out like any W1 message (demo chat only) and the helper's reply runs the same W1 steps.
 - **Filing**: never. Simulated hand-off only.
 
 ## Next steps
