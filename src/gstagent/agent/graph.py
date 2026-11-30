@@ -15,7 +15,7 @@ import json
 import operator
 import re
 import sqlite3
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from typing import Annotated, Callable, TypedDict
 
@@ -62,6 +62,14 @@ class CaseState(TypedDict, total=False):
     outcome: str
     timeline: Annotated[list[dict], operator.add]   # append-only audit log
     outbox: Annotated[list[dict], operator.add]     # messages sent (channel is simulated until 7 Dec)
+
+
+IST = timezone(timedelta(hours=5, minutes=30), "IST")
+
+
+def ist_date(iso: str) -> str:
+    """A stored (UTC) timestamp as the day it was in India: dd-mm-yyyy."""
+    return datetime.fromisoformat(iso).astimezone(IST).strftime("%d-%m-%Y")
 
 
 def _event(kind: str, summary: str) -> dict:
@@ -376,7 +384,8 @@ def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date
         docs = {**card["documents"], **card.get("other_proof", {})}
         seen = []  # what the portal showed and when; a snapshot taken now says nothing about the purchase date
         for b, sn, p in zip(bills, snaps, packs):
-            prd, obs = f"{sn['gstr2b_period'][:2]}-{sn['gstr2b_period'][2:]}", _dd(sn["taken_at"][:10])
+            obs = ist_date(sn["taken_at"])
+            prd = f"{sn['gstr2b_period'][:2]}-{sn['gstr2b_period'][2:]}"
             seen += [prd, obs]
             have = "; ".join(docs[k] for k in docs if k not in p.value["missing"])
             lines.append(f"- {b.invoice_no} dated {_dd(b.invoice_date.isoformat())}, GST {rupees(b.tax)}. "

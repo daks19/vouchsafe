@@ -99,6 +99,17 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-11-30 (UI polish) · Dakshan (with Claude)
+
+- Compared the UIs of the cloned rival repos (screenshots in their repos): Saajha (guided 2-minute demo, phone
+  mock-ups) and Kosh (dark CA workbench, books vs 2B diff) look most polished; ours was plain and the phone moment
+  was invisible to the room. Branch `dakshan/ui-polish`:
+  - **Phone panel** on each case (`PhoneChat.jsx`), built from the case's outbox and audit trail.
+  - **Layout:** case panel wider and sticky; client list hidden below 1280 px; queue text larger.
+  - **Indian time:** audit-trail times and W3 "observed" dates were UTC (5½ hours early); now IST (from reakon's
+    `lib/ist.ts` idea). 322 tests. Checked in the browser at 1440 and 1100 px.
+- **Next (maybe):** a books-vs-portal side-by-side for W2 amount mismatches (Kosh's diff).
+
 ### 2026-11-30 (polish batch) · Dakshan (with Claude)
 
 - Branch `dakshan/polish-batch`. 321 tests.

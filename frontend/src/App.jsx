@@ -78,8 +78,8 @@ export default function App() {
       <header className="px-6 pt-5">
         <h1 className="text-2xl font-display font-bold text-gray-900">Vouchsafe <span className="text-gray-400 font-medium">CA workspace</span></h1>
       </header>
-      <main className="p-6 grid gap-6 grid-cols-[250px_minmax(0,1.2fr)_minmax(0,1fr)]">
-        <ClientList clients={clients} />
+      <main className="p-6 grid gap-6 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] xl:grid-cols-[200px_minmax(0,1.2fr)_minmax(0,1fr)]">
+        <div className="hidden xl:block"><ClientList clients={clients} /></div>
         <section className="space-y-4" aria-label="Cases">
           <Readiness resolved={data?.readiness.resolved ?? 0} total={data?.readiness.total ?? 0} />
           <div className="grid grid-cols-4 gap-3">
@@ -92,9 +92,9 @@ export default function App() {
           <CaseQueue cases={cases} selectedId={selectedId} onSelect={setSelectedId} />
           <ReadBack busy={busy} act={act} />
         </section>
-        <section className="card p-6 space-y-5 self-start" aria-label="Case detail">
+        <section className="card p-6 space-y-5 self-start lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto" aria-label="Case detail">
           {detail
-            ? <CaseDetail detail={detail} busy={busy}
+            ? <CaseDetail detail={detail} busy={busy} channel={data?.channel}
                           onApprove={(approve, sha256) => on('approve')({ approve, sha256 })}
                           onDecide={on('decide')} onRetry={() => on('retry')()} />
             : <p className="text-gray-400">Select a case to see what it is waiting for.</p>}

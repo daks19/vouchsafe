@@ -43,6 +43,8 @@ W1 must fit in 90 s; if it runs long, drop the Tumkur sentence in W2 first.
 
 ## Extra moments (use one or two if time allows)
 
+- **The phone on the big screen.** Each case shows its conversation as a phone: the question (with "voice note"),
+  the reply as transcribed, and what it was read as. Point at it when the room can't see Manju's phone.
 - **Guard, live.** On any message waiting for approval, click **Demo: what if the AI changed an amount?** The
   page shows the text with ₹73,160 changed to ₹78,160, blocked by the same number check the agent uses, and that
   the owner's yes wouldn't count either. Say: "the model never gets to make up a number."

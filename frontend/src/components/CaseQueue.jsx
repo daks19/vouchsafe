@@ -5,8 +5,8 @@ import { STATUS, WORKFLOW } from '../status';
 export default function CaseQueue({ cases, selectedId, onSelect }) {
   return (
     <div className="card overflow-hidden">
-      <table className="w-full text-sm">
-        <thead className="bg-gray-50 text-[10px] uppercase tracking-wider text-gray-400">
+      <table className="w-full text-base">
+        <thead className="bg-gray-50 text-xs uppercase tracking-wider text-gray-500">
           <tr>
             <th className="text-left px-4 py-2 font-bold">Workflow</th>
             <th className="text-left px-4 py-2 font-bold">Supplier and invoice</th>
@@ -29,7 +29,7 @@ export default function CaseQueue({ cases, selectedId, onSelect }) {
               >
                 <td className="px-4 py-3"><Badge variant="accent" size="xs">{WORKFLOW[c.workflow]?.label ?? c.workflow}</Badge></td>
                 <td className="px-4 py-3 font-semibold text-gray-800">{c.title}</td>
-                <td className="px-4 py-3 text-gray-600">{WORKFLOW[c.workflow]?.issue}</td>
+                <td className="px-4 py-3 text-sm text-gray-600">{WORKFLOW[c.workflow]?.issue}</td>
                 <td className="px-4 py-3"><Badge variant={st.variant} size="xs" dot>{st.label}</Badge></td>
               </tr>
             );
