@@ -11,6 +11,8 @@ citations:
   - "GSTN IMS FAQ: supplier records saved in GSTR-1/IFF/1A appear in IMS once saved"
 verify_before_release: true
 notes: >-
+  Not a change in the law: Rule 60(7)(iia) has applied since 10-07-2024. Version 1 misread it, and
+  effective_from is the day this reading replaced it in Vouchsafe (results before then came from v1).
   Version 1 used the 14th (GSTR-2B generation day) as the cut-off; the legal check (docs/legal-check.md, 29 Nov 2026)
   found the rule's cut-off is the supplier's GSTR-1 due date. A GSTR-1A filed on the 12th or 13th therefore goes
   into the next period's GSTR-2B (13th for a supplier filing IFF/quarterly). When the supplier's filing type is not

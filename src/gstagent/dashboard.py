@@ -17,6 +17,7 @@ from decimal import Decimal
 import functools
 import hashlib
 import logging
+import os
 import threading
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -31,7 +32,7 @@ from pydantic import BaseModel
 from gstagent import ca_queue, data, extract, language, llm, readback
 from gstagent.agent import cases as agent_cases, demo, reply
 from gstagent.rules.logic import rupees
-from gstagent.agent.graph import RULES, Agent, ca_problem, guard_demo
+from gstagent.agent.graph import RULES, Agent, _event, ca_problem, guard_demo
 from gstagent.channels import live, telegram
 from gstagent.matcher import reconcile
 from gstagent.mock_gstn.app import app as mock_app
@@ -107,7 +108,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
              classify: Callable[[str, str], str] | None = None,
              read_photo: Callable[[bytes, str], str] | None = None) -> FastAPI:
     real = live_llm or channel == "telegram"
-    classify = classify or (reply.classify if real else (lambda q, r: demo.SCRIPTED.get(r, "unclear")))
+    classify = classify or (reply.classify if real else demo.offline_classify)
     # the scenario's drafts are the same on every Reset, so translate each once (Reset was ~40 s)
     translate = functools.cache(language.translate) if real else demo.offline_translate
     read_photo = read_photo or (extract.call_claude if real else replay_sample)
@@ -122,7 +123,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         s["run"] += 1
         s["cases"] = {c["case_id"]: c for c in demo.cases_for(portal, lang)}
         s["agent"] = Agent(portal, classify=classify, today=demo.TODAY, translate=translate, deliver=deliver)
-        s["voice"], s["last_error"], s["seen"] = {}, None, []
+        s["voice"], s["last_error"], s["seen"], s["notes"] = {}, None, [], {}  # notes: dashboard events per case
         s["readback"], s["confirmed"] = None, None  # last read-back shown; the hash the owner said yes to
         s["readback_sent"] = None  # (hash, how) of the read-back last sent to the owner's phone
         for c in s["cases"].values():
@@ -290,6 +291,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
                      for r in RULE_IDS[s["cases"][cid]["workflow"]]]
             facts = v["facts"] or s["cases"][cid]["facts"]
             return {**v, "facts": facts, "status": status(cid, v), "run": s["run"],
+                    "timeline": v["timeline"] + s["notes"].get(cid, []),
                     "voice_replies": s["voice"].get(cid, []), "rules": rules,
                     "deadlines": deadlines(facts, demo.TODAY) if v["workflow"] in ("W1", "W2") else [],
                     # a CA's usual advice while the supplier hasn't reported the bill; advice only, nothing is paid
@@ -320,13 +322,16 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
                 for q in result.queue:
                     q.bill_id = result.bill.id
                 s["seen"].append(result.bill)
-                portal_records = data.portal_records_from_2b(data.load_json("gstr2b_102026.json"))
+                portal_records = data.portal_records_from_2b(data.load_json(data.gstr2b_name()))
                 for c in agent_cases.from_matches(result.matches, [result.bill], portal_records, demo.PERIOD, lang):
                     s["cases"][c["case_id"]] = c
                     s["agent"].open(c)
                     opened = c["case_id"]
                 matched = next((f"W1:{m.portal_key}" for m in result.matches
                                 if m.portal_key and f"W1:{m.portal_key}" in s["cases"]), None)
+                if matched:  # the late bill: the W1 case's own history says it came
+                    s["notes"].setdefault(matched, []).append(_event(
+                        "bill.received", f"Bill photo {result.bill.id} received and matched to this invoice"))
             return {"read": {k: getattr(result.read, k) and getattr(result.read, k).model_dump()
                              for k in extract.FIELDS},
                     "bill_id": result.bill.id if result.bill else None,
@@ -336,7 +341,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
     def readback_en() -> str:
         """The English read-back for the cases as they stand now (call under the lock)."""
         books = data.load_books() + s["seen"]
-        records = data.portal_records_from_2b(data.load_json("gstr2b_102026.json"))
+        records = data.portal_records_from_2b(data.load_json(data.gstr2b_name()))
         matches = reconcile(books, records, RULES, agent_cases.period_start(demo.PERIOD))
         views = [{**(v := s["agent"].view(cid)), "facts": v["facts"] or c["facts"], "workflow": c["workflow"]}
                  for cid, c in s["cases"].items()]
@@ -408,8 +413,12 @@ def main(argv: list[str] | None = None) -> int:
     if a.channel == "telegram":
         for name in live.SETTINGS["telegram"]:
             telegram.setting(name)  # fail now, not on the first click
-    if a.host != "127.0.0.1" and (a.live or a.channel != "none"):
-        ap.error("a public host serves the offline demo only: no keys, no real messages")
+    if a.host != "127.0.0.1" and (a.live or a.channel != "none" or data.SCENARIO["real"]):
+        ap.error("a public host serves the offline sample demo only: no keys, no real messages, no real data")
+    llm.load_dotenv()
+    if data.SCENARIO["real"] and (a.live or a.channel != "none") and os.environ.get("PAID_LLM") != "yes":
+        ap.error("real cases go only through a paid AI key (free tiers may train on the data): "
+                 "set PAID_LLM=yes in .env once LLM_PROVIDER uses a paid key")
     uvicorn.run(make_app(a.lang, a.channel, a.live), host=a.host, port=a.port, log_level="warning")
     return 0
 

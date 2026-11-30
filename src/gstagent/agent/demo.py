@@ -26,10 +26,10 @@ from gstagent.llm import LLMError
 from gstagent.matcher import reconcile
 from gstagent.mock_gstn.app import app as mock_app
 
-TODAY = date(2026, 11, 26)
-PERIOD = "102026"
+TODAY = date.fromisoformat(data.SCENARIO["today"])
+PERIOD = data.SCENARIO["period"]
 FILES_GSTR1A = "29BTGPB9133V1ZT"               # Bharath Electricals files GSTR-1A when chased
-CANCELLED = ("29CHCFC7955B1Z0", "2026-07-01")  # Chamundi Packaging cancelled from July, backdated
+CANCELLED = tuple(data.SCENARIO["cancelled"] or ())  # sample: Chamundi Packaging cancelled from July, backdated
 # "No, we never placed this order", as the person at the shop might reply. Demo text: have a native speaker check.
 REPLIES = {
     "en-IN": "No, we never ordered this.",
@@ -45,6 +45,19 @@ REPLIES = {
     "pa-IN": "ਨਹੀਂ ਜੀ, ਇਹ ਆਰਡਰ ਅਸੀਂ ਦਿੱਤਾ ਹੀ ਨਹੀਂ ਸੀ।",
 }
 SCRIPTED = {r: "never_ordered" for r in REPLIES.values()}  # offline stand-in for Claude reading the reply
+# Offline, a typed reply is read by the three answer words the question itself offers (English), checked in this
+# order so "not yet arrived" is still coming. shortcut: English only; the live LLM reads any language.
+OFFLINE_WORDS = (("never_ordered", ("never", "not ordered", "didn't order", "did not order")),
+                 ("still_coming", ("still", "not yet", "coming", "on the way")),
+                 ("arrived", ("arrived", "received", "came", "got it")))
+
+
+def offline_classify(question: str, reply: str) -> str:
+    """What the reply means, without an LLM: a scripted demo sentence, or one of the answer words; else unclear."""
+    if reply in SCRIPTED:
+        return SCRIPTED[reply]
+    r = reply.lower()
+    return next((answer for answer, words in OFFLINE_WORDS if any(w in r for w in words)), "unclear")
 DEMO_CHOICE = ("pending", "collect_proof", "closed")  # the CA's pick in a scripted run; never Reject
 DEMO_REASON = "Demo: closed by the CA."
 
@@ -82,12 +95,13 @@ def cases_for(portal: httpx.Client, shop_lang: str | None = None) -> list[dict]:
     shop_lang = shop_lang or data.load_profile().preferred_language
     portal.post("/mock-gstn/reset")
     books = data.load_books()
-    records = data.portal_records_from_2b(data.load_json("gstr2b_102026.json"))
+    records = data.portal_records_from_2b(data.load_json(data.gstr2b_name()))
     todo = cases.from_matches(reconcile(books, records, RULES, cases.period_start(PERIOD)), books, records, PERIOD,
                                 shop_lang)
-    portal.post("/mock-gstn/events/supplier-cancelled", json={"ctin": CANCELLED[0], "effective_from": CANCELLED[1]})
-    todo.append(cases.cancellation(CANCELLED[0], PERIOD))
-    return sorted(todo, key=lambda c: c["case_id"])
+    if CANCELLED:
+        portal.post("/mock-gstn/events/supplier-cancelled", json={"ctin": CANCELLED[0], "effective_from": CANCELLED[1]})
+        todo.append(cases.cancellation(CANCELLED[0], PERIOD))
+    return sorted((c for c in todo if c["workflow"] in data.SCENARIO["workflows"]), key=lambda c: c["case_id"])
 
 
 def run(agent: Agent, portal: httpx.Client, shop_lang: str | None = None) -> dict[str, dict]:
@@ -105,7 +119,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--lang", choices=sorted(LANGUAGES), help="the shop's language (default: the profile's)")
     ap.add_argument("--live", action="store_true", help="the LLM translates messages and reads the reply")
     a = ap.parse_args(argv)
-    classify = reply.classify if a.live else (lambda q, r: SCRIPTED.get(r, "unclear"))
+    classify = reply.classify if a.live else offline_classify
     portal = TestClient(mock_app)
     agent = Agent(portal, classify=classify, today=TODAY, translate=language.translate if a.live else offline_translate)
     try:

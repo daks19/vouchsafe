@@ -92,7 +92,7 @@ def main(argv: list[str] | None = None) -> int:
     q = inbox(a.channel, a.port)
     portal = TestClient(mock_app)
     portal.post("/mock-gstn/reset")
-    books, records = data.load_books(), data.portal_records_from_2b(data.load_json("gstr2b_102026.json"))
+    books, records = data.load_books(), data.portal_records_from_2b(data.load_json(data.gstr2b_name()))
     todo = cases.from_matches(reconcile(books, records, RULES, cases.period_start(PERIOD)), books, records, PERIOD,
                               a.lang)
     case = next(c for c in todo if c["workflow"] == "W1")

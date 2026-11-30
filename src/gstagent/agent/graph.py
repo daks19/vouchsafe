@@ -176,11 +176,19 @@ def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date
     def handoff_draft(s: CaseState):
         f = s["facts"]
         if s["workflow"] == "W1":
+            who, said, replies = f.get("receiver", f["to"]), {}, []  # every reply, credited to whoever gave it
+            for e in s.get("timeline", []):
+                if e["kind"] == "cafe.requested":
+                    who = CAFE_HELPER
+                elif e["kind"] == "shop.replied":
+                    said.setdefault(who, []).append(f'"{e["summary"]}"')
+                    replies.append(e["summary"])
+            heard = "; ".join(f"{w} replied: {' then '.join(r)}" for w, r in said.items()) or f"{f['to']} replied: \"\""
             text = (f"{f['supplier']} invoice {f['invoice_no']} dated {_dd(f['invoice_date'])} for "
-                    f"{rupees(Decimal(f['value']))} is in GSTR-2B with no bill. {f['to']} replied: \"{s.get('reply', '')}\" "
+                    f"{rupees(Decimal(f['value']))} is in GSTR-2B with no bill. {heard} "
                     f"(read as: {s.get('answer', 'no answer').replace('_', ' ')}). One staff answer is not proof. "
                     "The CA decides whether to reject it in IMS.")
-            return {"draft": _draft(s, "ca_handoff", "CA", text, then="handoff", extra=(s.get("reply", ""),))}
+            return {"draft": _draft(s, "ca_handoff", "CA", text, then="handoff", extra=tuple(replies))}
         tl = RULES.evaluate("itc.time_limit_16_4", today, invoice_date=f["invoice_date"], check_date=today,
                             filing_scheme=PROFILE.scheme.value, state_code=PROFILE.state_code)
         problem = {"missing_in_2b": "not in GSTR-2B", "amount_mismatch": "filed amount differs from the bill"}
@@ -257,7 +265,7 @@ def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date
 
     def w1_cafe(s: CaseState):
         """The assisted path: a JanAI Café helper visits the shop and checks in person. Same question, same replies."""
-        f = {**s["facts"], "to": CAFE_HELPER, "assisted": "JanAI Café"}
+        f = {**s["facts"], "to": CAFE_HELPER, "assisted": "JanAI Café", "receiver": s["facts"]["to"]}
         text = (f"Please visit {PROFILE.trade_name} and check with the person who receives goods. {f['supplier']} "
                 f"invoice {f['invoice_no']} dated {_dd(f['invoice_date'])} for {rupees(Decimal(f['value']))} is on "
                 "the GST portal, but the shop has no bill for it. Did this order arrive? If it did, please photograph "

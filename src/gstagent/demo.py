@@ -21,7 +21,7 @@ def main() -> None:
     rules = RuleBook.load()
     profile = data.load_profile()
     books = {b.id: b for b in data.load_books()}
-    portal = data.portal_records_from_2b(data.load_json("gstr2b_102026.json"))
+    portal = data.portal_records_from_2b(data.load_json(data.gstr2b_name()))
     period_start = date(2026, 10, 1)
 
     print(f"{profile.trade_name} ({profile.gstin}), {profile.scheme.value}, period 10/2026  [SIMULATED DATA]\n")
