@@ -124,6 +124,44 @@ def test_w1_unclear_twice_goes_to_the_ca(portal):
     assert v["waiting"]["action"] == "ca_handoff"
 
 
+def test_ca_can_send_a_jan_ai_cafe_helper_once(portal):
+    answers = iter(["unclear", "unclear", "arrived"])  # staff can't say twice; the cafe helper checks in person
+    a, c = Agent(portal, classify=lambda q, r: next(answers), today=demo.TODAY, translate=demo.offline_translate), w1_case()
+    to_reply(a, c)
+    a.answer(c["case_id"], "hmm")
+    a.approve(c["case_id"])
+    v = a.answer(c["case_id"], "hmm")
+    a.approve(c["case_id"])  # hand-off to the CA
+    w = a.view(c["case_id"])["waiting"]
+    assert "cafe_visit" in w["options"] and w["options"][-1] == "closed"
+    v = a.decide(c["case_id"], "cafe_visit")
+    assert v["waiting"]["action"] == "message" and v["waiting"]["to"].startswith("Kavya (JanAI Café helper")
+    assert "Please visit" in (v["waiting"]["text_en"] or v["waiting"]["text"])
+    v = a.approve(c["case_id"])
+    assert v["waiting"]["type"] == "reply" and v["facts"]["assisted"] == "JanAI Café"
+    v = a.answer(c["case_id"], "goods are in the godown")
+    v = a.approve(c["case_id"])
+    assert "bill photo requested" in v["outcome"]
+    kinds = [e["kind"] for e in v["timeline"]]
+    assert kinds.index("cafe.requested") < kinds.index("case.closed")
+
+
+def test_no_second_cafe_visit(portal):
+    answers = iter(["unclear", "unclear", "never_ordered"])
+    a, c = Agent(portal, classify=lambda q, r: next(answers), today=demo.TODAY, translate=demo.offline_translate), w1_case()
+    to_reply(a, c)
+    a.answer(c["case_id"], "hmm")
+    a.approve(c["case_id"])
+    a.answer(c["case_id"], "hmm")
+    a.approve(c["case_id"])
+    a.decide(c["case_id"], "cafe_visit")
+    a.approve(c["case_id"])
+    a.answer(c["case_id"], "never came here")
+    v = a.approve(c["case_id"])  # back to the CA
+    assert v["waiting"]["type"] == "ca_decision" and "cafe_visit" not in v["waiting"]["options"]
+    assert "Kavya" in v["waiting"]["text"]
+
+
 # --- approvals and memory ------------------------------------------------------------------------
 
 def test_owner_decline_sends_nothing(portal):
@@ -295,7 +333,7 @@ def w2_to_ca(portal, case_id):
 def test_handoff_waits_for_the_ca_with_ims_options(portal):
     _, _, v = to_ca(portal)
     assert v["waiting"]["type"] == "ca_decision" and v["outcome"] is None
-    assert v["waiting"]["options"] == ["accept", "pending", "reject", "closed"]
+    assert v["waiting"]["options"] == ["accept", "pending", "reject", "cafe_visit", "closed"]
     assert v["waiting"]["record"]["key"] == "29CHCFC7955B1Z0|CP/7781" and v["waiting"]["missing"] == []
     assert "never ordered" in v["waiting"]["text"] and len(v["waiting"]["sha256"]) == 64
 

@@ -23,7 +23,7 @@ export const LANGUAGE = {
 export const CHOICE = {
   accept: 'Accept in IMS', pending: 'Keep Pending in IMS', reject: 'Reject in IMS',
   wait_supplier: 'Wait for the supplier', follow_up: 'Follow up again',
-  collect_proof: 'Collect the missing proof', closed: 'Close',
+  collect_proof: 'Collect the missing proof', cafe_visit: 'Send a JanAI Café helper to check', closed: 'Close',
 };
 
 export const DOCUMENT = {

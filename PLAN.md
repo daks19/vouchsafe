@@ -99,6 +99,23 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-11-30 (jury features) · Dakshan (with Claude)
+
+- From the rival scan and the Gemini report (checked: `../gemini-report-check.md`, outside the repo), built the
+  ideas a jury sees, on branch `dakshan/jury-features`:
+  - **Guard demo button** (`GET /api/cases/{id}/guard-test`): changes one amount in the waiting text and runs the
+    real number check on a copy; the case is untouched.
+  - **JanAI Café assisted path:** CA option "Send a JanAI Café helper to check" on W1 hand-offs (once per case);
+    the helper's reply runs the same W1 steps; case marked "Assisted by JanAI Café".
+  - **Deadlines** on W1/W2 cases from `gst.filing_calendar` and `itc.time_limit_16_4`.
+  - **Payment tip** on open W2 cases: hold back the GST at risk until the supplier files (advice only).
+  - **Evidence pack print / PDF** on W3 (browser print, no new dependency).
+  - **Public demo:** `Dockerfile` (offline mode only; `--host` refuses `--live`/`--channel`).
+- 311 tests. **Not done:** hosting the demo (needs an account you create: a Hugging Face Space is free); the print
+  layout is unchecked on paper; the café path is not run live on Telegram.
+- **Found:** the official FAQ says teams must be 4 enrolled students (no solo entries); confirm the HackCulture
+  roster. `itc.gstr1a_flow@2` is dated from 30 Nov 2026 (our fix), but the rule has applied since 10 Jul 2024:
+  don't present v1 → v2 as a change in the law.
 ### 2026-11-30 (consent) · Dakshan (with Claude)
 
 - `docs/bill-consent-form.md` gains **Part 2: questions to your staff**, for the CA field comparison (up to 12

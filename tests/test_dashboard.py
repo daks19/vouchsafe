@@ -336,3 +336,39 @@ def test_bill_photo_refuses_other_files_and_unknown_photos_offline(client):
     assert photo(client, "nandi_missing_in_2b", "text/plain").status_code == 415
     r = client.post("/api/bills", content=b"not a sample", headers={"content-type": "image/jpeg"})
     assert r.status_code == 502 and "--live" in r.json()["detail"]
+
+
+def test_guard_test_blocks_a_changed_amount_and_changes_nothing(client):
+    before = case(client, W1)
+    r = client.get(f"/api/cases/{W1}/guard-test")
+    assert r.status_code == 200, r.text
+    g = r.json()
+    assert g["real"] == "₹73,160" and g["fake"] == "₹78,160" and g["fake"] in g["text"]
+    assert g["blocked"] and g["unknown"] == ["78160"] and not g["approval_still_valid"]
+    assert case(client, W1)["waiting"] == before["waiting"]  # the case itself is untouched
+    assert approve(client, W1).status_code == 200  # and the real text still approves
+
+
+def test_guard_test_only_while_an_approval_waits(client):
+    approve(client, W1)
+    assert client.get(f"/api/cases/{W1}/guard-test").status_code == 409
+
+
+def test_w1_case_shows_its_deadlines_from_rule_cards(client):
+    d = case(client, W1)["deadlines"]
+    assert [(x["rule"], x["date"]) for x in d] == [("gst.filing_calendar", "2027-01-22"),   # QRMP quarter's GSTR-3B
+                                                     ("itc.time_limit_16_4", "2027-10-22")]  # last return for s.16(4)
+    assert d[0]["days_left"] == (demo.date(2027, 1, 22) - demo.TODAY).days
+
+
+def test_open_w2_case_suggests_holding_the_gst_and_w1_does_not(client):
+    assert case(client, "W2:B029")["hold"] == "₹4,320"
+    assert case(client, "W2:B032")["hold"] == "₹1,620"  # only the part at risk when the amounts differ
+    assert case(client, W1)["hold"] is None
+
+
+def test_a_public_host_refuses_live_mode():
+    with pytest.raises(SystemExit):
+        dashboard.main(["--host", "0.0.0.0", "--channel", "telegram"])
+    with pytest.raises(SystemExit):
+        dashboard.main(["--host", "0.0.0.0", "--live"])

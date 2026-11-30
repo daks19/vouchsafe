@@ -455,3 +455,13 @@ circle {
   to   { transform: scaleX(1); opacity: 1; }
 }
 
+
+/* Evidence pack: the case panel alone, on paper or as a PDF */
+.print-only { display: none; }
+@media print {
+  body * { visibility: hidden; }
+  #case-print, #case-print * { visibility: visible; }
+  #case-print { position: absolute; inset: 0 auto auto 0; width: 100%; }
+  #case-print .print-only { display: block; }
+  #case-print .no-print, #case-print button, #case-print input { display: none !important; }
+}

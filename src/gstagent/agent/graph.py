@@ -13,6 +13,7 @@ from __future__ import annotations
 import hashlib
 import json
 import operator
+import re
 import sqlite3
 from datetime import date, datetime, timezone
 from decimal import Decimal
@@ -25,7 +26,7 @@ from langgraph.types import Command, interrupt
 
 from gstagent import data, guard, gstin, language, snapshots
 from gstagent.agent import reply as reply_mod
-from gstagent.agent.cases import period_start
+from gstagent.agent.cases import CAFE_HELPER, period_start
 from gstagent.llm import LLMError
 from gstagent.matcher import AMOUNT_TOLERANCE, norm_inv, reconcile
 from gstagent.models import BookEntry, MatchStatus
@@ -87,6 +88,22 @@ def _draft(s: CaseState, kind: str, to: str, text: str, then: str, after: str | 
         raise ValueError(f"number guard blocked a {kind}: {g.unknown}")
     return {"kind": kind, "to": to, "text": text, "lang": "en-IN", "approver": "owner", "then": then,
             "after": after, "outcome": outcome}
+
+
+def guard_demo(waiting: dict, facts: dict) -> dict | None:
+    """Stage demo: what if the AI changed one amount in the text awaiting approval? Runs the real checks on a copy;
+    the case itself is untouched. None when the text has no rupee amount."""
+    t = waiting["text"]
+    m = re.search(r"₹\s?(\d[\d,]*(?:\.\d+)?)", t)
+    if not m:
+        return None
+    fake = rupees(Decimal(m.group(1).replace(",", "")) + 5000)
+    text = t[:m.start()] + fake + t[m.end():]
+    g = guard.check(text, [*_allowed({"facts": facts}), t])  # every figure in the shown text already passed
+    shown = {"kind": waiting["action"], "to": waiting["to"], "text": text, "text_en": waiting.get("text_en"),
+             "lang": waiting["lang"]}
+    return {"real": m.group(0), "fake": fake, "text": text, "blocked": not g.ok, "unknown": list(g.unknown),
+            "approval_still_valid": _sha(shown) == waiting["sha256"]}
 
 
 def ca_problem(waiting: dict, ans: dict) -> str | None:
@@ -184,12 +201,13 @@ def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date
         r.raise_for_status()
         rec = next((x for x in r.json()["records"]
                     if x["ctin"] == f["ctin"] and norm_inv(x["inum"]) == norm_inv(f["invoice_no"])), None)
+        cafe = ["cafe_visit"] if s["workflow"] == "W1" and not f.get("assisted") else []  # once per case
         if rec is None:
-            return ["wait_supplier", "follow_up", "closed"], None
+            return ["wait_supplier", "follow_up", *cafe, "closed"], None
         on = period_start(f["period"])
         opts = [c for c, a in CA_IMS.items()
                 if RULES.evaluate("ims.treatment", on, doc_type=rec["doc_type"], action=a).value["allowed"]]
-        return opts + ["closed"], {"key": rec["key"], "doc_type": rec["doc_type"], "action": rec["action"]}
+        return opts + cafe + ["closed"], {"key": rec["key"], "doc_type": rec["doc_type"], "action": rec["action"]}
 
     def ca_decide(s: CaseState):
         opts, rec = ca_options(s)
@@ -210,8 +228,8 @@ def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date
         d = s.get("decision")
         if not d:
             return "ca_decide"
-        return "ca_ims" if d["choice"] in CA_IMS else {"wait_supplier": "w2_wait", "follow_up": "w2_ask"}.get(
-            d["choice"], "ca_close")
+        return "ca_ims" if d["choice"] in CA_IMS else {"wait_supplier": "w2_wait", "follow_up": "w2_ask",
+                                                        "cafe_visit": "w1_cafe"}.get(d["choice"], "ca_close")
 
     def ca_ims(s: CaseState):
         d = s["decision"]
@@ -236,6 +254,16 @@ def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date
                 f"{rupees(Decimal(f['value']))} is on the GST portal, but we have no bill for it. "
                 "Did this order arrive? Reply: arrived, still coming, or never ordered.")
         return {"draft": message(s, text, after="w1_wait"), "asks": s["asks"] + 1}
+
+    def w1_cafe(s: CaseState):
+        """The assisted path: a JanAI Café helper visits the shop and checks in person. Same question, same replies."""
+        f = {**s["facts"], "to": CAFE_HELPER, "assisted": "JanAI Café"}
+        text = (f"Please visit {PROFILE.trade_name} and check with the person who receives goods. {f['supplier']} "
+                f"invoice {f['invoice_no']} dated {_dd(f['invoice_date'])} for {rupees(Decimal(f['value']))} is on "
+                "the GST portal, but the shop has no bill for it. Did this order arrive? If it did, please photograph "
+                "the bill. Reply: arrived, still coming, or never ordered.")
+        return {"facts": f, "draft": message({**s, "facts": f}, text, after="w1_wait"), "asks": 1,
+                "timeline": [_event("cafe.requested", f"The CA asked {CAFE_HELPER} to check in person")]}
 
     def w1_wait(s: CaseState):
         text = interrupt({"type": "reply", "from": s["facts"]["to"], "question": s["draft"]["text"]})
@@ -359,14 +387,14 @@ def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date
     g = StateGraph(CaseState)
     for name, fn in [("open_case", open_case), ("approve", approve), ("declined", declined), ("send", send),
                      ("done", done), ("handoff_draft", handoff_draft), ("handoff", handoff),
-                     ("w1_ask", w1_ask), ("w1_wait", w1_wait), ("w1_understand", w1_understand), ("w1_bill", w1_bill),
+                     ("w1_ask", w1_ask), ("w1_cafe", w1_cafe), ("w1_wait", w1_wait), ("w1_understand", w1_understand), ("w1_bill", w1_bill),
                      ("w1_ims", w1_ims), ("ims_save", ims_save),
                      ("w2_ask", w2_ask), ("w2_wait", w2_wait), ("w2_recheck", w2_recheck), ("w3_assess", w3_assess),
                      ("ca_decide", ca_decide), ("ca_ims", ca_ims), ("ca_close", ca_close)]:
         g.add_node(name, fn)
     g.add_edge(START, "open_case")
     g.add_conditional_edges("open_case", lambda s: {"W1": "w1_ask", "W2": "w2_ask", "W3": "w3_assess"}[s["workflow"]])
-    for n in ("w1_ask", "w1_bill", "w1_ims", "w2_ask", "handoff_draft"):
+    for n in ("w1_ask", "w1_cafe", "w1_bill", "w1_ims", "w2_ask", "handoff_draft"):
         g.add_edge(n, "approve")
     g.add_conditional_edges("approve", lambda s: s["draft"]["then"] if s["approved"] else "declined")
     g.add_conditional_edges("send", lambda s: s["draft"]["after"])
