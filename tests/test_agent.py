@@ -159,7 +159,8 @@ def test_no_second_cafe_visit(portal):
     a.answer(c["case_id"], "never came here")
     v = a.approve(c["case_id"])  # back to the CA
     assert v["waiting"]["type"] == "ca_decision" and "cafe_visit" not in v["waiting"]["options"]
-    assert "Kavya" in v["waiting"]["text"]
+    assert 'Manju (receives goods at the shop) replied: "hmm" then "hmm"; Kavya (JanAI Café helper, visits the shop) ' \
+           'replied: "never came here"' in v["waiting"]["text"]
 
 
 # --- approvals and memory ------------------------------------------------------------------------
@@ -430,3 +431,11 @@ def test_approve_with_a_stale_hash_is_refused_before_anything_happens(portal):
     with pytest.raises(ValueError, match="changed"):
         a.approve(c["case_id"], sha256="0" * 64)
     assert a.view(c["case_id"])["waiting"]["type"] == "approval"
+
+
+@pytest.mark.parametrize("text,answer", [
+    ("arrived", "arrived"), ("Yes, received yesterday", "arrived"), ("still coming", "still_coming"),
+    ("not yet arrived", "still_coming"), ("never ordered", "never_ordered"), (demo.REPLIES["ta-IN"], "never_ordered"),
+    ("let me ask Raju", "unclear"), ("ராஜு கிட்ட கேட்டு சொல்றேன்", "unclear")])
+def test_offline_reading_of_typed_replies(text, answer):
+    assert demo.offline_classify("q", text) == answer

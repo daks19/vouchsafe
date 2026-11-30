@@ -5,6 +5,10 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Added
+- Real-case loader for the CA field test: `scenario.json`, `books.csv` and the portal's GSTR-2B JSON in a git-ignored folder (`docs/real-cases.md`); the dashboard refuses real data on a public host or without a paid AI key.
+- Offline mode reads typed replies by their answer words (arrived / still coming / never ordered), not only the scripted sentence.
+- A late bill photo is noted in its W1 case's history; the CA hand-off quotes every reply, credited to who gave it.
+- README links the public demo.
 - Dashboard **guard demo**: "what if the AI changed an amount?" shows the number guard blocking a changed figure on a copy of the waiting text (`GET /api/cases/{id}/guard-test`); the case is untouched.
 - **JanAI Café assisted path**: on a W1 hand-off the CA can send a café helper to check in person (once per case); the reply runs the same W1 steps and the case shows "Assisted by JanAI Café".
 - W1/W2 cases show their **deadlines** (this period's GSTR-3B, the last return that can claim the credit under s.16(4)), from rule cards.

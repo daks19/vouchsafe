@@ -16,7 +16,7 @@ from typing import Literal
 from fastapi import FastAPI, HTTPException, Response
 from pydantic import BaseModel
 
-from gstagent.data import load_json, portal_records_from_2b
+from gstagent.data import DEFAULT_DIR, gstr2b_name, load_json, portal_records_from_2b
 from gstagent.rules import RuleBook
 
 BANNER = "SIMULATED: mock GST portal (GSP-documented schema), fictional data"
@@ -27,8 +27,8 @@ RULES = RuleBook.load()
 
 class _State:
     def reset(self) -> None:
-        self.gstr2b = load_json("gstr2b_102026.json")
-        self.pending_event = load_json("gstr1a_event.json")
+        self.gstr2b = load_json(gstr2b_name())
+        self.pending_event = load_json("gstr1a_event.json") if (DEFAULT_DIR / "gstr1a_event.json").exists() else None
         self.ims: dict[str, str] = {}
         self.cancelled: dict[str, date] = {}  # ctin -> effective date of cancellation
 

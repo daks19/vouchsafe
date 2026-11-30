@@ -19,3 +19,4 @@ wheels/
 node_modules/
 data/accuracy/
 data/real_bills/
+data/real_cases/

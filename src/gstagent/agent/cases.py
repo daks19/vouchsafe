@@ -9,7 +9,7 @@ from gstagent.language import STATE_LANGUAGE
 from gstagent.matcher import key
 from gstagent.models import BookEntry, Match, MatchStatus, PortalRecord
 
-RECEIVER = "Manju (receives goods at the shop)"  # fictional demo persona (spec §2)
+RECEIVER = data.SCENARIO["receiver"]  # sample shop: "Manju", a fictional persona (spec §2)
 CAFE_HELPER = "Kavya (JanAI Café helper, visits the shop)"  # the assisted path: a local helper checks in person
 
 
@@ -22,7 +22,8 @@ def from_matches(matches: list[Match], books: list[BookEntry], portal: list[Port
     shop_lang = shop_lang or data.load_profile().preferred_language
     by_id = {b.id: b for b in books}
     by_key = {key(p): p for p in portal}
-    suppliers = {s["gstin"]: s for s in data.load_json("suppliers.json")}
+    suppliers = {s["gstin"]: s for s in data.load_json("suppliers.json")} \
+        if (data.DEFAULT_DIR / "suppliers.json").exists() else {}  # supplier contacts: only W2 needs them
     cases = []
     for m in matches:
         if m.status == MatchStatus.MISSING_IN_BOOKS:

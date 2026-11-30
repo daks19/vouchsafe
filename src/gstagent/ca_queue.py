@@ -92,7 +92,7 @@ def process(image: bytes, media_type: str, call: Callable[[bytes, str], str] = e
     `seen` holds bills already sent this period, so a photo sent twice shows up as a duplicate.
     """
     profile = data.load_profile()
-    gstr2b = data.load_json("gstr2b_102026.json")
+    gstr2b = data.load_json(data.gstr2b_name())
     period_start = _period_start(gstr2b)
     h = image_hash(image)
     bill_id = f"IMG{len(seen) + 1:03d}"  # the image hash itself goes on the bill for duplicate checks

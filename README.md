@@ -13,11 +13,14 @@ his own language what is about to be filed in his name, and **stops at the line 
 
 Build plan: [PLAN.md](PLAN.md) · Demo script: [docs/DEMO.md](docs/DEMO.md) · Rules for contributors and AI agents: [AGENTS.md](AGENTS.md) · Changes: [CHANGELOG.md](CHANGELOG.md)
 
+**Try it:** https://vouchsafe-demo.onrender.com (offline demo: fictional data, simulated GST portal and messages.
+It sleeps when idle, so the first visit can take up to a minute.)
+
 ## Quick start
 
 ```bash
 uv sync
-uv run pytest -q                                    # 311 tests: rule cards, matcher, guard, mock portal, bill pipeline, agent, languages, channels, dashboard
+uv run pytest -q                                    # 321 tests: rule cards, matcher, guard, mock portal, bill pipeline, agent, languages, channels, dashboard
 uv run python -m gstagent.demo                      # reconciliation + rule checks on the synthetic trader
 uv run python -m gstagent.synth.generate            # regenerate data/synthetic (deterministic, --seed 7)
 uv run uvicorn gstagent.mock_gstn.app:app --port 8100   # simulated GST portal; docs at /docs

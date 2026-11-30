@@ -19,7 +19,7 @@ Taking a task? Put your name in its Owner cell first, so two people (or two agen
 
 ## Who does what, 29 Nov – 13 Dec
 
-From 1 Dec Dakshan works alone; Sachin's started tasks moved to him (see the Progress log for where each stands).
+From 1 Dec Dakshan leads the build; Sachin's started tasks moved to him (see the Progress log for where each stands).
 
 | When | Task | Owner | Status |
 |---|---|---|---|
@@ -99,6 +99,29 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-11-30 (polish batch) · Dakshan (with Claude)
+
+- Branch `dakshan/polish-batch`. 321 tests.
+  - **Offline replies:** without the LLM, typed replies are read by the answer words the question offers
+    ("arrived", "still coming", "never ordered", English) plus the scripted sentences; anything else is unclear.
+  - **Late bill on the W1 case:** a matching photo adds "bill.received" to that case's history.
+  - **Hand-off quotes every reply**, credited to who gave it (staff, then the café helper).
+  - **Real-case loader** for the CA field test: `scenario.json` (period, today, staff name, workflows) +
+    `books.csv` (purchase register) + the portal's GSTR-2B JSON; see `docs/real-cases.md`. `data/real_cases/` is
+    git-ignored. The dashboard refuses real data on a public host or without `PAID_LLM=yes`.
+  - `itc.gstr1a_flow@2` note: its date is when we fixed our reading, not a change in the law.
+  - README links the public demo (Render free tier, Singapore; it sleeps when idle). PLAN wording: Dakshan leads
+    the build.
+- **Hindi live run** (`agent.demo --lang hi-IN --live`, Gemini): every Hindi and Telugu message kept its numbers
+  (no fallback to English); the Hindi reply was read as never ordered.
+- **Cost check:** about ₹13 per shop a month before portal access and hosting: AI ≈ ₹6 (Gemini 3.5 Flash-Lite list
+  price $0.30/$2.50 per M tokens, ₹88/$; 40 bill photos, 8 messages, 1 read-back) and voice ≈ ₹7 (Sarvam ₹3 per
+  1,000 characters, ₹0.49/min). Against ₹20 per client the margin is thin: decide the price before the deck.
+- **Brief and business slides:** 6 slides (a private Claude artifact, link in Dakshan's chat): criteria and
+  conditions mapped to demo moments, the JanAI Café path and jobs, price and cost, proof. Placeholders: the
+  field-test row, the price decision. Layout not previewed.
+- **Left:** CA ask; café path live on Telegram; Wi-Fi pull; print layout on paper; slow Telegram sends.
+
 ### 2026-11-30 (jury features) · Dakshan (with Claude)
 
 - From the rival scan and the Gemini report (checked: `../gemini-report-check.md`, outside the repo), built the
@@ -164,7 +187,7 @@ left, and what the next person should do first. Keep each entry to a few lines; 
   and PLAN.md fixed. 304 tests.
 
 ### 2026-12-01 · Dakshan (with Claude)
-- **Sachin has left the project; Dakshan works alone from here.** All of Sachin's work is on `main` (PRs #18, #19,
+- **Sachin has stepped back from day-to-day work; Dakshan leads the build from here.** All of Sachin's work is on `main` (PRs #18, #19,
   #21, #24; docs only, checked: no real data, keys or AI credit lines). His four tasks now name Dakshan.
 - **Where his tasks stand:** consent form ready, no real bills collected; legal check done except the 28% rate,
   the TDS payment codes and the judgment text itself; native-check sheet and live texts ready, no readers yet; deck

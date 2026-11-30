@@ -372,3 +372,40 @@ def test_a_public_host_refuses_live_mode():
         dashboard.main(["--host", "0.0.0.0", "--channel", "telegram"])
     with pytest.raises(SystemExit):
         dashboard.main(["--host", "0.0.0.0", "--live"])
+
+
+def test_late_bill_photo_is_noted_on_the_w1_case(client):
+    photo = (dashboard.SAMPLE_BILLS / "chamundi_matches_2b.png").read_bytes()
+    r = client.post("/api/bills", content=photo, headers={"content-type": "image/png"}).json()
+    assert r["matched_case"] == W1
+    assert case(client, W1)["timeline"][-1]["kind"] == "bill.received"
+
+
+REAL_2B = {"data": {"gstin": "29KEMPR1791C1ZW", "rtnprd": "112026", "docdata": {"b2b": [{
+    "ctin": "29AAAAA0000A1Z5", "trdnm": "Test Supplier", "supfildt": "11-12-2026", "supprd": "112026",
+    "inv": [{"inum": "TS/1", "typ": "R", "dt": "05-11-2026", "val": "11800", "pos": "29", "rev": "N", "itcavl": "Y",
+             "rsn": "", "items": [{"num": 1, "rt": 18, "txval": 10000, "igst": 0, "cgst": 900, "sgst": 900}]},
+            {"inum": "TS/2", "typ": "R", "dt": "09-11-2026", "val": "5900", "pos": "29", "rev": "N", "itcavl": "Y",
+             "rsn": "", "txval": "5000", "igst": "0", "cgst": "450", "sgst": "450"}]}]}}}
+
+
+def test_a_folder_of_real_cases_loads_with_its_own_period_and_staff(tmp_path):
+    """A CA's month (fictional here): scenario.json + a purchase register CSV + the portal's 2B JSON. W1 only."""
+    import json, shutil, subprocess, sys
+    shutil.copy(dashboard.data.DEFAULT_DIR / "profile.json", tmp_path)
+    (tmp_path / "scenario.json").write_text(json.dumps({"period": "112026", "today": "2026-12-15", "real": True,
+        "receiver": "Ravi (receives goods)", "cancelled": None, "workflows": ["W1"]}))
+    (tmp_path / "gstr2b_112026.json").write_text(json.dumps(REAL_2B))
+    (tmp_path / "books.csv").write_text("supplier_gstin,supplier_name,invoice_no,invoice_date,taxable_value,rate,igst,cgst,sgst\n"
+                                        "29AAAAA0000A1Z5,Test Supplier,TS/2,09-11-2026,5000,18,0,450,450\n")
+    code = ("from fastapi.testclient import TestClient; from gstagent import dashboard; "
+            "c = TestClient(dashboard.make_app(lang='ta-IN')); cs = c.get('/api/cases').json()['cases']; "
+            "f = c.get('/api/cases/' + cs[0]['case_id']).json()['facts']; "
+            "print(len(cs), cs[0]['case_id'], f['to'], f['value'], f['period'])")
+    env = {**__import__("os").environ, "GSTAGENT_DATA": str(tmp_path)}
+    out = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True, check=True).stdout
+    assert out.split() == ["1", "W1:29AAAAA0000A1Z5|TS/1", "Ravi", "(receives", "goods)", "11800", "112026"]
+    for args in (["--host", "0.0.0.0"], ["--live"]):  # never public; never a free AI key
+        r = subprocess.run([sys.executable, "-m", "gstagent.dashboard", *args], env={**env, "PAID_LLM": ""},
+                           capture_output=True, text=True, timeout=60)
+        assert r.returncode == 2 and ("public host" in r.stderr or "paid AI key" in r.stderr)
