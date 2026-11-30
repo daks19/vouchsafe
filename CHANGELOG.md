@@ -54,6 +54,7 @@ All notable changes to this project. Newest first. Dates are when the work lande
   only, on the CA's click. 13 offline tests.
 
 ### Changed
+- Hand-off docs: PLAN statuses and open tasks brought up to date; AGENTS.md notes that merges to `main` redeploy the public demo; README layout lists the phone panel, `data/real_cases/` and the `Dockerfile`.
 - Event, problem-statement, venue and team names removed from the docs, README and `pyproject.toml`; rule-card flag `verify_before_finale` renamed `verify_before_release`.
 - Read-back: a bill whose photo comes in after its W1 question is counted once (its W1 line goes), and a cancelled supplier's late bill is counted with that supplier's exposed bills, not as a clean match. W3 cases keep the cancellation date. Demo script and PLAN brought up to date (start-up time, rehearsal done).
 - PLAN.md: Sachin has left; his tasks (real bills, legal check leftovers, deck, native speakers) and the rehearsals, video and submission now name Dakshan.

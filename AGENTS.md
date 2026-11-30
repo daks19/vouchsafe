@@ -72,6 +72,9 @@ Python 3.12, managed with `uv`. Add packages with `uv add` (runtime) or `uv add 
   you start. Before you stop, add a Progress log entry (what changed, where you left it, what's unverified, what
   to do next) and update CHANGELOG.md `[Unreleased]`. Anything only in your chat, local notes or agent memory is
   invisible to the rest of the team: if it matters, write it in the repo.
+- **The public demo redeploys from `main`.** Every merge goes live at https://vouchsafe-demo.onrender.com within a
+  few minutes (offline mode, sample data). Before merging: `uv run pytest -q`, `npm run build`, and click through
+  the offline dashboard.
 - **Secrets:** API keys go in your shell environment or a local `.env` (git-ignored). Never in code, fixtures or docs.
 - **Git:** commit or push only when asked. **No `Co-Authored-By` trailer or any AI attribution in commits.**
 - **Reuse from IPO SHERPA** (github.com/cjagadheesh/Automated-IPO-Drafter) only when PLAN.md says so. Credit it in the README

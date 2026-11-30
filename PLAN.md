@@ -10,9 +10,9 @@ Taking a task? Put your name in its Owner cell first, so two people (or two agen
 |---|---|---|---|---|
 | 29 Nov | **P0 pipeline** | Bill photo → Claude fields → validators → matcher → CA-queue exception with reason and cited rule (synthetic data) | Done; fixtures are live Gemini recordings (27 Nov) | Dakshan |
 | 3 Dec | **Agent + three workflows** | LangGraph loop runs W1, W2, W3 end to end on the mock portal, twice in a row, with approval pauses | Built, merged (PR #1); live run passed in Hindi, Tamil, Telugu (26 Nov) | Dakshan |
-| 7 Dec | **Real channels** | Question and Sarvam voice reply in Hindi, Tamil, Telugu, Kannada, English and the other supported languages on a low-cost Android, through a Telegram bot (WhatsApp is locked, see Known gaps) | Live W1 on Telegram worked end to end in Tamil (27 Nov); other languages not run live yet | Dakshan |
+| 7 Dec | **Real channels** | Question and Sarvam voice reply in Hindi, Tamil, Telugu, Kannada, English and the other supported languages on a low-cost Android, through a Telegram bot (WhatsApp is locked, see Known gaps) | Tamil: all four W1 replies passed live and timed (30 Nov). Hindi: live LLM run passed, text only (30 Nov). Kannada and the rest not run live | Dakshan |
 | 10 Dec | **CA dashboard + accuracy** | Dashboard shows each case with replies and proof; extraction accuracy measured on 20–40 real bills | Dashboard built and rehearsed live (28 Nov). Synthetic accuracy run: 40/40 bills, 600/600 fields. Real bills not started | Dakshan |
-| 12 Dec | **Hardening** | Demo script rehearsed, video recorded, README says what is simulated and what was reused | Script drafted (`docs/DEMO.md`, 29 Nov); rehearsed live end to end 30 Nov (all steps passed, not timed); video not recorded | Dakshan |
+| 12 Dec | **Hardening** | Demo script rehearsed, video recorded, README says what is simulated and what was reused | `docs/DEMO.md` with extra moments; timed live rehearsal 30 Nov; public demo live (https://vouchsafe-demo.onrender.com); video not recorded | Dakshan |
 | 13 Dec | **Prototype submitted** | | | Dakshan |
 
 **Cut order if time runs short:** Q&A copilot → rule-change alert → notice check → Tally export. **Never cut W1.**
@@ -24,13 +24,18 @@ From 1 Dec Dakshan leads the build; Sachin's started tasks moved to him (see the
 | When | Task | Owner | Status |
 |---|---|---|---|
 | 29 Nov | Live rehearsal of `docs/DEMO.md` with the phone: "never ordered" by voice, photo upload clicked through the page | Dakshan | Done 30 Nov: all steps passed (see Progress log) |
-| 30 Nov – 2 Dec | Hindi and Kannada live runs; fix what breaks | Dakshan | |
+| 30 Nov – 2 Dec | Hindi and Kannada live runs; fix what breaks | Dakshan | Hindi text run passed 30 Nov; Kannada not run |
 | 3–6 Dec | Owner's read-back before filing ("what is being filed in your name", in their language, through `guard.check()`) | Dakshan | Built 29 Nov (dashboard card) |
 | As bills arrive | Score real bills against the labels (`gstagent.accuracy` reading a labels file) | Dakshan | |
 | From 29 Nov | Collect 20–40 real bills, each with **written consent**; label each in `docs/bill-labels-template.csv` | Dakshan | Consent form drafted (`docs/bill-consent-form.md`, 29 Nov); no bills yet |
 | 30 Nov – 3 Dec | Certified copy of *Shaurya Alloys* (P&H HC, CWP-34296-2024): check paras 103(vi) and 103(iv) against `itc.evidence_pack@2`; then the 13 cards marked `verify_before_release` against CBIC text | Dakshan | Started 29 Nov: findings in `docs/legal-check.md`; judgment text still needed |
 | 1–8 Dec | Deck: cost numbers, the ask, accuracy result; pick the persona (see Known gaps) | Dakshan | Draft deck built 30 Nov (13 slides, Claude artifact; link in the Progress log); placeholders: problem numbers, the ask, real-bill accuracy |
 | Anytime | Native speakers to check the Hindi, Kannada and Tamil messages | Dakshan | Started 29 Nov: sheet in `docs/native-check.md`; live translations in `docs/native-check-texts.md` (30 Nov) |
+| By 13 Dec | CA field comparison: send the CA and shop asks, run 12 real no-bill cases (`docs/real-cases.md`), one results page + slide | Dakshan | Asks drafted; consent Part 2 ready; loader built. Not sent |
+| Before the deck | Decide the price: AI + voice cost ≈ ₹13 per shop a month vs ₹20 per client at ₹499/25 | Dakshan | Open |
+| Before 9 Dec | Phone session: café path live on Telegram (timed), pull the Wi-Fi mid-run, print the W3 evidence pack once | Dakshan | Open |
+| Anytime | W2 amount mismatch: books vs portal side by side, the differing cells highlighted (Kosh-style diff) | *open* | Not started |
+| Anytime | Why 2 of 6 Telegram sends took ~50 s (text first, then the voice upload); needs the bot keys and the demo chat | *open* | Not started |
 | 9–10 Dec | Full rehearsals; a helper holds the phone as Manju (or Dakshan plays both) | Dakshan | |
 | 11–12 Dec | Record the video | Dakshan | |
 | 13 Dec | Submit | Dakshan | |
@@ -93,11 +98,23 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
   untested live.
 - Lyzr AI credits: terms unknown. Keep LangGraph unless Lyzr becomes a requirement.
 - Cards marked `verify_before_release: true` need checking against primary text (CBIC/GSTN) before 27 Dec.
+- 2 of 6 live Telegram sends took ~50 s (the others 7–11 s); Sarvam speech is 3–4 s, so it is Telegram. Cause unknown.
+- The W3 print layout has not been checked on paper.
+- The public demo (Render free tier) sleeps after ~15 minutes idle; the first visit then takes up to a minute.
 
 ## Progress log
 
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
+
+### 2026-11-30 (hand-off) · Dakshan (with Claude)
+
+- Docs checked for a teammate picking up tonight: milestone statuses brought up to date (timed Tamil rehearsal,
+  Hindi text run, public demo), open tasks added to *Who does what* (two marked *open* for anyone), known gaps
+  added (slow Telegram sends, print layout, demo sleep). AGENTS.md now says every merge to `main` redeploys the
+  public demo. README layout lists the phone panel, `data/real_cases/` and the `Dockerfile`. All doc links resolve.
+- **Where it stands:** `main` at the UI polish merge (#32), 322 tests, public demo current. Nothing in progress.
+- **Next for a teammate:** the two *open* rows (W2 side-by-side diff; slow Telegram sends). Open a PR; Dakshan merges.
 
 ### 2026-11-30 (UI polish) · Dakshan (with Claude)
 
