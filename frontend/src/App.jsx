@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ShieldAlert } from 'lucide-react';
+import { Presentation, ShieldAlert } from 'lucide-react';
 import { caseAction, getCase, getCases, getClients, post } from './api';
 import ClientList from './components/ClientList';
 import Readiness from './components/Readiness';
@@ -9,6 +9,7 @@ import CaseDetail from './components/CaseDetail';
 import DemoControls from './components/DemoControls';
 import BillUpload from './components/BillUpload';
 import ReadBack from './components/ReadBack';
+import DemoGuide from './components/DemoGuide';
 
 const POLL_MS = 2000;
 
@@ -20,6 +21,7 @@ export default function App() {
   const [error, setError] = useState(null);
   const [toast, setToast] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [guide, setGuide] = useState(null);  // the demo guide's step, or null when closed
 
   const refresh = useCallback(async () => {
     try {
@@ -68,6 +70,8 @@ export default function App() {
           {data?.llm && <span className="text-amber-800"> · Last AI answer: {data.llm}</span>}
         </span>
       </div>
+      {guide !== null && <DemoGuide step={guide} setStep={setGuide} onClose={() => setGuide(null)}
+                                    onSelect={setSelectedId} caseIds={cases.map((c) => c.case_id)} />}
       {error && <div role="alert" className="bg-red-50 text-red-700 text-sm px-6 py-2">{error}</div>}
       {(toast || data?.last_error) && (
         <div role="alert" className="fixed bottom-6 right-6 z-10 max-w-md rounded-xl bg-red-600 text-white text-sm px-4 py-3 shadow-lg">
@@ -75,8 +79,14 @@ export default function App() {
           {toast && <button type="button" className="ml-3 underline" onClick={() => setToast(null)}>Dismiss</button>}
         </div>
       )}
-      <header className="px-6 pt-5">
+      <header className="px-6 pt-5 flex items-center justify-between gap-4">
         <h1 className="text-2xl font-display font-bold text-gray-900">Vouchsafe <span className="text-gray-400 font-medium">CA workspace</span></h1>
+        {guide === null && (
+          <button type="button" onClick={() => setGuide(0)}
+                  className="no-print inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-semibold text-gray-700 hover:bg-gray-50">
+            <Presentation className="w-4 h-4" />Demo guide
+          </button>
+        )}
       </header>
       <main className="p-6 grid gap-6 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] xl:grid-cols-[200px_minmax(0,1.2fr)_minmax(0,1fr)]">
         <div className="hidden xl:block"><ClientList clients={clients} /></div>
@@ -92,7 +102,8 @@ export default function App() {
           <CaseQueue cases={cases} selectedId={selectedId} onSelect={setSelectedId} />
           <ReadBack busy={busy} act={act} />
         </section>
-        <section className="card p-6 space-y-5 self-start lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto" aria-label="Case detail">
+        <section className={`card p-6 space-y-5 self-start lg:sticky lg:overflow-y-auto ${guide === null ? 'lg:top-4 lg:max-h-[calc(100vh-2rem)]'
+          : 'lg:top-28 lg:max-h-[calc(100vh-8rem)]' /* below the demo guide strip */}`} aria-label="Case detail">
           {detail
             ? <CaseDetail detail={detail} busy={busy} channel={data?.channel}
                           onApprove={(approve, sha256) => on('approve')({ approve, sha256 })}
