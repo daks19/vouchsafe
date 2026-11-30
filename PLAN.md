@@ -116,6 +116,14 @@ left, and what the next person should do first. Keep each entry to a few lines; 
 - **Found:** the official FAQ says teams must be 4 enrolled students (no solo entries); confirm the HackCulture
   roster. `itc.gstr1a_flow@2` is dated from 30 Nov 2026 (our fix), but the rule has applied since 10 Jul 2024:
   don't present v1 → v2 as a change in the law.
+### 2026-11-30 (consent) · Dakshan (with Claude)
+
+- `docs/bill-consent-form.md` gains **Part 2: questions to your staff**, for the CA field comparison (up to 12
+  mismatches, half asked the usual way, half by Vouchsafe on Telegram). It says what goes to Telegram, Sarvam and
+  the paid AI (no GSTIN or PAN), that only the staff member's chat is messaged, and has the staff member's own
+  signature. Either part can be signed alone. Docs only.
+- **Before the test:** point `TELEGRAM_DEMO_CHAT` at the staff member's chat (and back after); run the paid key
+  live once. Drafts of the CA and shop asks are in the chat, not sent.
 
 ### 2026-11-30 (rehearsal) · Dakshan (with Claude)
 

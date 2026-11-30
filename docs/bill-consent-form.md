@@ -1,7 +1,7 @@
-# Consent to use purchase bills for testing
+# Consent for testing: bill photos and staff questions
 
-Print one copy for each shop. Read it out in the owner's language, fill it in by hand, and have it signed before
-you take any photo. Keep the signed form on paper or in a private folder. **Never put a filled-in form in this
+Print one copy for each shop. Read it out in the owner's language (and Part 2 to the staff member in theirs),
+fill it in by hand, and have it signed before you take any photo or send any message. Keep the signed form on paper or in a private folder. **Never put a filled-in form in this
 repo** (it is public). Write the form's number in the `consent_from` column of the labels file (for example
 `Form 03`), not the owner's name.
 
@@ -10,6 +10,13 @@ repo** (it is public). Write the form's number in the `consent_from` column of t
 **Vouchsafe · student project**
 
 Form no. ______
+
+The owner ticks the parts they agree to. Either part can be signed alone.
+
+- [ ] **Part 1:** photos of purchase bills, to test how well the tool reads them.
+- [ ] **Part 2:** questions to one staff member about bills your CA is checking, to test whether it saves your CA time.
+
+## Part 1: bill photos
 
 ### What we are asking
 
@@ -58,9 +65,51 @@ its models. Tick at least one, or we will not take the photos.
 
 Number of bills: ______
 
+## Part 2: questions to your staff
+
+### What we are asking
+
+Your CA (name: ______________) checks the bills your suppliers report on the GST portal against your books. Where
+they don't match (no bill in your books, or a different amount), someone has to ask the shop what happened. We want
+to test whether our tool saves your CA time when it asks for them.
+
+- Your CA picks **up to 12** such mismatches from one month. Your CA asks about half of them the usual way (phone
+  or WhatsApp).
+- For the other half, our tool sends **one staff member** (the person who receives goods) a short question on
+  Telegram, as text and a voice note in their language: for example, "Did this order arrive?" They answer by text
+  or voice. At most 2 questions per bill.
+- Your CA sees each answer and decides what to do. We time how long each bill takes your CA, both ways.
+
+### What goes where
+
+- **Telegram** carries the question and the answer. The question names the supplier, the invoice number, the date
+  and the amount. It never contains a GSTIN or PAN.
+- **Sarvam AI** (an Indian speech service) turns the question into a voice note and the voice answer into text.
+- **A paid AI service** (ticked in Part 1, or here: [ ] Claude [ ] Gemini) reads the answer's meaning: arrived,
+  still coming, never ordered, or unclear. It never receives a GSTIN or PAN.
+- During the test the tool sends **only** to the staff member's Telegram chat below. Nobody else is messaged; no
+  supplier is contacted.
+
+### What we will not do
+
+- File anything, accept or reject anything on the GST portal, or move any money. Only your CA decides and acts.
+- Treat one staff answer as proof against a supplier.
+- Show your shop's name, your suppliers, invoice numbers, amounts or the answers in public. We show only totals
+  (for example "minutes per bill, usual way vs with the tool").
+- Keep the messages, answers or the CA's list after **31 Jan 2027**. We delete them by then, or sooner if you ask.
+
+### Staff member
+
+Name: ______________________________ Telegram number or username: ______________________________
+
+This was explained to me in (language): ______________. I agree to receive these questions and to my answers
+being used as described above. I can stop at any time by telling the owner or the team member.
+
+Signature: ______________________________ Date: ____ / ____ / 2026
+
 ### You can change your mind
 
-You can ask us to delete your photos at any time before 31 Jan 2027, without giving a reason. Contact the team
+You can ask us to delete your photos, messages or answers at any time before 31 Jan 2027, without giving a reason. Contact the team
 member named below. We will delete them within 3 days and confirm.
 
 ---
@@ -71,7 +120,8 @@ Name: ______________________________ Shop: ______________________________
 
 Town: ______________________________ This form was explained to me in (language): ______________
 
-I own these bills (or am allowed to share them for the shop), I have understood the above, and I agree.
+I own these bills (or am allowed to share them for the shop), I have understood the parts I ticked above, and I
+agree to them.
 
 Signature: ______________________________ Date: ____ / ____ / 2026
 
@@ -79,6 +129,6 @@ Signature: ______________________________ Date: ____ / ____ / 2026
 
 Name: ______________________________ Phone: ______________________________
 
-I will keep these bills as described above.
+I will keep these bills, messages and answers as described above.
 
 Signature: ______________________________ Date: ____ / ____ / 2026
