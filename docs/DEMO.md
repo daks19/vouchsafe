@@ -37,7 +37,8 @@ phone with the Telegram demo chat and answers by voice. Everything else is a cli
 | 4:00–4:30 | Click **Prepare the read-back** (up to 15 s live: start talking). Show the owner's text in `<LANG>`. Click **Send to the owner's phone (voice)**: Manju's phone plays it (the full note runs ~100 s: let 5 s play, then pause it). Then **Owner confirms (demo)**: "Ready for CA filing (SIMULATED)". | "Before anything is filed, the owner reads, or hears on their phone, what's being prepared in their name, in their language: what matches, what's held back and why. Every figure is computed; the translation must carry exactly the same numbers. What's real: the bill reading, the rules, the agent, messages in the person's own language (English and 10 Indian languages), voice replies, the Telegram messages. What's simulated, and labelled so: the GST portal, because student teams can't get GSTN access. It prepares; the owner approves every message; the accountant files. It never files and never touches money." |
 | 4:30–5:00 | Deck: business model slide. | "The accountant pays: ₹499 a month for up to 25 clients, ₹999 for up to 75. The trader uses it free. Our ask: [the ask from the deck]." |
 
-**Timing check:** in rehearsal each Telegram send took 4–7 s and each voice reply was understood in 2–10 s.
+**Timing check:** in the 30 Nov rehearsal a question reached the phone in 7–11 s, but twice in six it took ~50 s
+(Telegram): keep talking after approve. A voice reply was understood 1–7 s after it arrived.
 W1 must fit in 90 s; if it runs long, drop the Tumkur sentence in W2 first.
 
 ## If something goes wrong
@@ -50,7 +51,7 @@ W1 must fit in 90 s; if it runs long, drop the Tumkur sentence in W2 first.
 | An AI service is busy | Nothing to do: it moves to the next model by itself (the banner shows which answered). |
 | Error banner on a case | Click **Try again** on that case. |
 | Bill photo not read ("Could not read the photo") | Pick it again; the AI may have been busy. Still failing: the offline dashboard reads the sample photos from their recordings. |
-| Hall internet is down | Switch to the phone hotspot. No internet at all: restart without `--channel telegram` (offline, typed replies only) and say so. |
+| Hall internet is down | Switch to the phone hotspot. No internet at all: restart without `--channel telegram` (offline, typed replies only) and say so. Offline only the scripted "never ordered" sentence is understood; anything else reads as unclear. |
 | Wrong case clicked or a case finished early | **Reset scenario** (it asks first, under 1 s). |
 
 ## Questions judges may ask

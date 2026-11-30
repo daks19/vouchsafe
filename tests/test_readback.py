@@ -56,7 +56,7 @@ def test_translation_must_carry_exactly_the_same_numbers():
 def test_each_line_says_who_really_decided():
     assert readback._state(None, "still being checked") == "still being checked"
     assert readback._state("The CA kept it Pending in IMS (SIMULATED).", "") == "your CA kept it Pending in IMS"
-    assert readback._state("Marked Pending in IMS until the goods arrive.", "") == \
+    assert readback._state("Marked Pending in IMS until the goods arrive (SIMULATED).", "") == \
         "marked Pending in IMS until the goods arrive"  # the owner approved this one, not the CA
     assert readback._state("The CA asked for the missing proof.", "x") == "your CA asked for the missing proof"
     assert readback._state("Closed by the CA: paid 4,000 in cash", "x") == "closed by your CA"  # free text left out
