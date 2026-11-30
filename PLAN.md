@@ -99,6 +99,15 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-11-30 (consent) · Dakshan (with Claude)
+
+- `docs/bill-consent-form.md` gains **Part 2: questions to your staff**, for the CA field comparison (up to 12
+  mismatches, half asked the usual way, half by Vouchsafe on Telegram). It says what goes to Telegram, Sarvam and
+  the paid AI (no GSTIN or PAN), that only the staff member's chat is messaged, and has the staff member's own
+  signature. Either part can be signed alone. Docs only.
+- **Before the test:** point `TELEGRAM_DEMO_CHAT` at the staff member's chat (and back after); run the paid key
+  live once. Drafts of the CA and shop asks are in the chat, not sent.
+
 ### 2026-11-30 (rehearsal) · Dakshan (with Claude)
 
 - **Timed rehearsal of CP/7781, Tamil, live Telegram and Sarvam voice: all four replies pass.** Branch

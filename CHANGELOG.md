@@ -5,6 +5,7 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Added
+- Consent form Part 2: consent from the owner and the staff member for Vouchsafe to ask the staff about mismatches the CA is checking (field comparison), with what goes to Telegram, Sarvam and the paid AI.
 - Read-back as a voice note: **Send to the owner's phone (voice)** on the read-back card sends the exact text shown (text plus Sarvam voice note, owner's language) to the demo chat; refused if the read-back changed since it was shown. Offline it is recorded as simulated. The Tamil note runs ~100 s.
 - Draft prototype deck (13 slides, kept as a Claude artifact, linked in the PLAN.md Progress log): persona settled as Ramesh of Sri Lakshmi Agro Traders; cost to serve about ₹11 per client a month (estimate, assumptions on the slide); placeholders for the problem numbers, the ask and the real-bill accuracy.
 - `docs/native-check-texts.md`: live Hindi, Kannada and Tamil translations of the three demo messages (W1 question, read-back, supplier message) for the native-speaker check; all carry the same numbers as the English.
