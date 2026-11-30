@@ -31,3 +31,8 @@ export const DOCUMENT = {
   weighbridge_slip: 'Weighbridge slip', toll_receipt: 'Toll receipt', stock_record: 'Stock and consumption record',
   bank_payment: 'Bank payment proof',
 };
+
+// Times are stored in UTC; people read them in Indian time (IST has no daylight saving).
+const IST = { timeZone: 'Asia/Kolkata' };
+export const istTime = (iso) => new Date(iso).toLocaleTimeString('en-GB', { ...IST, hour12: false });
+export const istDate = (iso) => new Date(iso).toLocaleDateString('en-GB', IST).replaceAll('/', '-');

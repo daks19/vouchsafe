@@ -5,6 +5,9 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Added
+- Each case shows its **conversation as a phone** (question, voice note, the transcribed reply, how it was read, the café visit), so the room sees what happened on the phone.
+- Wider case panel that stays in view while the queue scrolls; larger queue text for a projector.
+- Times in the audit trail and the W3 "observed" dates are shown in Indian time (stored in UTC; they showed 5½ hours early).
 - Real-case loader for the CA field test: `scenario.json`, `books.csv` and the portal's GSTR-2B JSON in a git-ignored folder (`docs/real-cases.md`); the dashboard refuses real data on a public host or without a paid AI key.
 - Offline mode reads typed replies by their answer words (arrived / still coming / never ordered), not only the scripted sentence.
 - A late bill photo is noted in its W1 case's history; the CA hand-off quotes every reply, credited to who gave it.

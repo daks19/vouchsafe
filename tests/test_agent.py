@@ -439,3 +439,9 @@ def test_approve_with_a_stale_hash_is_refused_before_anything_happens(portal):
     ("let me ask Raju", "unclear"), ("ராஜு கிட்ட கேட்டு சொல்றேன்", "unclear")])
 def test_offline_reading_of_typed_replies(text, answer):
     assert demo.offline_classify("q", text) == answer
+
+
+def test_observed_dates_are_read_in_indian_time():
+    from gstagent.agent.graph import ist_date
+    assert ist_date("2026-11-30T20:00:00+00:00") == "01-12-2026"  # 1:30 am next day in India
+    assert ist_date("2026-11-30T10:00:00+00:00") == "30-11-2026"
