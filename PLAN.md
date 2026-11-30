@@ -99,6 +99,29 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-11-30 (rehearsal) · Dakshan (with Claude)
+
+- **Timed rehearsal of CP/7781, Tamil, live Telegram and Sarvam voice: all four replies pass.** Branch
+  `dakshan/rehearsal-w1`, docs only.
+
+  | Run | Heard as | Reply → understood | End state |
+  |---|---|---|---|
+  | Never ordered (voice) | "நாங்க இந்த ஆர்டரை அனுப்பவே இல்லை" (said போடவே; still right) | 1 s | Hand-off → CA Keep Pending (SIMULATED), 4 s of clicks |
+  | Arrived, no bill (voice) | word for word | 1 s | Bill-photo request on the phone 7 s after approve |
+  | Still coming (voice) | word for word | 1 s | IMS Pending saved on approve |
+  | Unclear ×2 (voice) | word for word | 1 s, 7 s | Asked again (sent in 7 s), then hand-off to the CA queue |
+  | Late bill (photo) | read live in 2.7 s, `matched_case` CP/7781 | | Leaves the "no bill" list; joins the Chamundi cancelled-supplier line (3 → 4 bills), not the 31 matched |
+  | Typed fallback (live) | Demo box | 1 s | CA Keep Pending in 9 s |
+  | Offline restart | starts in seconds | | Only the scripted "never ordered" sentence is understood; "still coming" typed offline reads as unclear |
+
+- **Question send times (approve → on the phone): 8, 50, 11, 47, 7, 7 s.** Sarvam speech is 2.6–4.3 s, so the
+  slow ones are Telegram (text goes first, then the voice upload). Unfixed; on stage, start talking after approve.
+- **Fixed:** the still-coming outcome now ends "(SIMULATED)" like the CA's IMS actions. 304 tests.
+- **Gaps found:** the W1 case history doesn't record the late bill;
+  the unclear hand-off quotes only the last reply; offline typed replies only cover "never ordered".
+- **Not tested:** pulling the laptop's Wi-Fi mid-run (it would cut the agent driving the test); Hindi/Kannada.
+- **Next:** decide on the slow sends; send the CA and shop asks for the field comparison.
+
 ### 2026-12-01 (scrub) · Dakshan (with Claude)
 
 - Removed the event, problem-statement, venue and team names from every tracked file (docs, README, pyproject,

@@ -271,7 +271,7 @@ def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date
             {"ctin": f["ctin"], "inum": f["invoice_no"], "action": "PENDING"}]})
         if r.status_code != 200:  # recover: the portal refused, so a person looks at it
             return {"timeline": [_event("ims.save_failed", r.text)]}
-        return {"outcome": "Marked Pending in IMS until the goods arrive.",
+        return {"outcome": "Marked Pending in IMS until the goods arrive (SIMULATED).",
                 "timeline": [_event("ims.pending_saved", f"{f['invoice_no']} Pending"), _event("case.closed", "pending")]}
 
     # --- W2: supplier correction -----------------------------------------------------------------

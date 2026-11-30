@@ -18,6 +18,7 @@ All notable changes to this project. Newest first. Dates are when the work lande
 - `docs/DEMO.md`: the 5-minute demo script, with a setup checklist, fallbacks and likely judge questions.
 - `gstagent.accuracy`: 40 fictional bill photos with known answers (mixed date separators, half the days <= 12, dim light, tilt, blur), scored field by field; counts wrong reads the validators missed. First live run: 600/600 fields right (gemini-3.5-flash-lite).
 - Dashboard shows which AI model answered last ("Last AI answer: gemini …"), from `llm.LAST`.
+- Timed rehearsal of all four W1 replies, the late bill and the typed fallback (Tamil, live Telegram) in the PLAN.md Progress log; DEMO.md timings updated.
 - Live rehearsal results (3 Tamil voice runs over Telegram, all passed) in the PLAN.md Progress log.
 - `itc.evidence_pack` v2 (from 19 Nov 2026): the document list follows *Shaurya Alloys* para 103(vi) as quoted in
   commentary (invoices, e-way bills, transport receipts, weighbridge slips, stock and consumption records). Toll
@@ -90,6 +91,7 @@ All notable changes to this project. Newest first. Dates are when the work lande
   (`gemini-3.8-flash` → `gemini-3.6-flash` → `gemini-3.5-flash-lite`).
 
 ### Fixed
+- W1 "still coming" outcome now says "(SIMULATED)", like the CA's IMS actions.
 - Drafting a message could take a minute when Gemini was busy: the backup model answered slowly while the
   lightest one answers in about a second. Short text requests (translating a message, reading a reply) now give
   each model 6 seconds before moving to the next; bill photos still get 120. Live (27 Nov, busy Gemini): a

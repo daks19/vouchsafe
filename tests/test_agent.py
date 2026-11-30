@@ -101,7 +101,7 @@ def test_w1_still_coming_marks_pending_in_ims(portal):
     v = a.answer(c["case_id"], "innu barbeku")
     assert v["waiting"]["action"] == "ims_pending"
     v = a.approve(c["case_id"])
-    assert v["outcome"].startswith("Marked Pending")
+    assert v["outcome"].startswith("Marked Pending") and "(SIMULATED)" in v["outcome"]
     ims = portal.get("/mock-gstn/ims", params={"gstin": data.load_profile().gstin, "rtnprd": "102026"}).json()
     assert next(r for r in ims["records"] if r["inum"] == "CP/7781")["action"] == "PENDING"
 
