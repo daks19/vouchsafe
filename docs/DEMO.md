@@ -21,7 +21,7 @@ phone with the Telegram demo chat and answers by voice. Everything else is a cli
 7. Have the sample photo `tests/fixtures/bills/nandi_missing_in_2b.png` on the desktop, ready to pick. In this
    mode the AI reads it live (about 10 s).
 
-**Demo guide (optional).** *Demo guide* (top right of the dashboard) walks this script on screen: step N of 13,
+**Demo guide (optional).** *Demo guide* (top right of the dashboard) walks this script on screen: step N of 14,
 it opens the right case, highlights the real button to press next, and shows a short line to say. You still click
 every button yourself, so the jury sees a person approve. Next / Back; Esc closes it. Its lines mirror the table
 below (`frontend/src/components/DemoGuide.jsx`): change both together.
@@ -37,14 +37,15 @@ below (`frontend/src/components/DemoGuide.jsx`): change both together.
 | | The reply appears on the case with what it was read as. The agent drafts a hand-off to the CA. Read out: *"One staff answer is not proof. The CA decides whether to reject it in IMS."* Click **Send to the CA (owner approves)**. | "It never rejects by itself and never calls the supplier a fraud. One 'no' from staff goes to the accountant." |
 | | The CA panel shows the IMS record and four buttons. Click **Keep Pending in IMS**. | "The accountant keeps it Pending while they check. That's saved on the (simulated) portal. One case done." |
 | 2:20–3:10 | **W2.** Open *Bharath Electricals BE/6074*. Show the drafted message (GSTIN, invoice, taxable ₹24,000, GST ₹4,320). Click **Approve as owner (demo)**, then **A day passes**. | "Here the shop has the bill but the supplier never reported it. With the owner's OK, the agent asks the supplier to fix it, then checks the portal every day." |
-| | Case closes. Read the outcome: the credit flows into the Nov 2026 GSTR-2B, generated 14 Dec, not October's. | "The supplier filed a correction; the agent matched it and closed the case. It even says which month the credit lands in: that's a rule card, not the model. A supplier who stays silent goes to the CA after three checks (*Tumkur Steel Works*)." |
+| | Case closes. Read the outcome: the credit flows into the Nov 2026 GSTR-2B, generated 14 Dec, not October's. | "The supplier filed a correction; the agent matched it and closed the case. It even says which month the credit lands in: that's a rule card, not the model." |
+| | Open *Tumkur Steel Works TSW/1489*. Point at the shop's bill beside what the supplier filed: taxable ₹54,000 against ₹45,000, the differing cells marked. | "Here the supplier filed a smaller amount than the bill. The agent puts the two side by side and names only what differs. If a supplier stays silent after three checks, it goes to the CA." |
 | 3:10–4:00 | **W3.** Open *Chamundi Packaging* (W3). Show: registration cancelled with effect from 01-07-2026, 3 bills, GST ₹16,047, each with what GSTR-2B showed and when it was observed. Click **Send to the CA**, show the proof list (present / not found). | "Now the supplier's registration is cancelled back to July. Three bills are exposed. The agent builds an evidence pack along the lines of the Punjab and Haryana High Court's *Shaurya Alloys* judgment: invoices, e-way bills, transport receipts and so on, marking what we have and what's missing. It's persuasive, not binding outside that state, and it guarantees nothing. The accountant judges whether it's enough." |
 | 4:00–4:30 | Click **Prepare the read-back** (up to 15 s live: start talking). Show the owner's text in `<LANG>`. Click **Send to the owner's phone (voice)**: Manju's phone plays it (the full note runs ~100 s: let 5 s play, then pause it). Then **Owner confirms (demo)**: "Ready for CA filing (SIMULATED)". | "Before anything is filed, the owner reads, or hears on their phone, what's being prepared in their name, in their language: what matches, what's held back and why. Every figure is computed; the translation must carry exactly the same numbers. What's real: the bill reading, the rules, the agent, messages in the person's own language (English and 10 Indian languages), voice replies, the Telegram messages. What's simulated, and labelled so: the GST portal, because student teams can't get GSTN access. It prepares; the owner approves every message; the accountant files. It never files and never touches money." |
 | 4:30–5:00 | Deck: business model slide. | "The accountant pays: ₹499 a month for up to 25 clients, ₹999 for up to 75. The trader uses it free. Our ask: [the ask from the deck]." |
 
 **Timing check:** in the 30 Nov rehearsal a question reached the phone in 7–11 s, but twice in six it took ~50 s
 (Telegram): keep talking after approve. A voice reply was understood 1–7 s after it arrived.
-W1 must fit in 90 s; if it runs long, drop the Tumkur sentence in W2 first.
+W1 must fit in 90 s; if it runs long, skip the Tumkur row in W2 first.
 
 ## Extra moments (use one or two if time allows)
 

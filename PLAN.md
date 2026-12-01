@@ -114,8 +114,8 @@ left, and what the next person should do first. Keep each entry to a few lines; 
   "(differs)" as well as shaded, and one sentence saying what differs (the same words as the message to the
   supplier, now in `filed_diffs()`). The case stores the GST and invoice number exactly as filed in GSTR-2B
   (`filed_tax`, `filed_invoice_no`). 323 tests. Checked on Tumkur Steel Works at 1440 and 1100 px.
-- **Your call:** DEMO.md still only mentions Tumkur in one line. A possible demo line: "Here the supplier filed
-  ₹45,000 against a ₹54,000 bill; the agent names only what differs." The demo guide doesn't open this case.
+- Later the same day: DEMO.md has a Tumkur row in W2 (open the case, point at the two columns), and the demo
+  guide has a matching step 9 of 14. Skip that row first if W1 runs long. Clicked through at 1440 px.
 - **Demo guide (#34) merged and live.**
 
 ### 2026-12-01 (guided demo, night loop) · Claude for Dakshan
