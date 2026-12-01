@@ -34,7 +34,7 @@ From 1 Dec Dakshan leads the build; Sachin's started tasks moved to him (see the
 | By 13 Dec | CA field comparison: send the CA and shop asks, run 12 real no-bill cases (`docs/real-cases.md`), one results page + slide | Dakshan | Asks drafted; consent Part 2 ready; loader built. Not sent |
 | Before the deck | Decide the price: AI + voice cost ≈ ₹13 per shop a month vs ₹20 per client at ₹499/25 | Dakshan | Open |
 | Before 9 Dec | Phone session: café path live on Telegram (timed), pull the Wi-Fi mid-run, print the W3 evidence pack once | Dakshan | Open |
-| Anytime | W2 amount mismatch: books vs portal side by side, the differing cells highlighted (Kosh-style diff) | *open* | Not started |
+| Anytime | W2 amount mismatch: books vs portal side by side, the differing cells highlighted (Kosh-style diff) | Dakshan | Done 1 Dec (PR open) |
 | Anytime | Why 2 of 6 Telegram sends took ~50 s (text first, then the voice upload); needs the bot keys and the demo chat | *open* | Not started |
 | 9–10 Dec | Full rehearsals; a helper holds the phone as Manju (or Dakshan plays both) | Dakshan | |
 | 11–12 Dec | Record the video | Dakshan | |
@@ -106,6 +106,17 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
+
+### 2026-12-01 (W2 side by side) · Dakshan (with Claude)
+
+- Branch `dakshan/w2-side-by-side`. A W2 case where the supplier filed a different amount now shows **the shop's
+  bill beside what the supplier filed** (invoice number, date, taxable value, GST), the differing cells marked
+  "(differs)" as well as shaded, and one sentence saying what differs (the same words as the message to the
+  supplier, now in `filed_diffs()`). The case stores the GST and invoice number exactly as filed in GSTR-2B
+  (`filed_tax`, `filed_invoice_no`). 323 tests. Checked on Tumkur Steel Works at 1440 and 1100 px.
+- **Your call:** DEMO.md still only mentions Tumkur in one line. A possible demo line: "Here the supplier filed
+  ₹45,000 against a ₹54,000 bill; the agent names only what differs." The demo guide doesn't open this case.
+- **Demo guide (#34) merged and live.**
 
 ### 2026-12-01 (guided demo, night loop) · Claude for Dakshan
 

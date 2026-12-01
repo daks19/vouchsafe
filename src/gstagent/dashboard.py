@@ -32,9 +32,9 @@ from pydantic import BaseModel
 from gstagent import ca_queue, data, extract, language, llm, readback
 from gstagent.agent import cases as agent_cases, demo, reply
 from gstagent.rules.logic import rupees
-from gstagent.agent.graph import RULES, Agent, _event, ca_problem, guard_demo
+from gstagent.agent.graph import RULES, Agent, _dd, _event, ca_problem, filed_diffs, guard_demo
 from gstagent.channels import live, telegram
-from gstagent.matcher import reconcile
+from gstagent.matcher import AMOUNT_TOLERANCE, norm_inv, reconcile
 from gstagent.mock_gstn.app import app as mock_app
 
 log = logging.getLogger("gstagent.dashboard")
@@ -85,6 +85,23 @@ class Run(BaseModel):
 
 class Reply(Run):
     text: str
+
+
+def compare(f: dict) -> dict | None:
+    """W2 amount mismatch: the shop's bill beside what the supplier filed (GSTR-2B). Every figure is from the records."""
+    if "filed_taxable" not in f:
+        return None
+    off = lambda a, b: abs(Decimal(a) - Decimal(b)) > AMOUNT_TOLERANCE  # noqa: E731
+    filed_tax = f.get("filed_tax")  # cases saved before it was stored don't have it
+    filed_inv = f.get("filed_invoice_no", f["invoice_no"])
+    rows = [("Invoice number", f["invoice_no"], filed_inv, norm_inv(filed_inv) != norm_inv(f["invoice_no"])),
+            ("Date", _dd(f["invoice_date"]), _dd(f["filed_date"]), f["filed_date"] != f["invoice_date"]),
+            ("Taxable value", rupees(Decimal(f["taxable"])), rupees(Decimal(f["filed_taxable"])),
+             off(f["filed_taxable"], f["taxable"])),
+            ("GST", rupees(Decimal(f["tax"])), rupees(Decimal(filed_tax)) if filed_tax else "not stored",
+             bool(filed_tax) and off(filed_tax, f["tax"]))]
+    return {"rows": [{"label": lab, "bill": b, "filed": fl, "differs": d} for lab, b, fl, d in rows],
+            "says": f"The supplier filed {' and '.join(filed_diffs(f))}."}
 
 
 def deadlines(facts: dict, today) -> list[dict]:
@@ -295,7 +312,8 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
                     "voice_replies": s["voice"].get(cid, []), "rules": rules,
                     "deadlines": deadlines(facts, demo.TODAY) if v["workflow"] in ("W1", "W2") else [],
                     # a CA's usual advice while the supplier hasn't reported the bill; advice only, nothing is paid
-                    "hold": rupees(Decimal(facts["at_risk"])) if v["workflow"] == "W2" and not v["outcome"] else None}
+                    "hold": rupees(Decimal(facts["at_risk"])) if v["workflow"] == "W2" and not v["outcome"] else None,
+                    "compare": compare(facts) if v["workflow"] == "W2" else None}
 
     @app.post("/api/bills")
     async def add_bill(request: Request):

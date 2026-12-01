@@ -409,3 +409,15 @@ def test_a_folder_of_real_cases_loads_with_its_own_period_and_staff(tmp_path):
         r = subprocess.run([sys.executable, "-m", "gstagent.dashboard", *args], env={**env, "PAID_LLM": ""},
                            capture_output=True, text=True, timeout=60)
         assert r.returncode == 2 and ("public host" in r.stderr or "paid AI key" in r.stderr)
+
+
+def test_w2_amount_mismatch_shows_the_bill_beside_what_the_supplier_filed(client):
+    c = case(client, "W2:B032")["compare"]  # Tumkur Steel Works: bill 54,000, filed 45,000
+    assert [(r["label"], r["bill"], r["filed"], r["differs"]) for r in c["rows"]] == [
+        ("Invoice number", "TSW/1489", "TSW/1489", False),
+        ("Date", "26-10-2026", "26-10-2026", False),
+        ("Taxable value", "₹54,000", "₹45,000", True),
+        ("GST", "₹9,720", "₹8,100", True)]  # GST as filed in GSTR-2B, not worked out from the rate
+    assert c["says"] == "The supplier filed taxable value ₹45,000, but the bill says ₹54,000."
+    assert case(client, "W2:B029")["compare"] is None  # not reported at all: nothing to put side by side
+    assert case(client, W1)["compare"] is None
