@@ -465,3 +465,8 @@ circle {
   #case-print .print-only { display: block; }
   #case-print .no-print, #case-print button, #case-print input { display: none !important; }
 }
+
+/* ─── Demo guide: the button the presenter presses next ───── */
+[data-guide] { outline: 3px solid #f59e0b; outline-offset: 3px; animation: guide-pulse 1.4s ease-in-out infinite; }
+@keyframes guide-pulse { 50% { outline-color: #fcd34d; } }
+@media (prefers-reduced-motion: reduce) { [data-guide] { animation: none; } }

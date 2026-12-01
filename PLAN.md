@@ -107,6 +107,16 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-01 (guided demo, night loop) · Claude for Dakshan
+
+- Branch `dakshan/guided-demo` off `main` (local commit, not pushed). **Demo guide** button on the dashboard: a
+  strip at the top walks `docs/DEMO.md` in 13 steps, opens the right case, highlights the real button to press (the
+  presenter still clicks it) and shows a short line to say, with no figures in it. Next / Back / Esc. When it is
+  open, the case panel sits below it. Walked all 13 steps, pressing each highlighted button, at 1440 and 1100 px.
+  322 tests (frontend only, no new server code).
+- **Your call:** the say-lines are my short versions of DEMO.md's; rewrite them in your own words if you'll read
+  them out. The step list hard-codes the sample's case IDs, so on other data it only shows the lines.
+
 ### 2026-11-30 (hand-off) · Dakshan (with Claude)
 
 - Docs checked for a teammate picking up tonight: milestone statuses brought up to date (timed Tamil rehearsal,

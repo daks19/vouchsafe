@@ -1,0 +1,81 @@
+import React, { useEffect } from 'react';
+import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+
+// The presenter's cue card for docs/DEMO.md: which case to open, which real button to press, what to say.
+// It only selects a case and points at a button; the presenter still clicks it, so every approval stays a person's.
+// No figures here: amounts are read off the page.
+const W1 = 'W1:29CHCFC7955B1Z0|CP/7781', W2 = 'W2:B029', W3 = 'W3:29CHCFC7955B1Z0';
+export const STEPS = [
+  { title: 'The problem', say: 'A small shop buys from many suppliers. Each month the GST portal shows what they reported. When that and the shop’s bills disagree, the shop loses credit, or accepts a bill for goods that never came.' },
+  { title: 'A bill photo', press: 'Add a bill photo', say: 'The shop sends a photo. The AI only reads it; unclear means blank, never a guess. Python checks the sums, and a tested rule says what is wrong. The model never works out a number.' },
+  { title: 'W1: ask the shop', case: W1, press: 'Approve as owner (demo)', say: 'This bill is on the portal, but the shop has no bill for it. The agent asks the person who receives goods, in their own language. The owner approves the exact text.' },
+  { title: 'W1: the answer', case: W1, press: 'Send reply', say: 'Manju just answers out loud: “No, we never ordered this.” (Without the phone, type: never ordered.)' },
+  { title: 'W1: to the CA', case: W1, press: 'Send to the CA (owner approves)', say: 'It never rejects by itself and never calls the supplier a fraud. One staff answer is not proof, so it goes to the accountant.' },
+  { title: 'W1: the CA decides', case: W1, press: 'Keep Pending in IMS', say: 'The accountant keeps it Pending while they check. That is saved on the (simulated) portal. One case done.' },
+  { title: 'W2: ask the supplier', case: W2, press: 'Approve as owner (demo)', say: 'Here the shop has the bill, but the supplier never reported it. With the owner’s OK, the agent asks the supplier to fix it.' },
+  { title: 'W2: a day passes', case: W2, press: 'A day passes', say: 'The agent checks the portal every day. The supplier filed a correction, so the case closes, and it says which month the credit lands in. That is a rule card, not the model.' },
+  { title: 'W3: keep evidence', case: W3, press: 'Send to the CA (owner approves)', say: 'This supplier’s registration was cancelled back to a past date. The agent builds an evidence pack: what we have, what is missing. It guarantees nothing; the accountant judges it.' },
+  { title: 'Read-back', press: 'Prepare the read-back', say: 'Before anything is filed, the owner reads what is being prepared in their name, in their language. Every figure is computed, and the translation must carry the same numbers.' },
+  { title: 'To the owner’s phone', press: 'Send to the owner’s phone (voice)', say: 'The owner can also hear it as a voice note on their phone.' },
+  { title: 'The owner says yes', press: 'Owner confirms (demo)', say: 'It prepares; the owner approves every message; the accountant files. It never files and never touches money.' },
+  { title: 'Close', say: 'The accountant pays a monthly fee; the trader uses it free. Then: our ask, from the deck.' },
+];
+
+// Curly apostrophes in the cue, straight ones on the buttons: compare without the difference.
+const plain = (s) => s.replaceAll('’', "'").trim();
+
+export default function DemoGuide({ step, setStep, onClose, onSelect, caseIds }) {
+  const s = STEPS[step];
+
+  useEffect(() => {
+    if (s.case && caseIds.includes(s.case)) onSelect(s.case);
+  }, [step]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Point at the real button. The page re-renders as cases load and change, so keep re-pointing while the step lasts.
+  useEffect(() => {
+    let scrolled = false;
+    const mark = () => {
+      document.querySelectorAll('[data-guide]').forEach((el) => el.removeAttribute('data-guide'));
+      if (!s.press) return;
+      // labels too: "Add a bill photo" is a label wrapping a file input
+      const el = [...document.querySelectorAll('button, label')].find((b) => plain(b.textContent) === plain(s.press));
+      if (!el) return;
+      el.setAttribute('data-guide', '');
+      if (!scrolled) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); scrolled = true; }
+    };
+    mark();
+    const t = setInterval(mark, 400);
+    return () => { clearInterval(t); document.querySelectorAll('[data-guide]').forEach((el) => el.removeAttribute('data-guide')); };
+  }, [step, s.press]);
+
+  useEffect(() => {
+    const key = (e) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, [onClose]);
+
+  const btn = 'inline-flex items-center gap-1 rounded-lg border px-3 py-1.5 text-sm font-semibold disabled:opacity-40';
+  return (
+    <section aria-label="Demo guide" className="sticky top-0 z-20 border-b border-accent-200 bg-accent-50/95 backdrop-blur px-6 py-3 no-print">
+      <div className="flex items-start gap-4">
+        <div className="flex-1 min-w-0" aria-live="polite">
+          <p className="text-xs font-bold uppercase tracking-wider text-accent-700">
+            Demo guide · step {step + 1} of {STEPS.length} · {s.title}
+          </p>
+          <p className="text-sm text-gray-900 mt-0.5">
+            {s.press ? <>Press <span className="font-semibold">{s.press}</span> (highlighted). </> : 'Just talk. '}
+            <span className="italic text-gray-700">Say: {s.say}</span>
+          </p>
+        </div>
+        <div className="flex gap-2 shrink-0">
+          <button type="button" className={`${btn} border-gray-300 bg-white text-gray-700`} disabled={step === 0}
+                  onClick={() => setStep(step - 1)}><ChevronLeft className="w-4 h-4" />Back</button>
+          <button type="button" className={`${btn} border-accent-600 bg-accent-600 text-white`} disabled={step === STEPS.length - 1}
+                  onClick={() => setStep(step + 1)}>Next<ChevronRight className="w-4 h-4" /></button>
+          <button type="button" className={`${btn} border-gray-300 bg-white text-gray-700`} onClick={onClose}
+                  aria-label="Close the demo guide"><X className="w-4 h-4" /></button>
+        </div>
+      </div>
+    </section>
+  );
+}

@@ -21,6 +21,11 @@ phone with the Telegram demo chat and answers by voice. Everything else is a cli
 7. Have the sample photo `tests/fixtures/bills/nandi_missing_in_2b.png` on the desktop, ready to pick. In this
    mode the AI reads it live (about 10 s).
 
+**Demo guide (optional).** *Demo guide* (top right of the dashboard) walks this script on screen: step N of 13,
+it opens the right case, highlights the real button to press next, and shows a short line to say. You still click
+every button yourself, so the jury sees a person approve. Next / Back; Esc closes it. Its lines mirror the table
+below (`frontend/src/components/DemoGuide.jsx`): change both together.
+
 ## The 5 minutes
 
 | Time | Do | Say (in your own words) |
