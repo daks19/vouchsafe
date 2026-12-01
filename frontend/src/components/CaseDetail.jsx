@@ -98,6 +98,29 @@ export default function CaseDetail({ detail: d, busy, onApprove, onDecide, onRet
         )}
       </div>
 
+      {d.compare && (
+        <div>
+          <H>Bill vs what the supplier filed</H>
+          <table className="w-full text-sm border border-gray-200 rounded-lg overflow-hidden">
+            <thead className="bg-gray-50 text-xs text-gray-600">
+              <tr><th className="px-3 py-1.5 text-left font-semibold"></th><th className="px-3 py-1.5 text-left font-semibold">Shop's bill</th>
+                <th className="px-3 py-1.5 text-left font-semibold">Supplier filed (GSTR-2B)</th></tr>
+            </thead>
+            <tbody>
+              {d.compare.rows.map((r) => (
+                <tr key={r.label} className="border-t border-gray-100">
+                  <th scope="row" className="px-3 py-1.5 text-left font-normal text-gray-600">{r.label}</th>
+                  <td className={`px-3 py-1.5 ${r.differs ? 'bg-amber-50 font-semibold text-amber-900' : ''}`}>{r.bill}</td>
+                  <td className={`px-3 py-1.5 ${r.differs ? 'bg-amber-50 font-semibold text-amber-900' : ''}`}>
+                    {r.filed}{r.differs && <span className="ml-2 text-xs font-normal">(differs)</span>}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="mt-1.5 text-sm text-gray-800">{d.compare.says}</p>
+        </div>
+      )}
 
       {w?.type === 'approval' && <Approval w={w} busy={busy} onApprove={onApprove} caseId={d.case_id} />}
       {w?.type === 'ca_decision' && <DecisionPanel key={w.sha256} waiting={w} busy={busy} onDecide={onDecide} />}

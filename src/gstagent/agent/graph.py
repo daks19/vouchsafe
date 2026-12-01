@@ -80,6 +80,17 @@ def _dd(iso: str) -> str:
     return "-".join(reversed(iso.split("-")))
 
 
+def filed_diffs(f: dict) -> list[str]:
+    """W2 amount mismatch: what the supplier filed differently from the bill, in words. Names only what differs."""
+    diffs = []
+    if abs(Decimal(f["filed_taxable"]) - Decimal(f["taxable"])) > AMOUNT_TOLERANCE:
+        diffs.append(f"taxable value {rupees(Decimal(f['filed_taxable']))}, but the bill says "
+                     f"{rupees(Decimal(f['taxable']))}")
+    if f.get("filed_date", f["invoice_date"]) != f["invoice_date"]:
+        diffs.append(f"the date as {_dd(f['filed_date'])}, but the bill says {_dd(f['invoice_date'])}")
+    return diffs
+
+
 def _sha(d: dict) -> str:
     shown = {k: d.get(k) for k in ("kind", "to", "text", "text_en", "lang")}
     return hashlib.sha256(json.dumps(shown, sort_keys=True).encode()).hexdigest()
@@ -324,13 +335,7 @@ def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date
         head = (f"Hello. This is {PROFILE.trade_name} (GSTIN {PROFILE.gstin}). Your invoice {f['invoice_no']} "
                 f"dated {_dd(f['invoice_date'])}")
         if f["problem"] == MatchStatus.AMOUNT_MISMATCH.value:
-            diffs = []  # name only what differs
-            if abs(Decimal(f["filed_taxable"]) - Decimal(f["taxable"])) > AMOUNT_TOLERANCE:
-                diffs.append(f"taxable value {rupees(Decimal(f['filed_taxable']))}, but the bill says "
-                             f"{rupees(Decimal(f['taxable']))}")
-            if f.get("filed_date", f["invoice_date"]) != f["invoice_date"]:
-                diffs.append(f"the date as {_dd(f['filed_date'])}, but the bill says {_dd(f['invoice_date'])}")
-            text = f"{head}: you filed {' and '.join(diffs)}. Please correct it through GSTR-1A."
+            text = f"{head}: you filed {' and '.join(filed_diffs(f))}. Please correct it through GSTR-1A."
         else:
             text = (f"{head} (taxable {rupees(Decimal(f['taxable']))}, GST {rupees(Decimal(f['tax']))}) is not in our "
                     "GSTR-2B. Please report it in your GSTR-1/IFF, or in GSTR-1A if that return is already filed.")
