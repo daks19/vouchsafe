@@ -72,7 +72,7 @@ function Workspace({ account }) {
         <ShieldAlert className="w-4 h-4 shrink-0" />
         <span><b>SIMULATED:</b> mock GST portal and fictional data.{' '}
           {!data ? 'Loading…'
-            : data.channel === 'telegram' ? 'Telegram messages are real and go only to the demo chat.'
+            : data.channel === 'telegram' ? (account ? 'Telegram messages are real and go only to people linked on the People page.' : 'Telegram messages are real and go only to the demo chat.')
             : 'Messages are simulated.'}
           {data?.llm && <span className="text-amber-800"> · Last AI answer: {data.llm}</span>}
         </span>

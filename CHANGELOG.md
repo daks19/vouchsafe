@@ -117,6 +117,7 @@ All notable changes to this project. Newest first. Dates are when the work lande
 
 ### Fixed
 - A broken invoice in an uploaded GSTR-2B gets a plain message, not Python's error text, and never crashes the upload.
+- In product mode the phone panel and banner now say Telegram messages go to linked people, not "simulated" or "the demo chat".
 - W1 "still coming" outcome now says "(SIMULATED)", like the CA's IMS actions.
 - Drafting a message could take a minute when Gemini was busy: the backup model answered slowly while the
   lightest one answers in about a second. Short text requests (translating a message, reading a reply) now give
