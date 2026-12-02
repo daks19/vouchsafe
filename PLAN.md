@@ -34,7 +34,7 @@ From 1 Dec Dakshan leads the build; Sachin's started tasks moved to him (see the
 | By 13 Dec | CA field comparison: send the CA and shop asks, run 12 real no-bill cases (`docs/real-cases.md`), one results page + slide | Dakshan | Asks drafted; consent Part 2 ready; loader built. Not sent |
 | Before the deck | Decide the price: AI + voice cost ≈ ₹13 per shop a month vs ₹20 per client at ₹499/25 | Dakshan | Open |
 | Before 9 Dec | Phone session: café path live on Telegram (timed), pull the Wi-Fi mid-run, print the W3 evidence pack once | Dakshan | Open |
-| Anytime | W2 amount mismatch: books vs portal side by side, the differing cells highlighted (Kosh-style diff) | Dakshan | Done 1 Dec (PR open) |
+| Anytime | W2 amount mismatch: books vs portal side by side, the differing cells highlighted (Kosh-style diff) | Dakshan | Done 1 Dec (#35) |
 | Anytime | Why 2 of 6 Telegram sends took ~50 s (text first, then the voice upload); needs the bot keys and the demo chat | *open* | Not started |
 | 9–10 Dec | Full rehearsals; a helper holds the phone as Manju (or Dakshan plays both) | Dakshan | |
 | 11–12 Dec | Record the video | Dakshan | |
@@ -106,6 +106,32 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
+
+### 2026-12-02 (UI polish) · Shai (with Claude)
+
+- Branch `shai/ui-polish` on top of `dakshan/dashboard-structure`; only `frontend/src/` changed, one commit per fix.
+  Labels 12 px minimum; selected case tinted with a blue bar; queue in two columns (Issue moved under the supplier,
+  pills stacked), so all six cases fit at 1280×720; stat tiles readable (captions ≥ 4.5:1) with *Waiting on you*
+  bigger; designed empty case panel; long drafts scroll in their box (print shows them in full); client names wrap;
+  one focus ring for buttons, tabs and the bill-photo label; *Working…* pill while a request runs; slight press on
+  buttons; tabular figures in tables.
+- Checked: build clean; tests 322 passed, 1 failed only because this machine has no Telegram settings (passes with
+  placeholder `TELEGRAM_BOT_TOKEN`/`TELEGRAM_DEMO_CHAT`); all 14 guide steps (with the photo upload: 2 of 7 resolved,
+  the 7th is the uploaded Nandi case); 1440, 1280, 1100 px with no sideways scroll; W3 print layout previewed in the
+  browser at A4 width. Not checked: printing on paper, a live (Telegram/Sarvam) run.
+- **Next:** Dakshan reviews the draft PR. Left for later: one card padding and heading style everywhere, larger
+  12 px helper text for the projector, quieter styling for secondary info, replacing `transition: all` in `index.css`.
+
+### 2026-12-02 (dashboard structure) · Dakshan (with Claude)
+
+- Branch `dakshan/dashboard-structure`, **not committed**. The dashboard now has an app header (logo, client
+  name, offline/live badge, Demo guide button); the case queue sits above the bill upload and has a heading; the
+  case panel has two tabs, *Overview* (what to do now, figures, the phone) and *Rules and audit trail*. Printing
+  still prints both tabs. The demo guide opens the Overview tab itself if a button it points at is on a hidden tab.
+- Checked: build clean, 323 tests, all 14 guide steps walked (2 of 6 resolved at the end, as before), the
+  tab switch, 1440 and 1100 px. Not checked: printing on paper.
+- No login page, on purpose: a CA phone-OTP login is a "production" line on the deck, not prototype work.
+- **Next:** review the look, then commit, PR and merge (merging redeploys the public demo).
 
 ### 2026-12-01 (W2 side by side) · Dakshan (with Claude)
 

@@ -5,6 +5,8 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Added
+- Dashboard look and feel for the projector: 12 px minimum labels, a clear selected case, a two-column queue that fits all six cases at 1280×720, readable stat tiles with *Waiting on you* first, visible focus everywhere, a *Working…* sign while a request runs (UI only, no server change).
+- Dashboard structure: an app header with the client and mode, the case queue first, and the case panel split into *Overview* and *Rules and audit trail* tabs (both still print).
 - The demo script and the demo guide show the W2 side-by-side on Tumkur Steel Works (guide step 9 of 14).
 - **W2 bill vs filed, side by side:** when a supplier filed a different amount, the case shows the shop's bill beside what they filed in GSTR-2B, the differing cells marked, and says what differs in words.
 - **Demo guide** on the dashboard: walks the 5-minute script step by step, opens the right case and highlights the button the presenter presses next (they still click it).

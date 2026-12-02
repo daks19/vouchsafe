@@ -41,6 +41,9 @@ export default function DemoGuide({ step, setStep, onClose, onSelect, caseIds })
       // labels too: "Add a bill photo" is a label wrapping a file input
       const el = [...document.querySelectorAll('button, label')].find((b) => plain(b.textContent) === plain(s.press));
       if (!el) return;
+      // a button on a case tab that isn't showing: open that tab first
+      const panel = el.closest('[role="tabpanel"]');
+      if (panel && !panel.offsetParent) document.getElementById(panel.getAttribute('aria-labelledby'))?.click();
       el.setAttribute('data-guide', '');
       if (!scrolled) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); scrolled = true; }
     };

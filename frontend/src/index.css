@@ -221,7 +221,7 @@ body {
   outline: none;
   border-color: #3A7CA5;
   background: #ffffff;
-  box-shadow: 0 0 0 3.5px rgba(58, 124, 165, 0.14), 0 1px 2px 0 rgba(15, 23, 42, 0.04);
+  box-shadow: 0 0 0 3.5px rgba(58, 124, 165, 0.35), 0 1px 2px 0 rgba(15, 23, 42, 0.04);
   color: #0f172a;
 }
 
@@ -465,6 +465,21 @@ circle {
   #case-print .print-only { display: block; }
   #case-print .no-print, #case-print button, #case-print input { display: none !important; }
 }
+
+/* ─── Interaction states: one focus ring, a small press, numbers that line up ─── */
+/* the bill-photo label wraps a hidden file input, so the label shows its focus */
+button:focus-visible, [role="tab"]:focus-visible, label:has(> input.sr-only:focus-visible) {
+  outline: 2px solid var(--color-accent-600);
+  outline-offset: 2px;
+}
+button {
+  transition-property: color, background-color, border-color, transform;
+  transition-duration: 150ms;
+  transition-timing-function: ease-out;
+}
+button:active:not(:disabled) { transform: scale(0.97); }
+@media (prefers-reduced-motion: reduce) { button:active:not(:disabled) { transform: none; } }
+table { font-variant-numeric: tabular-nums; }
 
 /* ─── Demo guide: the button the presenter presses next ───── */
 [data-guide] { outline: 3px solid #f59e0b; outline-offset: 3px; animation: guide-pulse 1.4s ease-in-out infinite; }
