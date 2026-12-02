@@ -5,7 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from gstagent import data
+from gstagent import data, gstin
+from gstagent.models import DocType
 from gstagent.uploads import UploadError, read_gstr2b, read_purchase_register
 
 GSTIN = data.SAMPLE.profile.gstin
@@ -70,3 +71,16 @@ def test_register_problems_name_the_row():
               "29RDLPS1950Q1Z5,A,X/5,14-10-2026,100,18,0,9,9,XYZ\n").encode())
     assert "no bills" in bad(read_purchase_register, (HEAD + "\n").encode())
     assert "CSV" in bad(read_purchase_register, b"\xff\xfe\x00bad")
+
+
+def test_the_purchase_register_template_reads_as_an_invoice_and_a_credit_note(tmp_path):
+    raw = (Path(__file__).parent.parent / "docs" / "purchase-register-template.csv").read_bytes()
+    assert raw.decode().splitlines()[0] == ",".join((*data.BOOK_COLUMNS, "doc_type"))
+    text, n = read_purchase_register(raw)
+    assert n == 2
+    (tmp_path / "books.csv").write_text(text)
+    bills = data.load_books(tmp_path)
+    assert [b.doc_type for b in bills] == [DocType.INVOICE, DocType.CREDIT_NOTE]
+    for b in bills:
+        assert gstin.check(b.supplier_gstin_raw).valid
+        assert b.igst == 0 and b.cgst == b.sgst == b.taxable_value * b.rate / 200
