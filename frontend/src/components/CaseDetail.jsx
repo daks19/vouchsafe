@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Send, FileCheck2, RotateCw, ShieldAlert, Printer } from 'lucide-react';
+import { Send, FileCheck2, Loader2, RotateCw, ShieldAlert, Printer } from 'lucide-react';
 import { guardTest } from '../api';
 import Badge from './ui/Badge';
 import Timeline from './Timeline';
@@ -49,7 +49,7 @@ function Approval({ w, busy, onApprove, caseId, demo }) {
       <div className="flex flex-wrap gap-2">
         <button type="button" disabled={busy} onClick={() => onApprove(true, w.sha256)}
                 className="inline-flex whitespace-nowrap items-center gap-1.5 rounded-lg bg-accent-600 px-4 py-2 text-sm font-semibold text-white hover:bg-accent-700 disabled:opacity-50">
-          <Send className="w-4 h-4" />{w.approver === 'CA' ? 'Approve as CA' : w.action === 'ca_handoff' ? 'Send to the CA (owner approves)' : demo ? 'Approve as owner (demo)' : 'Approve (the owner agreed)'}
+          {busy ? <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Send className="w-4 h-4" />}{w.approver === 'CA' ? 'Approve as CA' : w.action === 'ca_handoff' ? 'Send to the CA (owner approves)' : demo ? 'Approve as owner (demo)' : 'Approve (the owner agreed)'}
         </button>
         <button type="button" disabled={busy} onClick={() => onApprove(false, w.sha256)}
                 className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50">Decline</button>
@@ -63,9 +63,9 @@ export default function CaseDetail({ detail: d, busy, onApprove, onDecide, onRet
   const f = d.facts, w = d.waiting, st = STATUS[d.status] ?? { label: d.status, variant: 'neutral' };
   const [tab, setTab] = useState('case');
   const tabs = [['case', 'Overview'], ['audit', `Rules and audit trail (${d.timeline.length})`]];
-  const shown = (id) => (tab === id ? 'space-y-5' : 'space-y-5 hidden print:block');  // print keeps both tabs
+  const shown = (id) => (tab === id ? 'space-y-5 animate-fade-in-up' : 'space-y-5 hidden print:block');  // print keeps both tabs
   return (
-    <div className="space-y-5" id="case-print">
+    <div className="space-y-5 animate-fade-in-up" id="case-print">
       {d.workflow === 'W3' && (
         <div className="print-only text-xs text-gray-600">
           <p className="text-base font-bold text-gray-900">Purchase evidence pack · prepared by Vouchsafe for the CA</p>

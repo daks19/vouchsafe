@@ -30,7 +30,7 @@ export function AddClient({ onAdded, onCancel }) {
 
   const label = 'block text-sm font-semibold text-gray-700';
   return (
-    <main className="px-6 py-8 flex justify-center">
+    <main className="px-6 py-8 flex justify-center animate-fade-in-up">
       <form className="card w-full max-w-lg p-6 space-y-4" onSubmit={submit}>
         <h2 className="text-xl font-display font-bold text-gray-900">Add a client</h2>
         <label className={label}>Business name
@@ -106,7 +106,7 @@ function Upload({ client, kind, title, hint, accept, done, onUploaded }) {
 export function ClientFiles({ client, onChanged, onOpen }) {
   const mm = client.period ? `${client.period.slice(0, 2)}-${client.period.slice(2)}` : '';
   return (
-    <main className="px-6 py-8 flex justify-center">
+    <main className="px-6 py-8 flex justify-center animate-fade-in-up">
       <div className="card w-full max-w-lg p-6 space-y-4">
         <h2 className="text-xl font-display font-bold text-gray-900">{client.name}: files for {mm}</h2>
         <p className="text-sm text-gray-600">Vouchsafe matches the purchase register against GSTR-2B and opens a case for every bill that doesn't agree. Uploading a file again starts this client's cases over.</p>
