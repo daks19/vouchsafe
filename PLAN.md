@@ -4,6 +4,29 @@ Build plan for the prototype. Prototype due **13 Dec 2026**; final demo **27 Dec
 Full detail lives in [docs/SPEC.md](docs/SPEC.md) §8. Update this file when a milestone moves.
 Taking a task? Put your name in its Owner cell first, so two people (or two agents) never build the same thing.
 
+## MVP: phases to a working product (final round)
+
+The final round needs a working product that a real CA and shop use end to end, not a demo. Work goes phase by
+phase, with no dates: a phase is done when every *Done when* box is ticked, checked in the browser, and merged. Each
+session picks up the first unfinished phase (2 and 3 can run side by side once 1 is merged). The demo stays working
+throughout, as **demo mode**. Shai keeps polishing the look on his own branch.
+
+**Decided:** sign-in is email and password (hashed with the standard library's `scrypt`; phone OTP needs an Indian
+SMS provider with DLT registration, so it's a roadmap item). Data is one SQLite file on saved storage. The GST portal
+stays a manual step: the CA downloads GSTR-2B from the portal and uploads it, and does IMS actions on the portal from
+our prepared list (no GSP access). Real data never goes through the free Gemini tier.
+
+| # | Phase | Done when | Needs from Dakshan | Status | Owner |
+|---|---|---|---|---|---|
+| 1 | **Accounts** | A CA signs up and signs in; every page and API call needs a signed-in CA; a CA sees and changes only their own clients and cases (tested); users, clients and cases are saved in SQLite and survive a restart; real mode and demo mode are separate, and demo-only buttons (*A day passes*, *Approve as owner (demo)*, the guard demo, the demo guide) show only in demo mode; the public demo still opens straight into demo mode | — | Not started | |
+| 2 | **Client setup** | A signed-in CA adds a client (trade name, GSTIN checked, language, period, who receives goods with their language); uploads that client's GSTR-2B JSON, purchase register (CSV) and bill photos from the screen; Vouchsafe matches them and opens the W1/W2/W3 cases; bad files get a plain error, never a crash; tested with the sample files | — | Not started | |
+| 3 | **Real messaging** | Each person to ask (staff, owner, supplier) gets a Telegram link from the client page; tapping it links their chat; questions go to that chat in their language, and replies come back to the right case; the owner approves from the dashboard; nothing reaches a chat that wasn't linked; tested offline with recorded replies | — | Not started | |
+| 4 | **Go live** | Runs on an always-on host with saved storage and a daily backup; live keys only in the host's settings; HTTPS; the real-data checks (paid AI key, consent) hold; sign-up limited to invited CAs; a restart loses nothing | Host account and payment; a paid AI key | Not started | |
+| 5 | **Field run** | One real CA runs one real client through all of it (upload, questions to real staff, replies, CA decisions, read-back); everything that broke is fixed; result written in `docs/real-cases.md` | The CA and the shop, with signed consent | Not started | |
+| 6 | **Freeze and submit** | Build frozen on `main`; video recorded; deck updated with the field-run result; README says what is real and what is manual (GST portal) | Recording, submitting | Not started | |
+
+**Phases left: 6** (build: 1–4).
+
 ## Milestones
 
 | Due | Milestone | Done when | Status | Owner |
