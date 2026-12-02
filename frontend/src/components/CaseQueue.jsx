@@ -9,10 +9,8 @@ export default function CaseQueue({ cases, selectedId, onSelect }) {
       <table className="w-full text-base">
         <thead className="bg-gray-50 text-xs uppercase tracking-wider text-gray-500">
           <tr>
-            <th className="text-left px-4 py-2 font-bold">Workflow</th>
             <th className="text-left px-4 py-2 font-bold">Supplier and invoice</th>
-            <th className="text-left px-4 py-2 font-bold">Issue</th>
-            <th className="text-left px-4 py-2 font-bold">Status</th>
+            <th className="text-left px-4 py-2 font-bold">Workflow and status</th>
           </tr>
         </thead>
         <tbody>
@@ -28,10 +26,16 @@ export default function CaseQueue({ cases, selectedId, onSelect }) {
                 aria-selected={selected}
                 className={`border-t border-gray-100 cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-600 ${selected ? 'bg-accent-100 shadow-[inset_5px_0_0_var(--color-accent-600)]' : 'hover:bg-gray-50'}`}
               >
-                <td className="px-4 py-3"><Badge variant="accent" size="xs">{WORKFLOW[c.workflow]?.label ?? c.workflow}</Badge></td>
-                <td className="px-4 py-3 font-semibold text-gray-800">{c.title}</td>
-                <td className="px-4 py-3 text-sm text-gray-600">{WORKFLOW[c.workflow]?.issue}</td>
-                <td className="px-4 py-3"><Badge variant={st.variant} size="xs" dot>{st.label}</Badge></td>
+                <td className="px-4 py-3">
+                  <span className="block font-semibold text-gray-800">{c.title}</span>
+                  <span className="block text-sm text-gray-600">{WORKFLOW[c.workflow]?.issue}</span>
+                </td>
+                <td className="px-4 py-3 w-0">
+                  <div className="flex flex-col items-start gap-1 whitespace-nowrap">
+                    <Badge variant="accent" size="xs">{WORKFLOW[c.workflow]?.label ?? c.workflow}</Badge>
+                    <Badge variant={st.variant} size="xs" dot>{st.label}</Badge>
+                  </div>
+                </td>
               </tr>
             );
           })}
