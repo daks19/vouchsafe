@@ -20,12 +20,12 @@ our prepared list (no GSP access). Real data never goes through the free Gemini 
 |---|---|---|---|---|---|
 | 1 | **Accounts** | A CA signs up and signs in; every page and API call needs a signed-in CA; a CA sees and changes only their own clients and cases (tested); users, clients and cases are saved in SQLite and survive a restart; real mode and demo mode are separate, and demo-only buttons (*A day passes*, *Approve as owner (demo)*, the guard demo, the demo guide) show only in demo mode; the public demo still opens straight into demo mode; a visitor who isn't signed in sees a landing page (what Vouchsafe does, *Sign in*, *Create account*, *Try the demo*) | — | Done 2 Dec (#39) | Dakshan |
 | 2 | **Client setup** | A signed-in CA adds a client (trade name, GSTIN checked, language, period, who receives goods with their language); uploads that client's GSTR-2B JSON, purchase register (CSV) and bill photos from the screen; Vouchsafe matches them and opens the W1/W2/W3 cases; bad files get a plain error, never a crash; tested with the sample files | — | Done 2 Dec (#40) | Dakshan |
-| 3 | **Real messaging** | Each person to ask (staff, owner, supplier) gets a Telegram link from the client page; tapping it links their chat; questions go to that chat in their language, and replies come back to the right case; the owner approves from the dashboard; nothing reaches a chat that wasn't linked; tested offline with recorded replies; `LLM_PROVIDER=lyzr` runs reply reading and translation on Lyzr (the hackathon's AI partner), still through the number guard, falling back if Lyzr is down | A Lyzr account and API key (for the Lyzr option) | Built and tested offline (2 Dec); live check needs the bot and a Lyzr key; waiting for merge | Dakshan |
+| 3 | **Real messaging** | Each person to ask (staff, owner, supplier) gets a Telegram link from the client page; tapping it links their chat; questions go to that chat in their language, and replies come back to the right case; the owner approves from the dashboard; nothing reaches a chat that wasn't linked; tested offline with recorded replies; `LLM_PROVIDER=lyzr` runs reply reading and translation on Lyzr (the hackathon's AI partner), still through the number guard, falling back if Lyzr is down | A Lyzr account and API key (for the Lyzr option) | Done 2 Dec (#41); Telegram checked live on a phone; Lyzr not yet (no key) | Dakshan |
 | 4 | **Go live** | Runs on an always-on host with saved storage and a daily backup; live keys only in the host's settings; HTTPS; the real-data checks (paid AI key, consent) hold; sign-up limited to invited CAs; a restart loses nothing | Host account and payment; a paid AI key | Not started | |
 | 5 | **Field run** | One real CA runs one real client through all of it (upload, questions to real staff, replies, CA decisions, read-back); everything that broke is fixed; result written in `docs/real-cases.md` | The CA and the shop, with signed consent | Not started | |
 | 6 | **Freeze and submit** | Build frozen on `main`; video recorded; deck updated with the field-run result; README says what is real and what is manual (GST portal) | Recording, submitting | Not started | |
 
-**Phases left: 4** (build: 3–4).
+**Phases left: 3** (build: 4).
 
 ## Milestones
 
@@ -135,6 +135,14 @@ left, and what the next person should do first. Keep each entry to a few lines; 
 - Branch `shai/tests-without-env`: `test_a_public_host_refuses_live_mode` sets placeholder Telegram settings, so
   the suite passes on a machine with no `.env`. Only the test changed, not `dashboard.py`.
 - Checked: `env -i HOME=$HOME PATH=$PATH uv run pytest -q` with no `.env` (349 passed) and with a `.env` (349 passed).
+
+### 2026-12-02 (Phase 3 live check) · Dakshan (with Claude)
+
+- Live on a real phone (`--real --channel telegram --live`, sample client): the staff link linked the phone in one tap;
+  the approved W1 question arrived as Kannada text plus a voice note in 8 s; the reply "ಇಲ್ಲ, ನಾವು ಎಂದಿಗೂ ಅದನ್ನು
+  ಆದೇಶಿಸಿಲ್ಲ." came back to that case, was read as "never ordered", and the case moved to the CA hand-off; a server
+  restart kept it. Fixed two labels that still said "simulated channel" / "only the demo chat" in product mode.
+- Not checked: Lyzr (no key yet), a voice-note reply in product mode (this one was text).
 
 ### 2026-12-02 (Phase 3: real messaging) · Dakshan (with Claude)
 

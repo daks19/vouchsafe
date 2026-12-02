@@ -99,7 +99,7 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
             if client["id"] not in spaces:
                 shop = shop_of(client)
                 spaces[client["id"]] = workspace(mode="real", db=str(var / f"client-{client['id']}.db"),
-                                                 portal_app=make_portal(shop), shop=shop, send=sender(client),
+                                                 portal_app=make_portal(shop), shop=shop, send=sender(client), channel=channel,
                                                  lang=shop.profile.preferred_language)
             return spaces[client["id"]]
 
