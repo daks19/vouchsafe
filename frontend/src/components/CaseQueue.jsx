@@ -26,7 +26,7 @@ export default function CaseQueue({ cases, selectedId, onSelect }) {
                 onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onSelect(c.case_id)}
                 tabIndex={0}
                 aria-selected={selected}
-                className={`border-t border-gray-100 cursor-pointer ${selected ? 'bg-accent-50' : 'hover:bg-gray-50'}`}
+                className={`border-t border-gray-100 cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-600 ${selected ? 'bg-accent-100 shadow-[inset_5px_0_0_var(--color-accent-600)]' : 'hover:bg-gray-50'}`}
               >
                 <td className="px-4 py-3"><Badge variant="accent" size="xs">{WORKFLOW[c.workflow]?.label ?? c.workflow}</Badge></td>
                 <td className="px-4 py-3 font-semibold text-gray-800">{c.title}</td>
