@@ -130,6 +130,12 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-02 (purchase register template) · Shai (with Claude)
+
+- Branch `shai/register-template`: `docs/purchase-register-template.csv` (the `BOOK_COLUMNS` header plus `doc_type`;
+  one fictional invoice and one credit note whose tax adds up). `docs/real-cases.md` points CAs to it.
+- Checked: `test_the_purchase_register_template_reads_as_an_invoice_and_a_credit_note` in `tests/test_uploads.py`
+  (header, 2 bills, INV then CRN, GSTIN checksum, cgst = sgst = taxable x rate / 200); it fails if a tax figure is off.
 ### 2026-12-02 (smoke test) · Shai (with Claude)
 
 - Branch `shai/smoke-test`: new `src/gstagent/smoke.py`. `uv run python -m gstagent.smoke <address>` checks a deployed

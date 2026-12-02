@@ -5,6 +5,7 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Added
+- `docs/purchase-register-template.csv`: a purchase register CSV with the right columns, one invoice and one credit note, for CAs to copy.
 - `python -m gstagent.smoke <address>`: checks a deployed site (page, mode, demo cases, signed-out refused) and prints OK or each problem.
 - After each case action a short confirmation quotes what happened (e.g. who it was sent to and how); the header stays at the top while scrolling, with the case panel just below it; pages fade in when you switch.
 - Dashboard feel: a clean readiness ring that fills as cases resolve; loading placeholders; gentle fades and a pop on changed counts; a spinner on the approve button while sending; case search, filter chips with counts and sorting; the summary tiles filter the list; the landing page eases in. All motion switches off with the device's reduce-motion setting.

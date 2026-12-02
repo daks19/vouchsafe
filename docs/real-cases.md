@@ -15,6 +15,9 @@ Make `data/real_cases/` with four files:
 | `books.csv` | The shop's purchase register, one row per bill | The CA's export (Tally or Excel), saved as CSV with these columns: `supplier_gstin,supplier_name,invoice_no,invoice_date,taxable_value,rate,igst,cgst,sgst` (dates dd-mm-yyyy) |
 | `profile.json` | The shop: GSTIN, name, state code, scheme, language | Copy `data/synthetic/profile.json` and edit |
 
+For `books.csv`, start from [the purchase register template](purchase-register-template.csv): the right header row,
+one invoice and one credit note (`doc_type` INV, CRN or DBN). Replace the two sample rows with the shop's bills.
+
 `"workflows": ["W1"]` keeps only "on the portal, no bill in the books" cases: the ones the test is about. W2 would
 message suppliers, which the consent form rules out.
 
