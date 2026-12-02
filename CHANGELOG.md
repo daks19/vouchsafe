@@ -116,6 +116,7 @@ All notable changes to this project. Newest first. Dates are when the work lande
   (`gemini-3.8-flash` → `gemini-3.6-flash` → `gemini-3.5-flash-lite`).
 
 ### Fixed
+- The test suite passes on a machine with no `.env` (`test_a_public_host_refuses_live_mode` sets placeholder Telegram settings).
 - W1 "still coming" outcome now says "(SIMULATED)", like the CA's IMS actions.
 - Drafting a message could take a minute when Gemini was busy: the backup model answered slowly while the
   lightest one answers in about a second. Short text requests (translating a message, reading a reply) now give

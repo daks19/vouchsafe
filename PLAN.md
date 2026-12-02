@@ -130,6 +130,12 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-02 (tests without .env) · Shai (with Claude)
+
+- Branch `shai/tests-without-env`: `test_a_public_host_refuses_live_mode` sets placeholder Telegram settings, so
+  the suite passes on a machine with no `.env`. Only the test changed, not `dashboard.py`.
+- Checked: `env -i HOME=$HOME PATH=$PATH uv run pytest -q` with no `.env` (349 passed) and with a `.env` (349 passed).
+
 ### 2026-12-02 (Phase 3: real messaging) · Dakshan (with Claude)
 
 - Branch `dakshan/real-messaging`. Each client has a **People** page: the goods receiver, the owner, the café helper
