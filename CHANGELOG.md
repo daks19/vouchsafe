@@ -118,6 +118,7 @@ All notable changes to this project. Newest first. Dates are when the work lande
   (`gemini-3.8-flash` → `gemini-3.6-flash` → `gemini-3.5-flash-lite`).
 
 ### Fixed
+- A broken invoice in an uploaded GSTR-2B gets a plain message, not Python's error text, and never crashes the upload.
 - The test suite passes on a machine with no `.env` (`test_a_public_host_refuses_live_mode` sets placeholder Telegram settings).
 - In product mode the phone panel and banner now say Telegram messages go to linked people, not "simulated" or "the demo chat".
 - W1 "still coming" outcome now says "(SIMULATED)", like the CA's IMS actions.
