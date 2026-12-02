@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { FolderUp, LogOut, Users, Loader2, MousePointerClick, Plus, Presentation, ShieldAlert } from 'lucide-react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { CheckCircle2, FolderUp, LogOut, Users, Loader2, MousePointerClick, Plus, Presentation, ShieldAlert } from 'lucide-react';
 import { addSampleClient, caseAction, getCase, getCases, getClients, getMe, getMode, getMyClients, post, setWorkspace, signOut } from './api';
 import SignIn from './components/SignIn';
 import { AddClient, ClientFiles } from './components/ClientSetup';
@@ -27,6 +27,17 @@ function Workspace({ account }) {
   const [toast, setToast] = useState(null);
   const [busy, setBusy] = useState(false);
   const [guide, setGuide] = useState(null);  // the demo guide's step, or null when closed
+  const [group, setGroup] = useState('all');  // the case list's filter; the tiles set it too
+  const [headerH, setHeaderH] = useState(0);  // the sticky header's height: the case panel sticks just below it
+  const watching = useRef(null);
+  const header = useCallback((el) => {  // measured as soon as the header is in the page, and again when it wraps
+    watching.current?.disconnect();
+    if (!el) return;
+    setHeaderH(el.offsetHeight);
+    watching.current = new ResizeObserver(() => setHeaderH(el.offsetHeight));
+    watching.current.observe(el);
+  }, []);
+  const tile = (g) => ({ pressed: group === g, onClick: () => setGroup(group === g ? 'all' : g) });
 
   const refresh = useCallback(async () => {
     try {
@@ -47,12 +58,22 @@ function Workspace({ account }) {
     return () => clearInterval(t);
   }, [refresh]);
 
+  // What just happened, shown for a few seconds after an action (quoted from the case's own history).
+  const [done, setDone] = useState(null);
+  useEffect(() => {
+    if (!done) return undefined;
+    const t = setTimeout(() => setDone(null), 4000);
+    return () => clearTimeout(t);
+  }, [done]);
+
   // One request at a time; buttons stay disabled while it runs (sending a voice note takes a few seconds).
   const act = async (fn) => {
     setBusy(true);
     setToast(null);
+    setDone(null);
     try {
-      await fn();
+      const said = await fn();
+      if (typeof said === 'string') setDone(said);
     } catch (e) {
       setToast(e.message);
     } finally {
@@ -60,7 +81,7 @@ function Workspace({ account }) {
       refresh();
     }
   };
-  const on = (action) => (body) => act(() => caseAction(selectedId, action, body));
+  const on = (action) => (body) => act(async () => (await caseAction(selectedId, action, body))?.timeline?.at(-1)?.summary ?? 'Done.');
 
   const cases = data?.cases ?? [];
   const client = clients.find((c) => c.active);
@@ -81,17 +102,22 @@ function Workspace({ account }) {
                                     onSelect={setSelectedId} caseIds={cases.map((c) => c.case_id)} />}
       {error && <div role="alert" className="bg-red-50 text-red-700 text-sm px-6 py-2">{error}</div>}
       {busy && (
-        <div role="status" className="no-print fixed bottom-6 right-6 z-10 inline-flex items-center gap-2 rounded-full bg-accent-800 px-4 py-2 text-sm font-semibold text-white shadow-lg">
+        <div role="status" className="no-print fixed bottom-6 right-6 z-10 animate-fade-in-up inline-flex items-center gap-2 rounded-full bg-accent-800 px-4 py-2 text-sm font-semibold text-white shadow-lg">
           <Loader2 aria-hidden="true" className="w-4 h-4 animate-spin motion-reduce:animate-none" />Working…
         </div>
       )}
+      {done && !busy && !(toast || data?.last_error) && (
+        <div role="status" className="no-print fixed bottom-6 right-6 z-10 max-w-md animate-fade-in-up inline-flex items-start gap-2 rounded-xl bg-emerald-700 px-4 py-3 text-sm text-white shadow-lg">
+          <CheckCircle2 aria-hidden="true" className="mt-0.5 w-4 h-4 shrink-0" /><span>{done}</span>
+        </div>
+      )}
       {(toast || data?.last_error) && (
-        <div role="alert" className="fixed bottom-6 right-6 z-10 max-w-md rounded-xl bg-red-600 text-white text-sm px-4 py-3 shadow-lg">
+        <div role="alert" className="fixed bottom-6 right-6 z-10 max-w-md rounded-xl bg-red-600 text-white text-sm px-4 py-3 shadow-lg animate-fade-in-up">
           {toast || data.last_error}
           {toast && <button type="button" className="ml-3 underline" onClick={() => setToast(null)}>Dismiss</button>}
         </div>
       )}
-      <header className="no-print border-b border-gray-200 bg-white px-6 py-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+      <header ref={header} className={`no-print border-b border-gray-200 bg-white/90 backdrop-blur px-6 py-3 flex flex-wrap items-center gap-x-4 gap-y-2 ${guide === null ? 'min-[900px]:sticky min-[900px]:top-0 z-30' : ''}`}>
         <div className="flex items-center gap-2.5">
           <span aria-hidden="true" className="grid h-8 w-8 place-items-center rounded-lg bg-accent-600 font-display text-lg font-bold text-white">V</span>
           <h1 className="text-xl font-display font-bold text-gray-900">Vouchsafe <span className="font-medium text-gray-400">CA workspace</span></h1>
@@ -110,22 +136,23 @@ function Workspace({ account }) {
           )}
         </div>
       </header>
-      <main className={`p-6 grid gap-5 grid-cols-1 min-[900px]:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] ${demo ? 'min-[1440px]:grid-cols-[224px_minmax(0,1.2fr)_minmax(0,1fr)]' : ''}`}>
+      <main className={`p-6 grid gap-5 grid-cols-1 animate-fade-in-up min-[900px]:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] ${demo ? 'min-[1440px]:grid-cols-[224px_minmax(0,1.2fr)_minmax(0,1fr)]' : ''}`}>
         {demo && <div className="hidden min-[1440px]:block"><ClientList clients={clients} /></div>}
         <section className="space-y-5" aria-label="Cases">
-          <Readiness resolved={data?.readiness.resolved ?? 0} total={data?.readiness.total ?? 0}>
+          <Readiness resolved={data?.readiness.resolved ?? 0} total={data?.readiness.total ?? 0} loading={!data}>
           <div className="grid grid-cols-4 gap-3">
-            <StatTile value={cases.length - count('resolved')} label="Open" tone="neutral" />
-            <StatTile value={count('waiting_approval', 'waiting_ca', 'needs_retry')} label="Waiting on you" tone="warning" strong />
-            <StatTile value={count('waiting_reply', 'waiting_supplier')} label="Waiting on others" tone="accent" />
-            <StatTile value={count('resolved')} label="Resolved" tone="success" />
+            <StatTile value={cases.length - count('resolved', 'declined')} label="Open" tone="neutral" {...tile('open')} />
+            <StatTile value={count('waiting_approval', 'waiting_ca', 'needs_retry')} label="Waiting on you" tone="warning" strong {...tile('you')} />
+            <StatTile value={count('waiting_reply', 'waiting_supplier')} label="Waiting on others" tone="accent" {...tile('others')} />
+            <StatTile value={count('resolved', 'declined')} label="Resolved" tone="success" {...tile('done')} />
           </div>
           </Readiness>
-          <CaseQueue cases={cases} selectedId={selectedId} onSelect={setSelectedId} />
+          <CaseQueue cases={cases} selectedId={selectedId} onSelect={setSelectedId} loading={!data} group={group} onGroup={setGroup} />
           <BillUpload busy={busy} act={act} onOpen={setSelectedId} />
           <ReadBack busy={busy} act={act} demo={demo} />
         </section>
-        <section className={`card p-5 space-y-5 self-start min-[900px]:sticky min-[900px]:overflow-y-auto ${guide === null ? 'min-[900px]:top-4 min-[900px]:max-h-[calc(100vh-2rem)]'
+        <section style={guide === null ? { '--stick': `${headerH + 16}px` } : undefined}
+                 className={`card p-5 space-y-5 self-start min-[900px]:sticky min-[900px]:overflow-y-auto ${guide === null ? 'min-[900px]:top-[var(--stick)] min-[900px]:max-h-[calc(100vh-var(--stick)-1rem)]'
           : 'min-[900px]:top-28 min-[900px]:max-h-[calc(100vh-8rem)]' /* below the demo guide strip */}`} aria-label="Case detail">
           {detail
             ? <CaseDetail key={detail.case_id} detail={detail} busy={busy} channel={data?.channel} demo={demo}

@@ -10,13 +10,17 @@ const TONES = {
   accent:  'bg-accent-50 border-accent-100 text-accent-700',
 };
 
-export default function StatTile({ value, label, tone = 'neutral', icon: Icon, strong = false }) {
+// With onClick it is a filter button (pressed while its filter is on).
+export default function StatTile({ value, label, tone = 'neutral', icon: Icon, strong = false, onClick, pressed }) {
   const classes = TONES[tone];
+  const Tag = onClick ? 'button' : 'div';
   return (
-    <div className={`rounded-xl border py-3 px-2 text-center ${classes} ${strong ? 'ring-2 ring-amber-400' : ''}`}>
+    <Tag {...(onClick ? { type: 'button', onClick, 'aria-pressed': pressed } : {})}
+         className={`w-full rounded-xl border py-3 px-2 text-center transition-[box-shadow,transform] duration-150 ${classes} ${strong ? 'ring-2 ring-amber-400' : ''}
+           ${onClick ? 'cursor-pointer hover:-translate-y-0.5 hover:shadow-md motion-reduce:hover:translate-y-0' : ''} ${pressed ? 'shadow-[inset_0_-3px_0_currentColor]' : ''}`}>
       {Icon && <Icon className="w-4 h-4 mx-auto mb-1 opacity-80" />}
-      <span className="font-display font-bold block tabular-nums text-3xl">{value}</span>
+      <span className="font-display font-bold block tabular-nums text-3xl"><span key={value} className="animate-pop">{value}</span></span>
       <span className="text-xs font-semibold">{label}</span>
-    </div>
+    </Tag>
   );
 }
