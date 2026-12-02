@@ -46,9 +46,9 @@ function Approval({ w, busy, onApprove, caseId }) {
       </div>
       {w.note && <p className="text-xs text-amber-800">{w.note}</p>}
       {w.action === 'ca_handoff' && <p className="text-xs text-amber-800">Next, the CA chooses what to do in IMS (for example Keep Pending).</p>}
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <button type="button" disabled={busy} onClick={() => onApprove(true, w.sha256)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-accent-600 px-4 py-2 text-sm font-semibold text-white hover:bg-accent-700 disabled:opacity-50">
+                className="inline-flex whitespace-nowrap items-center gap-1.5 rounded-lg bg-accent-600 px-4 py-2 text-sm font-semibold text-white hover:bg-accent-700 disabled:opacity-50">
           <Send className="w-4 h-4" />{w.approver === 'CA' ? 'Approve as CA' : w.action === 'ca_handoff' ? 'Send to the CA (owner approves)' : 'Approve as owner (demo)'}
         </button>
         <button type="button" disabled={busy} onClick={() => onApprove(false, w.sha256)}
