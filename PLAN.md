@@ -130,6 +130,13 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-02 (smoke test) · Shai (with Claude)
+
+- Branch `shai/smoke-test`: new `src/gstagent/smoke.py`. `uv run python -m gstagent.smoke <address>` checks a deployed
+  site: the home page is HTML, `/api/mode` says demo or real, the demo has cases, and in real mode a signed-out
+  `/api/me` is refused (401). Prints OK or each problem; exits 1 on any. 60 s timeout for the sleeping free host.
+- Checked: `tests/test_smoke.py` (13 tests, in-process, no network; pass with and without a built frontend), and
+  once by hand against https://vouchsafe-demo.onrender.com: OK (it was asleep; about 60 s).
 ### 2026-12-02 (GSTR-2B upload messages) · Shai (with Claude)
 
 - Branch `shai/upload-gstr2b`: `uploads.read_gstr2b` (built in #40) no longer puts Python's own error text in the
