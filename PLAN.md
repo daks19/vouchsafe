@@ -130,6 +130,14 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-02 (GSTR-2B upload checks) · Shai (with Claude)
+
+- Branch `shai/upload-gstr2b`: new `src/gstagent/uploads.py` with `read_gstr2b(raw, gstin, period)` and `UploadError`.
+  It refuses, in plain words: not JSON, not a GSTR-2B, another GSTIN (names it), another month (names both), no
+  invoices, an invoice that doesn't parse. Parsing is `data.portal_records_from_2b` (both shapes), not a copy.
+- Checked: `tests/test_uploads.py` (16 tests) and the full suite. Not wired into the dashboard upload yet
+  (`dashboard.py`/`workspaces.py` are Dakshan's): that is the next step.
+
 ### 2026-12-02 (Phase 3: real messaging) · Dakshan (with Claude)
 
 - Branch `dakshan/real-messaging`. Each client has a **People** page: the goods receiver, the owner, the café helper
