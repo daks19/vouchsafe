@@ -1,0 +1,122 @@
+import React, { useState } from 'react';
+import { CheckCircle2, FileUp } from 'lucide-react';
+import { addClient, uploadClientFile } from '../api';
+import { LANGUAGE } from '../status';
+
+const button = 'inline-flex items-center gap-1.5 rounded-lg bg-accent-600 px-4 py-2 text-sm font-semibold text-white hover:bg-accent-700 disabled:opacity-50';
+const SCHEMES = { regular_monthly: 'Regular, monthly returns', regular_qrmp: 'Regular, quarterly returns (QRMP)' };
+
+// A new client: their business details. Their files are uploaded on the next screen.
+export function AddClient({ onAdded, onCancel }) {
+  const [f, setF] = useState({ trade_name: '', gstin: '', month: '', language: 'hi-IN', receiver: '', scheme: 'regular_monthly' });
+  const [error, setError] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      const [yyyy, mm] = f.month.split('-');  // <input type="month"> gives yyyy-mm; the GST portal says MMYYYY
+      const { month, ...rest } = f;
+      onAdded(await addClient({ ...rest, gstin: f.gstin.trim().toUpperCase(), period: `${mm}${yyyy}` }));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const label = 'block text-sm font-semibold text-gray-700';
+  return (
+    <main className="px-6 py-8 flex justify-center">
+      <form className="card w-full max-w-lg p-6 space-y-4" onSubmit={submit}>
+        <h2 className="text-xl font-display font-bold text-gray-900">Add a client</h2>
+        <label className={label}>Business name
+          <input className="form-input-base mt-1 w-full" required value={f.trade_name} onChange={set('trade_name')} />
+        </label>
+        <label className={label}>GSTIN
+          <input className="form-input-base mt-1 w-full font-mono uppercase" required maxLength={15} value={f.gstin} onChange={set('gstin')} />
+        </label>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className={label}>GSTR-2B month to check
+            <input className="form-input-base mt-1 w-full" type="month" required value={f.month} onChange={set('month')} />
+          </label>
+          <label className={label}>Filing type
+            <select className="form-input-base mt-1 w-full" value={f.scheme} onChange={set('scheme')}>
+              {Object.entries(SCHEMES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            </select>
+          </label>
+        </div>
+        <label className={label}>Who receives goods at the shop
+          <input className="form-input-base mt-1 w-full" required placeholder="e.g. Ravi (store keeper)" value={f.receiver} onChange={set('receiver')} />
+        </label>
+        <label className={label}>Language they speak
+          <select className="form-input-base mt-1 w-full" value={f.language} onChange={set('language')}>
+            {Object.entries(LANGUAGE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select>
+        </label>
+        {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+        <div className="flex gap-2">
+          <button type="submit" className={button} disabled={busy}>{busy ? 'Working…' : 'Add client'}</button>
+          <button type="button" className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50" onClick={onCancel}>Cancel</button>
+        </div>
+      </form>
+    </main>
+  );
+}
+
+function Upload({ client, kind, title, hint, accept, done, onUploaded }) {
+  const [error, setError] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const pick = async (e) => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    setBusy(true);
+    setError(null);
+    try {
+      onUploaded(await uploadClientFile(client.id, kind, file));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="rounded-xl border border-gray-200 p-4 space-y-2">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="font-semibold text-gray-900">{title}</p>
+          <p className="text-sm text-gray-600">{hint}</p>
+        </div>
+        {done && <span className="inline-flex items-center gap-1 text-sm font-semibold text-emerald-700"><CheckCircle2 className="w-4 h-4" />Uploaded</span>}
+      </div>
+      <label className={`${button} cursor-pointer`}>
+        <FileUp className="w-4 h-4" />{busy ? 'Checking…' : done ? 'Upload a new file' : 'Choose file'}
+        <input type="file" accept={accept} className="sr-only" disabled={busy} onChange={pick} />
+      </label>
+      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+    </div>
+  );
+}
+
+// A client's two files. Once both are in, Vouchsafe matches them and opens the cases.
+export function ClientFiles({ client, onChanged, onOpen }) {
+  const mm = client.period ? `${client.period.slice(0, 2)}-${client.period.slice(2)}` : '';
+  return (
+    <main className="px-6 py-8 flex justify-center">
+      <div className="card w-full max-w-lg p-6 space-y-4">
+        <h2 className="text-xl font-display font-bold text-gray-900">{client.name}: files for {mm}</h2>
+        <p className="text-sm text-gray-600">Vouchsafe matches the purchase register against GSTR-2B and opens a case for every bill that doesn't agree. Uploading a file again starts this client's cases over.</p>
+        <Upload client={client} kind="gstr2b" title="GSTR-2B (JSON)" accept=".json,application/json" done={client.files.gstr2b}
+                hint={`From the GST portal: Returns › GSTR-2B › ${mm} › Download JSON.`} onUploaded={onChanged} />
+        <Upload client={client} kind="books" title="Purchase register (CSV)" accept=".csv,text/csv" done={client.files.books}
+                hint="Columns: supplier_gstin, supplier_name, invoice_no, invoice_date (dd-mm-yyyy), taxable_value, rate, igst, cgst, sgst, and optionally doc_type (INV, CRN, DBN)."
+                onUploaded={onChanged} />
+        {client.ready && <button type="button" className={button} onClick={onOpen}>Open the cases</button>}
+      </div>
+    </main>
+  );
+}

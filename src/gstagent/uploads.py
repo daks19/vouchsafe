@@ -1,0 +1,109 @@
+"""Checks on the files a CA uploads for a client: the GSTR-2B JSON from the GST portal and the purchase register
+CSV from their books. A bad file gets a plain sentence saying what to fix, never a crash.
+"""
+
+from __future__ import annotations
+
+import csv
+import io
+import json
+from datetime import date, datetime
+from decimal import Decimal, InvalidOperation
+
+from gstagent import data
+
+MAX_ERRORS = 8  # list the first few row problems, not hundreds
+
+
+class UploadError(ValueError):
+    """What is wrong with the file, in words the CA can act on."""
+
+
+def _mm_yyyy(period: str) -> str:
+    return f"{period[:2]}-{period[2:]}"
+
+
+def read_gstr2b(raw: bytes, gstin: str, period: str) -> dict:
+    """The GSTR-2B download for this GSTIN and period (MMYYYY), checked record by record."""
+    try:
+        doc = json.loads(raw.decode("utf-8-sig"))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        raise UploadError("This isn't a JSON file. On the GST portal, download GSTR-2B as JSON and upload that.") from None
+    d = doc.get("data") if isinstance(doc, dict) else None
+    if not isinstance(d, dict) or "docdata" not in d or "gstin" not in d or "rtnprd" not in d:
+        raise UploadError("This JSON isn't a GSTR-2B download. On the GST portal, open GSTR-2B and download the JSON.")
+    if d["gstin"] != gstin:
+        raise UploadError(f"This GSTR-2B is for GSTIN {d['gstin']}, not this client's {gstin}.")
+    if d["rtnprd"] != period:
+        raise UploadError(f"This GSTR-2B is for {_mm_yyyy(d['rtnprd'])}, not {_mm_yyyy(period)}.")
+    try:
+        records = data.portal_records_from_2b(doc)
+    except (KeyError, TypeError, ValueError, InvalidOperation) as e:
+        raise UploadError(f"An invoice in this GSTR-2B is missing or has a wrong field ({e}). Download it again.") from None
+    if not records:
+        raise UploadError("This GSTR-2B has no invoices in it.")
+    return doc
+
+
+def _date(s: str) -> date:
+    for fmt in ("%d-%m-%Y", "%d/%m/%Y", "%Y-%m-%d"):
+        try:
+            return datetime.strptime(s, fmt).date()
+        except ValueError:
+            pass
+    raise ValueError(f"the date {s!r} is not a real date (use dd-mm-yyyy)")
+
+
+def _amount(name: str, s: str) -> Decimal:
+    try:
+        v = Decimal((s or "0").replace(",", "").replace("₹", "").strip() or "0")
+    except InvalidOperation:
+        raise ValueError(f"{name.replace('_', ' ')} {s!r} is not a number") from None
+    if v < 0:
+        raise ValueError(f"{name.replace('_', ' ')} is negative")
+    return v
+
+
+def read_purchase_register(raw: bytes) -> tuple[str, int]:
+    """The purchase register CSV, checked, as the CSV `data.load_books` reads (dates dd-mm-yyyy, plain numbers).
+    Returns (that CSV, number of bills)."""
+    try:
+        text = raw.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        raise UploadError("Save the purchase register as a CSV file (UTF-8) and upload that.") from None
+    reader = csv.reader(io.StringIO(text))
+    names = [h.strip().lower() for h in next(reader, [])]  # column names in any case, any order
+    missing = [c for c in data.BOOK_COLUMNS if c not in names]
+    if missing:
+        raise UploadError(f"The purchase register is missing these columns: {', '.join(missing)}. "
+                          f"The first row must name: {', '.join(data.BOOK_COLUMNS)}.")
+    out, errors = [], []
+    for n, cells in enumerate(reader, start=2):  # row 1 is the header
+        row = dict(zip(names, cells))
+        r = {c: (row.get(c) or "").strip() for c in (*data.BOOK_COLUMNS, "doc_type")}
+        if not any(r.values()):
+            continue  # a blank line
+        try:
+            if not r["invoice_no"]:
+                raise ValueError("the invoice number is empty")
+            if not r["supplier_gstin"]:
+                raise ValueError("the supplier GSTIN is empty")
+            kind = data.DOC_TYPES.get((r["doc_type"] or "INV").lower())
+            if kind is None:
+                raise ValueError(f"doc type {r['doc_type']!r} is not INV, CRN or DBN")
+            day = _date(r["invoice_date"])
+            amounts = {k: _amount(k, r[k]) for k in ("taxable_value", "rate", "igst", "cgst", "sgst")}
+        except ValueError as e:
+            errors.append(f"Row {n}: {e}.")
+            continue
+        out.append({**r, "doc_type": kind.value, "invoice_date": day.strftime("%d-%m-%Y"), **{k: str(v) for k, v in amounts.items()}})
+    if errors:
+        more = f" (and {len(errors) - MAX_ERRORS} more)" if len(errors) > MAX_ERRORS else ""
+        raise UploadError(" ".join(errors[:MAX_ERRORS]) + more)
+    if not out:
+        raise UploadError("The purchase register has no bills in it.")
+    buf = io.StringIO()
+    w = csv.DictWriter(buf, fieldnames=(*data.BOOK_COLUMNS, "doc_type"), lineterminator="\n")
+    w.writeheader()
+    w.writerows(out)
+    return buf.getvalue(), len(out)

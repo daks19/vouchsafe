@@ -118,3 +118,59 @@ def test_the_demo_still_opens_without_sign_in():
     c = TestClient(make_app())
     assert c.get("/api/mode").json() == {"mode": "demo"}
     assert c.get("/api/cases").status_code == 200
+
+
+# --- Phase 2: a real client from uploaded files -----------------------------------------------------------------
+from pathlib import Path  # noqa: E402
+
+from gstagent import data  # noqa: E402
+
+REGISTER = (Path(__file__).parent / "fixtures" / "uploads" / "purchase_register.csv").read_bytes()
+NEW = {"trade_name": "Kaveri Textiles", "gstin": data.SAMPLE.profile.gstin, "period": "102026", "language": "hi-IN",
+       "receiver": "Ravi (store keeper)", "scheme": "regular_monthly"}
+
+
+def test_adding_a_client_checks_the_details(tmp_path):
+    a = signed_up(real(tmp_path))
+    for field, value in (("gstin", "29KEMPR1791C1ZX"), ("period", "132026"), ("language", "xx-IN"),
+                         ("trade_name", " "), ("receiver", "")):
+        assert a.post("/api/clients", json={**NEW, field: value}).status_code == 400, field
+    c = a.post("/api/clients", json=NEW).json()
+    assert c["kind"] == "client" and not c["ready"] and c["files"] == {"gstr2b": False, "books": False}
+
+
+def test_a_client_opens_cases_from_its_uploaded_files(tmp_path):
+    a = signed_up(real(tmp_path))
+    cid = a.post("/api/clients", json=NEW).json()["id"]
+    assert a.get(ws(cid, "cases")).status_code == 409                     # nothing to check yet
+    assert a.put(f"/api/clients/{cid}/gstr2b", content=b"not json").status_code == 422
+    assert a.put(f"/api/clients/{cid}/gstr2b", content=data.SAMPLE.gstr2b_file().read_bytes()).status_code == 200
+    r = a.put(f"/api/clients/{cid}/books", content=REGISTER)
+    assert r.status_code == 200 and r.json()["bills"] == 39 and r.json()["ready"]
+    got = a.get(ws(cid, "cases")).json()
+    assert got["mode"] == "real"
+    assert {c["case_id"] for c in got["cases"]} == {"W1:29CHCFC7955B1Z0|CP/7781", "W2:B029", "W2:B030", "W2:B031",
+                                                     "W2:B032"}                # the sample's 5, no demo-only W3
+    w1 = a.get(ws(cid, "cases/" + "W1:29CHCFC7955B1Z0|CP/7781")).json()
+    assert w1["facts"]["to"] == "Ravi (store keeper)" and w1["facts"]["lang"] == "hi-IN"
+    assert "Kaveri Textiles" in a.get(ws(cid, "cases/W2:B029")).json()["waiting"]["text"]  # the client's own name
+
+
+def test_uploading_again_starts_the_cases_over(tmp_path):
+    a = signed_up(real(tmp_path))
+    cid = a.post("/api/clients", json=NEW).json()["id"]
+    a.put(f"/api/clients/{cid}/gstr2b", content=data.SAMPLE.gstr2b_file().read_bytes())
+    a.put(f"/api/clients/{cid}/books", content=REGISTER)
+    w = a.get(ws(cid, f"cases/{W1}")).json()["waiting"]
+    a.post(ws(cid, f"cases/{W1}/approve"), json={"approve": True, "sha256": w["sha256"]})
+    a.put(f"/api/clients/{cid}/books", content=REGISTER)
+    assert a.get(ws(cid, f"cases/{W1}")).json()["waiting"]["type"] == "approval"
+
+
+def test_only_the_owner_uploads_and_the_sample_stays_fixed(tmp_path):
+    app = real(tmp_path)
+    a, b = signed_up(app, "a@ca.in"), signed_up(app, "b@ca.in")
+    cid = a.post("/api/clients", json=NEW).json()["id"]
+    assert b.put(f"/api/clients/{cid}/books", content=REGISTER).status_code == 404
+    sample = a.post("/api/clients/sample").json()["id"]
+    assert a.put(f"/api/clients/{sample}/books", content=REGISTER).status_code == 409

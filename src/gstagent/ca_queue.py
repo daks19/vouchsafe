@@ -86,13 +86,13 @@ def _row(m: Match, period_start: date) -> QueueItem | None:
 
 
 def process(image: bytes, media_type: str, call: Callable[[bytes, str], str] = extract.call_claude,
-            seen: list[BookEntry] = ()) -> Result:
+            seen: list[BookEntry] = (), shop: data.Shop = data.SAMPLE) -> Result:
     """One bill photo -> its rows in the CA queue (empty when the bill matches cleanly).
 
     `seen` holds bills already sent this period, so a photo sent twice shows up as a duplicate.
     """
-    profile = data.load_profile()
-    gstr2b = data.load_json(data.gstr2b_name())
+    profile = shop.profile
+    gstr2b = shop.gstr2b()
     period_start = _period_start(gstr2b)
     h = image_hash(image)
     bill_id = f"IMG{len(seen) + 1:03d}"  # the image hash itself goes on the bill for duplicate checks
@@ -107,7 +107,7 @@ def process(image: bytes, media_type: str, call: Callable[[bytes, str], str] = e
     if checked.bill is None:
         return result
 
-    matches = reconcile(data.load_books() + list(seen) + [checked.bill], data.portal_records_from_2b(gstr2b), RULES, period_start)
+    matches = reconcile(shop.books() + list(seen) + [checked.bill], data.portal_records_from_2b(gstr2b), RULES, period_start)
     result.matches = [m for m in matches if m.book_id == bill_id]
     result.queue += [r for m in result.matches if (r := _row(m, period_start))]
 

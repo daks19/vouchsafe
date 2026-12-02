@@ -104,11 +104,11 @@ def compare(f: dict) -> dict | None:
             "says": f"The supplier filed {' and '.join(filed_diffs(f))}."}
 
 
-def deadlines(facts: dict, today) -> list[dict]:
+def deadlines(facts: dict, today, p=None) -> list[dict]:
     """The dates that make a W1/W2 case urgent, each from a rule card: this quarter's GSTR-3B and the s.16(4) limit."""
     if not facts.get("invoice_date") or not facts.get("period"):
         return []
-    p = data.load_profile()
+    p = p or data.load_profile()
     mm, yyyy = int(facts["period"][:2]), int(facts["period"][2:])
     if p.scheme.value == "regular_qrmp":
         mm = -(-mm // 3) * 3  # the quarter's last month: its GSTR-3B covers the whole quarter
@@ -124,7 +124,8 @@ def deadlines(facts: dict, today) -> list[dict]:
 def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
              classify: Callable[[str, str], str] | None = None,
              read_photo: Callable[[bytes, str], str] | None = None,
-             mode: str = "demo", db: str = ":memory:", portal_app: FastAPI | None = None) -> FastAPI:
+             mode: str = "demo", db: str = ":memory:", portal_app: FastAPI | None = None,
+             shop: data.Shop = data.SAMPLE) -> FastAPI:
     """One client's workspace. `mode="real"` keeps cases in `db` across restarts and turns off the demo-only actions;
     `portal_app` gives the workspace its own simulated portal (each client needs its own)."""
     real = live_llm or channel == "telegram"
@@ -141,8 +142,9 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         if "agent" in s:
             s["agent"].close()
         s["run"] += 1
-        s["cases"] = {c["case_id"]: c for c in demo.cases_for(portal, lang)}
-        s["agent"] = Agent(portal, db=db, classify=classify, today=demo.TODAY, translate=translate, deliver=deliver)
+        s["cases"] = {c["case_id"]: c for c in demo.cases_for(portal, lang, shop)}
+        s["agent"] = Agent(portal, db=db, classify=classify, today=shop.today, translate=translate, deliver=deliver,
+                           profile=shop.profile)
         s["voice"], s["last_error"], s["seen"], s["notes"] = {}, None, [], {}  # notes: dashboard events per case
         s["readback"], s["confirmed"] = None, None  # last read-back shown; the hash the owner said yes to
         s["readback_sent"] = None  # (hash, how) of the read-back last sent to the owner's phone
@@ -236,7 +238,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
 
     @app.get("/api/clients")
     def clients():
-        return [{"name": data.load_profile().trade_name, "active": True}, *({"name": n, "active": False} for n in SAMPLES)]
+        return [{"name": shop.profile.trade_name, "active": True}, *({"name": n, "active": False} for n in SAMPLES)]
 
     @app.get("/api/cases")
     def cases():
@@ -317,13 +319,13 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         with lock:
             known(cid)
             v = s["agent"].view(cid)
-            rules = [{"id": r, "title": (card := RULES.get(r, demo.TODAY)).title, "citations": card.citations}
+            rules = [{"id": r, "title": (card := RULES.get(r, shop.today)).title, "citations": card.citations}
                      for r in RULE_IDS[s["cases"][cid]["workflow"]]]
             facts = v["facts"] or s["cases"][cid]["facts"]
             return {**v, "facts": facts, "status": status(cid, v), "run": s["run"],
                     "timeline": v["timeline"] + s["notes"].get(cid, []),
                     "voice_replies": s["voice"].get(cid, []), "rules": rules,
-                    "deadlines": deadlines(facts, demo.TODAY) if v["workflow"] in ("W1", "W2") else [],
+                    "deadlines": deadlines(facts, shop.today, shop.profile) if v["workflow"] in ("W1", "W2") else [],
                     # a CA's usual advice while the supplier hasn't reported the bill; advice only, nothing is paid
                     "hold": rupees(Decimal(facts["at_risk"])) if v["workflow"] == "W2" and not v["outcome"] else None,
                     "compare": compare(facts) if v["workflow"] == "W2" else None}
@@ -340,7 +342,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         with lock:
             run_now, seen = s["run"], list(s["seen"])
         try:  # the vision call takes seconds: outside the lock, so the page keeps refreshing
-            result = ca_queue.process(image, media_type, call=read_photo, seen=seen)
+            result = ca_queue.process(image, media_type, call=read_photo, seen=seen, shop=shop)
         except llm.LLMError as e:
             raise HTTPException(502, f"Could not read the photo: {e}") from None
         with lock:
@@ -353,8 +355,8 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
                 for q in result.queue:
                     q.bill_id = result.bill.id
                 s["seen"].append(result.bill)
-                portal_records = data.portal_records_from_2b(data.load_json(data.gstr2b_name()))
-                for c in agent_cases.from_matches(result.matches, [result.bill], portal_records, demo.PERIOD, lang):
+                portal_records = data.portal_records_from_2b(shop.gstr2b())
+                for c in agent_cases.from_matches(result.matches, [result.bill], portal_records, shop.period, lang, shop):
                     s["cases"][c["case_id"]] = c
                     s["agent"].open(c)
                     opened = c["case_id"]
@@ -371,12 +373,12 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
 
     def readback_en() -> str:
         """The English read-back for the cases as they stand now (call under the lock)."""
-        books = data.load_books() + s["seen"]
-        records = data.portal_records_from_2b(data.load_json(data.gstr2b_name()))
-        matches = reconcile(books, records, RULES, agent_cases.period_start(demo.PERIOD))
+        books = shop.books() + s["seen"]
+        records = data.portal_records_from_2b(shop.gstr2b())
+        matches = reconcile(books, records, RULES, agent_cases.period_start(shop.period))
         views = [{**(v := s["agent"].view(cid)), "facts": v["facts"] or c["facts"], "workflow": c["workflow"]}
                  for cid, c in s["cases"].items()]
-        return readback.draft(demo.PERIOD, matches, {b.id: b for b in books}, views)[0]
+        return readback.draft(shop.period, matches, {b.id: b for b in books}, views)[0]
 
     @app.get("/api/readback")
     def get_readback():

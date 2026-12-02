@@ -14,23 +14,22 @@ CAFE_HELPER = "Kavya (JanAI Café helper, visits the shop)"  # the assisted path
 
 
 def from_matches(matches: list[Match], books: list[BookEntry], portal: list[PortalRecord], period: str,
-                 shop_lang: str | None = None) -> list[dict]:
+                 shop_lang: str | None = None, shop: data.Shop = data.SAMPLE) -> list[dict]:
     """W1 for a portal line with no bill; W2 for a bill the supplier has not reported or reported wrongly.
 
     Each case carries the recipient's language: the shop's for W1, the supplier's own for W2.
     """
-    shop_lang = shop_lang or data.load_profile().preferred_language
+    shop_lang = shop_lang or shop.profile.preferred_language
     by_id = {b.id: b for b in books}
     by_key = {key(p): p for p in portal}
-    suppliers = {s["gstin"]: s for s in data.load_json("suppliers.json")} \
-        if (data.DEFAULT_DIR / "suppliers.json").exists() else {}  # supplier contacts: only W2 needs them
+    suppliers = shop.suppliers()
     cases = []
     for m in matches:
         if m.status == MatchStatus.MISSING_IN_BOOKS:
             p = by_key[m.portal_key]
             cases.append({"case_id": f"W1:{m.portal_key}", "workflow": "W1", "facts": {
                 "period": period, "ctin": p.ctin, "supplier": p.trdnm, "invoice_no": p.inum,
-                "invoice_date": p.dt.isoformat(), "value": str(p.val), "to": RECEIVER, "lang": shop_lang}})
+                "invoice_date": p.dt.isoformat(), "value": str(p.val), "to": shop.receiver, "lang": shop_lang}})
         elif m.status in (MatchStatus.MISSING_IN_2B, MatchStatus.AMOUNT_MISMATCH):
             b = by_id[m.book_id]
             g = gstin.check(b.supplier_gstin_raw)

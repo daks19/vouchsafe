@@ -40,10 +40,13 @@ def load_profile(directory: Path = DEFAULT_DIR) -> TaxpayerProfile:
 
 BOOK_COLUMNS = ("supplier_gstin", "supplier_name", "invoice_no", "invoice_date", "taxable_value", "rate",
                 "igst", "cgst", "sgst")
+DOC_TYPES = {"inv": DocType.INVOICE, "invoice": DocType.INVOICE, "crn": DocType.CREDIT_NOTE,
+             "credit note": DocType.CREDIT_NOTE, "dbn": DocType.DEBIT_NOTE, "debit note": DocType.DEBIT_NOTE}
 
 
 def load_books(directory: Path = DEFAULT_DIR) -> list[BookEntry]:
-    """books.json (our shape), or books.csv: a purchase register with BOOK_COLUMNS, dates as dd-mm-yyyy."""
+    """books.json (our shape), or books.csv: a purchase register with BOOK_COLUMNS, dates as dd-mm-yyyy, and an
+    optional doc_type column (INV, CRN or DBN; invoice when absent)."""
     if not (directory / "books.csv").exists():
         return [BookEntry.model_validate(b) for b in load_json("books.json", directory)]
     with open(directory / "books.csv", newline="", encoding="utf-8-sig") as f:
@@ -51,6 +54,7 @@ def load_books(directory: Path = DEFAULT_DIR) -> list[BookEntry]:
     if rows and (missing := set(BOOK_COLUMNS) - set(rows[0])):
         raise ValueError(f"books.csv is missing columns: {', '.join(sorted(missing))}")
     return [BookEntry(id=f"B{i:03d}", supplier_gstin_raw=r["supplier_gstin"].strip(), supplier_name=r["supplier_name"].strip(),
+                      doc_type=DOC_TYPES[(r.get("doc_type") or "INV").strip().lower()],
                       invoice_no=r["invoice_no"].strip(), invoice_date=_d(r["invoice_date"].strip()),
                       taxable_value=Decimal(r["taxable_value"] or "0"), rate=Decimal(r["rate"] or "0"),
                       igst=Decimal(r["igst"] or "0"), cgst=Decimal(r["cgst"] or "0"), sgst=Decimal(r["sgst"] or "0"),
@@ -76,3 +80,50 @@ def portal_records_from_2b(gstr2b: dict) -> list[PortalRecord]:
                     supfildt=_d(sup["supfildt"]) if sup.get("supfildt") else None, supprd=sup.get("supprd"),
                 ))
     return out
+
+
+class Shop:
+    """One client's folder: profile.json, scenario.json, books.json or books.csv, gstr2b_<period>.json and,
+    optionally, suppliers.json. The sample shop is the data folder above; a real client's folder sets its own
+    scenario (period, who receives goods) and gets none of the sample's demo events."""
+
+    def __init__(self, directory: Path = DEFAULT_DIR):
+        self.dir = Path(directory)
+        own = json.loads((self.dir / "scenario.json").read_text()) if (self.dir / "scenario.json").exists() else {}
+        base = SCENARIO if self.dir == DEFAULT_DIR else {"today": None, "cancelled": None,
+                                                          "workflows": ["W1", "W2", "W3"], "real": True}
+        self.scenario = {**base, **own}
+        self.period: str = self.scenario["period"]
+        self.receiver: str = self.scenario["receiver"]
+        self.cancelled = tuple(self.scenario.get("cancelled") or ())
+
+    @property
+    def today(self):
+        """The sample's fixed demo date; a real client lives in the real today."""
+        t = self.scenario.get("today")
+        return datetime.strptime(t, "%Y-%m-%d").date() if t else datetime.now().date()
+
+    @property
+    def profile(self) -> TaxpayerProfile:
+        return load_profile(self.dir)
+
+    def gstr2b_file(self) -> Path:
+        return self.dir / f"gstr2b_{self.period}.json"
+
+    def gstr2b(self) -> dict:
+        return json.loads(self.gstr2b_file().read_text())
+
+    def books(self) -> list[BookEntry]:
+        return load_books(self.dir)
+
+    def suppliers(self) -> dict[str, dict]:
+        """Supplier contacts by GSTIN (only W2 needs them; a client may have none on file)."""
+        f = self.dir / "suppliers.json"
+        return {s["gstin"]: s for s in json.loads(f.read_text())} if f.exists() else {}
+
+    def ready(self) -> bool:
+        """Both files a reconciliation needs are in."""
+        return self.gstr2b_file().exists() and ((self.dir / "books.csv").exists() or (self.dir / "books.json").exists())
+
+
+SAMPLE = Shop()

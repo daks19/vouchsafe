@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { LogOut, Loader2, MousePointerClick, Plus, Presentation, ShieldAlert } from 'lucide-react';
+import { FolderUp, LogOut, Loader2, MousePointerClick, Plus, Presentation, ShieldAlert } from 'lucide-react';
 import { addSampleClient, caseAction, getCase, getCases, getClients, getMe, getMode, getMyClients, post, setWorkspace, signOut } from './api';
 import SignIn from './components/SignIn';
+import { AddClient, ClientFiles } from './components/ClientSetup';
 import ClientList from './components/ClientList';
 import Readiness from './components/Readiness';
 import CaseQueue from './components/CaseQueue';
@@ -152,6 +153,8 @@ function ClientSwitcher({ account }) {
               onChange={(e) => account.onSwitch(Number(e.target.value))}>
         {account.clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
       </select>
+      {account.client?.kind === 'client' && <button type="button" className={pill} onClick={account.onFiles}><FolderUp className="w-4 h-4" />Files</button>}
+      <button type="button" className={pill} onClick={account.onAddClient}><Plus className="w-4 h-4" />Add client</button>
       <button type="button" className={pill} onClick={account.onAddSample}><Plus className="w-4 h-4" />Sample client</button>
     </div>
   );
@@ -171,15 +174,34 @@ const lastClient = { // per-browser convenience only: which client was open last
   set: (id) => { try { localStorage.setItem('vs-client', String(id)); } catch { /* private window */ } },
 };
 
+// The top bar on real-mode pages that aren't a client's workspace (adding a client, its files).
+function Bar({ account }) {
+  return (
+    <header className="border-b border-gray-200 bg-white px-6 py-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+      <div className="flex items-center gap-2.5">
+        <span aria-hidden="true" className="grid h-8 w-8 place-items-center rounded-lg bg-accent-600 font-display text-lg font-bold text-white">V</span>
+        <h1 className="text-xl font-display font-bold text-gray-900">Vouchsafe <span className="font-medium text-gray-400">CA workspace</span></h1>
+      </div>
+      {account.clients.length > 0 && <ClientSwitcher account={account} />}
+      <div className="ml-auto"><AccountMenu account={account} /></div>
+    </header>
+  );
+}
+
 // Demo mode opens the sample workspace straight away; real mode needs a signed-in CA and one of their clients.
 export default function App() {
   const [mode, setMode] = useState(null);
   const [me, setMe] = useState(undefined);  // undefined: still checking; null: signed out
   const [clients, setClients] = useState([]);
   const [clientId, setClientId] = useState(null);
+  const [view, setView] = useState(null);   // null: the client's cases; 'add': new client; 'files': its uploads
+  const [version, setVersion] = useState(0); // new files restart the client's workspace on the server
   const [error, setError] = useState(null);
 
-  const choose = (id) => { setWorkspace(id); lastClient.set(id); setClientId(id); };
+  const choose = (id, list = clients) => {
+    setWorkspace(id); lastClient.set(id); setClientId(id);
+    setView(list.find((c) => c.id === id)?.ready === false ? 'files' : null);
+  };
   const load = async () => {
     try {
       const m = (await getMode()).mode;
@@ -190,40 +212,52 @@ export default function App() {
       if (!u) return;
       const cs = await getMyClients();
       setClients(cs);
-      if (cs.length) choose(cs.some((c) => c.id === lastClient.get()) ? lastClient.get() : cs[0].id);
+      if (cs.length) choose(cs.some((c) => c.id === lastClient.get()) ? lastClient.get() : cs[0].id, cs);
     } catch (e) {
       setError(e.message);
     }
   };
   useEffect(() => { load(); }, []);  // eslint-disable-line react-hooks/exhaustive-deps
 
-  const signedOut = () => { setWorkspace(null); setClientId(null); setClients([]); setMe(null); };
-  const account = me && clientId != null && {
-    me, clients, clientId, onSwitch: choose, onSignedOut: signedOut,
+  const signedOut = () => { setWorkspace(null); setClientId(null); setClients([]); setView(null); setMe(null); };
+  const added = (c) => { const list = [...clients.filter((x) => x.id !== c.id), c]; setClients(list); choose(c.id, list); };
+  const account = me && {
+    me, clients, clientId, client: clients.find((c) => c.id === clientId),
+    onSwitch: (id) => choose(id), onSignedOut: signedOut,
     onSignOut: () => signOut().finally(signedOut),
-    onAddSample: async () => {
-      try { const c = await addSampleClient(); setClients([...clients, c]); choose(c.id); } catch (e) { setError(e.message); }
-    },
+    onAddClient: () => setView('add'),
+    onFiles: () => setView('files'),
+    onAddSample: async () => { try { added(await addSampleClient()); } catch (e) { setError(e.message); } },
   };
 
   if (error) return <p role="alert" className="p-6 text-red-700">{error}</p>;
   if (mode === null || (mode === 'real' && me === undefined)) return <p className="p-6 text-gray-500">Loading…</p>;
   if (mode !== 'real') return <Workspace />;
   if (!me) return <SignIn onDone={load} />;
-  if (!account) return (
-    <main className="min-h-screen grid place-items-center px-4">
-      <div className="card max-w-md p-6 space-y-4 text-center">
-        <h1 className="text-xl font-display font-bold text-gray-900">Welcome, {me.name}</h1>
-        <p className="text-sm text-gray-600">You have no clients yet. Start with the sample client to try every step; adding your own clients comes next.</p>
-        <div className="flex justify-center gap-2">
-          <button type="button" className="inline-flex items-center gap-1.5 rounded-lg bg-accent-600 px-4 py-2 text-sm font-semibold text-white hover:bg-accent-700"
-                  onClick={async () => { try { const c = await addSampleClient(); setClients([c]); choose(c.id); } catch (e) { setError(e.message); } }}>
-            <Plus className="w-4 h-4" />Add the sample client
-          </button>
-          <button type="button" className={pill} onClick={() => signOut().finally(signedOut)}><LogOut className="w-4 h-4" />Sign out</button>
-        </div>
-      </div>
-    </main>
+  if (view === 'add') return (
+    <><Bar account={account} /><AddClient onAdded={added} onCancel={() => (clientId == null ? setView(null) : choose(clientId))} /></>
   );
-  return <Workspace key={clientId} account={account} />;
+  if (clientId == null) return (
+    <><Bar account={account} />
+      <main className="px-6 py-16 flex justify-center">
+        <div className="card max-w-md p-6 space-y-4 text-center">
+          <h2 className="text-xl font-display font-bold text-gray-900">Welcome, {me.name}</h2>
+          <p className="text-sm text-gray-600">Add your first client: their GSTIN, then their GSTR-2B and purchase register. Or try every step on the sample client first.</p>
+          <div className="flex justify-center gap-2">
+            <button type="button" className="inline-flex items-center gap-1.5 rounded-lg bg-accent-600 px-4 py-2 text-sm font-semibold text-white hover:bg-accent-700"
+                    onClick={account.onAddClient}><Plus className="w-4 h-4" />Add a client</button>
+            <button type="button" className={pill} onClick={account.onAddSample}><Plus className="w-4 h-4" />Sample client</button>
+          </div>
+        </div>
+      </main>
+    </>
+  );
+  if (view === 'files') return (
+    <><Bar account={account} />
+      <ClientFiles client={account.client}
+                   onChanged={(c) => { setClients(clients.map((x) => (x.id === c.id ? { ...x, ...c } : x))); setVersion(version + 1); }}
+                   onOpen={() => setView(null)} />
+    </>
+  );
+  return <Workspace key={`${clientId}-${version}`} account={account} />;
 }

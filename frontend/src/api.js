@@ -29,6 +29,9 @@ export const signUp = (email, name, password) => post('/api/auth/signup', { emai
 export const signOut = () => post('/api/auth/signout');
 export const getMyClients = () => call('/api/clients');
 export const addSampleClient = () => post('/api/clients/sample');
+export const addClient = (client) => post('/api/clients', client);
+export const uploadClientFile = (clientId, kind, file) =>
+  call(`/api/clients/${clientId}/${kind}`, { method: 'PUT', headers: { 'Content-Type': 'application/octet-stream' }, body: file });
 
 // one client's workspace
 export const getCases = () => call('/api/cases');
