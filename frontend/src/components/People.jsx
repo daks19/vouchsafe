@@ -20,7 +20,7 @@ export default function People({ client }) {
   };
 
   return (
-    <main className="px-6 py-8 flex justify-center">
+    <main className="px-6 py-8 flex justify-center animate-fade-in-up">
       <div className="card w-full max-w-2xl p-6 space-y-4">
         <h2 className="text-xl font-display font-bold text-gray-900">{client.name}: people to ask</h2>
         <p className="text-sm text-gray-600">Send each person their link (by SMS or WhatsApp). They tap it and press Start in Telegram, once.
