@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Presentation, ShieldAlert } from 'lucide-react';
+import { MousePointerClick, Presentation, ShieldAlert } from 'lucide-react';
 import { caseAction, getCase, getCases, getClients, post } from './api';
 import ClientList from './components/ClientList';
 import Readiness from './components/Readiness';
@@ -117,7 +117,10 @@ export default function App() {
             ? <CaseDetail key={detail.case_id} detail={detail} busy={busy} channel={data?.channel}
                           onApprove={(approve, sha256) => on('approve')({ approve, sha256 })}
                           onDecide={on('decide')} onRetry={() => on('retry')()} />
-            : <p className="text-gray-400">Select a case to see what it is waiting for.</p>}
+            : <div className="flex flex-col items-center gap-3 py-10 text-center text-gray-500">
+                <span aria-hidden="true" className="grid h-12 w-12 place-items-center rounded-full bg-accent-100 text-accent-700"><MousePointerClick className="w-6 h-6" /></span>
+                <p className="text-base font-medium">Select a case to see what it is waiting for.</p>
+              </div>}
           <DemoControls detail={detail} busy={busy}
                         onDay={() => on('day')({ run: data?.run })} onReply={(text) => on('reply')({ text, run: data?.run })}
                         onReset={() => window.confirm('Start every case over?') && act(async () => { await post('/api/reset'); setDetail(null); setSelectedId(null); })} />
