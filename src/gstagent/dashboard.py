@@ -468,7 +468,8 @@ def main(argv: list[str] | None = None) -> int:
                  "set PAID_LLM=yes in .env once LLM_PROVIDER uses a paid key")
     if a.real:
         from gstagent.workspaces import make_real_app
-        app = make_real_app(Path(a.var), functools.partial(make_app, live_llm=a.live), channel=a.channel)
+        app = make_real_app(Path(a.var), functools.partial(make_app, live_llm=a.live), channel=a.channel,
+                            ai=a.live or a.channel != "none", paid=os.environ.get("PAID_LLM") == "yes")
     else:
         app = make_app(a.lang, a.channel, a.live)
     uvicorn.run(app, host=a.host, port=a.port, log_level="warning")

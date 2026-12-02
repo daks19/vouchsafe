@@ -64,10 +64,13 @@ def person_of(case_id: str, to: str, ctin: str | None) -> str:
     return f"supplier:{ctin}"
 
 
-def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "none", tg=telegram) -> FastAPI:
+def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "none", tg=telegram,
+                  ai: bool = False, paid: bool = False) -> FastAPI:
     """`var` holds the accounts database and one cases database per client. `workspace(**kw)` builds a client's
     workspace (the dashboard's `make_app` with the run's settings). With `channel="telegram"` each person linked to a
-    client gets that client's messages in their own chat; `tg` is the Telegram module (a fake in tests)."""
+    client gets that client's messages in their own chat; `tg` is the Telegram module (a fake in tests). `ai` says the
+    workspaces call an AI service; then a real client's cases open only with a `paid` key (free tiers may train on
+    the data). The sample client is fictional and may use any tier."""
     var.mkdir(parents=True, exist_ok=True)
     store, throttle = Store(var / "accounts.db"), Throttle()
     spaces: dict[int, FastAPI] = {}
@@ -342,6 +345,10 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
         if not shop_of(client).ready():
             detail = "Upload this client's GSTR-2B and purchase register first."
             return await JSONResponse({"detail": detail}, status_code=409)(scope, receive, send)
+        if ai and not paid and client["kind"] != "sample":
+            detail = ("This server has no paid AI key, and a real client's bills never go through a free AI tier. "
+                      "Put a paid key in .env with PAID_LLM=yes and restart.")
+            return await JSONResponse({"detail": detail}, status_code=403)(scope, receive, send)
         raw = scope.get("raw_path") or scope["path"].encode()
         sub = dict(scope, path="/api/" + (rest[0] if rest else ""),
                    raw_path=b"/api/" + (raw.split(b"/", 4)[4] if raw.count(b"/") >= 4 else b""))
