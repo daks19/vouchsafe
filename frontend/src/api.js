@@ -1,19 +1,40 @@
-// The dashboard API (src/gstagent/dashboard.py). Case ids contain "|" and "/", so they are always encoded.
+// The dashboard API (src/gstagent/dashboard.py; in real mode behind src/gstagent/workspaces.py).
+// Case ids contain "|" and "/", so they are always encoded.
 const id = (caseId) => encodeURIComponent(caseId);
 
+// Real mode: a client's workspace lives at /api/w/<client id>/...; account calls stay at /api/.
+let workspace = null;
+export const setWorkspace = (clientId) => { workspace = clientId == null ? null : `/api/w/${clientId}`; };
+const route = (path) => (workspace && !/^\/api\/(auth|me|mode|clients)\b/.test(path) ? workspace + path.slice(4) : path);
+
 async function call(path, options) {
-  const r = await fetch(path, options);
+  const r = await fetch(route(path), options);
   const body = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(typeof body.detail === 'string' ? body.detail : `Request failed (${r.status})`);
+  if (!r.ok) {
+    const e = new Error(typeof body.detail === 'string' ? body.detail : `Request failed (${r.status})`);
+    e.status = r.status;
+    throw e;
+  }
   return body;
 }
 
+export const post = (path, body) =>
+  call(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body ?? {}) });
+
+// accounts (real mode)
+export const getMode = () => call('/api/mode');
+export const getMe = () => call('/api/me');
+export const signIn = (email, password) => post('/api/auth/signin', { email, password });
+export const signUp = (email, name, password) => post('/api/auth/signup', { email, name, password });
+export const signOut = () => post('/api/auth/signout');
+export const getMyClients = () => call('/api/clients');
+export const addSampleClient = () => post('/api/clients/sample');
+
+// one client's workspace
 export const getCases = () => call('/api/cases');
 export const getClients = () => call('/api/clients');
 export const getCase = (caseId) => call(`/api/cases/${id(caseId)}`);
 export const guardTest = (caseId) => call(`/api/cases/${id(caseId)}/guard-test`);
-export const post = (path, body) =>
-  call(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body ?? {}) });
 export const caseAction = (caseId, action, body) => post(`/api/cases/${id(caseId)}/${action}`, body);
 export const uploadBill = (file) => call('/api/bills', { method: 'POST', headers: { 'Content-Type': file.type }, body: file });
 export const getReadback = () => call('/api/readback');

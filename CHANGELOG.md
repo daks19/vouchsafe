@@ -5,6 +5,7 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Added
+- **Real mode** (`--real`): a landing page with sign-in and sign-up for CAs; each CA sees and changes only their own clients; every client has its own workspace whose cases are saved and survive a restart; a sample client to try every step; demo-only actions hidden and refused. The demo is unchanged.
 - Dashboard spacing: one padding and gap size for every card, the readiness ring and counts in one summary card with equal tiles, the client list only from 1440 px wide, two columns from 900 px.
 - Dashboard look and feel for the projector: 12 px minimum labels, a clear selected case, a two-column queue that fits all six cases at 1280×720, readable stat tiles with *Waiting on you* first, visible focus everywhere, a *Working…* sign while a request runs (UI only, no server change).
 - Dashboard structure: an app header with the client and mode, the case queue first, and the case panel split into *Overview* and *Rules and audit trail* tabs (both still print).

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Loader2, MousePointerClick, Presentation, ShieldAlert } from 'lucide-react';
-import { caseAction, getCase, getCases, getClients, post } from './api';
+import { LogOut, Loader2, MousePointerClick, Plus, Presentation, ShieldAlert } from 'lucide-react';
+import { addSampleClient, caseAction, getCase, getCases, getClients, getMe, getMode, getMyClients, post, setWorkspace, signOut } from './api';
+import SignIn from './components/SignIn';
 import ClientList from './components/ClientList';
 import Readiness from './components/Readiness';
 import CaseQueue from './components/CaseQueue';
@@ -13,7 +14,9 @@ import DemoGuide from './components/DemoGuide';
 
 const POLL_MS = 2000;
 
-export default function App() {
+// One client's workspace. `account` is set in real mode (signed-in CA); the demo has none.
+function Workspace({ account }) {
+  const demo = !account;
   const [data, setData] = useState(null);
   const [clients, setClients] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
@@ -30,11 +33,12 @@ export default function App() {
       if (selectedId) setDetail(await getCase(selectedId));
       setError(null);
     } catch (e) {
-      setError(e.message);
+      if (e.status === 401 && account) account.onSignedOut();
+      else setError(e.message);
     }
-  }, [selectedId]);
+  }, [selectedId, account]);
 
-  useEffect(() => { getClients().then(setClients).catch((e) => setError(e.message)); }, []);
+  useEffect(() => { if (demo) getClients().then(setClients).catch((e) => setError(e.message)); }, [demo]);
   useEffect(() => {
     refresh();
     const t = setInterval(refresh, POLL_MS);
@@ -90,11 +94,13 @@ export default function App() {
           <span aria-hidden="true" className="grid h-8 w-8 place-items-center rounded-lg bg-accent-600 font-display text-lg font-bold text-white">V</span>
           <h1 className="text-xl font-display font-bold text-gray-900">Vouchsafe <span className="font-medium text-gray-400">CA workspace</span></h1>
         </div>
-        {client && <p className="text-sm text-gray-600 border-l border-gray-200 pl-4">Client: <span className="font-semibold text-gray-900">{client.name}</span></p>}
+        {demo && client && <p className="text-sm text-gray-600 border-l border-gray-200 pl-4">Client: <span className="font-semibold text-gray-900">{client.name}</span></p>}
+        {account && <ClientSwitcher account={account} />}
         <div className="ml-auto flex items-center gap-3">
           {data && <span className="rounded-full border border-gray-200 bg-gray-50 px-2.5 py-1 text-xs font-semibold text-gray-600">
-            {data.channel === 'telegram' ? 'Live: Telegram demo chat' : 'Offline demo'}</span>}
-          {guide === null && (
+            {account ? 'Real mode' : data.channel === 'telegram' ? 'Live: Telegram demo chat' : 'Offline demo'}</span>}
+          {account && <AccountMenu account={account} />}
+          {demo && guide === null && (
             <button type="button" onClick={() => setGuide(0)}
                     className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-semibold text-gray-700 hover:bg-gray-50">
               <Presentation className="w-4 h-4" />Demo guide
@@ -102,8 +108,8 @@ export default function App() {
           )}
         </div>
       </header>
-      <main className="p-6 grid gap-5 grid-cols-1 min-[900px]:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] min-[1440px]:grid-cols-[224px_minmax(0,1.2fr)_minmax(0,1fr)]">
-        <div className="hidden min-[1440px]:block"><ClientList clients={clients} /></div>
+      <main className={`p-6 grid gap-5 grid-cols-1 min-[900px]:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] ${demo ? 'min-[1440px]:grid-cols-[224px_minmax(0,1.2fr)_minmax(0,1fr)]' : ''}`}>
+        {demo && <div className="hidden min-[1440px]:block"><ClientList clients={clients} /></div>}
         <section className="space-y-5" aria-label="Cases">
           <Readiness resolved={data?.readiness.resolved ?? 0} total={data?.readiness.total ?? 0}>
           <div className="grid grid-cols-4 gap-3">
@@ -115,23 +121,109 @@ export default function App() {
           </Readiness>
           <CaseQueue cases={cases} selectedId={selectedId} onSelect={setSelectedId} />
           <BillUpload busy={busy} act={act} onOpen={setSelectedId} />
-          <ReadBack busy={busy} act={act} />
+          <ReadBack busy={busy} act={act} demo={demo} />
         </section>
         <section className={`card p-5 space-y-5 self-start min-[900px]:sticky min-[900px]:overflow-y-auto ${guide === null ? 'min-[900px]:top-4 min-[900px]:max-h-[calc(100vh-2rem)]'
           : 'min-[900px]:top-28 min-[900px]:max-h-[calc(100vh-8rem)]' /* below the demo guide strip */}`} aria-label="Case detail">
           {detail
-            ? <CaseDetail key={detail.case_id} detail={detail} busy={busy} channel={data?.channel}
+            ? <CaseDetail key={detail.case_id} detail={detail} busy={busy} channel={data?.channel} demo={demo}
                           onApprove={(approve, sha256) => on('approve')({ approve, sha256 })}
                           onDecide={on('decide')} onRetry={() => on('retry')()} />
             : <div className="flex flex-col items-center gap-3 py-10 text-center text-gray-500">
                 <span aria-hidden="true" className="grid h-12 w-12 place-items-center rounded-full bg-accent-100 text-accent-700"><MousePointerClick className="w-6 h-6" /></span>
                 <p className="text-base font-medium">Select a case to see what it is waiting for.</p>
               </div>}
-          <DemoControls detail={detail} busy={busy}
+          <DemoControls detail={detail} busy={busy} demo={demo}
                         onDay={() => on('day')({ run: data?.run })} onReply={(text) => on('reply')({ text, run: data?.run })}
                         onReset={() => window.confirm('Start every case over?') && act(async () => { await post('/api/reset'); setDetail(null); setSelectedId(null); })} />
         </section>
       </main>
     </div>
   );
+}
+
+const pill = 'inline-flex whitespace-nowrap items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50';
+
+function ClientSwitcher({ account }) {
+  return (
+    <div className="flex items-center gap-2 border-l border-gray-200 pl-4 text-sm text-gray-600">
+      <label htmlFor="client-pick">Client:</label>
+      <select id="client-pick" className="form-input-base py-1.5 font-semibold text-gray-900" value={account.clientId}
+              onChange={(e) => account.onSwitch(Number(e.target.value))}>
+        {account.clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+      </select>
+      <button type="button" className={pill} onClick={account.onAddSample}><Plus className="w-4 h-4" />Sample client</button>
+    </div>
+  );
+}
+
+function AccountMenu({ account }) {
+  return (
+    <span className="flex items-center gap-2 text-sm text-gray-600">
+      <span className="hidden sm:inline">{account.me.name}</span>
+      <button type="button" className={pill} onClick={account.onSignOut}><LogOut className="w-4 h-4" />Sign out</button>
+    </span>
+  );
+}
+
+const lastClient = { // per-browser convenience only: which client was open last
+  get: () => { try { return Number(localStorage.getItem('vs-client')) || null; } catch { return null; } },
+  set: (id) => { try { localStorage.setItem('vs-client', String(id)); } catch { /* private window */ } },
+};
+
+// Demo mode opens the sample workspace straight away; real mode needs a signed-in CA and one of their clients.
+export default function App() {
+  const [mode, setMode] = useState(null);
+  const [me, setMe] = useState(undefined);  // undefined: still checking; null: signed out
+  const [clients, setClients] = useState([]);
+  const [clientId, setClientId] = useState(null);
+  const [error, setError] = useState(null);
+
+  const choose = (id) => { setWorkspace(id); lastClient.set(id); setClientId(id); };
+  const load = async () => {
+    try {
+      const m = (await getMode()).mode;
+      setMode(m);
+      if (m !== 'real') return;
+      const u = await getMe().catch((e) => { if (e.status === 401) return null; throw e; });
+      setMe(u);
+      if (!u) return;
+      const cs = await getMyClients();
+      setClients(cs);
+      if (cs.length) choose(cs.some((c) => c.id === lastClient.get()) ? lastClient.get() : cs[0].id);
+    } catch (e) {
+      setError(e.message);
+    }
+  };
+  useEffect(() => { load(); }, []);  // eslint-disable-line react-hooks/exhaustive-deps
+
+  const signedOut = () => { setWorkspace(null); setClientId(null); setClients([]); setMe(null); };
+  const account = me && clientId != null && {
+    me, clients, clientId, onSwitch: choose, onSignedOut: signedOut,
+    onSignOut: () => signOut().finally(signedOut),
+    onAddSample: async () => {
+      try { const c = await addSampleClient(); setClients([...clients, c]); choose(c.id); } catch (e) { setError(e.message); }
+    },
+  };
+
+  if (error) return <p role="alert" className="p-6 text-red-700">{error}</p>;
+  if (mode === null || (mode === 'real' && me === undefined)) return <p className="p-6 text-gray-500">Loading…</p>;
+  if (mode !== 'real') return <Workspace />;
+  if (!me) return <SignIn onDone={load} />;
+  if (!account) return (
+    <main className="min-h-screen grid place-items-center px-4">
+      <div className="card max-w-md p-6 space-y-4 text-center">
+        <h1 className="text-xl font-display font-bold text-gray-900">Welcome, {me.name}</h1>
+        <p className="text-sm text-gray-600">You have no clients yet. Start with the sample client to try every step; adding your own clients comes next.</p>
+        <div className="flex justify-center gap-2">
+          <button type="button" className="inline-flex items-center gap-1.5 rounded-lg bg-accent-600 px-4 py-2 text-sm font-semibold text-white hover:bg-accent-700"
+                  onClick={async () => { try { const c = await addSampleClient(); setClients([c]); choose(c.id); } catch (e) { setError(e.message); } }}>
+            <Plus className="w-4 h-4" />Add the sample client
+          </button>
+          <button type="button" className={pill} onClick={() => signOut().finally(signedOut)}><LogOut className="w-4 h-4" />Sign out</button>
+        </div>
+      </div>
+    </main>
+  );
+  return <Workspace key={clientId} account={account} />;
 }

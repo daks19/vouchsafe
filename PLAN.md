@@ -18,9 +18,9 @@ our prepared list (no GSP access). Real data never goes through the free Gemini 
 
 | # | Phase | Done when | Needs from Dakshan | Status | Owner |
 |---|---|---|---|---|---|
-| 1 | **Accounts** | A CA signs up and signs in; every page and API call needs a signed-in CA; a CA sees and changes only their own clients and cases (tested); users, clients and cases are saved in SQLite and survive a restart; real mode and demo mode are separate, and demo-only buttons (*A day passes*, *Approve as owner (demo)*, the guard demo, the demo guide) show only in demo mode; the public demo still opens straight into demo mode | — | Not started | |
+| 1 | **Accounts** | A CA signs up and signs in; every page and API call needs a signed-in CA; a CA sees and changes only their own clients and cases (tested); users, clients and cases are saved in SQLite and survive a restart; real mode and demo mode are separate, and demo-only buttons (*A day passes*, *Approve as owner (demo)*, the guard demo, the demo guide) show only in demo mode; the public demo still opens straight into demo mode; a visitor who isn't signed in sees a landing page (what Vouchsafe does, *Sign in*, *Create account*, *Try the demo*) | — | Built and checked in the browser (2 Dec); waiting for merge | Dakshan |
 | 2 | **Client setup** | A signed-in CA adds a client (trade name, GSTIN checked, language, period, who receives goods with their language); uploads that client's GSTR-2B JSON, purchase register (CSV) and bill photos from the screen; Vouchsafe matches them and opens the W1/W2/W3 cases; bad files get a plain error, never a crash; tested with the sample files | — | Not started | |
-| 3 | **Real messaging** | Each person to ask (staff, owner, supplier) gets a Telegram link from the client page; tapping it links their chat; questions go to that chat in their language, and replies come back to the right case; the owner approves from the dashboard; nothing reaches a chat that wasn't linked; tested offline with recorded replies | — | Not started | |
+| 3 | **Real messaging** | Each person to ask (staff, owner, supplier) gets a Telegram link from the client page; tapping it links their chat; questions go to that chat in their language, and replies come back to the right case; the owner approves from the dashboard; nothing reaches a chat that wasn't linked; tested offline with recorded replies; `LLM_PROVIDER=lyzr` runs reply reading and translation on Lyzr (the hackathon's AI partner), still through the number guard, falling back if Lyzr is down | A Lyzr account and API key (for the Lyzr option) | Not started | |
 | 4 | **Go live** | Runs on an always-on host with saved storage and a daily backup; live keys only in the host's settings; HTTPS; the real-data checks (paid AI key, consent) hold; sign-up limited to invited CAs; a restart loses nothing | Host account and payment; a paid AI key | Not started | |
 | 5 | **Field run** | One real CA runs one real client through all of it (upload, questions to real staff, replies, CA decisions, read-back); everything that broke is fixed; result written in `docs/real-cases.md` | The CA and the shop, with signed consent | Not started | |
 | 6 | **Freeze and submit** | Build frozen on `main`; video recorded; deck updated with the field-run result; README says what is real and what is manual (GST portal) | Recording, submitting | Not started | |
@@ -57,7 +57,7 @@ From 1 Dec Dakshan leads the build; Sachin's started tasks moved to him (see the
 | By 13 Dec | CA field comparison: send the CA and shop asks, run 12 real no-bill cases (`docs/real-cases.md`), one results page + slide | Dakshan | Asks drafted; consent Part 2 ready; loader built. Not sent |
 | Before the deck | Decide the price: AI + voice cost ≈ ₹13 per shop a month vs ₹20 per client at ₹499/25 | Dakshan | Open |
 | Before 9 Dec | Phone session: café path live on Telegram (timed), pull the Wi-Fi mid-run, print the W3 evidence pack once | Dakshan | Open |
-| Anytime | W2 amount mismatch: books vs portal side by side, the differing cells highlighted (Kosh-style diff) | Dakshan | Done 1 Dec (#35) |
+| Anytime | W2 amount mismatch: books vs portal side by side, the differing cells highlighted | Dakshan | Done 1 Dec (#35) |
 | Anytime | Why 2 of 6 Telegram sends took ~50 s (text first, then the voice upload); needs the bot keys and the demo chat | *open* | Not started |
 | 9–10 Dec | Full rehearsals; a helper holds the phone as Manju (or Dakshan plays both) | Dakshan | |
 | 11–12 Dec | Record the video | Dakshan | |
@@ -130,6 +130,21 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-02 (Phase 1: accounts, server side) · Dakshan (with Claude)
+
+- Branch `dakshan/spacing` (uncommitted Phase 1 work on top of the spacing commits). `--real` runs the product:
+  `accounts.py` (users, scrypt passwords, 30-day session cookies, clients, 5 wrong tries per 15 min) and
+  `workspaces.py` (sign-in API; `/api/w/<client>/...` goes to that client's own workspace, only for its CA). Each
+  workspace is `make_app(mode="real")` with its own saved cases (`var/client-<id>.db`) and its own simulated portal
+  (`make_portal()`). Demo-only actions (reset, a day passes, guard demo) answer 403 in real mode. 333 tests.
+- Screens done the same day: landing page with sign-in / sign-up, client switcher with *Sample client*, sign-out;
+  demo-only buttons hidden in real mode (approve reads *Approve (the owner agreed)*; typing a reply becomes *Record
+  a reply* for one heard by phone). Clicked through: sign-up, sample client, approve, server restart (still signed
+  in, case still waiting for the reply); demo mode unchanged. Rival names removed from PLAN and README.
+- **Next:** merge, then Phase 2 (client setup) and Phase 3 (real messaging) can run side by side.
+- Known limit: in real mode the simulated portal's state (IMS actions) is in memory; the cases themselves are saved.
+  Phase 2 replaces the portal with the client's uploaded GSTR-2B.
+
 ### 2026-12-02 (UI polish) · Shai (with Claude)
 
 - Branch `shai/ui-polish` on top of `dakshan/dashboard-structure`; only `frontend/src/` changed, one commit per fix.
@@ -188,14 +203,11 @@ left, and what the next person should do first. Keep each entry to a few lines; 
 
 ### 2026-11-30 (UI polish) · Dakshan (with Claude)
 
-- Compared the UIs of the cloned rival repos (screenshots in their repos): Saajha (guided 2-minute demo, phone
-  mock-ups) and Kosh (dark CA workbench, books vs 2B diff) look most polished; ours was plain and the phone moment
-  was invisible to the room. Branch `dakshan/ui-polish`:
+- The layout was plain and the phone moment was invisible to the room. Branch `dakshan/ui-polish`:
   - **Phone panel** on each case (`PhoneChat.jsx`), built from the case's outbox and audit trail.
   - **Layout:** case panel wider and sticky; client list hidden below 1280 px; queue text larger.
-  - **Indian time:** audit-trail times and W3 "observed" dates were UTC (5½ hours early); now IST (from reakon's
-    `lib/ist.ts` idea). 322 tests. Checked in the browser at 1440 and 1100 px.
-- **Next (maybe):** a books-vs-portal side-by-side for W2 amount mismatches (Kosh's diff).
+  - **Indian time:** audit-trail times and W3 "observed" dates were UTC (5½ hours early); now IST. 322 tests. Checked in the browser at 1440 and 1100 px.
+- **Next (maybe):** a books-vs-portal side-by-side for W2 amount mismatches.
 
 ### 2026-11-30 (polish batch) · Dakshan (with Claude)
 
@@ -222,8 +234,7 @@ left, and what the next person should do first. Keep each entry to a few lines; 
 
 ### 2026-11-30 (jury features) · Dakshan (with Claude)
 
-- From the rival scan and the Gemini report (checked: `../gemini-report-check.md`, outside the repo), built the
-  ideas a jury sees, on branch `dakshan/jury-features`:
+- Built the ideas a jury sees, on branch `dakshan/jury-features`:
   - **Guard demo button** (`GET /api/cases/{id}/guard-test`): changes one amount in the waiting text and runs the
     real number check on a copy; the case is untouched.
   - **JanAI Café assisted path:** CA option "Send a JanAI Café helper to check" on W1 hand-offs (once per case);

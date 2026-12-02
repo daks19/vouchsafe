@@ -123,14 +123,17 @@ def deadlines(facts: dict, today) -> list[dict]:
 
 def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
              classify: Callable[[str, str], str] | None = None,
-             read_photo: Callable[[bytes, str], str] | None = None) -> FastAPI:
+             read_photo: Callable[[bytes, str], str] | None = None,
+             mode: str = "demo", db: str = ":memory:", portal_app: FastAPI | None = None) -> FastAPI:
+    """One client's workspace. `mode="real"` keeps cases in `db` across restarts and turns off the demo-only actions;
+    `portal_app` gives the workspace its own simulated portal (each client needs its own)."""
     real = live_llm or channel == "telegram"
     classify = classify or (reply.classify if real else demo.offline_classify)
     # the scenario's drafts are the same on every Reset, so translate each once (Reset was ~40 s)
     translate = functools.cache(language.translate) if real else demo.offline_translate
     read_photo = read_photo or (extract.call_claude if real else replay_sample)
     deliver = shop_only(live.deliver) if channel == "telegram" else None
-    portal = TestClient(mock_app)
+    portal = TestClient(portal_app or mock_app)
     lock = threading.Lock()  # one agent call at a time: page clicks and the Telegram thread share it
     s: dict = {"run": 0}
 
@@ -139,7 +142,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
             s["agent"].close()
         s["run"] += 1
         s["cases"] = {c["case_id"]: c for c in demo.cases_for(portal, lang)}
-        s["agent"] = Agent(portal, classify=classify, today=demo.TODAY, translate=translate, deliver=deliver)
+        s["agent"] = Agent(portal, db=db, classify=classify, today=demo.TODAY, translate=translate, deliver=deliver)
         s["voice"], s["last_error"], s["seen"], s["notes"] = {}, None, [], {}  # notes: dashboard events per case
         s["readback"], s["confirmed"] = None, None  # last read-back shown; the hash the owner said yes to
         s["readback_sent"] = None  # (hash, how) of the read-back last sent to the owner's phone
@@ -175,6 +178,10 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
 
     def reply_case() -> str | None:
         return next((c for c in s["cases"] if (s["agent"].view(c)["waiting"] or {}).get("type") == "reply"), None)
+
+    def demo_only() -> None:
+        if mode != "demo":
+            raise HTTPException(403, "This is a demo-only action.")
 
     def same_run(run: int) -> None:
         if run != s["run"]:
@@ -223,6 +230,10 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         r.headers["X-Simulated"] = "true"
         return r
 
+    @app.get("/api/mode")
+    def get_mode():
+        return {"mode": mode}
+
     @app.get("/api/clients")
     def clients():
         return [{"name": data.load_profile().trade_name, "active": True}, *({"name": n, "active": False} for n in SAMPLES)]
@@ -238,7 +249,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
                              "title": f"{f.get('supplier', f['ctin'])} {f.get('invoice_no', '')}".strip()})
             return {"cases": rows, "readiness": {"resolved": sum(r["status"] == "resolved" for r in rows),
                                                  "total": len(rows)},
-                    "channel": channel, "lang": lang, "last_error": s["last_error"], "run": s["run"],
+                    "channel": channel, "lang": lang, "mode": mode, "last_error": s["last_error"], "run": s["run"],
                     "llm": llm.LAST if real else None}
 
     @app.post("/api/cases/{cid:path}/approve")
@@ -275,6 +286,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
 
     @app.post("/api/cases/{cid:path}/day")
     def day(cid: str, body: Run):
+        demo_only()
         with lock:
             same_run(body.run)
             waiting_for(cid, "event")
@@ -292,6 +304,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
     @app.get("/api/cases/{cid:path}/guard-test")
     def guard_test(cid: str):
         """Stage demo: change one amount in the waiting text and show the number guard blocking it. Changes nothing."""
+        demo_only()
         with lock:
             w = waiting_for(cid, "approval")
             out = guard_demo(w, s["agent"].view(cid)["facts"] or s["cases"][cid]["facts"])
@@ -411,6 +424,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
 
     @app.post("/api/reset")
     def reset_route():
+        demo_only()
         with lock:
             reset()
             return {"cases": len(s["cases"])}
@@ -427,17 +441,24 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--live", action="store_true", help="the LLM translates and reads replies (key in .env)")
     ap.add_argument("--port", type=int, default=8000)
     ap.add_argument("--host", default="127.0.0.1", help="0.0.0.0 to serve a public demo (offline mode only)")
+    ap.add_argument("--real", action="store_true", help="the product: CAs sign in and see only their own clients")
+    ap.add_argument("--var", default="var", help="with --real: folder for accounts and saved cases")
     a = ap.parse_args(argv)
     if a.channel == "telegram":
         for name in live.SETTINGS["telegram"]:
             telegram.setting(name)  # fail now, not on the first click
-    if a.host != "127.0.0.1" and (a.live or a.channel != "none" or data.SCENARIO["real"]):
+    if a.host != "127.0.0.1" and (a.live or a.channel != "none" or data.SCENARIO["real"] or a.real):
         ap.error("a public host serves the offline sample demo only: no keys, no real messages, no real data")
     llm.load_dotenv()
     if data.SCENARIO["real"] and (a.live or a.channel != "none") and os.environ.get("PAID_LLM") != "yes":
         ap.error("real cases go only through a paid AI key (free tiers may train on the data): "
                  "set PAID_LLM=yes in .env once LLM_PROVIDER uses a paid key")
-    uvicorn.run(make_app(a.lang, a.channel, a.live), host=a.host, port=a.port, log_level="warning")
+    if a.real:
+        from gstagent.workspaces import make_real_app
+        app = make_real_app(Path(a.var), functools.partial(make_app, live_llm=a.live))
+    else:
+        app = make_app(a.lang, a.channel, a.live)
+    uvicorn.run(app, host=a.host, port=a.port, log_level="warning")
     return 0
 
 
