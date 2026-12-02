@@ -41,8 +41,8 @@ function Approval({ w, busy, onApprove, caseId }) {
         <span className="font-normal text-amber-800"> · {LANGUAGE[w.lang] ?? w.lang}</span>
       </p>
       <div className={`grid gap-3 ${both ? 'grid-cols-2' : ''}`}>
-        <p className="text-sm text-gray-800 whitespace-pre-line [overflow-wrap:anywhere] bg-white rounded-lg p-3 border" lang={w.lang.slice(0, 2)}>{w.text}</p>
-        {both && <p className="text-sm text-gray-600 whitespace-pre-line [overflow-wrap:anywhere] bg-white rounded-lg p-3 border" lang="en"><span className="block text-xs font-bold text-gray-500 mb-1">ENGLISH</span>{w.text_en}</p>}
+        <p className="text-sm text-gray-800 whitespace-pre-line [overflow-wrap:anywhere] bg-white rounded-lg p-3 border max-h-72 overflow-y-auto print:max-h-none print:overflow-visible" tabIndex={0} lang={w.lang.slice(0, 2)}>{w.text}</p>
+        {both && <p className="text-sm text-gray-600 whitespace-pre-line [overflow-wrap:anywhere] bg-white rounded-lg p-3 border max-h-72 overflow-y-auto print:max-h-none print:overflow-visible" tabIndex={0} lang="en"><span className="block text-xs font-bold text-gray-500 mb-1">ENGLISH</span>{w.text_en}</p>}
       </div>
       {w.note && <p className="text-xs text-amber-800">{w.note}</p>}
       {w.action === 'ca_handoff' && <p className="text-xs text-amber-800">Next, the CA chooses what to do in IMS (for example Keep Pending).</p>}
