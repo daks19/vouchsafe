@@ -6,7 +6,7 @@ const READ_AS = { arrived: 'arrived', still_coming: 'still coming', never_ordere
 
 // The case's conversation as the person's phone shows it, so the room sees what happened on the phone.
 // Built from the case's own record: what was sent (outbox) and what came back (audit trail).
-export default function PhoneChat({ detail: d, channel }) {
+export default function PhoneChat({ detail: d, channel, demo = true }) {
   if (!d.outbox.length) return null;
   const items = [];
   let sent = 0, who = d.facts.receiver ?? d.outbox[0].to;
@@ -31,7 +31,7 @@ export default function PhoneChat({ detail: d, channel }) {
     <figure className="mx-auto w-full max-w-[380px] rounded-[2rem] border-[6px] border-gray-800 bg-gray-800 shadow-lg" aria-label={`Conversation with ${to}`}>
       <div className="rounded-t-[1.6rem] bg-[#1F5E57] px-4 py-3 text-white">
         <p className="text-sm font-semibold leading-tight">{to}</p>
-        <p className="text-xs text-emerald-100">{channel === 'telegram' ? 'Telegram · demo chat' : 'Simulated channel'} · {LANGUAGE[lang] ?? lang}</p>
+        <p className="text-xs text-emerald-100">{channel === 'telegram' ? (demo ? 'Telegram · demo chat' : 'Telegram') : 'Simulated channel'} · {LANGUAGE[lang] ?? lang}</p>
       </div>
       <ol className="space-y-2 rounded-b-[1.6rem] bg-[#ECE5DA] px-3 py-4 max-h-[420px] overflow-y-auto">
         {items.map((it, i) => it.type === 'note' ? (

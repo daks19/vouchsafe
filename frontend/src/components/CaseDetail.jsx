@@ -145,7 +145,7 @@ export default function CaseDetail({ detail: d, busy, onApprove, onDecide, onRet
             ))}
           </ul>
         )}
-        <PhoneChat detail={d} channel={channel} />
+        <PhoneChat detail={d} channel={channel} demo={demo} />
 
         {d.workflow === 'W3' && d.snapshots.length > 0 && (
           <div>
