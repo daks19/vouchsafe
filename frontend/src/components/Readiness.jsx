@@ -8,8 +8,8 @@ export default function Readiness({ resolved, total }) {
   const pct = total ? resolved / total : 0;
   const color = pct === 1 ? '#10b981' : pct >= 0.5 ? '#f59e0b' : '#3A7CA5';
   return (
-    <div className="card p-4 flex items-center gap-4">
-      <svg width="140" height="120" viewBox="0 0 140 120" role="img" aria-label={`${resolved} of ${total} cases resolved`}>
+    <div className="card px-4 py-3 flex items-center gap-4">
+      <svg width="112" height="96" viewBox="0 0 140 120" role="img" aria-label={`${resolved} of ${total} cases resolved`}>
         <circle cx={CX} cy={CY} r={R} fill="none" stroke="#f1f5f9" strokeWidth="11" strokeLinecap="round"
                 strokeDasharray={`${ARC} ${C - ARC}`} transform={`rotate(150 ${CX} ${CY})`} />
         <circle cx={CX} cy={CY} r={R} fill="none" stroke={color} strokeWidth="11" strokeLinecap="round"

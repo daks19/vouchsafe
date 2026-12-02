@@ -101,9 +101,9 @@ export default function App() {
         <div className="hidden xl:block"><ClientList clients={clients} /></div>
         <section className="space-y-4" aria-label="Cases">
           <Readiness resolved={data?.readiness.resolved ?? 0} total={data?.readiness.total ?? 0} />
-          <div className="grid grid-cols-4 gap-3">
+          <div className="grid grid-cols-4 gap-3 items-end">
             <StatTile value={cases.length - count('resolved')} label="Open" tone="neutral" />
-            <StatTile value={count('waiting_approval', 'waiting_ca', 'needs_retry')} label="Waiting on you" tone="warning" />
+            <StatTile value={count('waiting_approval', 'waiting_ca', 'needs_retry')} label="Waiting on you" tone="warning" strong />
             <StatTile value={count('waiting_reply', 'waiting_supplier')} label="Waiting on others" tone="accent" />
             <StatTile value={count('resolved')} label="Resolved" tone="success" />
           </div>
