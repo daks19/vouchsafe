@@ -19,7 +19,7 @@ export default function Readiness({ resolved, total }) {
         <text x={CX} y={CY + 18} textAnchor="middle" fontSize="11" fill="#64748b">of {total}</text>
       </svg>
       <div>
-        <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-gray-400">Ready for the period</p>
+        <p className="text-xs font-bold uppercase tracking-[0.15em] text-gray-500">Ready for the period</p>
         <p className="text-lg font-display font-bold text-gray-800">{resolved} of {total} cases resolved</p>
         <p className="text-xs text-gray-500 mt-1">Vouchsafe prepares. A person approves and files.</p>
       </div>

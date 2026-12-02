@@ -7,7 +7,7 @@ import DecisionPanel from './DecisionPanel';
 import PhoneChat from './PhoneChat';
 import { DOCUMENT, LANGUAGE, STATUS, WORKFLOW, istDate } from '../status';
 
-const H = ({ children }) => <h3 className="text-[10px] font-bold uppercase tracking-[0.2em] text-gray-400 mb-2">{children}</h3>;
+const H = ({ children }) => <h3 className="text-xs font-bold uppercase tracking-[0.15em] text-gray-500 mb-2">{children}</h3>;
 
 // Stage demo: the AI "changes" one amount; the real number guard blocks it. The case is untouched.
 function GuardTest({ caseId, translated }) {
@@ -42,7 +42,7 @@ function Approval({ w, busy, onApprove, caseId }) {
       </p>
       <div className={`grid gap-3 ${both ? 'grid-cols-2' : ''}`}>
         <p className="text-sm text-gray-800 whitespace-pre-line [overflow-wrap:anywhere] bg-white rounded-lg p-3 border" lang={w.lang.slice(0, 2)}>{w.text}</p>
-        {both && <p className="text-sm text-gray-600 whitespace-pre-line [overflow-wrap:anywhere] bg-white rounded-lg p-3 border" lang="en"><span className="block text-[10px] font-bold text-gray-400 mb-1">ENGLISH</span>{w.text_en}</p>}
+        {both && <p className="text-sm text-gray-600 whitespace-pre-line [overflow-wrap:anywhere] bg-white rounded-lg p-3 border" lang="en"><span className="block text-xs font-bold text-gray-500 mb-1">ENGLISH</span>{w.text_en}</p>}
       </div>
       {w.note && <p className="text-xs text-amber-800">{w.note}</p>}
       {w.action === 'ca_handoff' && <p className="text-xs text-amber-800">Next, the CA chooses what to do in IMS (for example Keep Pending).</p>}

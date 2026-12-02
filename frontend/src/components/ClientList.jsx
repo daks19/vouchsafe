@@ -4,7 +4,7 @@ import { Store } from 'lucide-react';
 export default function ClientList({ clients }) {
   return (
     <nav className="card p-4 space-y-2" aria-label="Clients">
-      <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-gray-400">Clients</p>
+      <p className="text-xs font-bold uppercase tracking-[0.15em] text-gray-500">Clients</p>
       {clients.map((c) => (
         <div
           key={c.name}

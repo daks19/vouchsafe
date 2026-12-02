@@ -15,7 +15,7 @@ export default function StatTile({ value, label, tone = 'neutral', icon: Icon })
     <div className={`rounded-xl py-3 px-2 border text-center ${classes}`}>
       {Icon && <Icon className="w-4 h-4 mx-auto mb-1 opacity-80" />}
       <span className="text-2xl font-display font-bold block">{value}</span>
-      <span className="text-[9.5px] font-bold uppercase tracking-wide opacity-70">{label}</span>
+      <span className="text-xs font-bold uppercase tracking-wide opacity-70">{label}</span>
     </div>
   );
 }

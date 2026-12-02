@@ -8,7 +8,7 @@ export default function DemoControls({ detail, busy, onDay, onReply, onReset }) 
   const btn = 'inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50';
   return (
     <div className="rounded-xl border border-dashed border-gray-300 p-3 space-y-2">
-      <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-gray-400">Demo</p>
+      <p className="text-xs font-bold uppercase tracking-[0.15em] text-gray-500">Demo</p>
       <div className="flex flex-wrap gap-2 items-center">
         {type === 'event' && <button type="button" className={btn} disabled={busy} onClick={onDay}><CalendarClock className="w-3.5 h-3.5" />A day passes</button>}
         {type === 'reply' && (
