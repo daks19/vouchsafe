@@ -16,7 +16,7 @@ from typing import Literal
 from fastapi import FastAPI, HTTPException, Response
 from pydantic import BaseModel
 
-from gstagent.data import DEFAULT_DIR, gstr2b_name, load_json, portal_records_from_2b
+from gstagent.data import SAMPLE, Shop, load_json, portal_records_from_2b
 from gstagent.rules import RuleBook
 
 BANNER = "SIMULATED: mock GST portal (GSP-documented schema), fictional data"
@@ -25,9 +25,13 @@ RULES = RuleBook.load()
 
 
 class _State:
+    def __init__(self, shop: Shop):
+        self.shop = shop
+
     def reset(self) -> None:
-        self.gstr2b = load_json(gstr2b_name())
-        self.pending_event = load_json("gstr1a_event.json") if (DEFAULT_DIR / "gstr1a_event.json").exists() else None
+        self.gstr2b = self.shop.gstr2b()
+        event = self.shop.dir / "gstr1a_event.json"  # sample only: the chased supplier's correction
+        self.pending_event = load_json(event.name, self.shop.dir) if event.exists() else None
         self.ims: dict[str, str] = {}
         self.cancelled: dict[str, date] = {}  # ctin -> effective date of cancellation
 
@@ -57,10 +61,11 @@ class ImsSave(BaseModel):
     actions: list[ImsAction]
 
 
-def make_portal() -> FastAPI:
-    """One simulated portal with its own state: each client workspace gets its own, so they never share IMS actions."""
+def make_portal(shop: Shop = SAMPLE) -> FastAPI:
+    """One simulated portal with its own state, serving `shop`'s GSTR-2B: each client workspace gets its own, so they
+    never share IMS actions. For a real client it stands in for the portal with the GSTR-2B the CA uploaded."""
     app = FastAPI(title="Mock GSTN (simulated)", description=BANNER)
-    STATE = app.state.portal = _State()
+    STATE = app.state.portal = _State(shop)
     STATE.reset()
 
     @app.middleware("http")

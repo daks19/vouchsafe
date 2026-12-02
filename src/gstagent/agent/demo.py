@@ -90,18 +90,19 @@ def drive(agent: Agent, portal: httpx.Client, case_id: str, shop_lang: str) -> d
     return v
 
 
-def cases_for(portal: httpx.Client, shop_lang: str | None = None) -> list[dict]:
-    """The scenario's cases from a fresh portal (5 from reconciliation + the W3 cancellation), sorted by id."""
-    shop_lang = shop_lang or data.load_profile().preferred_language
+def cases_for(portal: httpx.Client, shop_lang: str | None = None, shop: data.Shop = data.SAMPLE) -> list[dict]:
+    """A shop's cases from a fresh portal (for the sample: 5 from reconciliation + the W3 cancellation), by id."""
+    shop_lang = shop_lang or shop.profile.preferred_language
     portal.post("/mock-gstn/reset")
-    books = data.load_books()
-    records = data.portal_records_from_2b(data.load_json(data.gstr2b_name()))
-    todo = cases.from_matches(reconcile(books, records, RULES, cases.period_start(PERIOD)), books, records, PERIOD,
-                                shop_lang)
-    if CANCELLED:
-        portal.post("/mock-gstn/events/supplier-cancelled", json={"ctin": CANCELLED[0], "effective_from": CANCELLED[1]})
-        todo.append(cases.cancellation(CANCELLED[0], PERIOD))
-    return sorted((c for c in todo if c["workflow"] in data.SCENARIO["workflows"]), key=lambda c: c["case_id"])
+    books = shop.books()
+    records = data.portal_records_from_2b(shop.gstr2b())
+    todo = cases.from_matches(reconcile(books, records, RULES, cases.period_start(shop.period)), books, records,
+                              shop.period, shop_lang, shop)
+    if shop.cancelled:
+        portal.post("/mock-gstn/events/supplier-cancelled",
+                    json={"ctin": shop.cancelled[0], "effective_from": shop.cancelled[1]})
+        todo.append(cases.cancellation(shop.cancelled[0], shop.period))
+    return sorted((c for c in todo if c["workflow"] in shop.scenario["workflows"]), key=lambda c: c["case_id"])
 
 
 def run(agent: Agent, portal: httpx.Client, shop_lang: str | None = None) -> dict[str, dict]:

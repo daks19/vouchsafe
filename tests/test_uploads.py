@@ -1,0 +1,72 @@
+"""Upload checks: a CA's GSTR-2B and purchase register, with plain errors for bad files."""
+
+import json
+from pathlib import Path
+
+import pytest
+
+from gstagent import data
+from gstagent.uploads import UploadError, read_gstr2b, read_purchase_register
+
+GSTIN = data.SAMPLE.profile.gstin
+TWO_B = data.SAMPLE.gstr2b_file().read_bytes()
+REGISTER = (Path(__file__).parent / "fixtures" / "uploads" / "purchase_register.csv").read_bytes()
+HEAD = ",".join(data.BOOK_COLUMNS)
+
+
+def bad(fn, *args) -> str:
+    with pytest.raises(UploadError) as e:
+        fn(*args)
+    return str(e.value)
+
+
+def test_a_real_gstr2b_is_accepted():
+    assert read_gstr2b(TWO_B, GSTIN, "102026")["data"]["gstin"] == GSTIN
+
+
+def test_gstr2b_problems_are_explained():
+    assert "isn't a JSON file" in bad(read_gstr2b, b"%PDF-1.4", GSTIN, "102026")
+    assert "isn't a GSTR-2B" in bad(read_gstr2b, b'{"hello": 1}', GSTIN, "102026")
+    assert "not this client's" in bad(read_gstr2b, TWO_B, "27AAAAA0000A1Z5", "102026")
+    assert "is for 10-2026, not 11-2026" in bad(read_gstr2b, TWO_B, GSTIN, "112026")
+    doc = json.loads(TWO_B)
+    doc["data"]["docdata"] = {"b2b": []}
+    assert "no invoices" in bad(read_gstr2b, json.dumps(doc).encode(), GSTIN, "102026")
+    doc = json.loads(TWO_B)
+    del doc["data"]["docdata"]["b2b"][0]["inv"][0]["dt"]
+    assert "Download it again" in bad(read_gstr2b, json.dumps(doc).encode(), GSTIN, "102026")
+
+
+def test_the_sample_register_reads_back_as_the_same_books(tmp_path):
+    text, n = read_purchase_register(REGISTER)
+    assert n == len(data.SAMPLE.books())
+    (tmp_path / "books.csv").write_text(text)
+    got, want = data.load_books(tmp_path), data.SAMPLE.books()
+    assert [(b.invoice_no, b.doc_type, b.invoice_date, b.taxable_value, b.cgst) for b in got] == \
+           [(b.invoice_no, b.doc_type, b.invoice_date, b.taxable_value, b.cgst) for b in want]
+
+
+def test_register_accepts_common_spreadsheet_habits():
+    raw = (HEAD.upper() + "\n"                       # header in capitals
+           "29RDLPS1950Q1Z5,Sri Ganesh Traders,SGT/1,2026-10-14,\"1,20,000.00\",18,0,\"10,800\",\"10,800\"\n"
+           ",,,,,,,,\n"                                # a blank line
+           "29RDLPS1950Q1Z5,Sri Ganesh Traders,SGT/2,14/10/2026,100,18,0,9,9\n").encode()
+    text, n = read_purchase_register(raw)
+    assert n == 2 and "14-10-2026,120000.00" in text
+
+
+def test_register_problems_name_the_row():
+    assert "missing these columns: rate" in bad(read_purchase_register, HEAD.replace(",rate", "").encode() + b"\n")
+    msg = bad(read_purchase_register, (HEAD + "\n"
+              "29RDLPS1950Q1Z5,A,,14-10-2026,100,18,0,9,9\n"
+              "29RDLPS1950Q1Z5,A,X/2,31-02-2026,100,18,0,9,9\n"
+              "29RDLPS1950Q1Z5,A,X/3,14-10-2026,abc,18,0,9,9\n"
+              "29RDLPS1950Q1Z5,A,X/4,14-10-2026,-5,18,0,9,9\n").encode())
+    assert "Row 2: the invoice number is empty" in msg
+    assert "Row 3: the date '31-02-2026' is not a real date" in msg
+    assert "Row 4: taxable value 'abc' is not a number" in msg
+    assert "Row 5: taxable value is negative" in msg
+    assert "doc type 'XYZ' is not INV, CRN or DBN" in bad(read_purchase_register, (HEAD + ",doc_type\n"
+              "29RDLPS1950Q1Z5,A,X/5,14-10-2026,100,18,0,9,9,XYZ\n").encode())
+    assert "no bills" in bad(read_purchase_register, (HEAD + "\n").encode())
+    assert "CSV" in bad(read_purchase_register, b"\xff\xfe\x00bad")

@@ -18,14 +18,14 @@ our prepared list (no GSP access). Real data never goes through the free Gemini 
 
 | # | Phase | Done when | Needs from Dakshan | Status | Owner |
 |---|---|---|---|---|---|
-| 1 | **Accounts** | A CA signs up and signs in; every page and API call needs a signed-in CA; a CA sees and changes only their own clients and cases (tested); users, clients and cases are saved in SQLite and survive a restart; real mode and demo mode are separate, and demo-only buttons (*A day passes*, *Approve as owner (demo)*, the guard demo, the demo guide) show only in demo mode; the public demo still opens straight into demo mode; a visitor who isn't signed in sees a landing page (what Vouchsafe does, *Sign in*, *Create account*, *Try the demo*) | — | Built and checked in the browser (2 Dec); waiting for merge | Dakshan |
-| 2 | **Client setup** | A signed-in CA adds a client (trade name, GSTIN checked, language, period, who receives goods with their language); uploads that client's GSTR-2B JSON, purchase register (CSV) and bill photos from the screen; Vouchsafe matches them and opens the W1/W2/W3 cases; bad files get a plain error, never a crash; tested with the sample files | — | Not started | |
+| 1 | **Accounts** | A CA signs up and signs in; every page and API call needs a signed-in CA; a CA sees and changes only their own clients and cases (tested); users, clients and cases are saved in SQLite and survive a restart; real mode and demo mode are separate, and demo-only buttons (*A day passes*, *Approve as owner (demo)*, the guard demo, the demo guide) show only in demo mode; the public demo still opens straight into demo mode; a visitor who isn't signed in sees a landing page (what Vouchsafe does, *Sign in*, *Create account*, *Try the demo*) | — | Done 2 Dec (#39) | Dakshan |
+| 2 | **Client setup** | A signed-in CA adds a client (trade name, GSTIN checked, language, period, who receives goods with their language); uploads that client's GSTR-2B JSON, purchase register (CSV) and bill photos from the screen; Vouchsafe matches them and opens the W1/W2/W3 cases; bad files get a plain error, never a crash; tested with the sample files | — | Built and checked in the browser (2 Dec); waiting for merge | Dakshan |
 | 3 | **Real messaging** | Each person to ask (staff, owner, supplier) gets a Telegram link from the client page; tapping it links their chat; questions go to that chat in their language, and replies come back to the right case; the owner approves from the dashboard; nothing reaches a chat that wasn't linked; tested offline with recorded replies; `LLM_PROVIDER=lyzr` runs reply reading and translation on Lyzr (the hackathon's AI partner), still through the number guard, falling back if Lyzr is down | A Lyzr account and API key (for the Lyzr option) | Not started | |
 | 4 | **Go live** | Runs on an always-on host with saved storage and a daily backup; live keys only in the host's settings; HTTPS; the real-data checks (paid AI key, consent) hold; sign-up limited to invited CAs; a restart loses nothing | Host account and payment; a paid AI key | Not started | |
 | 5 | **Field run** | One real CA runs one real client through all of it (upload, questions to real staff, replies, CA decisions, read-back); everything that broke is fixed; result written in `docs/real-cases.md` | The CA and the shop, with signed consent | Not started | |
 | 6 | **Freeze and submit** | Build frozen on `main`; video recorded; deck updated with the field-run result; README says what is real and what is manual (GST portal) | Recording, submitting | Not started | |
 
-**Phases left: 6** (build: 1–4).
+**Phases left: 5** (build: 2–4).
 
 ## Milestones
 
@@ -129,6 +129,22 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
+
+### 2026-12-02 (Phase 2: client setup) · Dakshan (with Claude)
+
+- Branch `dakshan/client-setup`. A CA adds a client (business name, GSTIN checked, GSTR-2B month, filing type, who
+  receives goods and their language) and uploads two files: the GSTR-2B JSON from the portal and the purchase
+  register CSV (`uploads.py`: plain errors naming the row; dates dd-mm-yyyy, dd/mm/yyyy or yyyy-mm-dd; amounts with
+  commas; optional `doc_type` INV/CRN/DBN so credit notes match). Both in: the client's cases open from its own files,
+  in its own name. Uploading again starts its cases over. The sample client's files can't be changed.
+- Under the hood: `data.Shop` is one client's folder (`var/clients/<id>/`); the agent graph, case building, the
+  simulated portal, bill photos, deadlines and the read-back all take a shop (the sample by default, so the demo is
+  unchanged). A real client's "today" is the real date. 342 tests.
+- Clicked through: add client, a wrong file (plain error), both uploads, open the cases (5 cases, the client's own
+  name in the message to the supplier).
+- Known limits: no supplier phone numbers yet for real clients (Phase 3 links each person's Telegram); IMS actions
+  are still recorded on the simulated portal, labelled SIMULATED; the CA does them on the GST portal.
+- **Next:** merge; then Phase 3 (real messaging).
 
 ### 2026-12-02 (Phase 1: accounts, server side) · Dakshan (with Claude)
 

@@ -29,7 +29,7 @@ from gstagent.agent import reply as reply_mod
 from gstagent.agent.cases import CAFE_HELPER, period_start
 from gstagent.llm import LLMError
 from gstagent.matcher import AMOUNT_TOLERANCE, norm_inv, reconcile
-from gstagent.models import BookEntry, MatchStatus
+from gstagent.models import BookEntry, MatchStatus, TaxpayerProfile
 from gstagent.rules import RuleBook
 from gstagent.rules.logic import rupees
 
@@ -96,13 +96,13 @@ def _sha(d: dict) -> str:
     return hashlib.sha256(json.dumps(shown, sort_keys=True).encode()).hexdigest()
 
 
-def _allowed(s: CaseState, extra: tuple = ()) -> list:
-    return [*s["facts"].values(), *FORMS, PROFILE.gstin, *extra]
+def _allowed(s: CaseState, extra: tuple = (), gstin: str | None = None) -> list:
+    return [*s["facts"].values(), *FORMS, gstin or PROFILE.gstin, *extra]
 
 
 def _draft(s: CaseState, kind: str, to: str, text: str, then: str, after: str | None = None,
-           outcome: str | None = None, extra: tuple = ()) -> dict:
-    g = guard.check(text, _allowed(s, extra))
+           outcome: str | None = None, extra: tuple = (), gstin: str | None = None) -> dict:
+    g = guard.check(text, _allowed(s, extra, gstin))
     if not g.ok:
         raise ValueError(f"number guard blocked a {kind}: {g.unknown}")
     return {"kind": kind, "to": to, "text": text, "lang": "en-IN", "approver": "owner", "then": then,
@@ -140,11 +140,16 @@ def ca_problem(waiting: dict, ans: dict) -> str | None:
 
 def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date, checkpointer,
           translate: Callable[[str, str], str] = language.translate,
-          deliver: Callable[[dict], str] | None = None):
+          deliver: Callable[[dict], str] | None = None, profile: TaxpayerProfile | None = None):
+    prof = profile or PROFILE  # the client's own business; the sample shop by default
+
+    def draft(*a, **k) -> dict:
+        return _draft(*a, gstin=prof.gstin, **k)
+
     def message(s: CaseState, text: str, after: str, outcome: str | None = None) -> dict:
         """A message to a person, in their language. The English stays beside it for the owner to check."""
         f = s["facts"]
-        d = _draft(s, "message", f["to"], text, then="send", after=after, outcome=outcome)
+        d = draft(s, "message", f["to"], text, then="send", after=after, outcome=outcome)
         lang = f.get("lang", "en-IN")
         name = language.LANGUAGES.get(lang, lang)
         if lang == "en-IN":
@@ -153,12 +158,12 @@ def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date
             t = translate(text, lang)
         except LLMError as e:
             return {**d, "note": f"Shown in English: no {name} version yet ({e})."}
-        if not guard.check(t, _allowed(s)).ok:  # the translation must not add or change a figure
+        if not guard.check(t, _allowed(s, gstin=prof.gstin)).ok:  # the translation must not add or change a figure
             return {**d, "note": f"Shown in English: the {name} version changed a number."}
         return {**d, "text": t, "text_en": text, "lang": lang}
 
     def gstr2b(period: str) -> dict:
-        r = portal.get("/mock-gstn/gstr2b", params={"gstin": PROFILE.gstin, "rtnprd": period})
+        r = portal.get("/mock-gstn/gstr2b", params={"gstin": prof.gstin, "rtnprd": period})
         r.raise_for_status()
         return r.json()
 
@@ -207,13 +212,13 @@ def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date
                     f"{rupees(Decimal(f['value']))} is in GSTR-2B with no bill. {heard} "
                     f"(read as: {s.get('answer', 'no answer').replace('_', ' ')}). One staff answer is not proof. "
                     "The CA decides whether to reject it in IMS.")
-            return {"draft": _draft(s, "ca_handoff", "CA", text, then="handoff", extra=tuple(replies))}
+            return {"draft": draft(s, "ca_handoff", "CA", text, then="handoff", extra=tuple(replies))}
         tl = RULES.evaluate("itc.time_limit_16_4", today, invoice_date=f["invoice_date"], check_date=today,
-                            filing_scheme=PROFILE.scheme.value, state_code=PROFILE.state_code)
+                            filing_scheme=prof.scheme.value, state_code=prof.state_code)
         problem = {"missing_in_2b": "not in GSTR-2B", "amount_mismatch": "filed amount differs from the bill"}
         text = (f"{f['supplier']} has not fixed invoice {f['invoice_no']} ({problem[f['problem']]}) after "
                 f"{s['checks']} portal checks. ITC at risk: {rupees(Decimal(f['at_risk']))}. {tl.explanation}")
-        return {"draft": _draft(s, "ca_handoff", "CA", text, then="handoff", extra=(str(s["checks"]), tl.explanation))}
+        return {"draft": draft(s, "ca_handoff", "CA", text, then="handoff", extra=(str(s["checks"]), tl.explanation))}
 
     def handoff(s: CaseState):
         return {"timeline": [_event("ca.handoff", s["draft"]["text"])]}
@@ -224,7 +229,7 @@ def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date
         f = s["facts"]
         if s["workflow"] == "W3":
             return ["collect_proof", "closed"], None
-        r = portal.get("/mock-gstn/ims", params={"gstin": PROFILE.gstin, "rtnprd": f["period"]})
+        r = portal.get("/mock-gstn/ims", params={"gstin": prof.gstin, "rtnprd": f["period"]})
         r.raise_for_status()
         rec = next((x for x in r.json()["records"]
                     if x["ctin"] == f["ctin"] and norm_inv(x["inum"]) == norm_inv(f["invoice_no"])), None)
@@ -261,7 +266,7 @@ def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date
     def ca_ims(s: CaseState):
         d = s["decision"]
         ctin, inum = d["record"]["key"].split("|", 1)
-        r = portal.post("/mock-gstn/ims/save", json={"gstin": PROFILE.gstin, "rtnprd": s["facts"]["period"], "actions": [
+        r = portal.post("/mock-gstn/ims/save", json={"gstin": prof.gstin, "rtnprd": s["facts"]["period"], "actions": [
             {"ctin": ctin, "inum": inum, "action": CA_IMS[d["choice"]]}]})
         if r.status_code != 200:  # the portal refused: the CA sees it and decides again
             return {"decision": None, "timeline": [_event("ims.save_failed", r.text)]}
@@ -285,7 +290,7 @@ def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date
     def w1_cafe(s: CaseState):
         """The assisted path: a JanAI Café helper visits the shop and checks in person. Same question, same replies."""
         f = {**s["facts"], "to": CAFE_HELPER, "assisted": "JanAI Café", "receiver": s["facts"]["to"]}
-        text = (f"Please visit {PROFILE.trade_name} and check with the person who receives goods. {f['supplier']} "
+        text = (f"Please visit {prof.trade_name} and check with the person who receives goods. {f['supplier']} "
                 f"invoice {f['invoice_no']} dated {_dd(f['invoice_date'])} for {rupees(Decimal(f['value']))} is on "
                 "the GST portal, but the shop has no bill for it. Did this order arrive? If it did, please photograph "
                 "the bill. Reply: arrived, still coming, or never ordered.")
@@ -317,12 +322,12 @@ def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date
         rule = RULES.evaluate("ims.treatment", period_start(f["period"]), doc_type="INV", action="PENDING")
         text = (f"Mark {f['supplier']} invoice {f['invoice_no']} ({rupees(Decimal(f['value']))}) as Pending in IMS: "
                 f"the goods are still on the way. {rule.explanation}")
-        return {"draft": _draft(s, "ims_pending", "IMS (simulated portal)", text, then="ims_save",
+        return {"draft": draft(s, "ims_pending", "IMS (simulated portal)", text, then="ims_save",
                                 extra=(rule.explanation,))}
 
     def ims_save(s: CaseState):
         f = s["facts"]
-        r = portal.post("/mock-gstn/ims/save", json={"gstin": PROFILE.gstin, "rtnprd": f["period"], "actions": [
+        r = portal.post("/mock-gstn/ims/save", json={"gstin": prof.gstin, "rtnprd": f["period"], "actions": [
             {"ctin": f["ctin"], "inum": f["invoice_no"], "action": "PENDING"}]})
         if r.status_code != 200:  # recover: the portal refused, so a person looks at it
             return {"timeline": [_event("ims.save_failed", r.text)]}
@@ -332,7 +337,7 @@ def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date
     # --- W2: supplier correction -----------------------------------------------------------------
     def w2_ask(s: CaseState):
         f = s["facts"]
-        head = (f"Hello. This is {PROFILE.trade_name} (GSTIN {PROFILE.gstin}). Your invoice {f['invoice_no']} "
+        head = (f"Hello. This is {prof.trade_name} (GSTIN {prof.gstin}). Your invoice {f['invoice_no']} "
                 f"dated {_dd(f['invoice_date'])}")
         if f["problem"] == MatchStatus.AMOUNT_MISMATCH.value:
             text = f"{head}: you filed {' and '.join(filed_diffs(f))}. Please correct it through GSTR-1A."
@@ -379,7 +384,7 @@ def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date
         bills = sorted(exposed.values(), key=lambda b: b.invoice_date)
         g2b = gstr2b(f["period"])
         snaps = [snapshots.take(b, g2b) for b in bills]
-        packs = [RULES.evaluate("itc.evidence_pack", today, state_code=PROFILE.state_code,
+        packs = [RULES.evaluate("itc.evidence_pack", today, state_code=prof.state_code,
                                 present=["invoice"] + (["bank_payment"] if b.paid_on else [])) for b in bills]
         total = sum((b.tax for b in bills), Decimal("0"))
         name = bills[0].supplier_name if bills else f["ctin"]
@@ -403,7 +408,7 @@ def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date
                  *(b.invoice_no for b in bills), *(b.invoice_date.isoformat() for b in bills),
                  *(sn["sha256"][:12] for sn in snaps), *(p.explanation for p in packs), *seen)
         return {"snapshots": snaps, "missing": missing, "facts": {**f, "supplier": name, "effective_from": st["effective_from"]},
-                "draft": _draft(s, "ca_handoff", "CA", "\n".join(lines), then="handoff", extra=extra),
+                "draft": draft(s, "ca_handoff", "CA", "\n".join(lines), then="handoff", extra=extra),
                 "timeline": [_event("portal.checked", f"cancelled from {st['effective_from']}; {len(bills)} bills exposed")]}
 
     g = StateGraph(CaseState)
@@ -440,10 +445,11 @@ class Agent:
     def __init__(self, portal: httpx.Client, db: str = ":memory:",
                  classify: Callable[[str, str], str] = reply_mod.classify, today: date | None = None,
                  translate: Callable[[str, str], str] = language.translate,
-                 deliver: Callable[[dict], str] | None = None):
-        """`deliver` sends an approved message on a real channel and says how; None keeps it simulated."""
+                 deliver: Callable[[dict], str] | None = None, profile: TaxpayerProfile | None = None):
+        """`deliver` sends an approved message on a real channel and says how; None keeps it simulated.
+        `profile` is the client's own business (the sample shop if None)."""
         self.conn = sqlite3.connect(db, check_same_thread=False)
-        self.graph = build(portal, classify, today or date.today(), SqliteSaver(self.conn), translate, deliver)
+        self.graph = build(portal, classify, today or date.today(), SqliteSaver(self.conn), translate, deliver, profile)
 
     @staticmethod
     def _cfg(case_id: str) -> dict:

@@ -8,6 +8,8 @@ Requests to /api/w/<client id>/... go to that client's workspace, only for the C
 
 from __future__ import annotations
 
+import json
+import re
 import threading
 from pathlib import Path
 from typing import Callable
@@ -17,12 +19,15 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from gstagent import data
+from gstagent import data, gstin, language
 from gstagent.accounts import SESSION_DAYS, AccountError, Store, Throttle
 from gstagent.mock_gstn.app import make_portal
+from gstagent.uploads import UploadError, read_gstr2b, read_purchase_register
 
 COOKIE = "vs_session"
 SAMPLE_NAME = "Sri Lakshmi Agro Traders (sample)"
+MAX_UPLOAD = 20_000_000
+SCHEMES = ("regular_monthly", "regular_qrmp")
 
 
 class SignUp(BaseModel):
@@ -36,6 +41,15 @@ class SignIn(BaseModel):
     password: str
 
 
+class NewClient(BaseModel):
+    trade_name: str
+    gstin: str
+    period: str      # the GSTR-2B month to check, MMYYYY
+    language: str    # the language the shop speaks
+    receiver: str    # who receives goods at the shop (asked about bills the shop doesn't have)
+    scheme: str = "regular_monthly"
+
+
 def make_real_app(var: Path, workspace: Callable[..., FastAPI]) -> FastAPI:
     """`var` holds the accounts database and one cases database per client. `workspace(**kw)` builds a client's
     workspace (the dashboard's `make_app` with the run's settings)."""
@@ -44,13 +58,40 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI]) -> FastAPI:
     spaces: dict[int, FastAPI] = {}
     spaces_lock = threading.Lock()
 
+    def shop_of(client: dict) -> data.Shop:
+        return data.SAMPLE if client["kind"] == "sample" else data.Shop(var / "clients" / str(client["id"]))
+
     def space_for(client: dict) -> FastAPI:
         with spaces_lock:
             if client["id"] not in spaces:
+                shop = shop_of(client)
                 spaces[client["id"]] = workspace(mode="real", db=str(var / f"client-{client['id']}.db"),
-                                                 portal_app=make_portal(),
-                                                 lang=data.load_profile().preferred_language)
+                                                 portal_app=make_portal(shop), shop=shop,
+                                                 lang=shop.profile.preferred_language)
             return spaces[client["id"]]
+
+    def start_over(client: dict) -> None:
+        """New files: the client's cases are opened again from them (the old ones are dropped)."""
+        with spaces_lock:
+            old = spaces.pop(client["id"], None)
+            if old is not None:
+                old.state.scenario["agent"].close()
+            (var / f"client-{client['id']}.db").unlink(missing_ok=True)
+
+    def summary(client: dict) -> dict:
+        if client["kind"] == "sample":
+            return {**client, "ready": True, "period": data.SAMPLE.period, "files": {"gstr2b": True, "books": True}}
+        shop = shop_of(client)
+        return {**client, "ready": shop.ready(), "period": shop.period,
+                "files": {"gstr2b": shop.gstr2b_file().exists(), "books": (shop.dir / "books.csv").exists()}}
+
+    def own_client(request: Request, client_id: int) -> dict:
+        client = store.client_of(signed_in(request)["id"], client_id)
+        if client is None:
+            raise HTTPException(404, "No such client.")
+        if client["kind"] == "sample":
+            raise HTTPException(409, "The sample client's files can't be changed. Add your own client.")
+        return client
 
     def signed_in(request: Request) -> dict:
         user = store.user_for(request.cookies.get(COOKIE))
@@ -100,14 +141,67 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI]) -> FastAPI:
 
     @app.get("/api/clients")
     def clients(request: Request):
-        return store.clients_of(signed_in(request)["id"])
+        return [summary(c) for c in store.clients_of(signed_in(request)["id"])]
+
+    @app.post("/api/clients")
+    def add_client(body: NewClient, request: Request):
+        """A real client: their business details now; their GSTR-2B and purchase register are uploaded next."""
+        user = signed_in(request)
+        g = gstin.check(body.gstin)
+        if not body.trade_name.strip():
+            raise AccountError("Enter the client's business name.")
+        if not (g.valid and not g.repaired):
+            raise AccountError("That GSTIN isn't valid. Check it on the client's registration certificate.")
+        if not re.fullmatch(r"(0[1-9]|1[0-2])20\d\d", body.period):
+            raise AccountError("Pick the GSTR-2B month to check.")
+        if body.language not in language.LANGUAGES or body.scheme not in SCHEMES:
+            raise AccountError("Pick a language and a filing type from the list.")
+        if not body.receiver.strip():
+            raise AccountError("Enter who receives goods at the shop (a name and role, e.g. Manju, store keeper).")
+        cid = store.add_client(user["id"], body.trade_name.strip(), "client")
+        folder = var / "clients" / str(cid)
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "profile.json").write_text(json.dumps({
+            "gstin": g.gstin, "legal_name": body.trade_name.strip(), "trade_name": body.trade_name.strip(),
+            "state_code": g.state_code, "scheme": body.scheme, "holder_type": g.holder_type,
+            "prior_year_turnover": "0", "preferred_language": body.language}, indent=2))
+        (folder / "scenario.json").write_text(json.dumps({"period": body.period, "receiver": body.receiver.strip()}))
+        return summary(store.client_of(user["id"], cid))
+
+    @app.put("/api/clients/{client_id}/gstr2b")
+    async def upload_gstr2b(client_id: int, request: Request):
+        client = own_client(request, client_id)
+        shop, raw = shop_of(client), await request.body()
+        if len(raw) > MAX_UPLOAD:
+            raise HTTPException(413, "That file is over 20 MB.")
+        try:
+            doc = read_gstr2b(raw, shop.profile.gstin, shop.period)
+        except UploadError as e:
+            raise HTTPException(422, str(e)) from None
+        start_over(client)
+        shop.gstr2b_file().write_text(json.dumps(doc))
+        return summary(client)
+
+    @app.put("/api/clients/{client_id}/books")
+    async def upload_books(client_id: int, request: Request):
+        client = own_client(request, client_id)
+        raw = await request.body()
+        if len(raw) > MAX_UPLOAD:
+            raise HTTPException(413, "That file is over 20 MB.")
+        try:
+            text, n = read_purchase_register(raw)
+        except UploadError as e:
+            raise HTTPException(422, str(e)) from None
+        start_over(client)
+        (shop_of(client).dir / "books.csv").write_text(text)
+        return {**summary(client), "bills": n}
 
     @app.post("/api/clients/sample")
     def add_sample(request: Request):
         """A client made from the sample data, so a new CA can try every step before adding real clients."""
         user = signed_in(request)
         cid = store.add_client(user["id"], SAMPLE_NAME, "sample")
-        return store.client_of(user["id"], cid)
+        return summary(store.client_of(user["id"], cid))
 
     dist = Path(__file__).resolve().parents[2] / "frontend" / "dist"
     if dist.is_dir():
@@ -123,6 +217,9 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI]) -> FastAPI:
         if client is None:  # signed out, or not this CA's client: never say which
             status, detail = (401, "Please sign in.") if user is None else (404, "No such client.")
             return await JSONResponse({"detail": detail}, status_code=status)(scope, receive, send)
+        if not shop_of(client).ready():
+            detail = "Upload this client's GSTR-2B and purchase register first."
+            return await JSONResponse({"detail": detail}, status_code=409)(scope, receive, send)
         raw = scope.get("raw_path") or scope["path"].encode()
         sub = dict(scope, path="/api/" + (rest[0] if rest else ""),
                    raw_path=b"/api/" + (raw.split(b"/", 4)[4] if raw.count(b"/") >= 4 else b""))
