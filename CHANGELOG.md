@@ -5,6 +5,8 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Added
+- **Real messaging** (real mode, `--channel telegram`): a People page per client with a one-time Telegram link for each person; approved messages go only to linked chats; replies (typed or voice) come back to the right case, including a swipe-reply to a specific question; suppliers' messages land in their case.
+- `LLM_PROVIDER=lyzr`: Lyzr Agent Studio for text (translation, reading replies); bill photos use Gemini.
 - **Client setup** (real mode): add a client and upload their GSTR-2B JSON and purchase register CSV; bad files get a plain error naming what to fix; the client's cases open from their own files, in their own name. Credit notes in the register (optional `doc_type` column) match correctly.
 - **Real mode** (`--real`): a landing page with sign-in and sign-up for CAs; each CA sees and changes only their own clients; every client has its own workspace whose cases are saved and survive a restart; a sample client to try every step; demo-only actions hidden and refused. The demo is unchanged.
 - Dashboard spacing: one padding and gap size for every card, the readiness ring and counts in one summary card with equal tiles, the client list only from 1440 px wide, two columns from 900 px.

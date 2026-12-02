@@ -174,3 +174,122 @@ def test_only_the_owner_uploads_and_the_sample_stays_fixed(tmp_path):
     assert b.put(f"/api/clients/{cid}/books", content=REGISTER).status_code == 404
     sample = a.post("/api/clients/sample").json()["id"]
     assert a.put(f"/api/clients/{sample}/books", content=REGISTER).status_code == 409
+
+
+# --- Phase 3: real messaging over Telegram (a fake bot: tests never touch the network) --------------------------
+from gstagent.agent import demo as agent_demo  # noqa: E402
+from gstagent.channels import telegram  # noqa: E402
+
+
+class FakeTelegram:
+    TelegramError = telegram.TelegramError
+
+    def __init__(self):
+        self.out, self.n = [], 100
+
+    def bot_username(self):
+        return "vouchsafe_test_bot"
+
+    def send_text(self, text, chat_id=None):
+        self.n += 1
+        self.out.append((chat_id, text, self.n))
+        return self.n
+
+    def send_voice(self, ogg, chat_id=None):
+        self.n += 1
+        return self.n
+
+    def poll(self, *a, **k):
+        pass
+
+
+@pytest.fixture
+def bot(tmp_path, monkeypatch):
+    monkeypatch.setattr("gstagent.channels.voice.speak", lambda text, lang: b"ogg")
+    tg = FakeTelegram()
+    app = make_real_app(tmp_path, functools.partial(make_app, classify=agent_demo.offline_classify,
+                                                    translate=agent_demo.offline_translate), channel="telegram", tg=tg)
+    return app, tg
+
+
+def text(chat, words, reply_to=None):
+    return {"from": chat, "id": "1", "type": "text", "text": words, **({"reply_to": reply_to} if reply_to else {})}
+
+
+def link(app, ca, cid, person, chat):
+    url = next(p["link"] for p in ca.get(f"/api/clients/{cid}/people").json()["people"] if p["person"] == person)
+    assert url.startswith("https://t.me/vouchsafe_test_bot?start=")
+    app.on_message(text(chat, "/start " + url.split("start=")[1]))
+
+
+def approve(ca, cid, case):
+    w = ca.get(ws(cid, f"cases/{case}")).json()["waiting"]
+    return ca.post(ws(cid, f"cases/{case}/approve"), json={"approve": True, "sha256": w["sha256"]})
+
+
+def test_each_person_gets_a_link_and_using_it_links_their_chat(bot):
+    app, tg = bot
+    a = signed_up(app)
+    cid = a.post("/api/clients/sample").json()["id"]
+    got = a.get(f"/api/clients/{cid}/people").json()
+    assert got["telegram"] and {p["person"] for p in got["people"]} >= {"receiver", "owner", "cafe", "supplier:29BTGPB9133V1ZT"}
+    link(app, a, cid, "receiver", "555")
+    assert "Linked to Sri Lakshmi Agro Traders (sample)" in tg.out[-1][1] and tg.out[-1][0] == "555"
+    people = {p["person"]: p for p in a.get(f"/api/clients/{cid}/people").json()["people"]}
+    assert people["receiver"]["linked"] and people["receiver"]["link"] is None
+    app.on_message(text("777", "/start not-a-real-token"))
+    assert "isn't valid" in tg.out[-1][1]
+
+
+def test_nothing_goes_out_until_the_person_is_linked_and_then_only_to_them(bot):
+    app, tg = bot
+    a = signed_up(app)
+    cid = a.post("/api/clients/sample").json()["id"]
+    r = approve(a, cid, W1)
+    assert r.status_code == 502 and "hasn't linked Telegram yet" in r.json()["detail"]
+    assert tg.out == []
+    link(app, a, cid, "receiver", "555")
+    assert a.post(ws(cid, f"cases/{W1}/retry")).status_code == 200
+    sent = [o for o in tg.out if "CP/7781" in o[1]]
+    assert sent and {o[0] for o in sent} == {"555"}            # only the linked chat; never the demo chat (None)
+    assert a.get(ws(cid, f"cases/{W1}")).json()["waiting"]["type"] == "reply"
+
+
+def test_the_reply_comes_back_to_the_right_case(bot):
+    app, tg = bot
+    a = signed_up(app)
+    cid = a.post("/api/clients/sample").json()["id"]
+    link(app, a, cid, "receiver", "555")
+    approve(a, cid, W1)
+    app.on_message(text("555", "never ordered"))
+    v = a.get(ws(cid, f"cases/{W1}")).json()
+    assert any(e["kind"] == "shop.replied" and e["summary"] == "never ordered" for e in v["timeline"])
+    assert v["waiting"]["type"] == "approval"                    # the hand-off to the CA, for the owner to approve
+
+
+def test_two_questions_waiting_needs_a_swipe_reply(bot):
+    app, tg = bot
+    a = signed_up(app)
+    one, two = (a.post("/api/clients/sample").json()["id"] for _ in range(2))
+    for cid in (one, two):
+        link(app, a, cid, "receiver", "555")
+        approve(a, cid, W1)
+    app.on_message(text("555", "never ordered"))
+    assert "Swipe the one you are answering" in tg.out[-1][1]
+    asked_two = [o for o in tg.out if "CP/7781" in o[1]][-1][2]  # the second client's question came last
+    app.on_message(text("555", "never ordered", reply_to=asked_two))
+    assert a.get(ws(two, f"cases/{W1}")).json()["waiting"]["type"] == "approval"   # the swiped one moved
+    assert a.get(ws(one, f"cases/{W1}")).json()["waiting"]["type"] == "reply"      # the other still waits
+
+
+def test_strangers_are_told_and_suppliers_writing_back_reach_the_ca(bot):
+    app, tg = bot
+    a = signed_up(app)
+    cid = a.post("/api/clients/sample").json()["id"]
+    app.on_message(text("999", "hello"))
+    assert "isn't linked" in tg.out[-1][1]
+    link(app, a, cid, "supplier:29BTGPB9133V1ZT", "888")
+    app.on_message(text("888", "We will file GSTR-1A this week"))
+    assert "with the accountant" in tg.out[-1][1]
+    notes = [e for e in a.get(ws(cid, "cases/W2:B029")).json()["timeline"] if e["kind"] == "supplier.replied"]
+    assert notes and "We will file GSTR-1A this week" in notes[0]["summary"]

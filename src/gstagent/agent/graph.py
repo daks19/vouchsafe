@@ -189,7 +189,7 @@ def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date
         d = s["draft"]
         kind = "shop.asked" if s["workflow"] == "W1" else "supplier.messaged"
         lang = language.LANGUAGES.get(d["lang"], d["lang"])
-        item = {"to": d["to"], "lang": d["lang"], "text": d["text"], "text_en": d.get("text_en"),
+        item = {"case_id": s["case_id"], "ctin": s["facts"].get("ctin"), "to": d["to"], "lang": d["lang"], "text": d["text"], "text_en": d.get("text_en"),
                 "note": d.get("note"), "sha256": _sha(d), "voice": s["workflow"] == "W1"}  # the shop gets a voice note
         how = deliver(item) if deliver else "simulated channel"
         return {"outbox": [item], "timeline": [_event(kind, f"Sent to {d['to']} in {lang} ({how})")]}

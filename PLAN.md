@@ -19,13 +19,13 @@ our prepared list (no GSP access). Real data never goes through the free Gemini 
 | # | Phase | Done when | Needs from Dakshan | Status | Owner |
 |---|---|---|---|---|---|
 | 1 | **Accounts** | A CA signs up and signs in; every page and API call needs a signed-in CA; a CA sees and changes only their own clients and cases (tested); users, clients and cases are saved in SQLite and survive a restart; real mode and demo mode are separate, and demo-only buttons (*A day passes*, *Approve as owner (demo)*, the guard demo, the demo guide) show only in demo mode; the public demo still opens straight into demo mode; a visitor who isn't signed in sees a landing page (what Vouchsafe does, *Sign in*, *Create account*, *Try the demo*) | — | Done 2 Dec (#39) | Dakshan |
-| 2 | **Client setup** | A signed-in CA adds a client (trade name, GSTIN checked, language, period, who receives goods with their language); uploads that client's GSTR-2B JSON, purchase register (CSV) and bill photos from the screen; Vouchsafe matches them and opens the W1/W2/W3 cases; bad files get a plain error, never a crash; tested with the sample files | — | Built and checked in the browser (2 Dec); waiting for merge | Dakshan |
-| 3 | **Real messaging** | Each person to ask (staff, owner, supplier) gets a Telegram link from the client page; tapping it links their chat; questions go to that chat in their language, and replies come back to the right case; the owner approves from the dashboard; nothing reaches a chat that wasn't linked; tested offline with recorded replies; `LLM_PROVIDER=lyzr` runs reply reading and translation on Lyzr (the hackathon's AI partner), still through the number guard, falling back if Lyzr is down | A Lyzr account and API key (for the Lyzr option) | Not started | |
+| 2 | **Client setup** | A signed-in CA adds a client (trade name, GSTIN checked, language, period, who receives goods with their language); uploads that client's GSTR-2B JSON, purchase register (CSV) and bill photos from the screen; Vouchsafe matches them and opens the W1/W2/W3 cases; bad files get a plain error, never a crash; tested with the sample files | — | Done 2 Dec (#40) | Dakshan |
+| 3 | **Real messaging** | Each person to ask (staff, owner, supplier) gets a Telegram link from the client page; tapping it links their chat; questions go to that chat in their language, and replies come back to the right case; the owner approves from the dashboard; nothing reaches a chat that wasn't linked; tested offline with recorded replies; `LLM_PROVIDER=lyzr` runs reply reading and translation on Lyzr (the hackathon's AI partner), still through the number guard, falling back if Lyzr is down | A Lyzr account and API key (for the Lyzr option) | Built and tested offline (2 Dec); live check needs the bot and a Lyzr key; waiting for merge | Dakshan |
 | 4 | **Go live** | Runs on an always-on host with saved storage and a daily backup; live keys only in the host's settings; HTTPS; the real-data checks (paid AI key, consent) hold; sign-up limited to invited CAs; a restart loses nothing | Host account and payment; a paid AI key | Not started | |
 | 5 | **Field run** | One real CA runs one real client through all of it (upload, questions to real staff, replies, CA decisions, read-back); everything that broke is fixed; result written in `docs/real-cases.md` | The CA and the shop, with signed consent | Not started | |
 | 6 | **Freeze and submit** | Build frozen on `main`; video recorded; deck updated with the field-run result; README says what is real and what is manual (GST portal) | Recording, submitting | Not started | |
 
-**Phases left: 5** (build: 2–4).
+**Phases left: 4** (build: 3–4).
 
 ## Milestones
 
@@ -129,6 +129,23 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
+
+### 2026-12-02 (Phase 3: real messaging) · Dakshan (with Claude)
+
+- Branch `dakshan/real-messaging`. Each client has a **People** page: the goods receiver, the owner, the café helper
+  and every supplier being chased, each with a one-time Telegram link (`t.me/<bot>?start=<token>`). Tapping it and
+  pressing Start links that chat to that client and role (`accounts.py`: invites, links, sent messages).
+- Approved messages go only to the linked chat, as text plus a voice note; to someone not linked, nothing is sent and
+  the case says "share their link, then Try again". Replies come back to the case waiting on that person; a reply
+  swiped onto a question goes to that question's case; with several waiting, the bot asks them to swipe. A
+  supplier's message lands in their open case's history; strangers get "this chat isn't linked".
+- `LLM_PROVIDER=lyzr` (Lyzr Agent Studio): text calls go to the Lyzr agent, JSON checked; bill photos go to Gemini;
+  falls back to Gemini when Lyzr is busy. The number guard still checks every translation.
+- Run: `--real --channel telegram` (needs only `TELEGRAM_BOT_TOKEN`). 349 tests, all offline (a fake bot and a
+  fake Lyzr). In the browser: the People page lists the six people; without Telegram it says so.
+- **Not checked live:** a real phone linking and replying, and a real Lyzr agent. Needs: the bot running in product
+  mode (stop the demo's Telegram dashboard first: one bot can't be read by two servers), and a Lyzr key and agent id.
+- **Next:** merge; then Phase 4 (go live).
 
 ### 2026-12-02 (Phase 2: client setup) · Dakshan (with Claude)
 

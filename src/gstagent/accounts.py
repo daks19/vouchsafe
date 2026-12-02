@@ -27,6 +27,13 @@ CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, user_id INTEGE
                                      expires REAL NOT NULL);
 CREATE TABLE IF NOT EXISTS clients (id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id),
                                     name TEXT NOT NULL, kind TEXT NOT NULL, created REAL NOT NULL);
+-- Telegram: a one-time invite per person to ask; the chat it linked; which message went to which case
+CREATE TABLE IF NOT EXISTS invites (token TEXT PRIMARY KEY, client_id INTEGER NOT NULL, person TEXT NOT NULL,
+                                    label TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS links (client_id INTEGER NOT NULL, person TEXT NOT NULL, chat_id TEXT NOT NULL,
+                                  label TEXT NOT NULL, linked REAL NOT NULL, PRIMARY KEY (client_id, person));
+CREATE TABLE IF NOT EXISTS sent (chat_id TEXT NOT NULL, message_id INTEGER NOT NULL, client_id INTEGER NOT NULL,
+                                 case_id TEXT NOT NULL, PRIMARY KEY (chat_id, message_id));
 """
 
 
@@ -115,9 +122,61 @@ class Store:
                                      (user_id,)).fetchall()
         return [dict(r) for r in rows]
 
+    def client_by_id(self, client_id: int) -> dict | None:
+        """For routing an incoming message (no CA is signed in then). Never expose this through the API."""
+        row = self._one("SELECT id, name, kind FROM clients WHERE id = ?", client_id)
+        return dict(row) if row else None
+
     def client_of(self, user_id: int, client_id: int) -> dict | None:
         """The client only if it belongs to this CA; another CA's client looks the same as a missing one."""
         row = self._one("SELECT id, name, kind FROM clients WHERE id = ? AND user_id = ?", client_id, user_id)
+        return dict(row) if row else None
+
+
+    # --- Telegram links ---------------------------------------------------------------------------------------
+    def invite(self, client_id: int, person: str, label: str) -> str:
+        """The start-link token for this person (the same one until it is used). Telegram allows A-Z a-z 0-9 _ -."""
+        row = self._one("SELECT token FROM invites WHERE client_id = ? AND person = ?", client_id, person)
+        if row:
+            return row["token"]
+        token = secrets.token_urlsafe(16)
+        self._write("INSERT INTO invites (token, client_id, person, label) VALUES (?, ?, ?, ?)",
+                    token, client_id, person, label)
+        return token
+
+    def link(self, token: str, chat_id: str) -> dict | None:
+        """Use an invite: this chat now speaks for that person. None if the token is unknown or already used."""
+        with self.lock, self.conn:
+            row = self.conn.execute("SELECT client_id, person, label FROM invites WHERE token = ?", (token,)).fetchone()
+            if row is None:
+                return None
+            self.conn.execute("DELETE FROM invites WHERE token = ?", (token,))
+            self.conn.execute("INSERT OR REPLACE INTO links (client_id, person, chat_id, label, linked) "
+                              "VALUES (?, ?, ?, ?, ?)", (row["client_id"], row["person"], chat_id, row["label"], time.time()))
+        return dict(row)
+
+    def chat_for(self, client_id: int, person: str) -> str | None:
+        row = self._one("SELECT chat_id FROM links WHERE client_id = ? AND person = ?", client_id, person)
+        return row["chat_id"] if row else None
+
+    def linked(self, client_id: int) -> dict[str, str]:
+        with self.lock:
+            rows = self.conn.execute("SELECT person, chat_id FROM links WHERE client_id = ?", (client_id,)).fetchall()
+        return {r["person"]: r["chat_id"] for r in rows}
+
+    def roles_of(self, chat_id: str) -> list[dict]:
+        """Every (client, person) this chat speaks for: one phone can be a shop's staff and another's supplier."""
+        with self.lock:
+            rows = self.conn.execute("SELECT client_id, person, label FROM links WHERE chat_id = ?", (chat_id,)).fetchall()
+        return [dict(r) for r in rows]
+
+    def remember_sent(self, chat_id: str, message_ids: list[int], client_id: int, case_id: str) -> None:
+        with self.lock, self.conn:
+            self.conn.executemany("INSERT OR REPLACE INTO sent (chat_id, message_id, client_id, case_id) VALUES (?, ?, ?, ?)",
+                                  [(chat_id, m, client_id, case_id) for m in message_ids])
+
+    def case_of_message(self, chat_id: str, message_id: int) -> dict | None:
+        row = self._one("SELECT client_id, case_id FROM sent WHERE chat_id = ? AND message_id = ?", chat_id, message_id)
         return dict(row) if row else None
 
 
