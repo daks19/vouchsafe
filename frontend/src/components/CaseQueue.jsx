@@ -1,11 +1,72 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
+import { Search, X } from 'lucide-react';
 import Badge from './ui/Badge';
 import { STATUS, WORKFLOW } from '../status';
 
-export default function CaseQueue({ cases, selectedId, onSelect }) {
+// Which statuses each filter chip covers. "Needs you" first is also the default order.
+export const GROUPS = {
+  all: { label: 'All', has: () => true },
+  open: { label: 'Open', has: (s) => !['resolved', 'declined'].includes(s) },
+  you: { label: 'Waiting on you', has: (s) => ['waiting_approval', 'waiting_ca', 'needs_retry'].includes(s) },
+  others: { label: 'Waiting on others', has: (s) => ['waiting_reply', 'waiting_supplier'].includes(s) },
+  done: { label: 'Resolved', has: (s) => ['resolved', 'declined'].includes(s) },
+};
+const RANK = (s) => (GROUPS.you.has(s) ? 0 : GROUPS.others.has(s) ? 1 : 2);
+const SORTS = {
+  needs: { label: 'Needs you first', by: (a, b) => RANK(a.status) - RANK(b.status) || a.title.localeCompare(b.title) },
+  supplier: { label: 'Supplier A–Z', by: (a, b) => a.title.localeCompare(b.title) },
+  workflow: { label: 'Workflow', by: (a, b) => a.workflow.localeCompare(b.workflow) || a.title.localeCompare(b.title) },
+};
+
+// `group` is the filter in use; the summary tiles above set it too.
+export default function CaseQueue({ cases, selectedId, onSelect, group, onGroup, loading = false }) {
+  const [query, setQuery] = useState('');
+  const setGroup = onGroup;
+  const [sort, setSort] = useState('needs');
+
+  const counts = useMemo(() => Object.fromEntries(Object.entries(GROUPS).map(([k, g]) => [k, cases.filter((c) => g.has(c.status)).length])), [cases]);
+  const shown = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return cases
+      .filter((c) => GROUPS[group].has(c.status))
+      .filter((c) => !q || c.title.toLowerCase().includes(q) || (WORKFLOW[c.workflow]?.issue ?? '').toLowerCase().includes(q))
+      .sort(SORTS[sort].by);
+  }, [cases, query, group, sort]);
+
   return (
-    <div className="card overflow-hidden">
-      <h2 className="px-5 pt-4 pb-3 text-sm font-bold text-gray-900">Cases this month <span className="font-normal text-gray-500">({cases.length})</span></h2>
+    <div className="card overflow-hidden" aria-busy={loading}>
+      <div className="px-5 pt-4 pb-3 space-y-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 className="text-sm font-bold text-gray-900">Cases this month <span className="font-normal text-gray-500">({cases.length})</span></h2>
+          <label className="relative ml-auto min-w-[12rem] flex-1 max-w-xs">
+            <span className="sr-only">Search cases</span>
+            <Search aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+            <input className="form-input-base w-full py-1.5 text-sm" style={{ paddingLeft: '2rem', paddingRight: '2rem' }}
+                   placeholder="Supplier, invoice or issue" value={query}
+                   onChange={(e) => setQuery(e.target.value)} />
+            {query && (
+              <button type="button" aria-label="Clear search" onClick={() => setQuery('')}
+                      className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-1 text-gray-400 hover:text-gray-700"><X className="h-3.5 w-3.5" /></button>
+            )}
+          </label>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <div role="group" aria-label="Show" className="flex flex-wrap gap-1.5">
+            {Object.entries(GROUPS).map(([k, g]) => (
+              <button key={k} type="button" aria-pressed={group === k} onClick={() => setGroup(k)}
+                      className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors duration-150 ${group === k
+                        ? 'border-accent-600 bg-accent-600 text-white' : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300 hover:text-gray-900'}`}>
+                {g.label} <span className={`tabular-nums ${group === k ? 'text-accent-100' : 'text-gray-400'}`}>{counts[k]}</span>
+              </button>
+            ))}
+          </div>
+          <label className="ml-auto flex items-center gap-1.5 text-xs text-gray-500">Sort
+            <select className="form-input-base py-1 text-xs" value={sort} onChange={(e) => setSort(e.target.value)}>
+              {Object.entries(SORTS).map(([k, s]) => <option key={k} value={k}>{s.label}</option>)}
+            </select>
+          </label>
+        </div>
+      </div>
       <table className="w-full text-base">
         <thead className="bg-gray-50 text-xs uppercase tracking-wider text-gray-500">
           <tr>
@@ -14,7 +75,13 @@ export default function CaseQueue({ cases, selectedId, onSelect }) {
           </tr>
         </thead>
         <tbody>
-          {cases.map((c) => {
+          {loading && [0, 1, 2, 3, 4].map((i) => (
+            <tr key={i} className="border-t border-gray-100" aria-hidden="true">
+              <td className="px-5 py-3"><div className="skeleton h-4 w-48" /><div className="skeleton mt-2 h-3 w-64" /></td>
+              <td className="px-5 py-3 w-0"><div className="skeleton h-4 w-28" /><div className="skeleton mt-2 h-4 w-24" /></td>
+            </tr>
+          ))}
+          {shown.map((c) => {
             const st = STATUS[c.status] ?? { label: c.status, variant: 'neutral' };
             const selected = c.case_id === selectedId;
             return (
@@ -24,7 +91,7 @@ export default function CaseQueue({ cases, selectedId, onSelect }) {
                 onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onSelect(c.case_id)}
                 tabIndex={0}
                 aria-selected={selected}
-                className={`border-t border-gray-100 cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-600 ${selected ? 'bg-accent-100 shadow-[inset_5px_0_0_var(--color-accent-600)]' : 'hover:bg-gray-50'}`}
+                className={`border-t border-gray-100 cursor-pointer transition-colors duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-600 ${selected ? 'bg-accent-100 shadow-[inset_5px_0_0_var(--color-accent-600)]' : 'hover:bg-gray-50'}`}
               >
                 <td className="px-5 py-3">
                   <span className="block font-semibold text-gray-800">{c.title}</span>
@@ -41,6 +108,14 @@ export default function CaseQueue({ cases, selectedId, onSelect }) {
           })}
         </tbody>
       </table>
+      {!loading && shown.length === 0 && (
+        <div className="px-5 py-8 text-center text-sm text-gray-600">
+          {query ? <>No cases match “{query}”.</> : <>No cases here.</>}{' '}
+          {(query || group !== 'all') && (
+            <button type="button" className="font-semibold text-accent-700 underline" onClick={() => { setQuery(''); setGroup('all'); }}>Show all cases</button>
+          )}
+        </div>
+      )}
     </div>
   );
 }
