@@ -1,6 +1,7 @@
 """Upload checks: a CA's GSTR-2B and purchase register, with plain errors for bad files."""
 
 import json
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
@@ -36,6 +37,29 @@ def test_gstr2b_problems_are_explained():
     doc = json.loads(TWO_B)
     del doc["data"]["docdata"]["b2b"][0]["inv"][0]["dt"]
     assert "Download it again" in bad(read_gstr2b, json.dumps(doc).encode(), GSTIN, "102026")
+
+
+def test_gstr2b_with_amounts_in_per_rate_items_is_accepted():
+    doc = json.loads(TWO_B)
+    inv = doc["data"]["docdata"]["b2b"][0]["inv"][0]
+    half = {k: str(Decimal(inv.pop(k)) / 2) for k in ("txval", "igst", "cgst", "sgst")}
+    inv["items"] = [{"rt": 18, **half}, {"rt": 18, **half}]  # the portal's own download shape
+    got = read_gstr2b(json.dumps(doc).encode(), GSTIN, "102026")
+    rec = next(r for r in data.portal_records_from_2b(got) if r.inum == inv["inum"])
+    assert rec.txval == 2 * Decimal(half["txval"])
+
+
+@pytest.mark.parametrize("change", [
+    lambda b2b: b2b[0]["inv"][0].update(val="twelve hundred"),  # not an amount
+    lambda b2b: b2b[0]["inv"][0].update(dt="31-02-2026"),       # not a real date
+    lambda b2b: b2b[0]["inv"].insert(0, "SGT/1"),               # an invoice that isn't a record
+    lambda b2b: b2b.insert(0, "Sri Ganesh Traders"),            # a supplier that isn't a record
+])
+def test_a_broken_invoice_gets_a_plain_message(change):
+    doc = json.loads(TWO_B)
+    change(doc["data"]["docdata"]["b2b"])
+    msg = bad(read_gstr2b, json.dumps(doc).encode(), GSTIN, "102026")
+    assert msg == "An invoice in this GSTR-2B is missing or has a wrong field. Download it again."
 
 
 def test_the_sample_register_reads_back_as_the_same_books(tmp_path):
