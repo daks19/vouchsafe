@@ -367,7 +367,10 @@ def test_open_w2_case_suggests_holding_the_gst_and_w1_does_not(client):
     assert case(client, W1)["hold"] is None
 
 
-def test_a_public_host_refuses_live_mode():
+def test_a_public_host_refuses_live_mode(monkeypatch):
+    # placeholder settings, so the host check is what refuses, on a machine with no .env too
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "123:test-token")
+    monkeypatch.setenv("TELEGRAM_DEMO_CHAT", "4242")
     with pytest.raises(SystemExit):
         dashboard.main(["--host", "0.0.0.0", "--channel", "telegram"])
     with pytest.raises(SystemExit):

@@ -137,6 +137,18 @@ left, and what the next person should do first. Keep each entry to a few lines; 
   `/api/me` is refused (401). Prints OK or each problem; exits 1 on any. 60 s timeout for the sleeping free host.
 - Checked: `tests/test_smoke.py` (13 tests, in-process, no network; pass with and without a built frontend), and
   once by hand against https://vouchsafe-demo.onrender.com: OK (it was asleep; about 60 s).
+### 2026-12-02 (GSTR-2B upload messages) · Shai (with Claude)
+
+- Branch `shai/upload-gstr2b`: `uploads.read_gstr2b` (built in #40) no longer puts Python's own error text in the
+  message for a broken invoice, and a malformed supplier or invoice entry gets that message instead of a crash.
+- New tests in `tests/test_uploads.py`: the portal's per-rate `items` shape is accepted, and four broken-invoice
+  cases get the plain message (they fail on main's code, pass now). The rest of the task (not JSON, not GSTR-2B,
+  wrong GSTIN or month, no invoices) was already built and tested in #40.
+### 2026-12-02 (tests without .env) · Shai (with Claude)
+
+- Branch `shai/tests-without-env`: `test_a_public_host_refuses_live_mode` sets placeholder Telegram settings, so
+  the suite passes on a machine with no `.env`. Only the test changed, not `dashboard.py`.
+- Checked: `env -i HOME=$HOME PATH=$PATH uv run pytest -q` with no `.env` (349 passed) and with a `.env` (349 passed).
 
 ### 2026-12-02 (Phase 3 live check) · Dakshan (with Claude)
 

@@ -6,6 +6,8 @@ All notable changes to this project. Newest first. Dates are when the work lande
 
 ### Added
 - `python -m gstagent.smoke <address>`: checks a deployed site (page, mode, demo cases, signed-out refused) and prints OK or each problem.
+- After each case action a short confirmation quotes what happened (e.g. who it was sent to and how); the header stays at the top while scrolling, with the case panel just below it; pages fade in when you switch.
+- Dashboard feel: a clean readiness ring that fills as cases resolve; loading placeholders; gentle fades and a pop on changed counts; a spinner on the approve button while sending; case search, filter chips with counts and sorting; the summary tiles filter the list; the landing page eases in. All motion switches off with the device's reduce-motion setting.
 - **Real messaging** (real mode, `--channel telegram`): a People page per client with a one-time Telegram link for each person; approved messages go only to linked chats; replies (typed or voice) come back to the right case, including a swipe-reply to a specific question; suppliers' messages land in their case.
 - `LLM_PROVIDER=lyzr`: Lyzr Agent Studio for text (translation, reading replies); bill photos use Gemini.
 - **Client setup** (real mode): add a client and upload their GSTR-2B JSON and purchase register CSV; bad files get a plain error naming what to fix; the client's cases open from their own files, in their own name. Credit notes in the register (optional `doc_type` column) match correctly.
@@ -117,6 +119,8 @@ All notable changes to this project. Newest first. Dates are when the work lande
   (`gemini-3.8-flash` → `gemini-3.6-flash` → `gemini-3.5-flash-lite`).
 
 ### Fixed
+- A broken invoice in an uploaded GSTR-2B gets a plain message, not Python's error text, and never crashes the upload.
+- The test suite passes on a machine with no `.env` (`test_a_public_host_refuses_live_mode` sets placeholder Telegram settings).
 - In product mode the phone panel and banner now say Telegram messages go to linked people, not "simulated" or "the demo chat".
 - W1 "still coming" outcome now says "(SIMULATED)", like the CA's IMS actions.
 - Drafting a message could take a minute when Gemini was busy: the backup model answered slowly while the
