@@ -27,6 +27,8 @@ function Workspace({ account }) {
   const [toast, setToast] = useState(null);
   const [busy, setBusy] = useState(false);
   const [guide, setGuide] = useState(null);  // the demo guide's step, or null when closed
+  const [group, setGroup] = useState('all');  // the case list's filter; the tiles set it too
+  const tile = (g) => ({ pressed: group === g, onClick: () => setGroup(group === g ? 'all' : g) });
 
   const refresh = useCallback(async () => {
     try {
@@ -81,12 +83,12 @@ function Workspace({ account }) {
                                     onSelect={setSelectedId} caseIds={cases.map((c) => c.case_id)} />}
       {error && <div role="alert" className="bg-red-50 text-red-700 text-sm px-6 py-2">{error}</div>}
       {busy && (
-        <div role="status" className="no-print fixed bottom-6 right-6 z-10 inline-flex items-center gap-2 rounded-full bg-accent-800 px-4 py-2 text-sm font-semibold text-white shadow-lg">
+        <div role="status" className="no-print fixed bottom-6 right-6 z-10 animate-fade-in-up inline-flex items-center gap-2 rounded-full bg-accent-800 px-4 py-2 text-sm font-semibold text-white shadow-lg">
           <Loader2 aria-hidden="true" className="w-4 h-4 animate-spin motion-reduce:animate-none" />Working…
         </div>
       )}
       {(toast || data?.last_error) && (
-        <div role="alert" className="fixed bottom-6 right-6 z-10 max-w-md rounded-xl bg-red-600 text-white text-sm px-4 py-3 shadow-lg">
+        <div role="alert" className="fixed bottom-6 right-6 z-10 max-w-md rounded-xl bg-red-600 text-white text-sm px-4 py-3 shadow-lg animate-fade-in-up">
           {toast || data.last_error}
           {toast && <button type="button" className="ml-3 underline" onClick={() => setToast(null)}>Dismiss</button>}
         </div>
@@ -113,15 +115,15 @@ function Workspace({ account }) {
       <main className={`p-6 grid gap-5 grid-cols-1 min-[900px]:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] ${demo ? 'min-[1440px]:grid-cols-[224px_minmax(0,1.2fr)_minmax(0,1fr)]' : ''}`}>
         {demo && <div className="hidden min-[1440px]:block"><ClientList clients={clients} /></div>}
         <section className="space-y-5" aria-label="Cases">
-          <Readiness resolved={data?.readiness.resolved ?? 0} total={data?.readiness.total ?? 0}>
+          <Readiness resolved={data?.readiness.resolved ?? 0} total={data?.readiness.total ?? 0} loading={!data}>
           <div className="grid grid-cols-4 gap-3">
-            <StatTile value={cases.length - count('resolved')} label="Open" tone="neutral" />
-            <StatTile value={count('waiting_approval', 'waiting_ca', 'needs_retry')} label="Waiting on you" tone="warning" strong />
-            <StatTile value={count('waiting_reply', 'waiting_supplier')} label="Waiting on others" tone="accent" />
-            <StatTile value={count('resolved')} label="Resolved" tone="success" />
+            <StatTile value={cases.length - count('resolved', 'declined')} label="Open" tone="neutral" {...tile('open')} />
+            <StatTile value={count('waiting_approval', 'waiting_ca', 'needs_retry')} label="Waiting on you" tone="warning" strong {...tile('you')} />
+            <StatTile value={count('waiting_reply', 'waiting_supplier')} label="Waiting on others" tone="accent" {...tile('others')} />
+            <StatTile value={count('resolved', 'declined')} label="Resolved" tone="success" {...tile('done')} />
           </div>
           </Readiness>
-          <CaseQueue cases={cases} selectedId={selectedId} onSelect={setSelectedId} />
+          <CaseQueue cases={cases} selectedId={selectedId} onSelect={setSelectedId} loading={!data} group={group} onGroup={setGroup} />
           <BillUpload busy={busy} act={act} onOpen={setSelectedId} />
           <ReadBack busy={busy} act={act} demo={demo} />
         </section>
