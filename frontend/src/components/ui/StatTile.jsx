@@ -15,7 +15,7 @@ export default function StatTile({ value, label, tone = 'neutral', icon: Icon, s
   return (
     <div className={`rounded-xl py-2 px-2 text-center ${classes} ${strong ? 'border-2 border-amber-400' : 'border'}`}>
       {Icon && <Icon className="w-4 h-4 mx-auto mb-1 opacity-80" />}
-      <span className={`font-display font-bold block ${strong ? 'text-4xl' : 'text-2xl'}`}>{value}</span>
+      <span className={`font-display font-bold block tabular-nums ${strong ? 'text-4xl' : 'text-2xl'}`}>{value}</span>
       <span className="text-xs font-semibold">{label}</span>
     </div>
   );
