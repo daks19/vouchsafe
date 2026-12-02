@@ -102,22 +102,23 @@ export default function App() {
           )}
         </div>
       </header>
-      <main className="p-6 grid gap-6 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] xl:grid-cols-[200px_minmax(0,1.2fr)_minmax(0,1fr)]">
-        <div className="hidden xl:block"><ClientList clients={clients} /></div>
-        <section className="space-y-4" aria-label="Cases">
-          <Readiness resolved={data?.readiness.resolved ?? 0} total={data?.readiness.total ?? 0} />
-          <div className="grid grid-cols-4 gap-3 items-end">
+      <main className="p-6 grid gap-5 grid-cols-1 min-[900px]:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] min-[1440px]:grid-cols-[224px_minmax(0,1.2fr)_minmax(0,1fr)]">
+        <div className="hidden min-[1440px]:block"><ClientList clients={clients} /></div>
+        <section className="space-y-5" aria-label="Cases">
+          <Readiness resolved={data?.readiness.resolved ?? 0} total={data?.readiness.total ?? 0}>
+          <div className="grid grid-cols-4 gap-3">
             <StatTile value={cases.length - count('resolved')} label="Open" tone="neutral" />
             <StatTile value={count('waiting_approval', 'waiting_ca', 'needs_retry')} label="Waiting on you" tone="warning" strong />
             <StatTile value={count('waiting_reply', 'waiting_supplier')} label="Waiting on others" tone="accent" />
             <StatTile value={count('resolved')} label="Resolved" tone="success" />
           </div>
+          </Readiness>
           <CaseQueue cases={cases} selectedId={selectedId} onSelect={setSelectedId} />
           <BillUpload busy={busy} act={act} onOpen={setSelectedId} />
           <ReadBack busy={busy} act={act} />
         </section>
-        <section className={`card p-6 space-y-5 self-start lg:sticky lg:overflow-y-auto ${guide === null ? 'lg:top-4 lg:max-h-[calc(100vh-2rem)]'
-          : 'lg:top-28 lg:max-h-[calc(100vh-8rem)]' /* below the demo guide strip */}`} aria-label="Case detail">
+        <section className={`card p-5 space-y-5 self-start min-[900px]:sticky min-[900px]:overflow-y-auto ${guide === null ? 'min-[900px]:top-4 min-[900px]:max-h-[calc(100vh-2rem)]'
+          : 'min-[900px]:top-28 min-[900px]:max-h-[calc(100vh-8rem)]' /* below the demo guide strip */}`} aria-label="Case detail">
           {detail
             ? <CaseDetail key={detail.case_id} detail={detail} busy={busy} channel={data?.channel}
                           onApprove={(approve, sha256) => on('approve')({ approve, sha256 })}

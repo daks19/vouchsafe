@@ -5,6 +5,7 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Added
+- Dashboard spacing: one padding and gap size for every card, the readiness ring and counts in one summary card with equal tiles, the client list only from 1440 px wide, two columns from 900 px.
 - Dashboard look and feel for the projector: 12 px minimum labels, a clear selected case, a two-column queue that fits all six cases at 1280×720, readable stat tiles with *Waiting on you* first, visible focus everywhere, a *Working…* sign while a request runs (UI only, no server change).
 - Dashboard structure: an app header with the client and mode, the case queue first, and the case panel split into *Overview* and *Rules and audit trail* tabs (both still print).
 - The demo script and the demo guide show the W2 side-by-side on Tumkur Steel Works (guide step 9 of 14).
