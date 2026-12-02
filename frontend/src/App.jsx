@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { MousePointerClick, Presentation, ShieldAlert } from 'lucide-react';
+import { Loader2, MousePointerClick, Presentation, ShieldAlert } from 'lucide-react';
 import { caseAction, getCase, getCases, getClients, post } from './api';
 import ClientList from './components/ClientList';
 import Readiness from './components/Readiness';
@@ -74,6 +74,11 @@ export default function App() {
       {guide !== null && <DemoGuide step={guide} setStep={setGuide} onClose={() => setGuide(null)}
                                     onSelect={setSelectedId} caseIds={cases.map((c) => c.case_id)} />}
       {error && <div role="alert" className="bg-red-50 text-red-700 text-sm px-6 py-2">{error}</div>}
+      {busy && (
+        <div role="status" className="no-print fixed bottom-6 right-6 z-10 inline-flex items-center gap-2 rounded-full bg-accent-800 px-4 py-2 text-sm font-semibold text-white shadow-lg">
+          <Loader2 aria-hidden="true" className="w-4 h-4 animate-spin motion-reduce:animate-none" />Working…
+        </div>
+      )}
       {(toast || data?.last_error) && (
         <div role="alert" className="fixed bottom-6 right-6 z-10 max-w-md rounded-xl bg-red-600 text-white text-sm px-4 py-3 shadow-lg">
           {toast || data.last_error}
