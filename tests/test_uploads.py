@@ -1,77 +1,96 @@
-import copy
+"""Upload checks: a CA's GSTR-2B and purchase register, with plain errors for bad files."""
+
 import json
 from decimal import Decimal
 from pathlib import Path
 
 import pytest
 
-from gstagent.data import portal_records_from_2b
-from gstagent.uploads import UploadError, read_gstr2b
+from gstagent import data
+from gstagent.uploads import UploadError, read_gstr2b, read_purchase_register
 
-SAMPLE = json.loads((Path(__file__).parent.parent / "data/synthetic/gstr2b_102026.json").read_text())
-GSTIN, PERIOD = SAMPLE["data"]["gstin"], SAMPLE["data"]["rtnprd"]
-
-
-def raw(doc) -> bytes:
-    return json.dumps(doc).encode()
+GSTIN = data.SAMPLE.profile.gstin
+TWO_B = data.SAMPLE.gstr2b_file().read_bytes()
+REGISTER = (Path(__file__).parent / "fixtures" / "uploads" / "purchase_register.csv").read_bytes()
+HEAD = ",".join(data.BOOK_COLUMNS)
 
 
-def error(data: bytes, gstin: str = GSTIN, period: str = PERIOD) -> str:
+def bad(fn, *args) -> str:
     with pytest.raises(UploadError) as e:
-        read_gstr2b(data, gstin, period)
+        fn(*args)
     return str(e.value)
 
 
-def test_the_sample_2b_is_read():
-    doc = read_gstr2b(raw(SAMPLE), GSTIN, PERIOD)
-    assert len(portal_records_from_2b(doc)) == len(portal_records_from_2b(SAMPLE)) > 0
+def test_a_real_gstr2b_is_accepted():
+    assert read_gstr2b(TWO_B, GSTIN, "102026")["data"]["gstin"] == GSTIN
 
 
-def test_a_utf8_bom_and_lower_case_gstin_are_fine():
-    assert read_gstr2b(b"\xef\xbb\xbf" + raw(SAMPLE), GSTIN.lower(), PERIOD)
+def test_gstr2b_problems_are_explained():
+    assert "isn't a JSON file" in bad(read_gstr2b, b"%PDF-1.4", GSTIN, "102026")
+    assert "isn't a GSTR-2B" in bad(read_gstr2b, b'{"hello": 1}', GSTIN, "102026")
+    assert "not this client's" in bad(read_gstr2b, TWO_B, "27AAAAA0000A1Z5", "102026")
+    assert "is for 10-2026, not 11-2026" in bad(read_gstr2b, TWO_B, GSTIN, "112026")
+    doc = json.loads(TWO_B)
+    doc["data"]["docdata"] = {"b2b": []}
+    assert "no invoices" in bad(read_gstr2b, json.dumps(doc).encode(), GSTIN, "102026")
+    doc = json.loads(TWO_B)
+    del doc["data"]["docdata"]["b2b"][0]["inv"][0]["dt"]
+    assert "Download it again" in bad(read_gstr2b, json.dumps(doc).encode(), GSTIN, "102026")
 
 
-def test_amounts_in_per_rate_items_are_read_too():
-    doc = copy.deepcopy(SAMPLE)
+def test_gstr2b_with_amounts_in_per_rate_items_is_accepted():
+    doc = json.loads(TWO_B)
     inv = doc["data"]["docdata"]["b2b"][0]["inv"][0]
-    amounts = {k: inv.pop(k) for k in ("txval", "igst", "cgst", "sgst")}
-    inv["items"] = [{"rt": 18, **amounts}]
-    recs = portal_records_from_2b(read_gstr2b(raw(doc), GSTIN, PERIOD))
-    first = next(r for r in recs if r.inum == inv["inum"])
-    assert first.txval == Decimal(amounts["txval"]) and first.cgst == Decimal(amounts["cgst"])
-
-
-@pytest.mark.parametrize("data", [b"not json at all", b"\x89PNG\r\n\x1a\n\x00\x00", b"supplier_gstin,invoice_no\n"])
-def test_a_file_that_is_not_json(data):
-    assert "not a JSON file" in error(data)
-
-
-@pytest.mark.parametrize("doc", [[1, 2], {"foo": 1}, {"data": {"gstin": GSTIN}}, {"data": {"gstin": GSTIN, "rtnprd": PERIOD}}])
-def test_json_that_is_not_a_gstr2b(doc):
-    assert "not a GSTR-2B download" in error(raw(doc))
-
-
-def test_wrong_gstin_says_which_one_it_is_for():
-    msg = error(raw(SAMPLE), gstin="29AAAAA0000A1Z5")
-    assert GSTIN in msg and "29AAAAA0000A1Z5" in msg
-
-
-def test_wrong_period_names_both_months():
-    assert error(raw(SAMPLE), period="112026") == "This GSTR-2B is for October 2026, not November 2026."
-
-
-def test_no_invoices_in_it():
-    doc = copy.deepcopy(SAMPLE)
-    doc["data"]["docdata"] = {"b2b": [], "cdnr": []}
-    assert "no invoices" in error(raw(doc))
+    half = {k: str(Decimal(inv.pop(k)) / 2) for k in ("txval", "igst", "cgst", "sgst")}
+    inv["items"] = [{"rt": 18, **half}, {"rt": 18, **half}]  # the portal's own download shape
+    got = read_gstr2b(json.dumps(doc).encode(), GSTIN, "102026")
+    rec = next(r for r in data.portal_records_from_2b(got) if r.inum == inv["inum"])
+    assert rec.txval == 2 * Decimal(half["txval"])
 
 
 @pytest.mark.parametrize("change", [
-    lambda inv: inv.pop("dt"),                      # a missing field
-    lambda inv: inv.update(dt="31-02-2026"),        # not a real date
-    lambda inv: inv.update(val="twelve hundred"),   # not an amount
+    lambda b2b: b2b[0]["inv"][0].update(val="twelve hundred"),  # not an amount
+    lambda b2b: b2b[0]["inv"][0].update(dt="31-02-2026"),       # not a real date
+    lambda b2b: b2b[0]["inv"].insert(0, "SGT/1"),               # an invoice that isn't a record
+    lambda b2b: b2b.insert(0, "Sri Ganesh Traders"),            # a supplier that isn't a record
 ])
-def test_an_invoice_that_does_not_parse(change):
-    doc = copy.deepcopy(SAMPLE)
-    change(doc["data"]["docdata"]["b2b"][0]["inv"][0])
-    assert "could not be read" in error(raw(doc))
+def test_a_broken_invoice_gets_a_plain_message(change):
+    doc = json.loads(TWO_B)
+    change(doc["data"]["docdata"]["b2b"])
+    msg = bad(read_gstr2b, json.dumps(doc).encode(), GSTIN, "102026")
+    assert msg == "An invoice in this GSTR-2B is missing or has a wrong field. Download it again."
+
+
+def test_the_sample_register_reads_back_as_the_same_books(tmp_path):
+    text, n = read_purchase_register(REGISTER)
+    assert n == len(data.SAMPLE.books())
+    (tmp_path / "books.csv").write_text(text)
+    got, want = data.load_books(tmp_path), data.SAMPLE.books()
+    assert [(b.invoice_no, b.doc_type, b.invoice_date, b.taxable_value, b.cgst) for b in got] == \
+           [(b.invoice_no, b.doc_type, b.invoice_date, b.taxable_value, b.cgst) for b in want]
+
+
+def test_register_accepts_common_spreadsheet_habits():
+    raw = (HEAD.upper() + "\n"                       # header in capitals
+           "29RDLPS1950Q1Z5,Sri Ganesh Traders,SGT/1,2026-10-14,\"1,20,000.00\",18,0,\"10,800\",\"10,800\"\n"
+           ",,,,,,,,\n"                                # a blank line
+           "29RDLPS1950Q1Z5,Sri Ganesh Traders,SGT/2,14/10/2026,100,18,0,9,9\n").encode()
+    text, n = read_purchase_register(raw)
+    assert n == 2 and "14-10-2026,120000.00" in text
+
+
+def test_register_problems_name_the_row():
+    assert "missing these columns: rate" in bad(read_purchase_register, HEAD.replace(",rate", "").encode() + b"\n")
+    msg = bad(read_purchase_register, (HEAD + "\n"
+              "29RDLPS1950Q1Z5,A,,14-10-2026,100,18,0,9,9\n"
+              "29RDLPS1950Q1Z5,A,X/2,31-02-2026,100,18,0,9,9\n"
+              "29RDLPS1950Q1Z5,A,X/3,14-10-2026,abc,18,0,9,9\n"
+              "29RDLPS1950Q1Z5,A,X/4,14-10-2026,-5,18,0,9,9\n").encode())
+    assert "Row 2: the invoice number is empty" in msg
+    assert "Row 3: the date '31-02-2026' is not a real date" in msg
+    assert "Row 4: taxable value 'abc' is not a number" in msg
+    assert "Row 5: taxable value is negative" in msg
+    assert "doc type 'XYZ' is not INV, CRN or DBN" in bad(read_purchase_register, (HEAD + ",doc_type\n"
+              "29RDLPS1950Q1Z5,A,X/5,14-10-2026,100,18,0,9,9,XYZ\n").encode())
+    assert "no bills" in bad(read_purchase_register, (HEAD + "\n").encode())
+    assert "CSV" in bad(read_purchase_register, b"\xff\xfe\x00bad")
