@@ -57,6 +57,7 @@ export default function App() {
   const on = (action) => (body) => act(() => caseAction(selectedId, action, body));
 
   const cases = data?.cases ?? [];
+  const client = clients.find((c) => c.active);
   const count = (...s) => cases.filter((c) => s.includes(c.status)).length;
 
   return (
@@ -79,14 +80,22 @@ export default function App() {
           {toast && <button type="button" className="ml-3 underline" onClick={() => setToast(null)}>Dismiss</button>}
         </div>
       )}
-      <header className="px-6 pt-5 flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-display font-bold text-gray-900">Vouchsafe <span className="text-gray-400 font-medium">CA workspace</span></h1>
-        {guide === null && (
-          <button type="button" onClick={() => setGuide(0)}
-                  className="no-print inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-semibold text-gray-700 hover:bg-gray-50">
-            <Presentation className="w-4 h-4" />Demo guide
-          </button>
-        )}
+      <header className="no-print border-b border-gray-200 bg-white px-6 py-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div className="flex items-center gap-2.5">
+          <span aria-hidden="true" className="grid h-8 w-8 place-items-center rounded-lg bg-accent-600 font-display text-lg font-bold text-white">V</span>
+          <h1 className="text-xl font-display font-bold text-gray-900">Vouchsafe <span className="font-medium text-gray-400">CA workspace</span></h1>
+        </div>
+        {client && <p className="text-sm text-gray-600 border-l border-gray-200 pl-4">Client: <span className="font-semibold text-gray-900">{client.name}</span></p>}
+        <div className="ml-auto flex items-center gap-3">
+          {data && <span className="rounded-full border border-gray-200 bg-gray-50 px-2.5 py-1 text-xs font-semibold text-gray-600">
+            {data.channel === 'telegram' ? 'Live: Telegram demo chat' : 'Offline demo'}</span>}
+          {guide === null && (
+            <button type="button" onClick={() => setGuide(0)}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-semibold text-gray-700 hover:bg-gray-50">
+              <Presentation className="w-4 h-4" />Demo guide
+            </button>
+          )}
+        </div>
       </header>
       <main className="p-6 grid gap-6 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] xl:grid-cols-[200px_minmax(0,1.2fr)_minmax(0,1fr)]">
         <div className="hidden xl:block"><ClientList clients={clients} /></div>
@@ -98,14 +107,14 @@ export default function App() {
             <StatTile value={count('waiting_reply', 'waiting_supplier')} label="Waiting on others" tone="accent" />
             <StatTile value={count('resolved')} label="Resolved" tone="success" />
           </div>
-          <BillUpload busy={busy} act={act} onOpen={setSelectedId} />
           <CaseQueue cases={cases} selectedId={selectedId} onSelect={setSelectedId} />
+          <BillUpload busy={busy} act={act} onOpen={setSelectedId} />
           <ReadBack busy={busy} act={act} />
         </section>
         <section className={`card p-6 space-y-5 self-start lg:sticky lg:overflow-y-auto ${guide === null ? 'lg:top-4 lg:max-h-[calc(100vh-2rem)]'
           : 'lg:top-28 lg:max-h-[calc(100vh-8rem)]' /* below the demo guide strip */}`} aria-label="Case detail">
           {detail
-            ? <CaseDetail detail={detail} busy={busy} channel={data?.channel}
+            ? <CaseDetail key={detail.case_id} detail={detail} busy={busy} channel={data?.channel}
                           onApprove={(approve, sha256) => on('approve')({ approve, sha256 })}
                           onDecide={on('decide')} onRetry={() => on('retry')()} />
             : <p className="text-gray-400">Select a case to see what it is waiting for.</p>}

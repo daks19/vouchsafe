@@ -61,6 +61,9 @@ function Approval({ w, busy, onApprove, caseId }) {
 
 export default function CaseDetail({ detail: d, busy, onApprove, onDecide, onRetry, channel }) {
   const f = d.facts, w = d.waiting, st = STATUS[d.status] ?? { label: d.status, variant: 'neutral' };
+  const [tab, setTab] = useState('case');
+  const tabs = [['case', 'Overview'], ['audit', `Rules and audit trail (${d.timeline.length})`]];
+  const shown = (id) => (tab === id ? 'space-y-5' : 'space-y-5 hidden print:block');  // print keeps both tabs
   return (
     <div className="space-y-5" id="case-print">
       {d.workflow === 'W3' && (
@@ -78,14 +81,60 @@ export default function CaseDetail({ detail: d, busy, onApprove, onDecide, onRet
         <h2 className="text-xl font-display font-bold text-gray-900">{f.supplier ?? f.ctin} {f.invoice_no ?? ''}</h2>
         <p className="text-sm text-gray-600">{WORKFLOW[d.workflow]?.issue}{f.invoice_date ? ` · invoice dated ${f.invoice_date.split('-').reverse().join('-')}` : ''}</p>
         {d.outcome && <p className="mt-2 text-sm font-semibold text-emerald-700">{d.outcome}</p>}
+      </div>
+
+      <div role="tablist" aria-label="Case sections" className="no-print flex gap-1 border-b border-gray-200">
+        {tabs.map(([id, label]) => (
+          <button key={id} type="button" role="tab" id={`tab-${id}`} aria-selected={tab === id} aria-controls={`panel-${id}`}
+                  onClick={() => setTab(id)}
+                  className={`-mb-px border-b-2 px-3 py-2 text-sm font-semibold ${tab === id ? 'border-accent-600 text-accent-700' : 'border-transparent text-gray-500 hover:text-gray-800'}`}>
+            {label}
+          </button>
+        ))}
+      </div>
+
+      <div role="tabpanel" id="panel-case" aria-labelledby="tab-case" className={shown('case')}>
+        {w?.type === 'approval' && <Approval w={w} busy={busy} onApprove={onApprove} caseId={d.case_id} />}
+        {w?.type === 'ca_decision' && <DecisionPanel key={w.sha256} waiting={w} busy={busy} onDecide={onDecide} />}
+        {w?.type === 'reply' && <p className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">Waiting for {w.from} to reply on the phone.</p>}
+        {w?.type === 'event' && <p className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">Waiting for the supplier to file GSTR-1A. Portal checks so far: {w.checks_done}.</p>}
+        {d.status === 'needs_retry' && (
+          <button type="button" disabled={busy} onClick={onRetry}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"><RotateCw className="w-4 h-4" />Try again</button>
+        )}
+
+        {d.compare && (
+          <div>
+            <H>Bill vs what the supplier filed</H>
+            <table className="w-full text-sm border border-gray-200 rounded-lg overflow-hidden">
+              <thead className="bg-gray-50 text-xs text-gray-600">
+                <tr><th className="px-3 py-1.5 text-left font-semibold"></th><th className="px-3 py-1.5 text-left font-semibold">Shop's bill</th>
+                  <th className="px-3 py-1.5 text-left font-semibold">Supplier filed (GSTR-2B)</th></tr>
+              </thead>
+              <tbody>
+                {d.compare.rows.map((r) => (
+                  <tr key={r.label} className="border-t border-gray-100">
+                    <th scope="row" className="px-3 py-1.5 text-left font-normal text-gray-600">{r.label}</th>
+                    <td className={`px-3 py-1.5 ${r.differs ? 'bg-amber-50 font-semibold text-amber-900' : ''}`}>{r.bill}</td>
+                    <td className={`px-3 py-1.5 ${r.differs ? 'bg-amber-50 font-semibold text-amber-900' : ''}`}>
+                      {r.filed}{r.differs && <span className="ml-2 text-xs font-normal">(differs)</span>}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="mt-1.5 text-sm text-gray-800">{d.compare.says}</p>
+          </div>
+        )}
+
         {d.hold && (
-          <p className="mt-2 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+          <p className="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
             <span className="font-semibold">Payment tip for the owner:</span> hold back {d.hold} (the GST at risk on this bill) from the
             next payment to {f.supplier} until it shows in your GSTR-2B. Pay it once they file. Advice only: Vouchsafe never moves money.
           </p>
         )}
         {d.deadlines?.length > 0 && (
-          <ul className="mt-2 flex flex-wrap gap-2" aria-label="Deadlines">
+          <ul className="flex flex-wrap gap-2" aria-label="Deadlines">
             {d.deadlines.map((x) => (
               <li key={x.rule} title={`Rule card ${x.rule}`}
                   className={`rounded-lg border px-2.5 py-1 text-xs ${x.days_left < 15 ? 'border-red-300 bg-red-50 text-red-800'
@@ -96,80 +145,49 @@ export default function CaseDetail({ detail: d, busy, onApprove, onDecide, onRet
             ))}
           </ul>
         )}
-      </div>
+        <PhoneChat detail={d} channel={channel} />
 
-      {d.compare && (
-        <div>
-          <H>Bill vs what the supplier filed</H>
-          <table className="w-full text-sm border border-gray-200 rounded-lg overflow-hidden">
-            <thead className="bg-gray-50 text-xs text-gray-600">
-              <tr><th className="px-3 py-1.5 text-left font-semibold"></th><th className="px-3 py-1.5 text-left font-semibold">Shop's bill</th>
-                <th className="px-3 py-1.5 text-left font-semibold">Supplier filed (GSTR-2B)</th></tr>
-            </thead>
-            <tbody>
-              {d.compare.rows.map((r) => (
-                <tr key={r.label} className="border-t border-gray-100">
-                  <th scope="row" className="px-3 py-1.5 text-left font-normal text-gray-600">{r.label}</th>
-                  <td className={`px-3 py-1.5 ${r.differs ? 'bg-amber-50 font-semibold text-amber-900' : ''}`}>{r.bill}</td>
-                  <td className={`px-3 py-1.5 ${r.differs ? 'bg-amber-50 font-semibold text-amber-900' : ''}`}>
-                    {r.filed}{r.differs && <span className="ml-2 text-xs font-normal">(differs)</span>}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="mt-1.5 text-sm text-gray-800">{d.compare.says}</p>
-        </div>
-      )}
-
-      {w?.type === 'approval' && <Approval w={w} busy={busy} onApprove={onApprove} caseId={d.case_id} />}
-      {w?.type === 'ca_decision' && <DecisionPanel key={w.sha256} waiting={w} busy={busy} onDecide={onDecide} />}
-      {w?.type === 'reply' && <p className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">Waiting for {w.from} to reply on the phone.</p>}
-      {w?.type === 'event' && <p className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">Waiting for the supplier to file GSTR-1A. Portal checks so far: {w.checks_done}.</p>}
-      {d.status === 'needs_retry' && (
-        <button type="button" disabled={busy} onClick={onRetry}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"><RotateCw className="w-4 h-4" />Try again</button>
-      )}
-
-      <PhoneChat detail={d} channel={channel} />
-
-      <div>
-        <H>Rules applied</H>
-        <ul className="space-y-1 text-xs text-gray-600">
-          {d.rules.map((r) => <li key={r.id}><span className="font-mono text-accent-700">{r.id}</span> {r.title}<br /><span className="text-gray-400">{r.citations[0]}</span></li>)}
-        </ul>
-      </div>
-
-      {d.workflow === 'W3' && d.snapshots.length > 0 && (
-        <div>
-          <div className="flex items-center justify-between">
-            <H>Proof (SIMULATED portal)</H>
-            <button type="button" onClick={() => window.print()}
-                    className="no-print inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50">
-              <Printer className="w-3.5 h-3.5" />Print / save as PDF
-            </button>
+        {d.workflow === 'W3' && d.snapshots.length > 0 && (
+          <div>
+            <div className="flex items-center justify-between">
+              <H>Proof (SIMULATED portal)</H>
+              <button type="button" onClick={() => window.print()}
+                      className="no-print inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50">
+                <Printer className="w-3.5 h-3.5" />Print / save as PDF
+              </button>
+            </div>
+            <table className="w-full text-xs">
+              <thead className="text-gray-400"><tr><th className="text-left">Invoice</th><th className="text-left">GSTR-2B</th><th className="text-left">Observed</th><th className="text-left">Snapshot</th></tr></thead>
+              <tbody>
+                {d.snapshots.map((s) => (
+                  <tr key={s.sha256} className="border-t border-gray-100">
+                    <td className="py-1">{s.invoice_no}</td>
+                    <td>{s.gstr2b_period.slice(0, 2)}-{s.gstr2b_period.slice(2)}: {s.in_gstr2b ? 'reported' : 'not reported'}</td>
+                    <td>{istDate(s.taken_at)}</td>
+                    <td className="font-mono">{s.sha256.slice(0, 12)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="text-xs text-gray-500 mt-1">Status on the purchase date: not available (no snapshot was taken then).</p>
+            {w?.missing?.length > 0 && <p className="text-xs text-gray-600 mt-1"><FileCheck2 className="w-3.5 h-3.5 inline mr-1" />Missing: {w.missing.map((k) => DOCUMENT[k] ?? k).join(', ')}</p>}
           </div>
-          <table className="w-full text-xs">
-            <thead className="text-gray-400"><tr><th className="text-left">Invoice</th><th className="text-left">GSTR-2B</th><th className="text-left">Observed</th><th className="text-left">Snapshot</th></tr></thead>
-            <tbody>
-              {d.snapshots.map((s) => (
-                <tr key={s.sha256} className="border-t border-gray-100">
-                  <td className="py-1">{s.invoice_no}</td>
-                  <td>{s.gstr2b_period.slice(0, 2)}-{s.gstr2b_period.slice(2)}: {s.in_gstr2b ? 'reported' : 'not reported'}</td>
-                  <td>{istDate(s.taken_at)}</td>
-                  <td className="font-mono">{s.sha256.slice(0, 12)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="text-xs text-gray-500 mt-1">Status on the purchase date: not available (no snapshot was taken then).</p>
-          {w?.missing?.length > 0 && <p className="text-xs text-gray-600 mt-1"><FileCheck2 className="w-3.5 h-3.5 inline mr-1" />Missing: {w.missing.map((k) => DOCUMENT[k] ?? k).join(', ')}</p>}
-        </div>
-      )}
+        )}
 
-      <div>
-        <H>Audit trail</H>
-        <Timeline items={d.timeline} />
+      </div>
+
+      <div role="tabpanel" id="panel-audit" aria-labelledby="tab-audit" className={shown('audit')}>
+        <div>
+          <H>Rules applied</H>
+          <ul className="space-y-1 text-xs text-gray-600">
+            {d.rules.map((r) => <li key={r.id}><span className="font-mono text-accent-700">{r.id}</span> {r.title}<br /><span className="text-gray-400">{r.citations[0]}</span></li>)}
+          </ul>
+        </div>
+
+        <div>
+          <H>Audit trail</H>
+          <Timeline items={d.timeline} />
+        </div>
       </div>
     </div>
   );

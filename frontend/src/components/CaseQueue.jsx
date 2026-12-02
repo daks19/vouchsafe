@@ -5,6 +5,7 @@ import { STATUS, WORKFLOW } from '../status';
 export default function CaseQueue({ cases, selectedId, onSelect }) {
   return (
     <div className="card overflow-hidden">
+      <h2 className="px-4 pt-3 pb-2 text-sm font-bold text-gray-900">Cases this month <span className="font-normal text-gray-500">({cases.length})</span></h2>
       <table className="w-full text-base">
         <thead className="bg-gray-50 text-xs uppercase tracking-wider text-gray-500">
           <tr>
