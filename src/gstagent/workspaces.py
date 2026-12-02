@@ -9,8 +9,10 @@ Requests to /api/w/<client id>/... go to that client's workspace, only for the C
 from __future__ import annotations
 
 import json
+import logging
 import re
 import threading
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Callable
 
@@ -21,9 +23,12 @@ from pydantic import BaseModel
 
 from gstagent import data, gstin, language
 from gstagent.accounts import SESSION_DAYS, AccountError, Store, Throttle
+from gstagent.agent.cases import CAFE_HELPER
+from gstagent.channels import live, telegram
 from gstagent.mock_gstn.app import make_portal
 from gstagent.uploads import UploadError, read_gstr2b, read_purchase_register
 
+log = logging.getLogger("gstagent.workspaces")
 COOKIE = "vs_session"
 SAMPLE_NAME = "Sri Lakshmi Agro Traders (sample)"
 MAX_UPLOAD = 20_000_000
@@ -50,9 +55,19 @@ class NewClient(BaseModel):
     scheme: str = "regular_monthly"
 
 
-def make_real_app(var: Path, workspace: Callable[..., FastAPI]) -> FastAPI:
+def person_of(case_id: str, to: str, ctin: str | None) -> str:
+    """Who a case's message is for: the shop's goods receiver (or the café helper), a supplier, or the owner."""
+    if to == "owner":
+        return "owner"
+    if case_id.startswith("W1:"):
+        return "cafe" if to == CAFE_HELPER else "receiver"
+    return f"supplier:{ctin}"
+
+
+def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "none", tg=telegram) -> FastAPI:
     """`var` holds the accounts database and one cases database per client. `workspace(**kw)` builds a client's
-    workspace (the dashboard's `make_app` with the run's settings)."""
+    workspace (the dashboard's `make_app` with the run's settings). With `channel="telegram"` each person linked to a
+    client gets that client's messages in their own chat; `tg` is the Telegram module (a fake in tests)."""
     var.mkdir(parents=True, exist_ok=True)
     store, throttle = Store(var / "accounts.db"), Throttle()
     spaces: dict[int, FastAPI] = {}
@@ -61,12 +76,30 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI]) -> FastAPI:
     def shop_of(client: dict) -> data.Shop:
         return data.SAMPLE if client["kind"] == "sample" else data.Shop(var / "clients" / str(client["id"]))
 
+    def sender(client: dict) -> Callable[[dict], str] | None:
+        """Approved messages go to the right person's linked chat, and only there."""
+        if channel != "telegram":
+            return None
+
+        def send(item: dict) -> str:
+            person = person_of(item.get("case_id", ""), item["to"], item.get("ctin"))
+            chat = store.chat_for(client["id"], person)
+            if chat is None:
+                raise tg.TelegramError(f"{item['to']} hasn't linked Telegram yet. Share their link from this "
+                                       "client's People page, then press Try again.")
+            ids: list[int] = []
+            how = live.deliver(item, tg, chat_id=chat, to=item["to"], sent=ids)
+            if item.get("case_id"):
+                store.remember_sent(chat, ids, client["id"], item["case_id"])
+            return how
+        return send
+
     def space_for(client: dict) -> FastAPI:
         with spaces_lock:
             if client["id"] not in spaces:
                 shop = shop_of(client)
                 spaces[client["id"]] = workspace(mode="real", db=str(var / f"client-{client['id']}.db"),
-                                                 portal_app=make_portal(shop), shop=shop,
+                                                 portal_app=make_portal(shop), shop=shop, send=sender(client),
                                                  lang=shop.profile.preferred_language)
             return spaces[client["id"]]
 
@@ -105,7 +138,89 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI]) -> FastAPI:
                             samesite="lax", secure=https)
         return {"ok": True}
 
-    app = FastAPI(title="Vouchsafe")
+    # --- Telegram: who is who, and incoming messages ------------------------------------------------------------
+    def people(client: dict) -> list[dict]:
+        """Everyone Vouchsafe may message for this client: the shop's goods receiver, the owner, the café helper,
+        and each supplier with an open case."""
+        shop = shop_of(client)
+        rows = [("receiver", shop.receiver, "Answers whether goods arrived"),
+                ("owner", f"Owner of {shop.profile.trade_name}", "Hears the read-back before filing"),
+                ("cafe", CAFE_HELPER, "Checks in person when the shop can't answer")]
+        if shop.ready():
+            seen = set()
+            for c in space_for(client).state.scenario["cases"].values():
+                f = c["facts"]
+                if c["workflow"] == "W2" and f["ctin"] not in seen:
+                    seen.add(f["ctin"])
+                    rows.append((f"supplier:{f['ctin']}", f["supplier"], "Supplier asked to fix their filing"))
+        linked = store.linked(client["id"])
+        bot = tg.bot_username() if channel == "telegram" else None
+        return [{"person": p, "label": label, "role": role, "linked": p in linked,
+                 "link": f"https://t.me/{bot}?start={store.invite(client['id'], p, label)}" if bot and p not in linked
+                 else None} for p, label, role in rows]
+
+    def say(chat: str, text: str) -> None:
+        try:
+            tg.send_text(text, chat)
+        except tg.TelegramError:
+            log.exception("could not answer chat %s", chat)
+
+    def waiting_on(client_id: int, person: str) -> list[str]:
+        """The cases of this client waiting for a reply from this person."""
+        client = store.client_by_id(client_id)
+        if client is None or not shop_of(client).ready():
+            return []
+        st = space_for(client).state.scenario
+        out = []
+        for cid in st["cases"]:
+            v = st["agent"].view(cid)
+            if (v["waiting"] or {}).get("type") == "reply" and \
+                    person_of(cid, (v["facts"] or {}).get("to", ""), (v["facts"] or {}).get("ctin")) == person:
+                out.append(cid)
+        return out
+
+    def on_message(m: dict) -> None:
+        """A Telegram message: a link being used, or a reply to the right case."""
+        chat = m["from"]
+        if m["type"] == "text" and m["text"].startswith("/start"):
+            token = m["text"].partition(" ")[2].strip()
+            got = store.link(token, chat) if token else None
+            if got is None:
+                return say(chat, "This link isn't valid any more. Ask your accountant for a new one.")
+            name = store.client_by_id(got["client_id"])["name"]
+            return say(chat, f"Linked to {name} as: {got['label']}. Questions about bills will come to this chat; "
+                             "you can answer by typing or by voice.")
+        roles = store.roles_of(chat)
+        if not roles:
+            return say(chat, "This chat isn't linked to a business yet. Ask your accountant for your link.")
+        waiting = [(r["client_id"], cid) for r in roles for cid in waiting_on(r["client_id"], r["person"])]
+        swiped = store.case_of_message(chat, m["reply_to"]) if m.get("reply_to") else None
+        if swiped and (swiped["client_id"], swiped["case_id"]) in waiting:
+            waiting = [(swiped["client_id"], swiped["case_id"])]  # they answered that exact question
+        if len(waiting) > 1:
+            return say(chat, "Several questions are waiting for you. Swipe the one you are answering and reply to it.")
+        if waiting:
+            client_id, case_id = waiting[0]
+            return space_for(store.client_by_id(client_id)).state.on_message(m, case_id)
+        for r in roles:  # a supplier writing back: kept on their open case for the CA to read
+            c = store.client_by_id(r["client_id"])
+            if not (r["person"].startswith("supplier:") and c and shop_of(c).ready()):
+                continue
+            ws, ctin = space_for(c).state, r["person"].removeprefix("supplier:")
+            for cid, case in ws.scenario["cases"].items():
+                if case["workflow"] == "W2" and case["facts"]["ctin"] == ctin:
+                    said = m["text"] if m["type"] == "text" else "(a voice message)"
+                    ws.note(cid, "supplier.replied", f"{r['label']} wrote: {said}")
+                    return say(chat, "Thank you. Your message is with the accountant.")
+        say(chat, "Thank you. Nothing is waiting for your answer right now.")
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        if channel == "telegram":
+            threading.Thread(target=tg.poll, args=(on_message,), kwargs={"everyone": True}, daemon=True).start()
+        yield
+
+    app = FastAPI(title="Vouchsafe", lifespan=lifespan)
 
     @app.exception_handler(AccountError)
     async def account_error(request: Request, e: AccountError):
@@ -196,6 +311,13 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI]) -> FastAPI:
         (shop_of(client).dir / "books.csv").write_text(text)
         return {**summary(client), "bills": n}
 
+    @app.get("/api/clients/{client_id}/people")
+    def client_people(client_id: int, request: Request):
+        client = store.client_of(signed_in(request)["id"], client_id)
+        if client is None:
+            raise HTTPException(404, "No such client.")
+        return {"telegram": channel == "telegram", "people": people(client)}
+
     @app.post("/api/clients/sample")
     def add_sample(request: Request):
         """A client made from the sample data, so a new CA can try every step before adding real clients."""
@@ -227,4 +349,5 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI]) -> FastAPI:
 
     router.app = app  # for tests and the launcher
     router.store = store
+    router.on_message = on_message
     return router

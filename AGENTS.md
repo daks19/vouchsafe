@@ -16,7 +16,7 @@ the right person about each mismatch and keeps evidence. It prepares. A human ap
 
 ```bash
 uv sync
-uv run pytest -q                       # must stay green; currently 342 tests
+uv run pytest -q                       # must stay green; currently 349 tests
 uv run python -m gstagent.demo         # reconciliation on the synthetic trader
 uv run python -m gstagent.accuracy     # bill-reading accuracy on 40 synthetic photos (live; --offline rescores)
 uv run python -m gstagent.ca_queue tests/fixtures/bills/nandi_missing_in_2b.png \
@@ -55,9 +55,11 @@ Python 3.12, managed with `uv`. Add packages with `uv add` (runtime) or `uv add 
   git-ignored).
 - Channels: `channels/telegram.py` (live demo), `channels/whatsapp.py` (needs Meta business verification) and
   `channels/voice.py` (Sarvam). The agent sends through `Agent(deliver=...)`; without it the channel is simulated.
-  In the prototype every real message goes to the one demo chat only (`TELEGRAM_DEMO_CHAT` / `WHATSAPP_DEMO_TO`).
+  In the demo every real message goes to the one demo chat only (`TELEGRAM_DEMO_CHAT` / `WHATSAPP_DEMO_TO`). In the
+  product (`--real`) a message goes only to a person who linked their own chat from the client's People page.
 - Tests must run offline. Mock every LLM, Sarvam or WhatsApp call with a recorded reply in `tests/fixtures/`.
-- LLM: `LLM_PROVIDER` in `.env` picks `gemini` (default, free tier), `groq` (free tier) or `claude` (paid).
+- LLM: `LLM_PROVIDER` in `.env` picks `gemini` (default, free tier), `groq` (free tier), `claude` (paid) or `lyzr`
+  (Lyzr Agent Studio, text only; bill photos go to Gemini).
   If Gemini is busy, Groq is tried when its key is set too (and the other way round). Default models are in `llm.py`; `LLM_MODEL` overrides one. See `.env.example`. Don't change the defaults
   without the team's say. Google may use free-tier data for training: fictional data only on the free tier.
 

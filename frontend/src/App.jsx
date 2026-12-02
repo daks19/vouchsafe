@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { FolderUp, LogOut, Loader2, MousePointerClick, Plus, Presentation, ShieldAlert } from 'lucide-react';
+import { FolderUp, LogOut, Users, Loader2, MousePointerClick, Plus, Presentation, ShieldAlert } from 'lucide-react';
 import { addSampleClient, caseAction, getCase, getCases, getClients, getMe, getMode, getMyClients, post, setWorkspace, signOut } from './api';
 import SignIn from './components/SignIn';
 import { AddClient, ClientFiles } from './components/ClientSetup';
+import People from './components/People';
 import ClientList from './components/ClientList';
 import Readiness from './components/Readiness';
 import CaseQueue from './components/CaseQueue';
@@ -153,6 +154,7 @@ function ClientSwitcher({ account }) {
               onChange={(e) => account.onSwitch(Number(e.target.value))}>
         {account.clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
       </select>
+      {account.client?.ready && <button type="button" className={pill} onClick={account.onPeople}><Users className="w-4 h-4" />People</button>}
       {account.client?.kind === 'client' && <button type="button" className={pill} onClick={account.onFiles}><FolderUp className="w-4 h-4" />Files</button>}
       <button type="button" className={pill} onClick={account.onAddClient}><Plus className="w-4 h-4" />Add client</button>
       <button type="button" className={pill} onClick={account.onAddSample}><Plus className="w-4 h-4" />Sample client</button>
@@ -227,6 +229,7 @@ export default function App() {
     onSignOut: () => signOut().finally(signedOut),
     onAddClient: () => setView('add'),
     onFiles: () => setView('files'),
+    onPeople: () => setView('people'),
     onAddSample: async () => { try { added(await addSampleClient()); } catch (e) { setError(e.message); } },
   };
 
@@ -250,6 +253,12 @@ export default function App() {
           </div>
         </div>
       </main>
+    </>
+  );
+  if (view === 'people') return (
+    <><Bar account={account} />
+      <People client={account.client} />
+      <p className="text-center"><button type="button" className={pill} onClick={() => setView(null)}>Back to the cases</button></p>
     </>
   );
   if (view === 'files') return (

@@ -40,17 +40,24 @@ SETTINGS = {"telegram": ("TELEGRAM_BOT_TOKEN", "TELEGRAM_DEMO_CHAT"),
 ERRORS = (telegram.TelegramError, whatsapp.WhatsAppError, voice.VoiceError, LLMError)
 
 
-def deliver(item: dict, ch=telegram) -> str:
-    """Text always; a voice note too when asked for. A failed voice note still leaves the text sent."""
+def deliver(item: dict, ch=telegram, chat_id: str | None = None, to: str = "the demo chat",
+            sent: list | None = None) -> str:
+    """Text always; a voice note too when asked for. A failed voice note still leaves the text sent.
+    `chat_id` (Telegram) sends to that person's linked chat; the message ids go into `sent` when given."""
     name = "WhatsApp" if ch is whatsapp else "Telegram"
-    ch.send_text(item["text"])
+    where = {"chat_id": chat_id} if chat_id else {}
+    mid = ch.send_text(item["text"], **where)
+    if sent is not None:
+        sent.append(mid)
     if not item.get("voice"):
-        return f"{name} text to the demo chat"
+        return f"{name} text to {to}"
     try:
-        ch.send_voice(voice.speak(item["text"], item["lang"]))
+        mid = ch.send_voice(voice.speak(item["text"], item["lang"]), **where)
     except ERRORS as e:
-        return f"{name} text to the demo chat; voice note failed: {e}"
-    return f"{name} text and voice note to the demo chat"
+        return f"{name} text to {to}; voice note failed: {e}"
+    if sent is not None:
+        sent.append(mid)
+    return f"{name} text and voice note to {to}"
 
 
 def heard(m: dict, ch=telegram) -> str:

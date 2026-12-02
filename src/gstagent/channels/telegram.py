@@ -48,14 +48,25 @@ def _call(method: str, files: dict | None = None, **params) -> dict | list:
     return out["result"]
 
 
-def send_text(text: str) -> int:
-    return _call("sendMessage", chat_id=setting("TELEGRAM_DEMO_CHAT"), text=text)["message_id"]
+def send_text(text: str, chat_id: str | None = None) -> int:
+    """To `chat_id` (a linked person, in the product) or the demo chat."""
+    return _call("sendMessage", chat_id=chat_id or setting("TELEGRAM_DEMO_CHAT"), text=text)["message_id"]
 
 
-def send_voice(ogg_opus: bytes) -> int:
+def send_voice(ogg_opus: bytes, chat_id: str | None = None) -> int:
     """Ogg/Opus shows as a voice note."""
     return _call("sendVoice", files={"voice": ("message.ogg", ogg_opus, "audio/ogg")},
-                 chat_id=setting("TELEGRAM_DEMO_CHAT"))["message_id"]
+                 chat_id=chat_id or setting("TELEGRAM_DEMO_CHAT"))["message_id"]
+
+
+_BOT: dict = {}
+
+
+def bot_username() -> str:
+    """The bot's @name, for t.me links (asked once)."""
+    if "name" not in _BOT:
+        _BOT["name"] = _call("getMe")["username"]
+    return _BOT["name"]
 
 
 def download(file_id: str) -> tuple[bytes, str]:
@@ -75,6 +86,8 @@ def messages(updates: list[dict]) -> list[dict]:
     for u in updates:
         m = u.get("message") or {}
         item = {"from": str(m.get("chat", {}).get("id")), "id": str(u["update_id"])}
+        if "reply_to_message" in m:  # they swiped a question to answer it
+            item["reply_to"] = m["reply_to_message"]["message_id"]
         if "text" in m:
             item.update(type="text", text=m["text"])
         elif "voice" in m:
@@ -85,9 +98,10 @@ def messages(updates: list[dict]) -> list[dict]:
     return out
 
 
-def poll(on_message: Callable[[dict], None]) -> None:
-    """Forever: each new message from the demo chat goes to on_message. Messages sent before start are skipped."""
-    demo = setting("TELEGRAM_DEMO_CHAT")
+def poll(on_message: Callable[[dict], None], everyone: bool = False) -> None:
+    """Forever: each new message goes to on_message; from the demo chat only, unless `everyone` (the product, which
+    routes each chat by its link). Messages sent before start are skipped."""
+    demo = None if everyone else setting("TELEGRAM_DEMO_CHAT")
     offset = None  # set once the old messages are skipped
     while True:
         try:  # a blip at start-up must not stop the listener: replies would silently never arrive
@@ -101,7 +115,7 @@ def poll(on_message: Callable[[dict], None]) -> None:
         if updates:
             offset = updates[-1]["update_id"] + 1
         for m in messages(updates):
-            if m["from"] == demo:  # anyone else is ignored in the prototype
+            if demo is None or m["from"] == demo:  # the demo reads only its own chat
                 on_message(m)
 
 

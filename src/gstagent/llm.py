@@ -5,6 +5,8 @@ Pick the provider in `.env` (git-ignored) or the shell:
     LLM_PROVIDER=gemini   GEMINI_API_KEY=...      # default; free tier (Google may use free-tier data for training)
     LLM_PROVIDER=groq     GROQ_API_KEY=...        # free tier, rate-limited
     LLM_PROVIDER=claude   ANTHROPIC_API_KEY=...   # paid
+    LLM_PROVIDER=lyzr     LYZR_API_KEY=...  LYZR_AGENT_ID=...   # Lyzr Agent Studio (the hackathon's AI partner);
+                                           # text only: bill photos go to Gemini (GEMINI_API_KEY)
     LLM_MODEL=...                                  # optional: override the provider's default model
 
 When Gemini is busy or out of free quota, Groq is tried (and the other way round) if its key is set too.
@@ -15,19 +17,24 @@ Callers never put GSTIN or PAN into the text they send (spec §4 guardrails).
 
 from __future__ import annotations
 
+import json
 import os
+import re
 import time
+import uuid
 from pathlib import Path
 
 import anthropic
 import httpx
 
-PROVIDERS = ("gemini", "groq", "claude")
+PROVIDERS = ("gemini", "groq", "claude", "lyzr")
 MODEL = "claude-opus-5-5"
 GEMINI_MODELS = ("gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite")  # free tier; the next one is tried when one is busy
 GROQ_TEXT_MODEL, GROQ_VISION_MODEL = "openai/gpt-oss-120b", "qwen/qwen3.8-27b"
-FALLBACK = {"gemini": "groq", "groq": "gemini"}  # used when the main one is busy and its key is set
-KEYS = {"gemini": "GEMINI_API_KEY", "groq": "GROQ_API_KEY", "claude": "ANTHROPIC_API_KEY"}
+FALLBACK = {"gemini": "groq", "groq": "gemini", "lyzr": "gemini"}  # used when the main one is busy and its key is set
+KEYS = {"gemini": "GEMINI_API_KEY", "groq": "GROQ_API_KEY", "claude": "ANTHROPIC_API_KEY", "lyzr": "LYZR_API_KEY"}
+LYZR_URL = "https://agent-prod.studio.lyzr.ai/v3/inference/chat/"
+LYZR_TIMEOUT = 30
 TIMEOUT = 120  # bill photos
 TEXT_TIMEOUT = 6  # short messages: a model this slow is overloaded, so hand over to the next one
 LAST: str | None = None  # "provider model" of the last answer, shown on the dashboard
@@ -68,6 +75,8 @@ def provider() -> str:
 def ask_json(content: list[dict], schema: dict, effort: str = "medium") -> str:
     """Send content blocks; return the model's JSON text."""
     p = provider()
+    if p == "lyzr" and any(b["type"] == "image" for b in content):
+        p = "gemini"  # Lyzr agents read text; a bill photo goes to a vision model
     if p == "claude":
         return _claude(content, schema, effort)
     key = os.environ.get(KEYS[p])
@@ -85,7 +94,7 @@ def ask_json(content: list[dict], schema: dict, effort: str = "medium") -> str:
 
 def _call(p: str, content: list[dict], schema: dict, key: str, model: str | None) -> str:
     try:
-        return (_gemini if p == "gemini" else _groq)(content, schema, key, model)
+        return {"gemini": _gemini, "groq": _groq, "lyzr": _lyzr}[p](content, schema, key, model)
     except httpx.HTTPError as e:
         raise LLMError(f"could not reach {p}: {e}") from e
 
@@ -176,3 +185,27 @@ def _claude(content: list[dict], schema: dict, effort: str) -> str:
     global LAST
     LAST = f"claude {msg.model}"
     return next(b.text for b in msg.content if b.type == "text")
+
+
+def _lyzr(content: list[dict], schema: dict, key: str, model: str | None = None) -> str:
+    """Lyzr Agent Studio chat (agent set up in the studio; `model` is chosen there, not here). The agent answers in
+    text, so the JSON is taken from its answer and checked to parse; callers check the fields as for any provider."""
+    agent = os.environ.get("LYZR_AGENT_ID")
+    if not agent:
+        raise NoCredentials("no Lyzr agent: put LYZR_AGENT_ID=... in .env (the agent's id in Lyzr Agent Studio)")
+    prompt = "\n\n".join(b["text"] for b in content) + \
+        f"\n\nAnswer with one JSON object only, matching this JSON schema: {json.dumps(schema)}"
+    out = _post(LYZR_URL, {"x-api-key": key},
+                {"user_id": os.environ.get("LYZR_USER_ID", "vouchsafe"), "agent_id": agent,
+                 "session_id": f"{agent}-{uuid.uuid4().hex[:10]}", "message": prompt}, LYZR_TIMEOUT)
+    text = out.get("response") if isinstance(out, dict) else None
+    m = re.search(r"\{.*\}", text or "", re.S)  # the agent may wrap the JSON in words or a ```json fence
+    if not m:
+        raise LLMError("Lyzr answered without JSON; try again")
+    try:
+        json.loads(m.group(0))
+    except json.JSONDecodeError:
+        raise LLMError("Lyzr answered with broken JSON; try again") from None
+    global LAST
+    LAST = f"lyzr {agent}"
+    return m.group(0)

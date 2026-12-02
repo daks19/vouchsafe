@@ -30,6 +30,7 @@ export const signOut = () => post('/api/auth/signout');
 export const getMyClients = () => call('/api/clients');
 export const addSampleClient = () => post('/api/clients/sample');
 export const addClient = (client) => post('/api/clients', client);
+export const getPeople = (clientId) => call(`/api/clients/${clientId}/people`);
 export const uploadClientFile = (clientId, kind, file) =>
   call(`/api/clients/${clientId}/${kind}`, { method: 'PUT', headers: { 'Content-Type': 'application/octet-stream' }, body: file });
 

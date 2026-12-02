@@ -125,15 +125,17 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
              classify: Callable[[str, str], str] | None = None,
              read_photo: Callable[[bytes, str], str] | None = None,
              mode: str = "demo", db: str = ":memory:", portal_app: FastAPI | None = None,
-             shop: data.Shop = data.SAMPLE) -> FastAPI:
+             shop: data.Shop = data.SAMPLE, send: Callable[[dict], str] | None = None,
+             translate: Callable[[str, str], str] | None = None) -> FastAPI:
     """One client's workspace. `mode="real"` keeps cases in `db` across restarts and turns off the demo-only actions;
-    `portal_app` gives the workspace its own simulated portal (each client needs its own)."""
-    real = live_llm or channel == "telegram"
+    `portal_app` gives the workspace its own simulated portal (each client needs its own); `send` delivers approved
+    messages to the right person's linked chat (the product) instead of the demo chat."""
+    real = live_llm or channel == "telegram" or send is not None
     classify = classify or (reply.classify if real else demo.offline_classify)
     # the scenario's drafts are the same on every Reset, so translate each once (Reset was ~40 s)
-    translate = functools.cache(language.translate) if real else demo.offline_translate
+    translate = translate or (functools.cache(language.translate) if real else demo.offline_translate)
     read_photo = read_photo or (extract.call_claude if real else replay_sample)
-    deliver = shop_only(live.deliver) if channel == "telegram" else None
+    deliver = send or (shop_only(live.deliver) if channel == "telegram" else None)
     portal = TestClient(portal_app or mock_app)
     lock = threading.Lock()  # one agent call at a time: page clicks and the Telegram thread share it
     s: dict = {"run": 0}
@@ -189,10 +191,12 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         if run != s["run"]:
             raise HTTPException(409, "The scenario was reset since this page loaded. Reload the page.")
 
-    def on_message(m: dict) -> None:
-        """A Telegram message: the reply to the one case waiting for one. Anything else is logged and ignored."""
+    def on_message(m: dict, case_id: str | None = None) -> None:
+        """A Telegram message: the reply to `case_id`, or (the demo) to the one case waiting for one. Anything else is
+        logged and ignored."""
         with lock:
-            cid = reply_case()
+            cid = case_id if case_id and (s["agent"].view(case_id)["waiting"] or {}).get("type") == "reply" \
+                else None if case_id else reply_case()
         if cid is None:
             log.info("Telegram message with no case waiting for a reply: ignored")
             return
@@ -203,7 +207,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
             s["last_error"] = f"Reply to {cid} not read: {e}"
             return
         with lock:
-            if reply_case() != cid:  # reset, or answered from the page, while we listened
+            if (s["agent"].view(cid)["waiting"] or {}).get("type") != "reply":  # reset or answered meanwhile
                 log.info("case %s no longer waits for a reply: ignored", cid)
                 return
             try:
@@ -222,7 +226,14 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         yield
 
     app = FastAPI(title="Vouchsafe CA workspace (SIMULATED)", lifespan=lifespan)
+    def note(case_id: str, kind: str, text: str) -> None:
+        """Something that came in for a case without moving it on (e.g. a supplier's message): kept in its history."""
+        with lock:
+            s["notes"].setdefault(case_id, []).append(_event(kind, text))
+
     app.state.on_message = on_message
+    app.state.note = note
+    app.state.lock = lock
     app.state.scenario = s
     reset()
 
@@ -446,9 +457,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--real", action="store_true", help="the product: CAs sign in and see only their own clients")
     ap.add_argument("--var", default="var", help="with --real: folder for accounts and saved cases")
     a = ap.parse_args(argv)
-    if a.channel == "telegram":
-        for name in live.SETTINGS["telegram"]:
-            telegram.setting(name)  # fail now, not on the first click
+    if a.channel == "telegram":  # fail now, not on the first click; the product messages linked chats, not a demo chat
+        for name in ("TELEGRAM_BOT_TOKEN",) if a.real else live.SETTINGS["telegram"]:
+            telegram.setting(name)
     if a.host != "127.0.0.1" and (a.live or a.channel != "none" or data.SCENARIO["real"] or a.real):
         ap.error("a public host serves the offline sample demo only: no keys, no real messages, no real data")
     llm.load_dotenv()
@@ -457,7 +468,7 @@ def main(argv: list[str] | None = None) -> int:
                  "set PAID_LLM=yes in .env once LLM_PROVIDER uses a paid key")
     if a.real:
         from gstagent.workspaces import make_real_app
-        app = make_real_app(Path(a.var), functools.partial(make_app, live_llm=a.live))
+        app = make_real_app(Path(a.var), functools.partial(make_app, live_llm=a.live), channel=a.channel)
     else:
         app = make_app(a.lang, a.channel, a.live)
     uvicorn.run(app, host=a.host, port=a.port, log_level="warning")

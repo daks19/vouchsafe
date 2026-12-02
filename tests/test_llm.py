@@ -15,7 +15,7 @@ SCHEMA = {"type": "object", "properties": {"a": {"type": "string"}}, "required":
 @pytest.fixture
 def env(monkeypatch, tmp_path):
     monkeypatch.chdir(tmp_path)  # no real .env leaks in
-    for k in ("LLM_PROVIDER", "LLM_MODEL", *llm.KEYS.values()):
+    for k in ("LLM_PROVIDER", "LLM_MODEL", "LYZR_AGENT_ID", "LYZR_USER_ID", *llm.KEYS.values()):
         monkeypatch.delenv(k, raising=False)
     monkeypatch.setattr(llm, "_busy_until", {})  # no busy model carried over from another test
     return monkeypatch
@@ -188,3 +188,30 @@ def test_a_busy_gemini_model_is_skipped_for_a_while(env):
     sent.clear()
     llm.ask_json([TEXT], SCHEMA)  # all marked busy: try them all again rather than give up
     assert sent[0] == llm.GEMINI_MODELS[0]
+
+
+def test_lyzr_sends_text_to_the_agent_and_takes_the_json_from_its_answer(env):
+    env.setenv("LLM_PROVIDER", "lyzr")
+    env.setenv("LYZR_API_KEY", "l-key")
+    env.setenv("LYZR_AGENT_ID", "agent-1")
+    post, sent = fake_post({"response": 'Sure:\n```json\n{"a": "x"}\n```'})
+    env.setattr(llm.httpx, "post", post)
+    assert llm.ask_json([TEXT], SCHEMA) == '{"a": "x"}'
+    s = sent[0]
+    assert s["url"] == llm.LYZR_URL and s["headers"] == {"x-api-key": "l-key"}
+    assert s["body"]["agent_id"] == "agent-1" and s["body"]["message"].startswith("Read this bill.")
+    assert json.dumps(SCHEMA) in s["body"]["message"]
+    assert llm.LAST == "lyzr agent-1"
+
+
+def test_lyzr_without_an_agent_or_json_is_an_error_and_photos_go_to_gemini(env):
+    env.setenv("LLM_PROVIDER", "lyzr")
+    env.setenv("LYZR_API_KEY", "l-key")
+    with pytest.raises(llm.NoCredentials):
+        llm.ask_json([TEXT], SCHEMA)
+    env.setenv("LYZR_AGENT_ID", "agent-1")
+    env.setattr(llm.httpx, "post", fake_post({"response": "I can't help with that"})[0])
+    with pytest.raises(llm.LLMError):
+        llm.ask_json([TEXT], SCHEMA)
+    with pytest.raises(llm.NoCredentials):  # a bill photo needs a vision model: Gemini, here without a key
+        llm.ask_json([IMAGE, TEXT], SCHEMA)
