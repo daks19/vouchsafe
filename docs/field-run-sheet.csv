@@ -1,0 +1,2 @@
+session,date,place,role,linked,minutes_current,current_was,minutes_setup,minutes_with_vouchsafe,cases_opened,real_followups,errors_caught,price_choice,recommend,quote_ok,notes
+EXAMPLE-CA1,2026-12-08,Mysuru,CA,,45,timed,6,18,5,4,1,B,yes,name withheld,fictional example row: replace or delete

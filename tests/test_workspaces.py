@@ -293,3 +293,18 @@ def test_strangers_are_told_and_suppliers_writing_back_reach_the_ca(bot):
     assert "with the accountant" in tg.out[-1][1]
     notes = [e for e in a.get(ws(cid, "cases/W2:B029")).json()["timeline"] if e["kind"] == "supplier.replied"]
     assert notes and "We will file GSTR-1A this week" in notes[0]["summary"]
+
+
+def test_real_clients_need_a_paid_ai_key_but_the_sample_does_not(tmp_path):
+    free = make_real_app(tmp_path, functools.partial(make_app), ai=True, paid=False)
+    a = signed_up(free)
+    real_client = a.post("/api/clients", json=NEW).json()["id"]
+    a.put(f"/api/clients/{real_client}/gstr2b", content=data.SAMPLE.gstr2b_file().read_bytes())
+    a.put(f"/api/clients/{real_client}/books", content=REGISTER)
+    r = a.get(ws(real_client, "cases"))
+    assert r.status_code == 403 and "paid AI key" in r.json()["detail"]
+    sample = a.post("/api/clients/sample").json()["id"]
+    assert a.get(ws(sample, "cases")).status_code == 200            # fictional data: any tier is fine
+    paid = TestClient(make_real_app(tmp_path, functools.partial(make_app), ai=True, paid=True))
+    assert paid.post("/api/auth/signin", json={"email": "a@ca.in", "password": "longpass1"}).status_code == 200
+    assert paid.get(ws(real_client, "cases")).status_code == 200

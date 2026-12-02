@@ -1,5 +1,9 @@
 # Running a CA's real month (field test)
 
+> **Use [the field-run plan](field-run.md) instead.** It runs the product (`--real`): the CA adds the client and
+> uploads the files on screen, and the staff member links their own Telegram. This page is the older file-based way,
+> kept as a fallback if the product can't be used on the day.
+
 For the CA field comparison (one CA, one consenting shop, signed consent form Part 2). Real data never goes in
 this repo (`data/real_cases/` is git-ignored), never through a free AI tier, and never on a public host: the
 dashboard refuses all three.

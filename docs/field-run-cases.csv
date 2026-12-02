@@ -1,0 +1,2 @@
+session,case,workflow,amount,real_followup,ca_knew,sent_at,replied_at,reply_language,voice,answer_in_their_words,read_as,read_right,ca_decision,notes
+EXAMPLE-CA1,CP/7781,W1,73160,yes,no,10:02,10:09,Kannada,yes,"No, we never ordered this",never ordered,yes,Keep Pending,fictional example row: replace or delete
