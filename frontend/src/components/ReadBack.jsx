@@ -4,13 +4,13 @@ import { confirmReadback, getReadback, sendReadback } from '../api';
 import { LANGUAGE } from '../status';
 
 // Before the CA files: the owner reads, in their own language, what is being prepared in their name.
-export default function ReadBack({ busy, act }) {
+export default function ReadBack({ busy, act, demo = true }) {
   const [rb, setRb] = useState(null);
   const open = () => act(async () => setRb(await getReadback()));
   const btn = 'inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold disabled:opacity-50';
 
   return (
-    <div className="card p-4 space-y-3">
+    <div className="card p-5 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="font-semibold text-gray-900">Read-back before filing</p>
@@ -41,7 +41,7 @@ export default function ReadBack({ busy, act }) {
             ? <p className="flex items-center gap-1.5 text-sm font-semibold text-emerald-700"><CheckCircle2 className="w-4 h-4" />Owner confirmed. Ready for CA filing (SIMULATED).</p>
             : <button type="button" className={`${btn} bg-accent-600 text-white hover:bg-accent-700`} disabled={busy}
                       onClick={() => act(async () => setRb(await confirmReadback(rb.sha256)))}>
-                <CheckCircle2 className="w-4 h-4" />Owner confirms (demo)
+                <CheckCircle2 className="w-4 h-4" />{demo ? 'Owner confirms (demo)' : 'The owner confirmed'}
               </button>}
         </div>
       )}

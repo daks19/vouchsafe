@@ -32,7 +32,7 @@ function GuardTest({ caseId, translated }) {
   );
 }
 
-function Approval({ w, busy, onApprove, caseId }) {
+function Approval({ w, busy, onApprove, caseId, demo }) {
   const both = w.text_en && w.text_en !== w.text;
   return (
     <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-4 space-y-3">
@@ -49,17 +49,17 @@ function Approval({ w, busy, onApprove, caseId }) {
       <div className="flex flex-wrap gap-2">
         <button type="button" disabled={busy} onClick={() => onApprove(true, w.sha256)}
                 className="inline-flex whitespace-nowrap items-center gap-1.5 rounded-lg bg-accent-600 px-4 py-2 text-sm font-semibold text-white hover:bg-accent-700 disabled:opacity-50">
-          <Send className="w-4 h-4" />{w.approver === 'CA' ? 'Approve as CA' : w.action === 'ca_handoff' ? 'Send to the CA (owner approves)' : 'Approve as owner (demo)'}
+          <Send className="w-4 h-4" />{w.approver === 'CA' ? 'Approve as CA' : w.action === 'ca_handoff' ? 'Send to the CA (owner approves)' : demo ? 'Approve as owner (demo)' : 'Approve (the owner agreed)'}
         </button>
         <button type="button" disabled={busy} onClick={() => onApprove(false, w.sha256)}
                 className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50">Decline</button>
       </div>
-      <GuardTest key={w.sha256} caseId={caseId} translated={both} />
+      {demo && <GuardTest key={w.sha256} caseId={caseId} translated={both} />}
     </div>
   );
 }
 
-export default function CaseDetail({ detail: d, busy, onApprove, onDecide, onRetry, channel }) {
+export default function CaseDetail({ detail: d, busy, onApprove, onDecide, onRetry, channel, demo = true }) {
   const f = d.facts, w = d.waiting, st = STATUS[d.status] ?? { label: d.status, variant: 'neutral' };
   const [tab, setTab] = useState('case');
   const tabs = [['case', 'Overview'], ['audit', `Rules and audit trail (${d.timeline.length})`]];
@@ -94,7 +94,7 @@ export default function CaseDetail({ detail: d, busy, onApprove, onDecide, onRet
       </div>
 
       <div role="tabpanel" id="panel-case" aria-labelledby="tab-case" className={shown('case')}>
-        {w?.type === 'approval' && <Approval w={w} busy={busy} onApprove={onApprove} caseId={d.case_id} />}
+        {w?.type === 'approval' && <Approval w={w} busy={busy} onApprove={onApprove} caseId={d.case_id} demo={demo} />}
         {w?.type === 'ca_decision' && <DecisionPanel key={w.sha256} waiting={w} busy={busy} onDecide={onDecide} />}
         {w?.type === 'reply' && <p className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">Waiting for {w.from} to reply on the phone.</p>}
         {w?.type === 'event' && <p className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">Waiting for the supplier to file GSTR-1A. Portal checks so far: {w.checks_done}.</p>}

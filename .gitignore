@@ -20,3 +20,6 @@ node_modules/
 data/accuracy/
 data/real_bills/
 data/real_cases/
+
+# Real-mode accounts and saved cases (never commit)
+var/

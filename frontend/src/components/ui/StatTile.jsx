@@ -13,9 +13,9 @@ const TONES = {
 export default function StatTile({ value, label, tone = 'neutral', icon: Icon, strong = false }) {
   const classes = TONES[tone];
   return (
-    <div className={`rounded-xl py-2 px-2 text-center ${classes} ${strong ? 'border-2 border-amber-400' : 'border'}`}>
+    <div className={`rounded-xl border py-3 px-2 text-center ${classes} ${strong ? 'ring-2 ring-amber-400' : ''}`}>
       {Icon && <Icon className="w-4 h-4 mx-auto mb-1 opacity-80" />}
-      <span className={`font-display font-bold block tabular-nums ${strong ? 'text-4xl' : 'text-2xl'}`}>{value}</span>
+      <span className="font-display font-bold block tabular-nums text-3xl">{value}</span>
       <span className="text-xs font-semibold">{label}</span>
     </div>
   );

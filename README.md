@@ -43,6 +43,7 @@ uv run python -m gstagent.channels.live --lang ta-IN          # --channel whatsa
 (cd frontend && npm install && npm run build)
 uv run python -m gstagent.dashboard                             # rehearsal: offline, no keys, simulated channel
 uv run python -m gstagent.dashboard --lang ta-IN --channel telegram   # W1 to the Telegram demo chat (live LLM + voice)
+uv run python -m gstagent.dashboard --real                      # the product: CAs sign in, each sees only their clients (data in var/)
 # On the page, "Add a bill photo" reads, checks and matches a photo; a bill the supplier hasn't reported opens a W2 case.
 # Offline it reads only the three sample photos (their recorded replies); live it reads any photo.
 
@@ -66,6 +67,7 @@ state → re-snap). Their `.reply.json` files are live Gemini recordings (27 Nov
 | `src/gstagent/validate.py` | Checks on what Claude read: required fields + confidence, GSTIN check digit, CGST/SGST vs IGST split (`gst.tax_split`), arithmetic. A failure is a "resnap" task. |
 | `src/gstagent/ca_queue.py` | Photo → extract → validate → matcher + rule cards → CA queue rows. CLI and FastAPI app. |
 | `src/gstagent/agent/` | LangGraph agent: one thread per case (`cases.py`), W1/W2/W3 graph with hash-bound approval pauses and an append-only audit log (`graph.py`), Claude reading the shop's reply (`reply.py`), scripted demo (`demo.py`). SQLite checkpointer keeps cases across restarts. |
+| `src/gstagent/accounts.py`, `workspaces.py` | Real mode: CA accounts (scrypt passwords, session cookies), each CA's clients, and one saved workspace per client behind `/api/w/<client>/`. |
 | `src/gstagent/dashboard.py` | CA workspace API: lists cases with status and readiness, owner approvals and CA decisions (hash-bound), typed or Telegram replies, demo controls; serves `frontend/dist`. |
 | `frontend/` | React 19 + Vite + Tailwind 4 page: client list, readiness meter, exception queue, case detail with approvals, CA decision, the conversation as a phone (`PhoneChat.jsx`), deadlines, proof and audit trail (Indian time). Polls every 2 s. |
 | `src/gstagent/channels/` | Telegram bot (`telegram.py`: the live demo channel), WhatsApp Cloud API (`whatsapp.py`: signed webhook; needs Meta business verification) and Sarvam voice (`voice.py`: text-to-speech, speech-to-text). Prototype sends only to one demo chat. `live.py` runs W1 on them. |
@@ -155,7 +157,7 @@ dashboard's small UI parts are adapted from IPO SHERPA, built by members of this
 | Tiered reconciliation with a reason per row | KedarDamale/Automated-Reconcillation | `matcher.py` (4 tiers, stdlib only) |
 | Degrade gracefully when services fail | DoAideAi/GSTBot | Planned for the agent loop |
 | GSTIN position-14 OCR repair | TrustBill AI (IJERT, May 2026) | `gstin.py`, but only when the checksum passes and never for D/C GSTINs |
-| "No model ever produces a figure" | Pucca (as described in a Gemini report; not found) | `guard.py` |
+| "No model ever produces a figure" | Pucca (idea credit; source not found) | `guard.py` |
 
 ## Simulated or not yet built
 

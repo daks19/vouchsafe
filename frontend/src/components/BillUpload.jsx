@@ -29,7 +29,7 @@ export default function BillUpload({ busy, act, onOpen }) {
     : 'Matches the supplier\'s record on the portal. Nothing for the CA.';
 
   return (
-    <div className="card p-4 space-y-3">
+    <div className="card p-5 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="font-semibold text-gray-900">Bill photo from the shop</p>
