@@ -107,6 +107,21 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-02 (UI polish) · Shai (with Claude)
+
+- Branch `shai/ui-polish` on top of `dakshan/dashboard-structure`; only `frontend/src/` changed, one commit per fix.
+  Labels 12 px minimum; selected case tinted with a blue bar; queue in two columns (Issue moved under the supplier,
+  pills stacked), so all six cases fit at 1280×720; stat tiles readable (captions ≥ 4.5:1) with *Waiting on you*
+  bigger; designed empty case panel; long drafts scroll in their box (print shows them in full); client names wrap;
+  one focus ring for buttons, tabs and the bill-photo label; *Working…* pill while a request runs; slight press on
+  buttons; tabular figures in tables.
+- Checked: build clean; tests 322 passed, 1 failed only because this machine has no Telegram settings (passes with
+  placeholder `TELEGRAM_BOT_TOKEN`/`TELEGRAM_DEMO_CHAT`); all 14 guide steps (with the photo upload: 2 of 7 resolved,
+  the 7th is the uploaded Nandi case); 1440, 1280, 1100 px with no sideways scroll; W3 print layout previewed in the
+  browser at A4 width. Not checked: printing on paper, a live (Telegram/Sarvam) run.
+- **Next:** Dakshan reviews the draft PR. Left for later: one card padding and heading style everywhere, larger
+  12 px helper text for the projector, quieter styling for secondary info, replacing `transition: all` in `index.css`.
+
 ### 2026-12-02 (dashboard structure) · Dakshan (with Claude)
 
 - Branch `dakshan/dashboard-structure`, **not committed**. The dashboard now has an app header (logo, client

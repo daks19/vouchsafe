@@ -12,8 +12,8 @@ const VARIANTS = {
 };
 
 const SIZES = {
-  sm: 'text-[10.5px] px-2.5 py-1 gap-1.5',
-  xs: 'text-[9.5px] px-2 py-0.5 gap-1',
+  sm: 'text-xs px-2.5 py-1 gap-1.5',
+  xs: 'text-xs px-2 py-0.5 gap-1',
 };
 
 export default function Badge({

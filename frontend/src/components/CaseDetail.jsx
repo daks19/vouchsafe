@@ -7,7 +7,7 @@ import DecisionPanel from './DecisionPanel';
 import PhoneChat from './PhoneChat';
 import { DOCUMENT, LANGUAGE, STATUS, WORKFLOW, istDate } from '../status';
 
-const H = ({ children }) => <h3 className="text-[10px] font-bold uppercase tracking-[0.2em] text-gray-400 mb-2">{children}</h3>;
+const H = ({ children }) => <h3 className="text-xs font-bold uppercase tracking-[0.15em] text-gray-500 mb-2">{children}</h3>;
 
 // Stage demo: the AI "changes" one amount; the real number guard blocks it. The case is untouched.
 function GuardTest({ caseId, translated }) {
@@ -41,14 +41,14 @@ function Approval({ w, busy, onApprove, caseId }) {
         <span className="font-normal text-amber-800"> · {LANGUAGE[w.lang] ?? w.lang}</span>
       </p>
       <div className={`grid gap-3 ${both ? 'grid-cols-2' : ''}`}>
-        <p className="text-sm text-gray-800 whitespace-pre-line [overflow-wrap:anywhere] bg-white rounded-lg p-3 border" lang={w.lang.slice(0, 2)}>{w.text}</p>
-        {both && <p className="text-sm text-gray-600 whitespace-pre-line [overflow-wrap:anywhere] bg-white rounded-lg p-3 border" lang="en"><span className="block text-[10px] font-bold text-gray-400 mb-1">ENGLISH</span>{w.text_en}</p>}
+        <p className="text-sm text-gray-800 whitespace-pre-line [overflow-wrap:anywhere] bg-white rounded-lg p-3 border max-h-72 overflow-y-auto print:max-h-none print:overflow-visible" tabIndex={0} lang={w.lang.slice(0, 2)}>{w.text}</p>
+        {both && <p className="text-sm text-gray-600 whitespace-pre-line [overflow-wrap:anywhere] bg-white rounded-lg p-3 border max-h-72 overflow-y-auto print:max-h-none print:overflow-visible" tabIndex={0} lang="en"><span className="block text-xs font-bold text-gray-500 mb-1">ENGLISH</span>{w.text_en}</p>}
       </div>
       {w.note && <p className="text-xs text-amber-800">{w.note}</p>}
       {w.action === 'ca_handoff' && <p className="text-xs text-amber-800">Next, the CA chooses what to do in IMS (for example Keep Pending).</p>}
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <button type="button" disabled={busy} onClick={() => onApprove(true, w.sha256)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-accent-600 px-4 py-2 text-sm font-semibold text-white hover:bg-accent-700 disabled:opacity-50">
+                className="inline-flex whitespace-nowrap items-center gap-1.5 rounded-lg bg-accent-600 px-4 py-2 text-sm font-semibold text-white hover:bg-accent-700 disabled:opacity-50">
           <Send className="w-4 h-4" />{w.approver === 'CA' ? 'Approve as CA' : w.action === 'ca_handoff' ? 'Send to the CA (owner approves)' : 'Approve as owner (demo)'}
         </button>
         <button type="button" disabled={busy} onClick={() => onApprove(false, w.sha256)}

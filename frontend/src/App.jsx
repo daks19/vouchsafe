@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Presentation, ShieldAlert } from 'lucide-react';
+import { Loader2, MousePointerClick, Presentation, ShieldAlert } from 'lucide-react';
 import { caseAction, getCase, getCases, getClients, post } from './api';
 import ClientList from './components/ClientList';
 import Readiness from './components/Readiness';
@@ -74,6 +74,11 @@ export default function App() {
       {guide !== null && <DemoGuide step={guide} setStep={setGuide} onClose={() => setGuide(null)}
                                     onSelect={setSelectedId} caseIds={cases.map((c) => c.case_id)} />}
       {error && <div role="alert" className="bg-red-50 text-red-700 text-sm px-6 py-2">{error}</div>}
+      {busy && (
+        <div role="status" className="no-print fixed bottom-6 right-6 z-10 inline-flex items-center gap-2 rounded-full bg-accent-800 px-4 py-2 text-sm font-semibold text-white shadow-lg">
+          <Loader2 aria-hidden="true" className="w-4 h-4 animate-spin motion-reduce:animate-none" />Working…
+        </div>
+      )}
       {(toast || data?.last_error) && (
         <div role="alert" className="fixed bottom-6 right-6 z-10 max-w-md rounded-xl bg-red-600 text-white text-sm px-4 py-3 shadow-lg">
           {toast || data.last_error}
@@ -101,9 +106,9 @@ export default function App() {
         <div className="hidden xl:block"><ClientList clients={clients} /></div>
         <section className="space-y-4" aria-label="Cases">
           <Readiness resolved={data?.readiness.resolved ?? 0} total={data?.readiness.total ?? 0} />
-          <div className="grid grid-cols-4 gap-3">
+          <div className="grid grid-cols-4 gap-3 items-end">
             <StatTile value={cases.length - count('resolved')} label="Open" tone="neutral" />
-            <StatTile value={count('waiting_approval', 'waiting_ca', 'needs_retry')} label="Waiting on you" tone="warning" />
+            <StatTile value={count('waiting_approval', 'waiting_ca', 'needs_retry')} label="Waiting on you" tone="warning" strong />
             <StatTile value={count('waiting_reply', 'waiting_supplier')} label="Waiting on others" tone="accent" />
             <StatTile value={count('resolved')} label="Resolved" tone="success" />
           </div>
@@ -117,7 +122,10 @@ export default function App() {
             ? <CaseDetail key={detail.case_id} detail={detail} busy={busy} channel={data?.channel}
                           onApprove={(approve, sha256) => on('approve')({ approve, sha256 })}
                           onDecide={on('decide')} onRetry={() => on('retry')()} />
-            : <p className="text-gray-400">Select a case to see what it is waiting for.</p>}
+            : <div className="flex flex-col items-center gap-3 py-10 text-center text-gray-500">
+                <span aria-hidden="true" className="grid h-12 w-12 place-items-center rounded-full bg-accent-100 text-accent-700"><MousePointerClick className="w-6 h-6" /></span>
+                <p className="text-base font-medium">Select a case to see what it is waiting for.</p>
+              </div>}
           <DemoControls detail={detail} busy={busy}
                         onDay={() => on('day')({ run: data?.run })} onReply={(text) => on('reply')({ text, run: data?.run })}
                         onReset={() => window.confirm('Start every case over?') && act(async () => { await post('/api/reset'); setDetail(null); setSelectedId(null); })} />
