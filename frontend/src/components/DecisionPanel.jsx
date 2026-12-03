@@ -41,9 +41,9 @@ export default function DecisionPanel({ waiting, busy, onDecide }) {
         {waiting.options.map((c) => (
           <button key={c} type="button" disabled={busy} onClick={() => decide(c)}
                   className={`rounded-lg px-3 py-2 text-sm font-semibold border disabled:opacity-50 ${
-                    c === 'reject' ? 'border-red-300 text-red-700 bg-white hover:bg-red-50'
-                    : c === 'closed' ? 'border-gray-300 text-gray-700 bg-white hover:bg-gray-50'
-                    : 'border-indigo-300 text-indigo-800 bg-white hover:bg-indigo-50'}`}>
+                    c === 'reject' ? 'border-red-300 text-red-700 bg-panel hover:bg-red-50'
+                    : c === 'closed' ? 'border-gray-300 text-gray-700 bg-panel hover:bg-gray-50'
+                    : 'border-indigo-300 text-indigo-800 bg-panel hover:bg-indigo-50'}`}>
             {CHOICE[c] ?? c}
           </button>
         ))}

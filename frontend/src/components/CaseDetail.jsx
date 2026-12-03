@@ -5,7 +5,11 @@ import Badge from './ui/Badge';
 import Timeline from './Timeline';
 import DecisionPanel from './DecisionPanel';
 import PhoneChat from './PhoneChat';
+import CaseTrack from './CaseTrack';
 import { DOCUMENT, LANGUAGE, STATUS, WORKFLOW, istDate } from '../status';
+
+// Khata: a decided case gets the matching stamp (the badge above says the same in words, for screen readers too).
+const STAMP = { waiting_ca: 'text-indigo-700', resolved: 'text-emerald-700', declined: 'text-gray-600' };
 
 const H = ({ children }) => <h3 className="text-xs font-semibold text-ink-muted mb-2">{children}</h3>;
 
@@ -17,7 +21,7 @@ function GuardTest({ caseId, translated }) {
   return (
     <div className="space-y-2">
       <button type="button" onClick={run}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-red-300 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50">
+              className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-red-300 bg-panel px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50">
         <ShieldAlert className="w-3.5 h-3.5" />Demo: what if the AI changed an amount?
       </button>
       {err && <p className="text-xs text-red-700">{err}</p>}
@@ -65,23 +69,26 @@ export default function CaseDetail({ detail: d, busy, onApprove, onDecide, onRet
   const tabs = [['case', 'Overview'], ['audit', `Rules and audit trail (${d.timeline.length})`]];
   const shown = (id) => (tab === id ? 'space-y-5 animate-fade-in-up' : 'space-y-5 hidden print:block');  // print keeps both tabs
   return (
-    <div className="space-y-5 animate-fade-in-up" id="case-print">
+    <div className="space-y-5 page-turn" id="case-print">
       {d.workflow === 'W3' && (
         <div className="print-only text-xs text-gray-600">
           <p className="text-base font-bold text-gray-900">Purchase evidence pack · prepared by Vouchsafe for the CA</p>
           <p>Printed {istDate(new Date().toISOString())}. GST portal data is SIMULATED (mock portal, fictional data).</p>
         </div>
       )}
-      <div>
+      <div className="relative">
+        {STAMP[d.status] && <span key={d.status} aria-hidden="true" className={`stamp absolute right-1 top-1 ${STAMP[d.status]}`}>{st.label}</span>}
         <div className="flex flex-wrap items-center gap-2 mb-1">
           <Badge variant="accent" size="xs">{WORKFLOW[d.workflow]?.label}</Badge>
           <Badge variant={st.variant} size="xs" dot>{st.label}</Badge>
           {f.assisted && <Badge variant="info" size="xs">Assisted by {f.assisted}</Badge>}
         </div>
-        <h2 className="text-xl font-semibold text-ink">{f.supplier ?? f.ctin} {f.invoice_no ?? ''}</h2>
+        <h2 className="font-book text-2xl font-semibold text-ink">{f.supplier ?? f.ctin} {f.invoice_no ?? ''}
+          <span aria-hidden="true" className="ink-line w-16" /></h2>
         <p className="text-sm text-gray-600">{WORKFLOW[d.workflow]?.issue}{f.invoice_date ? ` · invoice dated ${f.invoice_date.split('-').reverse().join('-')}` : ''}</p>
         {d.outcome && <p className="mt-2 text-sm font-semibold text-emerald-700">{d.outcome}</p>}
       </div>
+      <CaseTrack status={d.status} timeline={d.timeline} />
 
       <div role="tablist" aria-label="Case sections" className="no-print flex gap-1 border-b border-line">
         {tabs.map(([id, label]) => (
@@ -152,7 +159,7 @@ export default function CaseDetail({ detail: d, busy, onApprove, onDecide, onRet
             <div className="flex items-center justify-between">
               <H>Proof (SIMULATED portal)</H>
               <button type="button" onClick={() => window.print()}
-                      className="no-print inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50">
+                      className="no-print inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-panel px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50">
                 <Printer className="w-3.5 h-3.5" />Print / save as PDF
               </button>
             </div>

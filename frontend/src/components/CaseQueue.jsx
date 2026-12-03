@@ -67,17 +67,20 @@ export default function CaseQueue({ cases, selectedId, onSelect, group, onGroup,
           </label>
         </div>
       </div>
+      <div className="relative">
+      {/* the khata's red margin line */}
+      <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-8 border-l-[1.5px] border-margin" />
       <table className="w-full text-base">
         <thead className="border-y border-line-strong bg-page text-xs text-ink-muted">
           <tr>
-            <th className="text-left px-5 py-2 font-semibold whitespace-nowrap">Supplier and invoice</th>
+            <th className="text-left pl-12 pr-5 py-2 font-semibold whitespace-nowrap">Supplier and invoice</th>
             <th className="text-left px-5 py-2 font-semibold whitespace-nowrap">Workflow and status</th>
           </tr>
         </thead>
         <tbody>
           {loading && [0, 1, 2, 3, 4].map((i) => (
-            <tr key={i} className="border-t border-line" aria-hidden="true">
-              <td className="px-5 py-3"><div className="skeleton h-4 w-48" /><div className="skeleton mt-2 h-3 w-64" /></td>
+            <tr key={i} className="border-t border-rule" aria-hidden="true">
+              <td className="pl-12 pr-5 py-3"><div className="skeleton h-4 w-48" /><div className="skeleton mt-2 h-3 w-64" /></td>
               <td className="px-5 py-3 w-0"><div className="skeleton h-4 w-28" /><div className="skeleton mt-2 h-4 w-24" /></td>
             </tr>
           ))}
@@ -91,9 +94,9 @@ export default function CaseQueue({ cases, selectedId, onSelect, group, onGroup,
                 onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onSelect(c.case_id)}
                 tabIndex={0}
                 aria-selected={selected}
-                className={`border-t border-line cursor-pointer transition-colors duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-600 ${selected ? 'bg-accent-50 shadow-[inset_3px_0_0_var(--color-accent-600)]' : 'hover:bg-page'}`}
+                className={`border-t border-rule cursor-pointer transition-colors duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-600 ${selected ? 'bg-accent-50 shadow-[inset_3px_0_0_var(--color-accent-600)]' : 'hover:bg-page'}`}
               >
-                <td className="px-5 py-3">
+                <td className="pl-12 pr-5 py-3">
                   <span className="block font-semibold text-ink">{c.title}</span>
                   <span className="block text-sm text-ink-muted">{WORKFLOW[c.workflow]?.issue}</span>
                 </td>
@@ -108,6 +111,7 @@ export default function CaseQueue({ cases, selectedId, onSelect, group, onGroup,
           })}
         </tbody>
       </table>
+      </div>
       {!loading && shown.length === 0 && (
         <div className="px-5 py-8 text-center text-sm text-gray-600">
           {query ? <>No cases match “{query}”.</> : <>No cases here.</>}{' '}

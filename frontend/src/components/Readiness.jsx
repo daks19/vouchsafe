@@ -27,13 +27,13 @@ export default function Readiness({ resolved, total, children, loading = false }
             )}
           </svg>
           <span className="absolute inset-0 flex flex-col items-center justify-center leading-none">
-            <span className={`font-display text-2xl font-bold tabular-nums ${pct === 0 ? 'text-gray-700' : tone}`}>{resolved}</span>
+            <span className={`font-book text-2xl font-semibold tabular-nums ${pct === 0 ? 'text-gray-700' : tone}`}>{resolved}</span>
             <span className="mt-1 text-xs font-medium text-gray-500">of {total}</span>
           </span>
         </div>
         <div>
           <p className="text-xs font-semibold text-ink-muted">Ready for the period</p>
-          <p className="text-lg font-semibold text-ink">{resolved} of {total} cases resolved</p>
+          <p className="font-book text-lg font-semibold text-ink">{resolved} of {total} cases resolved</p>
           <p className="text-xs text-gray-500 mt-1">Vouchsafe prepares. A person approves and files.</p>
         </div>
       </div>

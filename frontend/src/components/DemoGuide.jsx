@@ -72,11 +72,11 @@ export default function DemoGuide({ step, setStep, onClose, onSelect, caseIds })
           </p>
         </div>
         <div className="flex gap-2 shrink-0">
-          <button type="button" className={`${btn} border-gray-300 bg-white text-gray-700`} disabled={step === 0}
+          <button type="button" className={`${btn} border-gray-300 bg-panel text-gray-700`} disabled={step === 0}
                   onClick={() => setStep(step - 1)}><ChevronLeft className="w-4 h-4" />Back</button>
           <button type="button" className={`${btn} border-accent-600 bg-accent-600 text-white`} disabled={step === STEPS.length - 1}
                   onClick={() => setStep(step + 1)}>Next<ChevronRight className="w-4 h-4" /></button>
-          <button type="button" className={`${btn} border-gray-300 bg-white text-gray-700`} onClick={onClose}
+          <button type="button" className={`${btn} border-gray-300 bg-panel text-gray-700`} onClick={onClose}
                   aria-label="Close the demo guide"><X className="w-4 h-4" /></button>
         </div>
       </div>

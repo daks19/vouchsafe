@@ -61,7 +61,7 @@ export function AddClient({ onAdded, onCancel }) {
         {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
         <div className="flex gap-2">
           <button type="submit" className={button} disabled={busy}>{busy ? 'Working…' : 'Add client'}</button>
-          <button type="button" className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50" onClick={onCancel}>Cancel</button>
+          <button type="button" className="rounded-lg border border-gray-300 bg-panel px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50" onClick={onCancel}>Cancel</button>
         </div>
       </form>
     </main>

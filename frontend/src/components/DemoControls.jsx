@@ -6,7 +6,7 @@ export default function DemoControls({ detail, busy, onDay, onReply, onReset, de
   const [text, setText] = useState('');
   const type = detail?.waiting?.type;
   if (!demo && type !== 'reply') return null;  // real mode keeps only recording a reply heard by phone
-  const btn = 'inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50';
+  const btn = 'inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-panel px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50';
   return (
     <div className="rounded-xl border border-dashed border-gray-300 p-3 space-y-2">
       <p className="text-xs font-semibold text-ink-muted">{demo ? 'Demo' : 'Record a reply'}</p>

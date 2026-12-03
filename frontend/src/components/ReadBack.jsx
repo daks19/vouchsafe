@@ -16,14 +16,14 @@ export default function ReadBack({ busy, act, demo = true }) {
           <p className="font-semibold text-gray-900">Read-back before filing</p>
           <p className="text-xs text-gray-500">What the CA is preparing, for the owner to check in their language. Every figure is computed, not written by the AI.</p>
         </div>
-        <button type="button" className={`${btn} border border-gray-300 bg-white text-gray-700 hover:bg-gray-50`} disabled={busy} onClick={open}>
+        <button type="button" className={`${btn} border border-gray-300 bg-panel text-gray-700 hover:bg-gray-50`} disabled={busy} onClick={open}>
           <FileCheck2 className="w-4 h-4" />{rb ? 'Refresh' : 'Prepare the read-back'}
         </button>
       </div>
       {rb && (
         <div className="space-y-2">
           <p className="text-xs text-gray-500">To the owner · {LANGUAGE[rb.lang] ?? rb.lang}</p>
-          <p className="rounded-lg border bg-white p-3 text-sm text-gray-900 whitespace-pre-line" lang={rb.lang.slice(0, 2)}>{rb.text}</p>
+          <p className="rounded-lg border bg-panel p-3 text-sm text-gray-900 whitespace-pre-line" lang={rb.lang.slice(0, 2)}>{rb.text}</p>
           {rb.text_en && (
             <details className="text-xs text-gray-600">
               <summary className="cursor-pointer">English</summary>
@@ -33,7 +33,7 @@ export default function ReadBack({ busy, act, demo = true }) {
           {rb.note && <p className="text-xs text-amber-800">{rb.note}</p>}
           {rb.sent
             ? <p className="flex items-center gap-1.5 text-xs text-gray-600"><Smartphone className="w-3.5 h-3.5" />Sent to the owner's phone: {rb.sent}</p>
-            : <button type="button" className={`${btn} border border-gray-300 bg-white text-gray-700 hover:bg-gray-50`} disabled={busy}
+            : <button type="button" className={`${btn} border border-gray-300 bg-panel text-gray-700 hover:bg-gray-50`} disabled={busy}
                       onClick={() => act(async () => setRb(await sendReadback(rb.sha256)))}>
                 <Smartphone className="w-4 h-4" />Send to the owner's phone (voice)
               </button>}

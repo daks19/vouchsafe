@@ -42,7 +42,7 @@ export default function People({ client }) {
               ) : p.link ? (
                 <span className="flex items-center gap-2">
                   <button type="button" onClick={() => copy(p)}
-                          className="inline-flex whitespace-nowrap items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-semibold text-gray-700 hover:bg-gray-50">
+                          className="inline-flex whitespace-nowrap items-center gap-1.5 rounded-lg border border-gray-300 bg-panel px-3 py-1.5 text-sm font-semibold text-gray-700 hover:bg-gray-50">
                     <Copy className="w-4 h-4" />{copied === p.person ? 'Copied' : 'Copy link'}
                   </button>
                   <a href={p.link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm font-semibold text-accent-700 underline"><Send className="w-4 h-4" />Open</a>
