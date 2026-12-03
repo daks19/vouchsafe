@@ -50,7 +50,7 @@ function Approval({ w, busy, onApprove, caseId, demo }) {
       </div>
       {w.note && <p className="text-xs text-amber-800">{w.note}</p>}
       {w.action === 'ca_handoff' && <p className="text-xs text-amber-800">Next, the CA chooses what to do in IMS (for example Keep Pending).</p>}
-      <div className="flex flex-wrap gap-2">
+      <div className="sticky bottom-0 z-10 -mx-1 flex flex-wrap gap-2 border-t border-amber-200 bg-amber-50 px-1 py-2 print:static print:border-0">
         <button type="button" disabled={busy} onClick={() => onApprove(true, w.sha256)}
                 className="inline-flex whitespace-nowrap items-center gap-1.5 rounded-lg bg-accent-600 px-4 py-2 text-sm font-semibold text-white hover:bg-accent-700 disabled:opacity-50">
           {busy ? <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Send className="w-4 h-4" />}{w.approver === 'CA' ? 'Approve as CA' : w.action === 'ca_handoff' ? 'Send to the CA (owner approves)' : demo ? 'Approve as owner (demo)' : 'Approve (the owner agreed)'}

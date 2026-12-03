@@ -16,11 +16,11 @@ export default function StatTile({ value, label, tone = 'neutral', icon: Icon, s
   const Tag = onClick ? 'button' : 'div';
   return (
     <Tag {...(onClick ? { type: 'button', onClick, 'aria-pressed': pressed } : {})}
-         className={`w-full rounded-lg border py-3 px-2 text-center transition-colors duration-150 ${classes} ${strong ? 'bg-amber-50 border-amber-300' : 'bg-panel border-line'}
+         className={`w-full rounded-lg border py-2 px-1.5 text-center transition-colors duration-150 ${classes} ${strong ? 'bg-amber-50 border-amber-300' : 'bg-panel border-line'}
            ${onClick ? 'cursor-pointer hover:border-line-strong' : ''} ${pressed ? 'shadow-[inset_0_-3px_0_currentColor]' : ''}`}>
       {Icon && <Icon className="w-4 h-4 mx-auto mb-1 opacity-80" />}
-      <span className="font-book font-semibold block tabular-nums text-3xl"><span key={value} className="animate-pop">{value}</span></span>
-      <span className="text-xs font-semibold text-ink-muted">{label}</span>
+      <span className="font-book font-semibold block tabular-nums text-2xl"><span key={value} className="animate-pop">{value}</span></span>
+      <span className="block text-xs font-semibold leading-tight text-ink-muted">{label}</span>
     </Tag>
   );
 }

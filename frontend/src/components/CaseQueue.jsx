@@ -35,10 +35,10 @@ export default function CaseQueue({ cases, selectedId, onSelect, group, onGroup,
 
   return (
     <div className="card overflow-hidden" aria-busy={loading}>
-      <div className="px-5 pt-4 pb-3 space-y-3">
+      <div className="px-5 pt-4 pb-3 space-y-2.5">
         <div className="flex flex-wrap items-center gap-3">
           <h2 className="text-sm font-semibold text-ink">Cases this month <span className="font-normal text-ink-muted">({cases.length})</span></h2>
-          <label className="relative ml-auto min-w-[12rem] flex-1 max-w-xs">
+          <label className="relative ml-auto min-w-[8rem] flex-1 max-w-xs">
             <span className="sr-only">Search cases</span>
             <Search aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
             <input className="form-input-base w-full py-1.5 text-sm" style={{ paddingLeft: '2rem', paddingRight: '2rem' }}
@@ -48,6 +48,11 @@ export default function CaseQueue({ cases, selectedId, onSelect, group, onGroup,
               <button type="button" aria-label="Clear search" onClick={() => setQuery('')}
                       className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-1 text-gray-500 hover:text-gray-700"><X className="h-3.5 w-3.5" /></button>
             )}
+          </label>
+          <label className="flex shrink-0 items-center gap-1.5 text-xs text-gray-500"><span className="sr-only">Sort</span>
+            <select className="form-input-base py-1 text-xs" value={sort} onChange={(e) => setSort(e.target.value)}>
+              {Object.entries(SORTS).map(([k, s]) => <option key={k} value={k}>{s.label}</option>)}
+            </select>
           </label>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -60,11 +65,6 @@ export default function CaseQueue({ cases, selectedId, onSelect, group, onGroup,
               </button>
             ))}
           </div>
-          <label className="ml-auto flex items-center gap-1.5 text-xs text-gray-500">Sort
-            <select className="form-input-base py-1 text-xs" value={sort} onChange={(e) => setSort(e.target.value)}>
-              {Object.entries(SORTS).map(([k, s]) => <option key={k} value={k}>{s.label}</option>)}
-            </select>
-          </label>
         </div>
       </div>
       <div className="relative">

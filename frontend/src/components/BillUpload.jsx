@@ -43,7 +43,7 @@ export default function BillUpload({ busy, act, onOpen }) {
       {result && (
         <div className="space-y-2 text-sm">
           <p className="font-medium text-gray-800">{verdict}</p>
-          <dl className="grid grid-cols-1 gap-y-1 text-xs">
+          <dl className="grid grid-cols-1 min-[1100px]:grid-cols-2 gap-x-6 gap-y-1 text-xs">
             {Object.entries(LABEL).map(([k, label]) => (
               <div key={k} className="flex justify-between gap-2 border-b border-gray-100 py-0.5">
                 <dt className="text-gray-500">{label}</dt>

@@ -136,12 +136,12 @@ function Workspace({ account }) {
           {toast && <button type="button" className="ml-3 underline" onClick={() => setToast(null)}>Dismiss</button>}
         </div>
       )}
-      <main id="cases" className="scroll-mt-20 p-6 space-y-5 animate-fade-in-up">
+      <main id="cases" className="scroll-mt-20 px-6 pt-5 pb-6 space-y-4 animate-fade-in-up">
         <PageHeader title="Cases" sub="Each case is a bill where the shop's books and the GST portal don't agree." />
         <div className="grid gap-5 grid-cols-1 min-[900px]:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
         <section className="space-y-5" aria-label="Cases">
           <Readiness resolved={data?.readiness.resolved ?? 0} total={data?.readiness.total ?? 0} loading={!data}>
-          <div className="grid grid-cols-4 gap-3">
+          <div className="grid grid-cols-4 gap-2">
             <StatTile value={cases.length - count('resolved', 'declined')} label="Open" tone="neutral" {...tile('open')} />
             <StatTile value={count('waiting_approval', 'waiting_ca', 'needs_retry')} label="Waiting on you" tone="warning" strong {...tile('you')} />
             <StatTile value={count('waiting_reply', 'waiting_supplier')} label="Waiting on others" tone="accent" {...tile('others')} />
@@ -152,8 +152,9 @@ function Workspace({ account }) {
           <div id="bill-photo" className="scroll-mt-20"><BillUpload busy={busy} act={act} onOpen={setSelectedId} /></div>
           <div id="read-back" className="scroll-mt-20"><ReadBack busy={busy} act={act} demo={demo} /></div>
         </section>
+        {/* the panel's bottom (where the action buttons pin) stays on screen both at the top of the page and once stuck */}
         <section style={guide === null ? { '--stick': `${headerH + 16}px` } : undefined}
-                 className={`card p-5 space-y-5 self-start min-[900px]:sticky min-[900px]:overflow-y-auto ${guide === null ? 'min-[900px]:top-[var(--stick)] min-[900px]:max-h-[calc(100vh-var(--stick)-1rem)]'
+                 className={`card p-5 space-y-5 self-start min-[900px]:sticky min-[900px]:overflow-y-auto ${guide === null ? 'min-[900px]:top-[var(--stick)] min-[900px]:max-h-[min(calc(100vh-var(--stick)-1rem),calc(100vh-13rem))]'
           : 'min-[900px]:top-28 min-[900px]:max-h-[calc(100vh-8rem)]' /* below the demo guide strip */}`} aria-label="Case detail">
           {detail
             ? <CaseDetail key={detail.case_id} detail={detail} busy={busy} channel={data?.channel} demo={demo}

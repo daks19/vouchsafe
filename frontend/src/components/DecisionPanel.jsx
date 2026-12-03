@@ -37,7 +37,7 @@ export default function DecisionPanel({ waiting, busy, onDecide }) {
           <input className="form-input-base mt-1" value={reason} onChange={(e) => setReason(e.target.value)} />
         </label>
       )}
-      <div className="flex flex-wrap gap-2">
+      <div className="sticky bottom-0 z-10 -mx-1 flex flex-wrap gap-2 border-t border-indigo-200 bg-indigo-50 px-1 py-2 print:static print:border-0">
         {waiting.options.map((c) => (
           <button key={c} type="button" disabled={busy} onClick={() => decide(c)}
                   className={`rounded-lg px-3 py-2 text-sm font-semibold border disabled:opacity-50 ${
