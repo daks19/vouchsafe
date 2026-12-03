@@ -130,6 +130,17 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-03 (Ledger design, step 1: tokens and fonts) · Shai (with Claude)
+
+- Branch `shai/ledger-tokens`: `frontend/src/index.css` only. Headings use Inter (Outfit dropped); message text in
+  Indian scripts uses Noto Sans (each script loads only when it appears). Named roles for the next steps
+  (`page`, `panel`, `ink`, `ink-muted`, `line`, `line-strong`, `primary`). 34 unused rules from the old kit removed,
+  with their 9 `transition: all`. Card captions are darker (were 2.6:1).
+- Checked: build clean, 369 tests, 1280 and 1100 px with no sideways scroll, no console errors; Tamil and Hindi sample
+  text render in Noto Sans and only those two script fonts download. Not walked: the 14 demo guide steps (no JSX changed).
+- **Next:** step 2, the app shell (left menu, client switcher, page header). Agree it with Dakshan first: he works in
+  `App.jsx` too.
+
 ### 2026-12-02 (purchase register template) · Shai (with Claude)
 
 - Branch `shai/register-template`: `docs/purchase-register-template.csv` (the `BOOK_COLUMNS` header plus `doc_type`;
