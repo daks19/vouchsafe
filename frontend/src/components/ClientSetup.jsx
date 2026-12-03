@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { CheckCircle2, FileUp } from 'lucide-react';
 import { addClient, uploadClientFile } from '../api';
 import { LANGUAGE } from '../status';
+import PageHeader from './ui/PageHeader';
 
 const button = 'inline-flex items-center gap-1.5 rounded-lg bg-accent-600 px-4 py-2 text-sm font-semibold text-white hover:bg-accent-700 disabled:opacity-50';
 const SCHEMES = { regular_monthly: 'Regular, monthly returns', regular_qrmp: 'Regular, quarterly returns (QRMP)' };
@@ -30,9 +31,9 @@ export function AddClient({ onAdded, onCancel }) {
 
   const label = 'block text-sm font-semibold text-gray-700';
   return (
-    <main className="px-6 py-8 flex justify-center animate-fade-in-up">
+    <main className="p-6 space-y-5 animate-fade-in-up">
+      <PageHeader title="Add a client" />
       <form className="card w-full max-w-lg p-6 space-y-4" onSubmit={submit}>
-        <h2 className="text-xl font-display font-bold text-gray-900">Add a client</h2>
         <label className={label}>Business name
           <input className="form-input-base mt-1 w-full" required value={f.trade_name} onChange={set('trade_name')} />
         </label>
@@ -106,9 +107,9 @@ function Upload({ client, kind, title, hint, accept, done, onUploaded }) {
 export function ClientFiles({ client, onChanged, onOpen }) {
   const mm = client.period ? `${client.period.slice(0, 2)}-${client.period.slice(2)}` : '';
   return (
-    <main className="px-6 py-8 flex justify-center animate-fade-in-up">
+    <main className="p-6 space-y-5 animate-fade-in-up">
+      <PageHeader title="Files" sub={`${client.name} · ${mm}`} />
       <div className="card w-full max-w-lg p-6 space-y-4">
-        <h2 className="text-xl font-display font-bold text-gray-900">{client.name}: files for {mm}</h2>
         <p className="text-sm text-gray-600">Vouchsafe matches the purchase register against GSTR-2B and opens a case for every bill that doesn't agree. Uploading a file again starts this client's cases over.</p>
         <Upload client={client} kind="gstr2b" title="GSTR-2B (JSON)" accept=".json,application/json" done={client.files.gstr2b}
                 hint={`From the GST portal: Returns › GSTR-2B › ${mm} › Download JSON.`} onUploaded={onChanged} />

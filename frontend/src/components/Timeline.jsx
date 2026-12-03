@@ -7,7 +7,7 @@ export default function Timeline({ items }) {
     <ol className="space-y-2 text-xs">
       {items.map((e, i) => (
         <li key={i} className="flex gap-3">
-          <time className="font-mono text-gray-400 shrink-0" dateTime={e.at} title="Indian time (IST)">{istTime(e.at)}</time>
+          <time className="font-mono text-gray-500 shrink-0" dateTime={e.at} title="Indian time (IST)">{istTime(e.at)}</time>
           <span className="font-mono font-semibold text-accent-700 shrink-0 w-36">{e.kind}</span>
           <span className="text-gray-600 whitespace-pre-line line-clamp-3">{e.summary}</span>
         </li>

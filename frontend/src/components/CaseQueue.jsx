@@ -37,16 +37,16 @@ export default function CaseQueue({ cases, selectedId, onSelect, group, onGroup,
     <div className="card overflow-hidden" aria-busy={loading}>
       <div className="px-5 pt-4 pb-3 space-y-3">
         <div className="flex flex-wrap items-center gap-3">
-          <h2 className="text-sm font-bold text-gray-900">Cases this month <span className="font-normal text-gray-500">({cases.length})</span></h2>
+          <h2 className="text-sm font-semibold text-ink">Cases this month <span className="font-normal text-ink-muted">({cases.length})</span></h2>
           <label className="relative ml-auto min-w-[12rem] flex-1 max-w-xs">
             <span className="sr-only">Search cases</span>
-            <Search aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+            <Search aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
             <input className="form-input-base w-full py-1.5 text-sm" style={{ paddingLeft: '2rem', paddingRight: '2rem' }}
                    placeholder="Supplier, invoice or issue" value={query}
                    onChange={(e) => setQuery(e.target.value)} />
             {query && (
               <button type="button" aria-label="Clear search" onClick={() => setQuery('')}
-                      className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-1 text-gray-400 hover:text-gray-700"><X className="h-3.5 w-3.5" /></button>
+                      className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-1 text-gray-500 hover:text-gray-700"><X className="h-3.5 w-3.5" /></button>
             )}
           </label>
         </div>
@@ -54,9 +54,9 @@ export default function CaseQueue({ cases, selectedId, onSelect, group, onGroup,
           <div role="group" aria-label="Show" className="flex flex-wrap gap-1.5">
             {Object.entries(GROUPS).map(([k, g]) => (
               <button key={k} type="button" aria-pressed={group === k} onClick={() => setGroup(k)}
-                      className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors duration-150 ${group === k
-                        ? 'border-accent-600 bg-accent-600 text-white' : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300 hover:text-gray-900'}`}>
-                {g.label} <span className={`tabular-nums ${group === k ? 'text-accent-100' : 'text-gray-400'}`}>{counts[k]}</span>
+                      className={`rounded-md border px-2.5 py-1 text-xs font-semibold transition-colors duration-150 ${group === k
+                        ? 'border-accent-600 bg-accent-600 text-white' : 'border-line bg-panel text-ink-muted hover:border-line-strong hover:text-ink'}`}>
+                {g.label} <span className={`tabular-nums ${group === k ? 'text-accent-100' : 'text-gray-500'}`}>{counts[k]}</span>
               </button>
             ))}
           </div>
@@ -68,15 +68,15 @@ export default function CaseQueue({ cases, selectedId, onSelect, group, onGroup,
         </div>
       </div>
       <table className="w-full text-base">
-        <thead className="bg-gray-50 text-xs uppercase tracking-wider text-gray-500">
+        <thead className="border-y border-line-strong bg-page text-xs text-ink-muted">
           <tr>
-            <th className="text-left px-5 py-2 font-bold whitespace-nowrap">Supplier and invoice</th>
-            <th className="text-left px-5 py-2 font-bold whitespace-nowrap">Workflow and status</th>
+            <th className="text-left px-5 py-2 font-semibold whitespace-nowrap">Supplier and invoice</th>
+            <th className="text-left px-5 py-2 font-semibold whitespace-nowrap">Workflow and status</th>
           </tr>
         </thead>
         <tbody>
           {loading && [0, 1, 2, 3, 4].map((i) => (
-            <tr key={i} className="border-t border-gray-100" aria-hidden="true">
+            <tr key={i} className="border-t border-line" aria-hidden="true">
               <td className="px-5 py-3"><div className="skeleton h-4 w-48" /><div className="skeleton mt-2 h-3 w-64" /></td>
               <td className="px-5 py-3 w-0"><div className="skeleton h-4 w-28" /><div className="skeleton mt-2 h-4 w-24" /></td>
             </tr>
@@ -91,11 +91,11 @@ export default function CaseQueue({ cases, selectedId, onSelect, group, onGroup,
                 onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onSelect(c.case_id)}
                 tabIndex={0}
                 aria-selected={selected}
-                className={`border-t border-gray-100 cursor-pointer transition-colors duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-600 ${selected ? 'bg-accent-100 shadow-[inset_5px_0_0_var(--color-accent-600)]' : 'hover:bg-gray-50'}`}
+                className={`border-t border-line cursor-pointer transition-colors duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-600 ${selected ? 'bg-accent-50 shadow-[inset_3px_0_0_var(--color-accent-600)]' : 'hover:bg-page'}`}
               >
                 <td className="px-5 py-3">
-                  <span className="block font-semibold text-gray-800">{c.title}</span>
-                  <span className="block text-sm text-gray-600">{WORKFLOW[c.workflow]?.issue}</span>
+                  <span className="block font-semibold text-ink">{c.title}</span>
+                  <span className="block text-sm text-ink-muted">{WORKFLOW[c.workflow]?.issue}</span>
                 </td>
                 <td className="px-5 py-3 w-0">
                   <div className="flex flex-col items-start gap-1 whitespace-nowrap">

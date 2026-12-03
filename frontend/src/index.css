@@ -8,26 +8,25 @@
 
 /* ─── Tailwind v4 CSS-first theme tokens ────────────────────── */
 @theme {
-  /* Accent — brand blue scale, interpolated (HSL, consistent hue ~194-206°)
-     through 4 fixed brand anchors so the full 50-950 ramp stays smooth:
-       300 = Sky Blue (Light) #81C3D7
-       500 = Cerulean          #3A7CA5
-       600 = Baltic Blue       #2F6690
-       800 = Yale Blue         #16425B
-     50/100/200 extrapolate lighter, 900/950 extrapolate darker; every other
-     step is a straight HSL blend between its two nearest anchors — not
-     hand-picked, so hover/active states stay visually coherent. */
-  --color-accent-50:  #F6F8F9;
-  --color-accent-100: #D4E2E9;
-  --color-accent-200: #ADD0DD;
-  --color-accent-300: #81C3D7;
-  --color-accent-400: #55A3C6;
-  --color-accent-500: #3A7CA5;
-  --color-accent-600: #2F6690;
-  --color-accent-700: #215577;
-  --color-accent-800: #16425B;
-  --color-accent-900: #0E2F41;
+  /* Accent: a formal ink blue (Ledger). 600 is the one dark action colour (main buttons, selection, focus);
+     the light end is for quiet tints. Built from the brand anchors Cerulean #3A7CA5 and Yale Blue #16425B. */
+  --color-accent-50:  #F3F6F8;
+  --color-accent-100: #DFE8EE;
+  --color-accent-200: #BCCFDC;
+  --color-accent-300: #8FB0C6;
+  --color-accent-400: #5A87A8;
+  --color-accent-500: #3A6A8C;
+  --color-accent-600: #1F4E6E;
+  --color-accent-700: #16425B;
+  --color-accent-800: #0F3349;
+  --color-accent-900: #0A2433;
   --color-accent-950: #071C27;
+
+  /* Corners: square-ish and formal. Pills keep rounded-full only where a round shape means something. */
+  --radius-md:  0.25rem;
+  --radius-lg:  0.375rem;
+  --radius-xl:  0.5rem;
+  --radius-2xl: 0.625rem;
 
   /* Supporting indigo & violet */
   --color-indigo-50:  #eef2ff;
@@ -49,8 +48,8 @@
   --color-ink-muted:     #4B5563;
   --color-line:          #E5E7EB;
   --color-line-strong:   #D1D5DB;
-  --color-primary:       var(--color-accent-800);
-  --color-primary-hover: var(--color-accent-900);
+  --color-primary:       var(--color-accent-600);
+  --color-primary-hover: var(--color-accent-700);
 }
 
 /* ─── Base ──────────────────────────────────────────────────── */
@@ -91,8 +90,7 @@ body {
 .card {
   background: var(--color-panel);
   border: 1px solid var(--color-line);
-  box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.03), 0 1px 2px -1px rgba(15, 23, 42, 0.03);
-  border-radius: 16px;
+  border-radius: 10px;  /* flat: a hairline, no shadow (Ledger) */
   transition: box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease;
 }
 
@@ -103,8 +101,8 @@ body {
 .form-input-base {
   width: 100%;
   background: #ffffff;
-  border: 1.5px solid var(--color-line);
-  border-radius: 12px;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 6px;
   padding: 10px 14px;
   font-size: 14px;
   line-height: 1.55;
@@ -126,9 +124,9 @@ body {
 
 .form-input-base:focus {
   outline: none;
-  border-color: #3A7CA5;
+  border-color: var(--color-accent-600);
   background: #ffffff;
-  box-shadow: 0 0 0 3.5px rgba(58, 124, 165, 0.35), 0 1px 2px 0 rgba(15, 23, 42, 0.04);
+  box-shadow: 0 0 0 3px rgba(31, 78, 110, 0.3), 0 1px 2px 0 rgba(15, 23, 42, 0.04);
   color: #0f172a;
 }
 

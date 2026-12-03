@@ -7,7 +7,7 @@ import DecisionPanel from './DecisionPanel';
 import PhoneChat from './PhoneChat';
 import { DOCUMENT, LANGUAGE, STATUS, WORKFLOW, istDate } from '../status';
 
-const H = ({ children }) => <h3 className="text-xs font-bold uppercase tracking-[0.15em] text-gray-500 mb-2">{children}</h3>;
+const H = ({ children }) => <h3 className="text-xs font-semibold text-ink-muted mb-2">{children}</h3>;
 
 // Stage demo: the AI "changes" one amount; the real number guard blocks it. The case is untouched.
 function GuardTest({ caseId, translated }) {
@@ -35,14 +35,14 @@ function GuardTest({ caseId, translated }) {
 function Approval({ w, busy, onApprove, caseId, demo }) {
   const both = w.text_en && w.text_en !== w.text;
   return (
-    <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-4 space-y-3">
+    <div className="border-l-4 border-amber-400 bg-amber-50/50 py-3 pl-4 pr-3 space-y-3">
       <p className="text-sm font-semibold text-amber-900">
         {w.action === 'message' ? `Message to ${w.to}` : w.action === 'ca_handoff' ? 'Hand the case to the CA' : `Action: ${w.to}`}
         <span className="font-normal text-amber-800"> · {LANGUAGE[w.lang] ?? w.lang}</span>
       </p>
       <div className={`grid gap-3 ${both ? 'grid-cols-2' : ''}`}>
-        <p className="text-sm text-gray-800 whitespace-pre-line [overflow-wrap:anywhere] bg-white rounded-lg p-3 border max-h-72 overflow-y-auto print:max-h-none print:overflow-visible" tabIndex={0} lang={w.lang.slice(0, 2)}>{w.text}</p>
-        {both && <p className="text-sm text-gray-600 whitespace-pre-line [overflow-wrap:anywhere] bg-white rounded-lg p-3 border max-h-72 overflow-y-auto print:max-h-none print:overflow-visible" tabIndex={0} lang="en"><span className="block text-xs font-bold text-gray-500 mb-1">ENGLISH</span>{w.text_en}</p>}
+        <p className="text-[15px] leading-relaxed text-ink whitespace-pre-line [overflow-wrap:anywhere] bg-panel rounded-lg p-3 border border-line-strong max-h-72 overflow-y-auto print:max-h-none print:overflow-visible" tabIndex={0} lang={w.lang.slice(0, 2)}>{w.text}</p>
+        {both && <p className="text-sm text-ink-muted whitespace-pre-line [overflow-wrap:anywhere] bg-panel rounded-lg p-3 border border-line max-h-72 overflow-y-auto print:max-h-none print:overflow-visible" tabIndex={0} lang="en"><span className="block text-xs font-bold text-gray-500 mb-1">ENGLISH</span>{w.text_en}</p>}
       </div>
       {w.note && <p className="text-xs text-amber-800">{w.note}</p>}
       {w.action === 'ca_handoff' && <p className="text-xs text-amber-800">Next, the CA chooses what to do in IMS (for example Keep Pending).</p>}
@@ -52,7 +52,7 @@ function Approval({ w, busy, onApprove, caseId, demo }) {
           {busy ? <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Send className="w-4 h-4" />}{w.approver === 'CA' ? 'Approve as CA' : w.action === 'ca_handoff' ? 'Send to the CA (owner approves)' : demo ? 'Approve as owner (demo)' : 'Approve (the owner agreed)'}
         </button>
         <button type="button" disabled={busy} onClick={() => onApprove(false, w.sha256)}
-                className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50">Decline</button>
+                className="rounded-lg border border-line-strong bg-panel px-4 py-2 text-sm font-semibold text-ink hover:bg-gray-50 disabled:opacity-50">Decline</button>
       </div>
       {demo && <GuardTest key={w.sha256} caseId={caseId} translated={both} />}
     </div>
@@ -78,12 +78,12 @@ export default function CaseDetail({ detail: d, busy, onApprove, onDecide, onRet
           <Badge variant={st.variant} size="xs" dot>{st.label}</Badge>
           {f.assisted && <Badge variant="info" size="xs">Assisted by {f.assisted}</Badge>}
         </div>
-        <h2 className="text-xl font-display font-bold text-gray-900">{f.supplier ?? f.ctin} {f.invoice_no ?? ''}</h2>
+        <h2 className="text-xl font-semibold text-ink">{f.supplier ?? f.ctin} {f.invoice_no ?? ''}</h2>
         <p className="text-sm text-gray-600">{WORKFLOW[d.workflow]?.issue}{f.invoice_date ? ` · invoice dated ${f.invoice_date.split('-').reverse().join('-')}` : ''}</p>
         {d.outcome && <p className="mt-2 text-sm font-semibold text-emerald-700">{d.outcome}</p>}
       </div>
 
-      <div role="tablist" aria-label="Case sections" className="no-print flex gap-1 border-b border-gray-200">
+      <div role="tablist" aria-label="Case sections" className="no-print flex gap-1 border-b border-line">
         {tabs.map(([id, label]) => (
           <button key={id} type="button" role="tab" id={`tab-${id}`} aria-selected={tab === id} aria-controls={`panel-${id}`}
                   onClick={() => setTab(id)}
@@ -96,8 +96,8 @@ export default function CaseDetail({ detail: d, busy, onApprove, onDecide, onRet
       <div role="tabpanel" id="panel-case" aria-labelledby="tab-case" className={shown('case')}>
         {w?.type === 'approval' && <Approval w={w} busy={busy} onApprove={onApprove} caseId={d.case_id} demo={demo} />}
         {w?.type === 'ca_decision' && <DecisionPanel key={w.sha256} waiting={w} busy={busy} onDecide={onDecide} />}
-        {w?.type === 'reply' && <p className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">Waiting for {w.from} to reply on the phone.</p>}
-        {w?.type === 'event' && <p className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">Waiting for the supplier to file GSTR-1A. Portal checks so far: {w.checks_done}.</p>}
+        {w?.type === 'reply' && <p className="border-l-4 border-accent-300 bg-accent-50 py-3 pl-4 pr-3 text-sm text-accent-900">Waiting for {w.from} to reply on the phone.</p>}
+        {w?.type === 'event' && <p className="border-l-4 border-accent-300 bg-accent-50 py-3 pl-4 pr-3 text-sm text-accent-900">Waiting for the supplier to file GSTR-1A. Portal checks so far: {w.checks_done}.</p>}
         {d.status === 'needs_retry' && (
           <button type="button" disabled={busy} onClick={onRetry}
                   className="inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"><RotateCw className="w-4 h-4" />Try again</button>
@@ -106,8 +106,8 @@ export default function CaseDetail({ detail: d, busy, onApprove, onDecide, onRet
         {d.compare && (
           <div>
             <H>Bill vs what the supplier filed</H>
-            <table className="w-full text-sm border border-gray-200 rounded-lg overflow-hidden">
-              <thead className="bg-gray-50 text-xs text-gray-600">
+            <table className="w-full text-sm border border-line rounded-lg overflow-hidden">
+              <thead className="bg-page text-xs text-ink-muted">
                 <tr><th className="px-3 py-1.5 text-left font-semibold"></th><th className="px-3 py-1.5 text-left font-semibold">Shop's bill</th>
                   <th className="px-3 py-1.5 text-left font-semibold">Supplier filed (GSTR-2B)</th></tr>
               </thead>
@@ -128,7 +128,7 @@ export default function CaseDetail({ detail: d, busy, onApprove, onDecide, onRet
         )}
 
         {d.hold && (
-          <p className="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+          <p className="rounded-lg border border-line bg-page px-3 py-2 text-sm text-ink">
             <span className="font-semibold">Payment tip for the owner:</span> hold back {d.hold} (the GST at risk on this bill) from the
             next payment to {f.supplier} until it shows in your GSTR-2B. Pay it once they file. Advice only: Vouchsafe never moves money.
           </p>
@@ -157,7 +157,7 @@ export default function CaseDetail({ detail: d, busy, onApprove, onDecide, onRet
               </button>
             </div>
             <table className="w-full text-xs">
-              <thead className="text-gray-400"><tr><th className="text-left">Invoice</th><th className="text-left">GSTR-2B</th><th className="text-left">Observed</th><th className="text-left">Snapshot</th></tr></thead>
+              <thead className="text-gray-500"><tr><th className="text-left">Invoice</th><th className="text-left">GSTR-2B</th><th className="text-left">Observed</th><th className="text-left">Snapshot</th></tr></thead>
               <tbody>
                 {d.snapshots.map((s) => (
                   <tr key={s.sha256} className="border-t border-gray-100">
@@ -180,7 +180,7 @@ export default function CaseDetail({ detail: d, busy, onApprove, onDecide, onRet
         <div>
           <H>Rules applied</H>
           <ul className="space-y-1 text-xs text-gray-600">
-            {d.rules.map((r) => <li key={r.id}><span className="font-mono text-accent-700">{r.id}</span> {r.title}<br /><span className="text-gray-400">{r.citations[0]}</span></li>)}
+            {d.rules.map((r) => <li key={r.id}><span className="font-mono text-accent-700">{r.id}</span> {r.title}<br /><span className="text-gray-500">{r.citations[0]}</span></li>)}
           </ul>
         </div>
 

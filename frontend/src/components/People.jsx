@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, Copy, Send } from 'lucide-react';
 import { getPeople } from '../api';
+import PageHeader from './ui/PageHeader';
 
 // Who Vouchsafe may message for this client. Each person taps their own link once; after that, approved
 // questions go to their Telegram and their answers come back to the right case. Nobody else gets anything.
@@ -20,16 +21,16 @@ export default function People({ client }) {
   };
 
   return (
-    <main className="px-6 py-8 flex justify-center animate-fade-in-up">
-      <div className="card w-full max-w-2xl p-6 space-y-4">
-        <h2 className="text-xl font-display font-bold text-gray-900">{client.name}: people to ask</h2>
+    <main className="p-6 space-y-5 animate-fade-in-up">
+      <PageHeader title="People to ask" sub={client.name} />
+      <div className="card w-full max-w-3xl p-6 space-y-4">
         <p className="text-sm text-gray-600">Send each person their link (by SMS or WhatsApp). They tap it and press Start in Telegram, once.
           Questions then reach them in their language, and they answer by typing or by voice. A message to someone who hasn't linked is not sent.</p>
         {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
         {data && !data.telegram && (
           <p className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">Telegram isn't switched on for this server, so there are no links yet. Start it with <code>--channel telegram</code>.</p>
         )}
-        <ul className="divide-y divide-gray-100">
+        <ul className="divide-y divide-line">
           {data?.people.map((p) => (
             <li key={p.person} className="py-3 flex flex-wrap items-center gap-3">
               <div className="flex-1 min-w-[12rem]">

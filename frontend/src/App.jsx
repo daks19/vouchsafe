@@ -1,10 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { CheckCircle2, FolderUp, LogOut, Users, Loader2, MousePointerClick, Plus, Presentation, ShieldAlert } from 'lucide-react';
+import { Camera, CheckCircle2, FileCheck2, FlaskConical, FolderUp, ListChecks, LogOut, Users, Loader2, MousePointerClick, Plus, Presentation, ShieldAlert, Store } from 'lucide-react';
 import { addSampleClient, caseAction, getCase, getCases, getClients, getMe, getMode, getMyClients, post, setWorkspace, signOut } from './api';
 import SignIn from './components/SignIn';
 import { AddClient, ClientFiles } from './components/ClientSetup';
 import People from './components/People';
-import ClientList from './components/ClientList';
 import Readiness from './components/Readiness';
 import CaseQueue from './components/CaseQueue';
 import StatTile from './components/ui/StatTile';
@@ -13,6 +12,7 @@ import DemoControls from './components/DemoControls';
 import BillUpload from './components/BillUpload';
 import ReadBack from './components/ReadBack';
 import DemoGuide from './components/DemoGuide';
+import PageHeader from './components/ui/PageHeader';
 
 const POLL_MS = 2000;
 
@@ -88,7 +88,25 @@ function Workspace({ account }) {
   const count = (...s) => cases.filter((c) => s.includes(c.status)).length;
 
   return (
-    <div className="min-h-screen">
+    <Shell headerRef={header} sticky={guide === null} nav={demo ? (
+        <>
+          <NavItem icon={ListChecks} label="Cases" active href="#cases" />
+          <NavItem icon={Camera} label="Bill photo" href="#bill-photo" />
+          <NavItem icon={FileCheck2} label="Read-back" href="#read-back" />
+          <RailLabel>Clients</RailLabel>
+          {clients.map((c) => <RailClient key={c.name} name={c.name} active={c.active} />)}
+        </>) : <AccountNav account={account} />}
+      top={demo ? (
+        <>
+          {client && <p className="text-sm text-ink-muted border-l border-line pl-4">Client: <span className="font-semibold text-ink">{client.name}</span></p>}
+          <div className="ml-auto flex items-center gap-3">
+            {data && <ModeBadge>{data.channel === 'telegram' ? 'Live: Telegram demo chat' : 'Offline demo'}</ModeBadge>}
+            {guide === null && (
+              <button type="button" onClick={() => setGuide(0)} className={pill}><Presentation className="w-4 h-4" />Demo guide</button>
+            )}
+          </div>
+        </>) : <AccountTop account={account}>{data && <ModeBadge>Real mode</ModeBadge>}</AccountTop>}
+      banner={<>
       <div role="status" className="bg-amber-100 border-b border-amber-300 text-amber-900 text-sm px-6 py-2 flex items-center gap-2">
         <ShieldAlert className="w-4 h-4 shrink-0" />
         <span><b>SIMULATED:</b> mock GST portal and fictional data.{' '}
@@ -111,33 +129,16 @@ function Workspace({ account }) {
           <CheckCircle2 aria-hidden="true" className="mt-0.5 w-4 h-4 shrink-0" /><span>{done}</span>
         </div>
       )}
+      </>}>
       {(toast || data?.last_error) && (
         <div role="alert" className="fixed bottom-6 right-6 z-10 max-w-md rounded-xl bg-red-600 text-white text-sm px-4 py-3 shadow-lg animate-fade-in-up">
           {toast || data.last_error}
           {toast && <button type="button" className="ml-3 underline" onClick={() => setToast(null)}>Dismiss</button>}
         </div>
       )}
-      <header ref={header} className={`no-print border-b border-gray-200 bg-white/90 backdrop-blur px-6 py-3 flex flex-wrap items-center gap-x-4 gap-y-2 ${guide === null ? 'min-[900px]:sticky min-[900px]:top-0 z-30' : ''}`}>
-        <div className="flex items-center gap-2.5">
-          <span aria-hidden="true" className="grid h-8 w-8 place-items-center rounded-lg bg-accent-600 font-display text-lg font-bold text-white">V</span>
-          <h1 className="text-xl font-display font-bold text-gray-900">Vouchsafe <span className="font-medium text-gray-400">CA workspace</span></h1>
-        </div>
-        {demo && client && <p className="text-sm text-gray-600 border-l border-gray-200 pl-4">Client: <span className="font-semibold text-gray-900">{client.name}</span></p>}
-        {account && <ClientSwitcher account={account} />}
-        <div className="ml-auto flex items-center gap-3">
-          {data && <span className="rounded-full border border-gray-200 bg-gray-50 px-2.5 py-1 text-xs font-semibold text-gray-600">
-            {account ? 'Real mode' : data.channel === 'telegram' ? 'Live: Telegram demo chat' : 'Offline demo'}</span>}
-          {account && <AccountMenu account={account} />}
-          {demo && guide === null && (
-            <button type="button" onClick={() => setGuide(0)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-semibold text-gray-700 hover:bg-gray-50">
-              <Presentation className="w-4 h-4" />Demo guide
-            </button>
-          )}
-        </div>
-      </header>
-      <main className={`p-6 grid gap-5 grid-cols-1 animate-fade-in-up min-[900px]:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] ${demo ? 'min-[1440px]:grid-cols-[224px_minmax(0,1.2fr)_minmax(0,1fr)]' : ''}`}>
-        {demo && <div className="hidden min-[1440px]:block"><ClientList clients={clients} /></div>}
+      <main id="cases" className="scroll-mt-20 p-6 space-y-5 animate-fade-in-up">
+        <PageHeader title="Cases" sub="Each case is a bill where the shop's books and the GST portal don't agree." />
+        <div className="grid gap-5 grid-cols-1 min-[900px]:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
         <section className="space-y-5" aria-label="Cases">
           <Readiness resolved={data?.readiness.resolved ?? 0} total={data?.readiness.total ?? 0} loading={!data}>
           <div className="grid grid-cols-4 gap-3">
@@ -148,8 +149,8 @@ function Workspace({ account }) {
           </div>
           </Readiness>
           <CaseQueue cases={cases} selectedId={selectedId} onSelect={setSelectedId} loading={!data} group={group} onGroup={setGroup} />
-          <BillUpload busy={busy} act={act} onOpen={setSelectedId} />
-          <ReadBack busy={busy} act={act} demo={demo} />
+          <div id="bill-photo" className="scroll-mt-20"><BillUpload busy={busy} act={act} onOpen={setSelectedId} /></div>
+          <div id="read-back" className="scroll-mt-20"><ReadBack busy={busy} act={act} demo={demo} /></div>
         </section>
         <section style={guide === null ? { '--stick': `${headerH + 16}px` } : undefined}
                  className={`card p-5 space-y-5 self-start min-[900px]:sticky min-[900px]:overflow-y-auto ${guide === null ? 'min-[900px]:top-[var(--stick)] min-[900px]:max-h-[calc(100vh-var(--stick)-1rem)]'
@@ -166,35 +167,102 @@ function Workspace({ account }) {
                         onDay={() => on('day')({ run: data?.run })} onReply={(text) => on('reply')({ text, run: data?.run })}
                         onReset={() => window.confirm('Start every case over?') && act(async () => { await post('/api/reset'); setDetail(null); setSelectedId(null); })} />
         </section>
+        </div>
       </main>
+    </Shell>
+  );
+}
+
+const pill = 'inline-flex whitespace-nowrap items-center gap-1.5 rounded-lg border border-line-strong bg-panel px-3 py-1.5 text-sm font-semibold text-ink hover:bg-gray-50 disabled:opacity-50';
+
+// The frame every screen shares (Ledger): a top bar, a left menu, then the page. Below 1440 px the menu shows icons only, so a 1280 px projector keeps the room for the cases.
+function Shell({ top, nav, banner, headerRef, sticky = true, children }) {
+  return (
+    <div className="min-h-screen flex flex-col">
+      {banner}
+      <header ref={headerRef} className={`no-print border-b border-line bg-panel px-4 py-2.5 flex flex-wrap items-center gap-x-4 gap-y-2 ${sticky ? 'min-[900px]:sticky min-[900px]:top-0 z-30' : ''}`}>
+        <div className="flex items-center gap-2.5">
+          <span aria-hidden="true" className="grid h-8 w-8 place-items-center rounded-md bg-accent-600 text-base font-bold text-white">V</span>
+          <h1 className="text-lg font-semibold text-ink whitespace-nowrap">Vouchsafe <span className="font-normal text-ink-muted">CA workspace</span></h1>
+        </div>
+        {top}
+      </header>
+      <div className="flex flex-1">
+        <nav aria-label="Main" className="no-print shrink-0 w-14 min-[1440px]:w-56 border-r border-line bg-panel px-2 py-4">
+          {/* stays in view while the page scrolls; 5rem clears the sticky top bar or the demo guide strip */}
+          <div className="sticky top-20 space-y-0.5">{nav}</div>
+        </nav>
+        <div className="min-w-0 flex-1">{children}</div>
+      </div>
     </div>
   );
 }
 
-const pill = 'inline-flex whitespace-nowrap items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50';
+function NavItem({ icon: Icon, label, active = false, onClick, href }) {
+  const Tag = href ? 'a' : 'button';
+  return (
+    <Tag {...(href ? { href } : { type: 'button', onClick })} title={label} aria-current={active ? 'page' : undefined}
+         className={`flex w-full items-center justify-center min-[1440px]:justify-start gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors duration-150 ${active
+           ? 'bg-accent-50 text-accent-800 shadow-[inset_3px_0_0_var(--color-accent-600)]' : 'text-ink-muted hover:bg-gray-100 hover:text-ink'}`}>
+      <Icon aria-hidden="true" className="h-4 w-4 shrink-0" /><span className="sr-only min-[1440px]:not-sr-only truncate">{label}</span>
+    </Tag>
+  );
+}
+
+const RailLabel = ({ children }) => (
+  <p className="pt-5 pb-1 px-3 text-xs font-semibold text-ink-muted"><span className="sr-only min-[1440px]:not-sr-only">{children}</span></p>
+);
+
+// The demo's sample clients: only the first is open; the others show what a CA's list looks like.
+const RailClient = ({ name, active }) => (
+  <div title={name} aria-current={active ? 'true' : undefined}
+       className={`flex items-center justify-center min-[1440px]:justify-start gap-3 rounded-md px-3 py-2 text-sm ${active ? 'font-semibold text-ink' : 'text-ink-muted'}`}>
+    <Store aria-hidden="true" className="h-4 w-4 shrink-0" /><span className="sr-only min-[1440px]:not-sr-only leading-snug">{name}</span>
+  </div>
+);
+
+const ModeBadge = ({ children }) => (
+  <span className="rounded-md border border-line bg-page px-2.5 py-1 text-xs font-semibold text-ink-muted whitespace-nowrap">{children}</span>
+);
 
 function ClientSwitcher({ account }) {
   return (
-    <div className="flex items-center gap-2 border-l border-gray-200 pl-4 text-sm text-gray-600">
+    <div className="flex items-center gap-2 border-l border-line pl-4 text-sm text-ink-muted">
       <label htmlFor="client-pick">Client:</label>
-      <select id="client-pick" className="form-input-base py-1.5 font-semibold text-gray-900" value={account.clientId}
+      <select id="client-pick" className="form-input-base py-1.5 font-semibold text-ink" value={account.clientId ?? ''}
               onChange={(e) => account.onSwitch(Number(e.target.value))}>
+        {account.clientId == null && <option value="" disabled>Choose a client</option>}
         {account.clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
       </select>
-      {account.client?.ready && <button type="button" className={pill} onClick={account.onPeople}><Users className="w-4 h-4" />People</button>}
-      {account.client?.kind === 'client' && <button type="button" className={pill} onClick={account.onFiles}><FolderUp className="w-4 h-4" />Files</button>}
-      <button type="button" className={pill} onClick={account.onAddClient}><Plus className="w-4 h-4" />Add client</button>
-      <button type="button" className={pill} onClick={account.onAddSample}><Plus className="w-4 h-4" />Sample client</button>
     </div>
   );
 }
 
-function AccountMenu({ account }) {
+// Real mode: the signed-in CA's top bar (client, then who is signed in) and menu (this client's pages, then clients).
+function AccountTop({ account, children }) {
   return (
-    <span className="flex items-center gap-2 text-sm text-gray-600">
-      <span className="hidden sm:inline">{account.me.name}</span>
-      <button type="button" className={pill} onClick={account.onSignOut}><LogOut className="w-4 h-4" />Sign out</button>
-    </span>
+    <>
+      {account.clients.length > 0 && <ClientSwitcher account={account} />}
+      <div className="ml-auto flex items-center gap-3">
+        {children}
+        <span className="hidden sm:inline text-sm text-ink-muted">{account.me.name}</span>
+        <button type="button" className={pill} onClick={account.onSignOut}><LogOut className="w-4 h-4" />Sign out</button>
+      </div>
+    </>
+  );
+}
+
+function AccountNav({ account }) {
+  const c = account.client, view = account.view;
+  return (
+    <>
+      {c && <NavItem icon={ListChecks} label="Cases" active={view === null} onClick={account.onCases} />}
+      {c?.kind === 'client' && <NavItem icon={FolderUp} label="Files" active={view === 'files'} onClick={account.onFiles} />}
+      {c?.ready && <NavItem icon={Users} label="People" active={view === 'people'} onClick={account.onPeople} />}
+      <RailLabel>Clients</RailLabel>
+      <NavItem icon={Plus} label="Add client" active={view === 'add'} onClick={account.onAddClient} />
+      <NavItem icon={FlaskConical} label="Sample client" onClick={account.onAddSample} />
+    </>
   );
 }
 
@@ -202,20 +270,6 @@ const lastClient = { // per-browser convenience only: which client was open last
   get: () => { try { return Number(localStorage.getItem('vs-client')) || null; } catch { return null; } },
   set: (id) => { try { localStorage.setItem('vs-client', String(id)); } catch { /* private window */ } },
 };
-
-// The top bar on real-mode pages that aren't a client's workspace (adding a client, its files).
-function Bar({ account }) {
-  return (
-    <header className="border-b border-gray-200 bg-white px-6 py-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-      <div className="flex items-center gap-2.5">
-        <span aria-hidden="true" className="grid h-8 w-8 place-items-center rounded-lg bg-accent-600 font-display text-lg font-bold text-white">V</span>
-        <h1 className="text-xl font-display font-bold text-gray-900">Vouchsafe <span className="font-medium text-gray-400">CA workspace</span></h1>
-      </div>
-      {account.clients.length > 0 && <ClientSwitcher account={account} />}
-      <div className="ml-auto"><AccountMenu account={account} /></div>
-    </header>
-  );
-}
 
 // Demo mode opens the sample workspace straight away; real mode needs a signed-in CA and one of their clients.
 export default function App() {
@@ -251,7 +305,8 @@ export default function App() {
   const signedOut = () => { setWorkspace(null); setClientId(null); setClients([]); setView(null); setMe(null); };
   const added = (c) => { const list = [...clients.filter((x) => x.id !== c.id), c]; setClients(list); choose(c.id, list); };
   const account = me && {
-    me, clients, clientId, client: clients.find((c) => c.id === clientId),
+    me, clients, clientId, client: clients.find((c) => c.id === clientId), view,
+    onCases: () => setView(null),
     onSwitch: (id) => choose(id), onSignedOut: signedOut,
     onSignOut: () => signOut().finally(signedOut),
     onAddClient: () => setView('add'),
@@ -264,17 +319,18 @@ export default function App() {
   if (mode === null || (mode === 'real' && me === undefined)) return <p className="p-6 text-gray-500">Loading…</p>;
   if (mode !== 'real') return <Workspace />;
   if (!me) return <SignIn onDone={load} />;
-  if (view === 'add') return (
-    <><Bar account={account} /><AddClient onAdded={added} onCancel={() => (clientId == null ? setView(null) : choose(clientId))} /></>
+  const page = (body) => <Shell top={<AccountTop account={account} />} nav={<AccountNav account={account} />}>{body}</Shell>;
+  if (view === 'add') return page(
+    <AddClient onAdded={added} onCancel={() => (clientId == null ? setView(null) : choose(clientId))} />
   );
-  if (clientId == null) return (
-    <><Bar account={account} />
+  if (clientId == null) return page(
+    <>
       <main className="px-6 py-16 flex justify-center">
         <div className="card max-w-md p-6 space-y-4 text-center">
-          <h2 className="text-xl font-display font-bold text-gray-900">Welcome, {me.name}</h2>
+          <h2 className="text-xl font-semibold text-ink">Welcome, {me.name}</h2>
           <p className="text-sm text-gray-600">Add your first client: their GSTIN, then their GSTR-2B and purchase register. Or try every step on the sample client first.</p>
           <div className="flex justify-center gap-2">
-            <button type="button" className="inline-flex items-center gap-1.5 rounded-lg bg-accent-600 px-4 py-2 text-sm font-semibold text-white hover:bg-accent-700"
+            <button type="button" className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-hover"
                     onClick={account.onAddClient}><Plus className="w-4 h-4" />Add a client</button>
             <button type="button" className={pill} onClick={account.onAddSample}><Plus className="w-4 h-4" />Sample client</button>
           </div>
@@ -282,14 +338,14 @@ export default function App() {
       </main>
     </>
   );
-  if (view === 'people') return (
-    <><Bar account={account} />
+  if (view === 'people') return page(
+    <>
       <People client={account.client} />
       <p className="text-center"><button type="button" className={pill} onClick={() => setView(null)}>Back to the cases</button></p>
     </>
   );
-  if (view === 'files') return (
-    <><Bar account={account} />
+  if (view === 'files') return page(
+    <>
       <ClientFiles client={account.client}
                    onChanged={(c) => { setClients(clients.map((x) => (x.id === c.id ? { ...x, ...c } : x))); setVersion(version + 1); }}
                    onOpen={() => setView(null)} />
