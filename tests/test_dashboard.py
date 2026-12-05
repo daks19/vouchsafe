@@ -438,3 +438,14 @@ def test_check_again_looks_at_the_portal_and_counts_towards_the_hand_off(client)
 def test_the_history_says_who_pressed_approve(client):
     approve(client, "W2:B029")
     assert "by the presenter on the demo page" in case(client, "W2:B029")["timeline"][1]["summary"]
+
+
+def test_the_ims_list_shows_what_to_apply_on_the_real_portal(client):
+    assert client.get("/api/ims-list").json()["rows"] == []
+    approve(client, W1)
+    run = run_id(client)
+    client.post(f"/api/cases/{W1}/reply", json={"text": "still coming", "run": run})
+    approve(client, W1)                                       # the IMS Pending draft
+    rows = client.get("/api/ims-list").json()["rows"]
+    assert [(r["invoice_no"], r["action"]) for r in rows] == [("CP/7781", "Pending")]
+    assert rows[0]["value"] == "₹73,160" and rows[0]["claim_by"]

@@ -109,11 +109,11 @@ export function ClientFiles({ client, onChanged, onOpen }) {
     <main className="px-6 py-8 flex justify-center animate-fade-in-up">
       <div className="card w-full max-w-lg p-6 space-y-4">
         <h2 className="text-xl font-display font-bold text-gray-900">{client.name}: files for {mm}</h2>
-        <p className="text-sm text-gray-600">Vouchsafe matches the purchase register against GSTR-2B and opens a case for every bill that doesn't agree. Uploading a file again starts this client's cases over.</p>
+        <p className="text-sm text-gray-600">Vouchsafe matches the purchase register against GSTR-2B and opens a case for every bill that doesn't agree. Uploading a file again keeps each case's history: a case the new file settles is marked so, and new mismatches open. Once this month's GSTR-2B is in, you can also upload a later month's: bills the suppliers reported late are found there.</p>
         <Upload client={client} kind="gstr2b" title="GSTR-2B (JSON)" accept=".json,application/json" done={client.files.gstr2b}
                 hint={`From the GST portal: Returns › GSTR-2B › ${mm} › Download JSON.`} onUploaded={onChanged} />
         <Upload client={client} kind="books" title="Purchase register (CSV)" accept=".csv,text/csv" done={client.files.books}
-                hint="Columns: supplier_gstin, supplier_name, invoice_no, invoice_date (dd-mm-yyyy), taxable_value, rate, igst, cgst, sgst, and optionally doc_type (INV, CRN, DBN)."
+                hint="Columns: supplier_gstin, supplier_name, invoice_no, invoice_date (dd-mm-yyyy), taxable_value, rate, igst, cgst, sgst, and optionally doc_type (INV, CRN, DBN) and supplier_filing (monthly or quarterly). A bill on several rows, one per rate, is read as one bill."
                 onUploaded={onChanged} />
         {client.ready && <button type="button" className={button} onClick={onOpen}>Open the cases</button>}
       </div>

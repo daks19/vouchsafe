@@ -12,6 +12,7 @@ import CaseDetail from './components/CaseDetail';
 import DemoControls from './components/DemoControls';
 import BillUpload from './components/BillUpload';
 import ReadBack from './components/ReadBack';
+import { ImsList, NotChased } from './components/Worklists';
 import DemoGuide from './components/DemoGuide';
 
 const POLL_MS = 2000;
@@ -148,8 +149,10 @@ function Workspace({ account }) {
           </div>
           </Readiness>
           <CaseQueue cases={cases} selectedId={selectedId} onSelect={setSelectedId} loading={!data} group={group} onGroup={setGroup} />
+          <NotChased rows={data?.not_chased} />
           <BillUpload busy={busy} act={act} onOpen={setSelectedId} />
           <ReadBack busy={busy} act={act} demo={demo} />
+          <ImsList busy={busy} act={act} />
         </section>
         <section style={guide === null ? { '--stick': `${headerH + 16}px` } : undefined}
                  className={`card p-5 space-y-5 self-start min-[900px]:sticky min-[900px]:overflow-y-auto ${guide === null ? 'min-[900px]:top-[var(--stick)] min-[900px]:max-h-[calc(100vh-var(--stick)-1rem)]'
@@ -163,7 +166,7 @@ function Workspace({ account }) {
                 <p className="text-base font-medium">Select a case to see what it is waiting for.</p>
               </div>}
           <DemoControls detail={detail} busy={busy} demo={demo}
-                        onDay={() => on('day')({ run: data?.run })} onReply={(text) => on('reply')({ text, run: data?.run })}
+                        onDay={() => on('day')({ run: data?.run })} onCheck={() => on('check')({ run: data?.run })} onReply={(text) => on('reply')({ text, run: data?.run })}
                         onReset={() => window.confirm('Start every case over?') && act(async () => { await post('/api/reset'); setDetail(null); setSelectedId(null); })} />
         </section>
       </main>

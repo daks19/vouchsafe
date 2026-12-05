@@ -23,6 +23,7 @@ export default function BillUpload({ busy, act, onOpen }) {
   };
   const verdict = !result ? null
     : result.case_id ? 'The supplier has not reported this bill: a new case is open.'
+    : result.not_chased ? `Not chased: ${result.not_chased}`
     : !result.bill_id ? 'The photo needs a re-snap before it can be matched.'
     : result.rows.length ? 'Read and matched; see below.'
     : result.matched_case ? 'Matches the supplier\'s record on the portal: this is the bill for the case shown on the right. Nothing for the CA.'

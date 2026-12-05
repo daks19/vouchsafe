@@ -480,6 +480,29 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
             s["confirmed_by"] = who(request)
             return readback_view()
 
+    @app.get("/api/ims-list")
+    def ims_list():
+        """IMS actions to apply on the real GST portal, from the cases (the portal here is simulated): each invoice
+        kept Pending or decided by the CA, with the last return that can still claim it."""
+        rows = []
+        with lock:
+            for cid, c in s["cases"].items():
+                v = view(cid)
+                f = v["facts"] or c["facts"]
+                for e in v["timeline"]:
+                    if e["kind"] not in ("ims.pending_saved", "ims.ca_saved"):
+                        continue
+                    action = e["summary"].rsplit(" ", 1)[-1].title()  # "CP/7781 PENDING" -> Pending
+                    last = next((d for d in deadlines(f, shop.today, shop.profile) if d["rule"] == "itc.time_limit_16_4"),
+                                None)
+                    rows.append({"case_id": cid, "supplier": f.get("supplier"), "gstin": f.get("ctin"),
+                                 "invoice_no": f.get("invoice_no"), "invoice_date": f.get("invoice_date"),
+                                 "value": rupees(Decimal(f["value"])) if f.get("value") else None, "action": action,
+                                 "decided_at": e["at"], "claim_by": last and last["date"],
+                                 "days_left": last and last["days_left"]})
+        return {"rows": sorted(rows, key=lambda r: (r["action"] != "Pending", r["days_left"] or 0)),
+                "note": "Apply these on the GST portal's IMS page. Vouchsafe never acts on the real portal."}
+
     @app.post("/api/reset")
     def reset_route():
         demo_only()
