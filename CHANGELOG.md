@@ -9,6 +9,7 @@ All notable changes to this project. Newest first. Dates are when the work lande
 - **Send it yourself on WhatsApp** (real mode): opens WhatsApp with the approved text; the case records it as sent by hand.
 - Staff answers *only part came*, *sent back* and *another branch's order* go to the CA with what each means.
 - PDF bills (Gemini or Claude read them as documents).
+- The purchase register also accepts the column names Tally, Busy and Excel registers use (e.g. GSTIN/UIN, Supplier Invoice No., Central Tax).
 - **Proof page** (button in the top bar, `GET /api/proof`, public): what is real and what is simulated, every rule card with its versions and worked examples, and the accuracy runs on the server.
 - **IMS list for the real portal** (`GET /api/ims-list`, a printable card): every invoice kept Pending or decided by the CA, with the last return that can still claim it.
 - **Check again** on a case waiting on its supplier (both modes; each look counts towards the hand-off). A later month's GSTR-2B can be uploaded; bills the supplier reported late close with the month they appeared in.

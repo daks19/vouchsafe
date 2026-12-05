@@ -14,6 +14,19 @@ from decimal import Decimal, InvalidOperation
 from gstagent import data
 
 MAX_ERRORS = 8  # list the first few row problems, not hundreds
+# Other names accounting software uses for the same columns (Tally, Busy, Excel registers), lower case.
+ALIASES = {
+    "supplier_gstin": ("gstin/uin", "gstin", "party gstin", "supplier gstin", "gstin of supplier"),
+    "supplier_name": ("party name", "particulars", "supplier name", "supplier", "trade name"),
+    "invoice_no": ("supplier invoice no", "supplier invoice no.", "invoice no", "invoice no.", "invoice number",
+                   "bill no", "bill no."),
+    "invoice_date": ("invoice date", "supplier invoice date", "bill date", "date"),
+    "taxable_value": ("taxable value", "taxable amount", "assessable value"),
+    "rate": ("rate", "gst rate", "tax rate", "rate (%)"),
+    "igst": ("integrated tax", "integrated tax amount", "igst amount"),
+    "cgst": ("central tax", "central tax amount", "cgst amount"),
+    "sgst": ("state tax", "state/ut tax", "state tax amount", "sgst/utgst", "sgst amount"),
+}
 
 
 class UploadError(ValueError):
@@ -103,6 +116,8 @@ def read_purchase_register(raw: bytes) -> tuple[str, int]:
         raise UploadError("Save the purchase register as a CSV file (UTF-8) and upload that.") from None
     reader = csv.reader(io.StringIO(text))
     names = [h.strip().lower() for h in next(reader, [])]  # column names in any case, any order
+    other = {a: col for col, aliases in ALIASES.items() for a in aliases}
+    names = [n if n in data.BOOK_COLUMNS or n not in other or other[n] in names else other[n] for n in names]
     missing = [c for c in data.BOOK_COLUMNS if c not in names]
     if missing:
         raise UploadError(f"The purchase register is missing these columns: {', '.join(missing)}. "

@@ -120,3 +120,9 @@ def test_a_bill_listed_once_per_rate_is_one_bill():
     two_dates = rows.replace("be/1,05-10-2026", "be/1,06-10-2026")
     with pytest.raises(UploadError, match="two dates"):
         read_purchase_register((head + two_dates).encode())
+
+
+def test_a_register_with_tally_style_column_names_is_read():
+    head = "GSTIN/UIN,Party Name,Supplier Invoice No.,Invoice Date,Taxable Value,Rate,Integrated Tax,Central Tax,State Tax\n"
+    text, n = read_purchase_register((head + "29BTGPB9133V1ZT,Bharath Electricals,BE/1,05-10-2026,1000,18,0,90,90\n").encode())
+    assert n == 1 and text.startswith("supplier_gstin,supplier_name,invoice_no") and "BE/1" in text
