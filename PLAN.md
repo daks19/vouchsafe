@@ -147,8 +147,13 @@ left, and what the next person should do first. Keep each entry to a few lines; 
   a live Telegram run, the live accuracy runs (`--hard --baseline`, needs a key; fictional bills, so free tier is
   fine). Real-mode W2 cases need `supplier_filing=monthly` or the supplier's other bills in GSTR-2B, else they
   wait as "not late yet" until the quarterly date: tell the field-run CA.
-- **Next:** run `uv run python -m gstagent.accuracy --hard --baseline` and put the numbers on the deck; the Demo
-  guide walk; merge after review.
+- **Second round, same day:** the owner approves on their own phone (Telegram buttons); send a supplier message
+  yourself on WhatsApp (real mode); staff answers *part came / sent back / another branch*; PDF bills. All 14 Demo
+  guide steps walked in the browser (step 2's photo through the API): two fixes (A day passes after Check again;
+  no WhatsApp button in the demo, its numbers are made up). Re-checks run only when a GSTR-2B is uploaded.
+- **Not done:** e-invoice QR check (needs a QR-reading package; adding one was blocked: decide first); cost meter;
+  café helper earnings (needs a per-visit price); tamper-evident history export; Excel/Tally register import.
+- **Next:** merge after review; tell the field-run CA about `supplier_filing`.
 
 ### 2026-12-02 (purchase register template) · Shai (with Claude)
 
