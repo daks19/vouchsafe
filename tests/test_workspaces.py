@@ -308,3 +308,16 @@ def test_real_clients_need_a_paid_ai_key_but_the_sample_does_not(tmp_path):
     paid = TestClient(make_real_app(tmp_path, functools.partial(make_app), ai=True, paid=True))
     assert paid.post("/api/auth/signin", json={"email": "a@ca.in", "password": "longpass1"}).status_code == 200
     assert paid.get(ws(real_client, "cases")).status_code == 200
+
+
+def test_no_page_sends_a_real_clients_text_to_a_free_ai_tier(tmp_path):
+    calls = []
+    free = make_real_app(tmp_path, functools.partial(make_app, translate=lambda t, lang: calls.append(t) or t),
+                         ai=True, paid=False)
+    a = signed_up(free)
+    cid = a.post("/api/clients", json=NEW).json()["id"]
+    a.put(f"/api/clients/{cid}/gstr2b", content=data.SAMPLE.gstr2b_file().read_bytes())
+    a.put(f"/api/clients/{cid}/books", content=REGISTER)
+    assert a.get(f"/api/clients/{cid}/people").status_code == 200   # the page still opens, without supplier rows
+    assert a.get(ws(cid, "cases")).status_code == 403
+    assert calls == []                                               # nothing was translated

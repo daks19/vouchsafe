@@ -33,6 +33,8 @@ COOKIE = "vs_session"
 SAMPLE_NAME = "Sri Lakshmi Agro Traders (sample)"
 MAX_UPLOAD = 20_000_000
 SCHEMES = ("regular_monthly", "regular_qrmp")
+NO_PAID_KEY = ("This server has no paid AI key, and a real client's bills never go through a free AI tier. "
+               "Put a paid key in .env with PAID_LLM=yes and restart.")
 
 
 class SignUp(BaseModel):
@@ -97,7 +99,13 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
             return how
         return send
 
+    def ai_ok(client: dict) -> bool:
+        """A real client's cases go through an AI service only with a paid key; the sample is fictional."""
+        return not ai or paid or client["kind"] == "sample"
+
     def space_for(client: dict) -> FastAPI:
+        if not ai_ok(client):  # every way in (pages, People, Telegram) builds the workspace here, and opening it
+            raise HTTPException(403, NO_PAID_KEY)  # translates the first questions
         with spaces_lock:
             if client["id"] not in spaces:
                 shop = shop_of(client)
@@ -149,7 +157,7 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
         rows = [("receiver", shop.receiver, "Answers whether goods arrived"),
                 ("owner", f"Owner of {shop.profile.trade_name}", "Hears the read-back before filing"),
                 ("cafe", CAFE_HELPER, "Checks in person when the shop can't answer")]
-        if shop.ready():
+        if shop.ready() and ai_ok(client):
             seen = set()
             for c in space_for(client).state.scenario["cases"].values():
                 f = c["facts"]
@@ -171,7 +179,7 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
     def waiting_on(client_id: int, person: str) -> list[str]:
         """The cases of this client waiting for a reply from this person."""
         client = store.client_by_id(client_id)
-        if client is None or not shop_of(client).ready():
+        if client is None or not shop_of(client).ready() or not ai_ok(client):
             return []
         st = space_for(client).state.scenario
         out = []
@@ -207,7 +215,7 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
             return space_for(store.client_by_id(client_id)).state.on_message(m, case_id)
         for r in roles:  # a supplier writing back: kept on their open case for the CA to read
             c = store.client_by_id(r["client_id"])
-            if not (r["person"].startswith("supplier:") and c and shop_of(c).ready()):
+            if not (r["person"].startswith("supplier:") and c and shop_of(c).ready() and ai_ok(c)):
                 continue
             ws, ctin = space_for(c).state, r["person"].removeprefix("supplier:")
             for cid, case in ws.scenario["cases"].items():
@@ -345,10 +353,8 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
         if not shop_of(client).ready():
             detail = "Upload this client's GSTR-2B and purchase register first."
             return await JSONResponse({"detail": detail}, status_code=409)(scope, receive, send)
-        if ai and not paid and client["kind"] != "sample":
-            detail = ("This server has no paid AI key, and a real client's bills never go through a free AI tier. "
-                      "Put a paid key in .env with PAID_LLM=yes and restart.")
-            return await JSONResponse({"detail": detail}, status_code=403)(scope, receive, send)
+        if not ai_ok(client):
+            return await JSONResponse({"detail": NO_PAID_KEY}, status_code=403)(scope, receive, send)
         raw = scope.get("raw_path") or scope["path"].encode()
         sub = dict(scope, path="/api/" + (rest[0] if rest else ""),
                    raw_path=b"/api/" + (raw.split(b"/", 4)[4] if raw.count(b"/") >= 4 else b""))

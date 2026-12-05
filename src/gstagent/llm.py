@@ -9,7 +9,8 @@ Pick the provider in `.env` (git-ignored) or the shell:
                                            # text only: bill photos go to Gemini (GEMINI_API_KEY)
     LLM_MODEL=...                                  # optional: override the provider's default model
 
-When Gemini is busy or out of free quota, Groq is tried (and the other way round) if its key is set too.
+When Gemini is busy or out of free quota, Groq is tried (and the other way round) if its key is set too, except
+with PAID_LLM=yes (real data): then a busy model is an error, never a hand-over to a free tier.
 
 Callers pass Claude-style content blocks (text, base64 image); each provider's adapter converts them.
 Callers never put GSTIN or PAN into the text they send (spec §4 guardrails).
@@ -83,7 +84,8 @@ def ask_json(content: list[dict], schema: dict, effort: str = "medium") -> str:
     if not key:
         raise NoCredentials(f"no {p} key: put {KEYS[p]}=... in .env (or set LLM_PROVIDER), or use --replay")
     model = os.environ.get("LLM_MODEL") or None
-    backup = FALLBACK.get(p)
+    # with real data (PAID_LLM=yes) never spill over to another company's free tier
+    backup = None if os.environ.get("PAID_LLM") == "yes" else FALLBACK.get(p)
     try:
         return _call(p, content, schema, key, model)
     except Busy:

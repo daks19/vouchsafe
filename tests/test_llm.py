@@ -215,3 +215,19 @@ def test_lyzr_without_an_agent_or_json_is_an_error_and_photos_go_to_gemini(env):
         llm.ask_json([TEXT], SCHEMA)
     with pytest.raises(llm.NoCredentials):  # a bill photo needs a vision model: Gemini, here without a key
         llm.ask_json([IMAGE, TEXT], SCHEMA)
+
+
+def test_real_data_never_falls_back_to_a_free_tier(monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "gemini")
+    monkeypatch.setenv("GEMINI_API_KEY", "k")
+    monkeypatch.setenv("GROQ_API_KEY", "k")
+    monkeypatch.setenv("PAID_LLM", "yes")
+    used = []
+
+    def busy(p, *a):
+        used.append(p)
+        raise llm.Busy("busy")
+    monkeypatch.setattr(llm, "_call", busy)
+    with pytest.raises(llm.Busy):
+        llm.ask_json([{"type": "text", "text": "hi"}], {})
+    assert used == ["gemini"]
