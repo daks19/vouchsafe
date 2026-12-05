@@ -149,11 +149,34 @@ def test_a_client_opens_cases_from_its_uploaded_files(tmp_path):
     assert r.status_code == 200 and r.json()["bills"] == 39 and r.json()["ready"]
     got = a.get(ws(cid, "cases")).json()
     assert got["mode"] == "real"
-    assert {c["case_id"] for c in got["cases"]} == {"W1:29CHCFC7955B1Z0|CP/7781", "W2:B029", "W2:B030", "W2:B031",
-                                                     "W2:B032"}                # the sample's 5, no demo-only W3
+    # no demo-only W3; the three bills of suppliers who reported nothing this month wait (they may file quarterly)
+    assert {c["case_id"] for c in got["cases"]} == {"W1:29CHCFC7955B1Z0|CP/7781", "W2:B032"}
+    assert {n["bill_id"] for n in got["not_chased"]} == {"B029", "B030", "B031"}
+    assert "13-01-2027" in got["not_chased"][0]["why"]
     w1 = a.get(ws(cid, "cases/" + "W1:29CHCFC7955B1Z0|CP/7781")).json()
     assert w1["facts"]["to"] == "Ravi (store keeper)" and w1["facts"]["lang"] == "hi-IN"
-    assert "Kaveri Textiles" in a.get(ws(cid, "cases/W2:B029")).json()["waiting"]["text"]  # the client's own name
+    assert "Kaveri Textiles" in a.get(ws(cid, "cases/W2:B032")).json()["waiting"]["text"]  # the client's own name
+
+
+def monthly(register: bytes, gstins=("29BTGPB9133V1ZT", "29XOJFU2199D1ZD")) -> bytes:
+    """The register with a supplier_filing column: these suppliers file monthly."""
+    head, *rows = register.decode().strip().splitlines()
+    out = [head + ",supplier_filing"] + [r + "," + ("monthly" if r.split(",")[0] in gstins else "") for r in rows]
+    return ("\n".join(out) + "\n").encode()
+
+
+def test_a_monthly_supplier_is_chased_and_a_bill_of_another_month_is_not(tmp_path):
+    a = signed_up(real(tmp_path))
+    cid = a.post("/api/clients", json=NEW).json()["id"]
+    a.put(f"/api/clients/{cid}/gstr2b", content=data.SAMPLE.gstr2b_file().read_bytes())
+    july = b"29BTGPB9133V1ZT,Bharath Electricals,BE/0101,15-07-2026,10000,18,0,900,900,INV,monthly\n"
+    assert a.put(f"/api/clients/{cid}/books", content=monthly(REGISTER) + july).status_code == 200
+    got = a.get(ws(cid, "cases")).json()
+    assert {c["case_id"] for c in got["cases"]} == {"W1:29CHCFC7955B1Z0|CP/7781", "W2:B029", "W2:B030", "W2:B031",
+                                                     "W2:B032"}
+    assert [n["why"][:30] for n in got["not_chased"]] == ["Dated 15-07-2026, before 10-20"]
+    weekly = monthly(REGISTER).replace(b",monthly\n", b",weekly\n", 1)
+    assert a.put(f"/api/clients/{cid}/books", content=weekly).status_code == 422
 
 
 def test_uploading_again_starts_the_cases_over(tmp_path):

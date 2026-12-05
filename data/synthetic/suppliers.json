@@ -5,7 +5,8 @@
     "state_code": "29",
     "default_rate": 18,
     "phone": "+91 90000 00001",
-    "language": "ta-IN"
+    "language": "ta-IN",
+    "filing": "monthly"
   },
   {
     "gstin": "29GBCFM8104N1ZQ",
@@ -13,7 +14,8 @@
     "state_code": "29",
     "default_rate": 5,
     "phone": "+91 90000 00002",
-    "language": "hi-IN"
+    "language": "hi-IN",
+    "filing": "monthly"
   },
   {
     "gstin": "29CHCFC7955B1Z0",
@@ -21,7 +23,8 @@
     "state_code": "29",
     "default_rate": 18,
     "phone": "+91 90000 00003",
-    "language": "kn-IN"
+    "language": "kn-IN",
+    "filing": "monthly"
   },
   {
     "gstin": "29SDHCK2013S1ZF",
@@ -29,7 +32,8 @@
     "state_code": "29",
     "default_rate": 18,
     "phone": "+91 90000 00004",
-    "language": "kn-IN"
+    "language": "kn-IN",
+    "filing": "monthly"
   },
   {
     "gstin": "29SMBPN4622B1ZW",
@@ -37,7 +41,8 @@
     "state_code": "29",
     "default_rate": 18,
     "phone": "+91 90000 00005",
-    "language": "kn-IN"
+    "language": "kn-IN",
+    "filing": "monthly"
   },
   {
     "gstin": "29REJFS7867E1ZV",
@@ -45,7 +50,8 @@
     "state_code": "29",
     "default_rate": 5,
     "phone": "+91 90000 00006",
-    "language": "kn-IN"
+    "language": "kn-IN",
+    "filing": "monthly"
   },
   {
     "gstin": "29RDSPM6054R1ZX",
@@ -53,7 +59,8 @@
     "state_code": "29",
     "default_rate": 5,
     "phone": "+91 90000 00007",
-    "language": "kn-IN"
+    "language": "kn-IN",
+    "filing": "monthly"
   },
   {
     "gstin": "29VFDCT4078L1ZW",
@@ -61,7 +68,8 @@
     "state_code": "29",
     "default_rate": 18,
     "phone": "+91 90000 00008",
-    "language": "te-IN"
+    "language": "te-IN",
+    "filing": "monthly"
   },
   {
     "gstin": "29DRWFH2028S1ZC",
@@ -69,7 +77,8 @@
     "state_code": "29",
     "default_rate": 5,
     "phone": "+91 90000 00009",
-    "language": "kn-IN"
+    "language": "kn-IN",
+    "filing": "monthly"
   },
   {
     "gstin": "29BTGPB9133V1ZT",
@@ -77,7 +86,8 @@
     "state_code": "29",
     "default_rate": 18,
     "phone": "+91 90000 00010",
-    "language": "hi-IN"
+    "language": "hi-IN",
+    "filing": "monthly"
   },
   {
     "gstin": "33RNYCC6146O1ZN",
@@ -85,7 +95,8 @@
     "state_code": "33",
     "default_rate": 18,
     "phone": "+91 90000 00011",
-    "language": "ta-IN"
+    "language": "ta-IN",
+    "filing": "monthly"
   },
   {
     "gstin": "27SOLCP5911H1ZX",
@@ -93,7 +104,8 @@
     "state_code": "27",
     "default_rate": 18,
     "phone": "+91 90000 00012",
-    "language": "mr-IN"
+    "language": "mr-IN",
+    "filing": "monthly"
   },
   {
     "gstin": "32ZFWFK4999C1ZU",
@@ -101,7 +113,8 @@
     "state_code": "32",
     "default_rate": 5,
     "phone": "+91 90000 00013",
-    "language": "ml-IN"
+    "language": "ml-IN",
+    "filing": "monthly"
   },
   {
     "gstin": "29SJQPM9111K1Z3",
@@ -109,7 +122,8 @@
     "state_code": "29",
     "default_rate": 5,
     "phone": "+91 90000 00014",
-    "language": "kn-IN"
+    "language": "kn-IN",
+    "filing": "monthly"
   },
   {
     "gstin": "29XOJFU2199D1ZD",
@@ -117,6 +131,7 @@
     "state_code": "29",
     "default_rate": 18,
     "phone": "+91 90000 00015",
-    "language": "en-IN"
+    "language": "en-IN",
+    "filing": "monthly"
   }
 ]

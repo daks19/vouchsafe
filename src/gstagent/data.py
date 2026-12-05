@@ -119,7 +119,14 @@ class Shop:
     def suppliers(self) -> dict[str, dict]:
         """Supplier contacts by GSTIN (only W2 needs them; a client may have none on file)."""
         f = self.dir / "suppliers.json"
-        return {s["gstin"]: s for s in json.loads(f.read_text())} if f.exists() else {}
+        out = {s["gstin"]: s for s in json.loads(f.read_text())} if f.exists() else {}
+        reg = self.dir / "books.csv"
+        if reg.exists():  # the register may say how often each supplier files (monthly / quarterly)
+            with open(reg, newline="", encoding="utf-8-sig") as fh:
+                for r in csv.DictReader(fh):
+                    if (filing := (r.get("supplier_filing") or "").strip().lower()) in ("monthly", "quarterly"):
+                        out.setdefault(r["supplier_gstin"].strip(), {})["filing"] = filing
+        return out
 
     def ready(self) -> bool:
         """Both files a reconciliation needs are in."""

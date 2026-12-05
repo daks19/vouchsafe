@@ -80,7 +80,7 @@ def read_purchase_register(raw: bytes) -> tuple[str, int]:
     out, errors = [], []
     for n, cells in enumerate(reader, start=2):  # row 1 is the header
         row = dict(zip(names, cells))
-        r = {c: (row.get(c) or "").strip() for c in (*data.BOOK_COLUMNS, "doc_type")}
+        r = {c: (row.get(c) or "").strip() for c in (*data.BOOK_COLUMNS, "doc_type", "supplier_filing")}
         if not any(r.values()):
             continue  # a blank line
         try:
@@ -91,6 +91,9 @@ def read_purchase_register(raw: bytes) -> tuple[str, int]:
             kind = data.DOC_TYPES.get((r["doc_type"] or "INV").lower())
             if kind is None:
                 raise ValueError(f"doc type {r['doc_type']!r} is not INV, CRN or DBN")
+            if r["supplier_filing"] and r["supplier_filing"].lower() not in ("monthly", "quarterly"):
+                raise ValueError(f"supplier filing {r['supplier_filing']!r} is not monthly or quarterly")
+            r["supplier_filing"] = r["supplier_filing"].lower()
             day = _date(r["invoice_date"])
             amounts = {k: _amount(k, r[k]) for k in ("taxable_value", "rate", "igst", "cgst", "sgst")}
         except ValueError as e:
@@ -103,7 +106,7 @@ def read_purchase_register(raw: bytes) -> tuple[str, int]:
     if not out:
         raise UploadError("The purchase register has no bills in it.")
     buf = io.StringIO()
-    w = csv.DictWriter(buf, fieldnames=(*data.BOOK_COLUMNS, "doc_type"), lineterminator="\n")
+    w = csv.DictWriter(buf, fieldnames=(*data.BOOK_COLUMNS, "doc_type", "supplier_filing"), lineterminator="\n")
     w.writeheader()
     w.writerows(out)
     return buf.getvalue(), len(out)

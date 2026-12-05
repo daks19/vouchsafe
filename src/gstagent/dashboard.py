@@ -144,7 +144,8 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         if "agent" in s:
             s["agent"].close()
         s["run"] += 1
-        s["cases"] = {c["case_id"]: c for c in demo.cases_for(portal, lang, shop)}
+        s["skipped"] = []  # bills not chased yet, with the reason (not late yet, or another month)
+        s["cases"] = {c["case_id"]: c for c in demo.cases_for(portal, lang, shop, skipped=s["skipped"])}
         s["agent"] = Agent(portal, db=db, classify=classify, today=shop.today, translate=translate, deliver=deliver,
                            profile=shop.profile)
         s["voice"], s["last_error"], s["seen"], s["notes"] = {}, None, [], {}  # notes: dashboard events per case
@@ -262,6 +263,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
                              "title": f"{f.get('supplier', f['ctin'])} {f.get('invoice_no', '')}".strip()})
             return {"cases": rows, "readiness": {"resolved": sum(r["status"] == "resolved" for r in rows),
                                                  "total": len(rows)},
+                    "not_chased": s["skipped"],
                     "channel": channel, "lang": lang, "mode": mode, "last_error": s["last_error"], "run": s["run"],
                     "llm": llm.LAST if real else None}
 
@@ -359,6 +361,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         with lock:
             same_run(run_now)
             opened = matched = None
+            skipped: list[dict] = []
             if result.bill:
                 result.bill.id = f"IMG{len(s['seen']) + 1:03d}"  # another photo may have landed meanwhile
                 for m in result.matches:
@@ -367,10 +370,12 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
                     q.bill_id = result.bill.id
                 s["seen"].append(result.bill)
                 portal_records = data.portal_records_from_2b(shop.gstr2b())
-                for c in agent_cases.from_matches(result.matches, [result.bill], portal_records, shop.period, lang, shop):
+                for c in agent_cases.from_matches(result.matches, [result.bill], portal_records, shop.period, lang, shop,
+                                                  skipped=skipped):
                     s["cases"][c["case_id"]] = c
                     s["agent"].open(c)
                     opened = c["case_id"]
+                s["skipped"] += skipped
                 matched = next((f"W1:{m.portal_key}" for m in result.matches
                                 if m.portal_key and f"W1:{m.portal_key}" in s["cases"]), None)
                 if matched:  # the late bill: the W1 case's own history says it came
@@ -380,6 +385,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
                              for k in extract.FIELDS},
                     "bill_id": result.bill.id if result.bill else None,
                     "rows": [q.model_dump(mode="json") for q in result.queue], "case_id": opened,
+                    "not_chased": skipped[0]["why"] if skipped else None,
                     "matched_case": matched}
 
     def readback_en() -> str:
