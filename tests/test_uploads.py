@@ -108,3 +108,15 @@ def test_the_purchase_register_template_reads_as_an_invoice_and_a_credit_note(tm
     for b in bills:
         assert gstin.check(b.supplier_gstin_raw).valid
         assert b.igst == 0 and b.cgst == b.sgst == b.taxable_value * b.rate / 200
+
+
+def test_a_bill_listed_once_per_rate_is_one_bill():
+    from gstagent.uploads import read_purchase_register
+    head = "supplier_gstin,supplier_name,invoice_no,invoice_date,taxable_value,rate,igst,cgst,sgst\n"
+    rows = ("29BTGPB9133V1ZT,Bharath Electricals,BE/1,05-10-2026,1000,18,0,90,90\n"
+            "29BTGPB9133V1ZT,Bharath Electricals,be/1,05-10-2026,500,5,0,12.50,12.50\n")
+    text, n = read_purchase_register((head + rows).encode())
+    assert n == 1 and ",1500," in text and ",102.50,102.50," in text
+    two_dates = rows.replace("be/1,05-10-2026", "be/1,06-10-2026")
+    with pytest.raises(UploadError, match="two dates"):
+        read_purchase_register((head + two_dates).encode())

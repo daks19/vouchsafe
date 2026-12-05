@@ -64,6 +64,31 @@ def _amount(name: str, s: str) -> Decimal:
     return v
 
 
+def _one_row_per_invoice(rows: list[dict], errors: list[str]) -> list[dict]:
+    """Registers often list a bill once per GST rate. Rows with the same supplier, invoice number, date and type but
+    different rates are one bill: amounts added, rate left blank (the tax shows it). A row repeated at the same rate
+    stays as it is: that is a bill entered twice, which the matcher reports as a duplicate. The same invoice number on
+    a different date is a mistake to fix, not a second bill."""
+    first: dict[tuple, dict] = {}
+    out: list[dict] = []
+    for r in rows:
+        k = (r["supplier_gstin"].upper(), r["invoice_no"].upper(), r["doc_type"])
+        b = first.get(k)
+        if b is None:
+            first[k] = r
+            out.append(r)
+        elif b["invoice_date"] != r["invoice_date"]:
+            errors.append(f"Invoice {r['invoice_no']} of {r['supplier_gstin']} appears with two dates "
+                          f"({b['invoice_date']} and {r['invoice_date']}).")
+        elif b["rate"] == r["rate"]:
+            out.append(r)  # entered twice: kept, so the matcher can say so
+        else:
+            for c in ("taxable_value", "igst", "cgst", "sgst"):
+                b[c] = str(Decimal(b[c]) + Decimal(r[c]))
+            b["rate"] = ""
+    return out
+
+
 def read_purchase_register(raw: bytes) -> tuple[str, int]:
     """The purchase register CSV, checked, as the CSV `data.load_books` reads (dates dd-mm-yyyy, plain numbers).
     Returns (that CSV, number of bills)."""
@@ -100,6 +125,7 @@ def read_purchase_register(raw: bytes) -> tuple[str, int]:
             errors.append(f"Row {n}: {e}.")
             continue
         out.append({**r, "doc_type": kind.value, "invoice_date": day.strftime("%d-%m-%Y"), **{k: str(v) for k, v in amounts.items()}})
+    out = _one_row_per_invoice(out, errors)
     if errors:
         more = f" (and {len(errors) - MAX_ERRORS} more)" if len(errors) > MAX_ERRORS else ""
         raise UploadError(" ".join(errors[:MAX_ERRORS]) + more)
