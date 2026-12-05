@@ -21,7 +21,7 @@ our prepared list (no GSP access). Real data never goes through the free Gemini 
 | 1 | **Accounts** | A CA signs up and signs in; every page and API call needs a signed-in CA; a CA sees and changes only their own clients and cases (tested); users, clients and cases are saved in SQLite and survive a restart; real mode and demo mode are separate, and demo-only buttons (*A day passes*, *Approve as owner (demo)*, the guard demo, the demo guide) show only in demo mode; the public demo still opens straight into demo mode; a visitor who isn't signed in sees a landing page (what Vouchsafe does, *Sign in*, *Create account*, *Try the demo*) | — | Done 2 Dec (#39) | Dakshan |
 | 2 | **Client setup** | A signed-in CA adds a client (trade name, GSTIN checked, language, period, who receives goods with their language); uploads that client's GSTR-2B JSON, purchase register (CSV) and bill photos from the screen; Vouchsafe matches them and opens the W1/W2/W3 cases; bad files get a plain error, never a crash; tested with the sample files | — | Done 2 Dec (#40) | Dakshan |
 | 3 | **Real messaging** | Each person to ask (staff, owner, supplier) gets a Telegram link from the client page; tapping it links their chat; questions go to that chat in their language, and replies come back to the right case; the owner approves from the dashboard; nothing reaches a chat that wasn't linked; tested offline with recorded replies; `LLM_PROVIDER=lyzr` runs reply reading and translation on Lyzr (the hackathon's AI partner), still through the number guard, falling back if Lyzr is down | A Lyzr account and API key (for the Lyzr option) | Done 2 Dec (#41); Telegram checked live on a phone; Lyzr not yet (no key) | Dakshan |
-| 4 | **Go live** | Runs on an always-on host with saved storage and a daily backup; live keys only in the host's settings; HTTPS; the real-data checks (paid AI key, consent) hold; sign-up limited to invited CAs; a restart loses nothing | Host account and payment; a paid AI key | Not started | |
+| 4 | **Go live** | Runs on an always-on host with saved storage and a daily backup; live keys only in the host's settings; HTTPS; the real-data checks (paid AI key, consent) hold; sign-up limited to invited CAs; a restart loses nothing | Host account and payment; a paid AI key | Started: invite-only sign-up (`SIGNUP_CODES`), paid-key gate hardened, no free-tier fallback with real data (`shai/real-month`). Host, backup not started | |
 | 5 | **Field run** | One real CA runs one real client through all of it (upload, questions to real staff, replies, CA decisions, read-back), following [docs/field-run.md](docs/field-run.md) and filling its two sheets; everything that broke is fixed; the slide numbers and the CA's price choice written up | The CA and the shop, with signed consent | Not started | |
 | 6 | **Freeze and submit** | Build frozen on `main`; video recorded; deck updated with the field-run result; README says what is real and what is manual (GST portal) | Recording, submitting | Not started | |
 
@@ -129,6 +129,26 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
+
+### 2026-12-05 (a real month, done right) · Shai (with Claude)
+
+- Branch `shai/real-month` (not pushed). Fixes for what would break on a CA's real month, found by a code review:
+  the number guard (translations never see figures; `Rs.83160`, `₹1 lakh` and a dropped amount are now caught);
+  a real client's text reached the free AI tier through the People page (fixed: the paid-key check sits where a
+  workspace is built); suppliers were chased before they were late and about other months' bills (now: only after
+  their GSTR-1 date, only this month, each skipped bill listed with its reason); re-uploads deleted every case
+  (now merged, history kept); multi-rate register rows gave false mismatches (combined); multi-rate bills, freight
+  and round-off failed the photo checks; a bill in another GSTIN went through (stopped).
+- New: Check again; a later month's GSTR-2B closes late-reported bills; IMS list to apply on the real portal;
+  approvals record who pressed them; links expire (48 h) and can be unlinked; `SIGNUP_CODES` (Phase 4's invited
+  CAs); one-tap shop answers in the demo; Proof page; accuracy `--hard` and `--baseline` with silent errors.
+- Checked: 396 tests, `npm run build`, offline dashboard clicked through (W1 still coming → IMS list; W2 Check
+  again; Proof page), no console errors. **Not checked:** the 14 Demo guide steps end to end after these changes,
+  a live Telegram run, the live accuracy runs (`--hard --baseline`, needs a key; fictional bills, so free tier is
+  fine). Real-mode W2 cases need `supplier_filing=monthly` or the supplier's other bills in GSTR-2B, else they
+  wait as "not late yet" until the quarterly date: tell the field-run CA.
+- **Next:** run `uv run python -m gstagent.accuracy --hard --baseline` and put the numbers on the deck; the Demo
+  guide walk; merge after review.
 
 ### 2026-12-02 (purchase register template) · Shai (with Claude)
 

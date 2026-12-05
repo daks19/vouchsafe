@@ -68,7 +68,7 @@ state → re-snap). Their `.reply.json` files are live Gemini recordings (27 Nov
 | `src/gstagent/validate.py` | Checks on what Claude read: required fields + confidence, GSTIN check digit, CGST/SGST vs IGST split (`gst.tax_split`), arithmetic. A failure is a "resnap" task. |
 | `src/gstagent/ca_queue.py` | Photo → extract → validate → matcher + rule cards → CA queue rows. CLI and FastAPI app. |
 | `src/gstagent/agent/` | LangGraph agent: one thread per case (`cases.py`), W1/W2/W3 graph with hash-bound approval pauses and an append-only audit log (`graph.py`), Claude reading the shop's reply (`reply.py`), scripted demo (`demo.py`). SQLite checkpointer keeps cases across restarts. |
-| `src/gstagent/uploads.py` | Checks a client's uploaded GSTR-2B JSON and purchase register CSV; plain errors that name the row. |
+| `src/gstagent/uploads.py` | Checks a client's uploaded GSTR-2B JSON (that month's, or a later one) and purchase register CSV (one bill per invoice, even when listed per rate); plain errors that name the row. |
 | `src/gstagent/accounts.py`, `workspaces.py` | Real mode: CA accounts (scrypt passwords, session cookies), each CA's clients, and one saved workspace per client behind `/api/w/<client>/`. |
 | `src/gstagent/dashboard.py` | CA workspace API: lists cases with status and readiness, owner approvals and CA decisions (hash-bound), typed or Telegram replies, demo controls; serves `frontend/dist`. |
 | `frontend/` | React 19 + Vite + Tailwind 4 page: client list, readiness meter, exception queue, case detail with approvals, CA decision, the conversation as a phone (`PhoneChat.jsx`), deadlines, proof and audit trail (Indian time). Polls every 2 s. |
@@ -77,7 +77,7 @@ state → re-snap). Their `.reply.json` files are live Gemini recordings (27 Nov
 | `src/gstagent/llm.py` | The one place that calls an LLM, always for schema-checked JSON. `LLM_PROVIDER` picks Gemini (default, free), Groq (free) or Claude (paid); a busy Gemini falls back to Groq. |
 | `src/gstagent/snapshots.py` | What GSTR-2B showed about a bill's supplier, timestamped and hashed (W3 evidence). |
 | `src/gstagent/matcher.py` | Bills vs GSTR-2B in 4 tiers (exact, normalised, fuzzy, anchored), with a plain reason on every row. |
-| `src/gstagent/guard.py` | Number guard: blocks any message containing a figure the case did not compute. |
+| `src/gstagent/guard.py` | Number guard: blocks any message containing a figure (or a lakh/crore word) the case did not compute; `same_figures` checks a translation carries exactly the draft's figures. Translations get figures as tokens, never the numbers. |
 | `src/gstagent/readback.py` | Owner's read-back before filing: what matches, what's held back and why, computed in Python; the translation must carry the same numbers. |
 | `src/gstagent/mock_gstn/` | **Simulated** GST portal: GSTR-2B (GSP-documented JSON shape), IMS view/save, "supplier files GSTR-1A" trigger. |
 | `src/gstagent/synth/` | Synthetic data generator with seeded scenarios. |

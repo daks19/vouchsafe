@@ -5,6 +5,22 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Added
+- **Proof page** (button in the top bar, `GET /api/proof`, public): what is real and what is simulated, every rule card with its versions and worked examples, and the accuracy runs on the server.
+- **IMS list for the real portal** (`GET /api/ims-list`, a printable card): every invoice kept Pending or decided by the CA, with the last return that can still claim it.
+- **Check again** on a case waiting on its supplier (both modes; each look counts towards the hand-off). A later month's GSTR-2B can be uploaded; bills the supplier reported late close with the month they appeared in.
+- **Not chased yet**: a supplier is asked about a bill missing from GSTR-2B only once they are late (their GSTR-1 date has passed); bills of other months are never chased. Each skipped bill is listed with its reason. Optional `supplier_filing` column (monthly / quarterly) in the purchase register.
+- Demo: four one-tap answers as the person at the shop (Arrived, Still coming, Never ordered, Let me check), so anyone can play Manju without a phone.
+- Accuracy: `--hard` (faded thermal ink, grain, a crease, more blur and darkness) and `--baseline` (a one-line prompt with no checks); the report gives silent errors for both.
+- Bill photos: a bill made out to another GSTIN is stopped; multi-rate bills and freight, packing, round-off or TCS after the tax pass the arithmetic check.
+- Every approval, CA decision and read-back confirmation records who pressed it.
+- Telegram links expire after 48 hours; a linked person can be unlinked. `SIGNUP_CODES` limits sign-up to invited CAs.
+
+### Changed
+- **Number guard:** translations never see a figure (amounts, dates, invoice numbers go as tokens and come back in place); digits glued to letters (`Rs.83160`) and scale words (`lakh`, `crore`, in each script) the facts don't use are blocked; a translation must carry exactly the English draft's figures.
+- A real client's text can no longer reach a free AI tier through the People page or an incoming Telegram message; with `PAID_LLM=yes` a busy model never falls back to another provider's free tier.
+- Uploading a file again keeps each case's history (register rows get ids from supplier, invoice and type); a case the new files settle is marked so instead of deleted.
+- A bill listed once per GST rate in the register is read as one bill.
+- A real client's agent uses the real date at every step (the sample keeps its demo date).
 - Field-run plan (`docs/field-run.md`) with two measurement sheets: time today vs with Vouchsafe, errors the CA had missed, staff answers read right, and the CA's choice of three prices.
 - A real client's cases open with live AI or Telegram only when a paid AI key is set (`PAID_LLM=yes`); the sample client may use any tier.
 - `docs/purchase-register-template.csv`: a purchase register CSV with the right columns, one invoice and one credit note, for CAs to copy.
