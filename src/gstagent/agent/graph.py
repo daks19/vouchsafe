@@ -158,7 +158,8 @@ def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date
             t = translate(text, lang)
         except LLMError as e:
             return {**d, "note": f"Shown in English: no {name} version yet ({e})."}
-        if not guard.check(t, _allowed(s, gstin=prof.gstin)).ok:  # the translation must not add or change a figure
+        if not (guard.check(t, _allowed(s, gstin=prof.gstin)).ok and guard.same_figures(text, t)):  # none added,
+            # changed or dropped
             return {**d, "note": f"Shown in English: the {name} version changed a number."}
         return {**d, "text": t, "text_en": text, "lang": lang}
 

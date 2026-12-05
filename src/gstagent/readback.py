@@ -100,7 +100,7 @@ def in_language(text: str, lang: str, translate: Callable[[str, str], str]) -> d
         except LLMError as e:
             out["note"] = f"Shown in English: no {name} version yet ({e})."
         else:
-            if guard.check(t, [text]).ok and guard.check(text, [t]).ok:  # same numbers both ways: none dropped
+            if guard.same_figures(text, t):  # the same figures, each as often: none added, dropped or repeated
                 out = {"text": t, "text_en": text, "lang": lang, "note": None}
             else:
                 out["note"] = f"Shown in English: the {name} version did not carry the same numbers."
