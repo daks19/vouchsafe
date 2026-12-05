@@ -71,8 +71,8 @@ def offline_translate(text: str, lang: str) -> str:
 
 def day_passes(agent: Agent, portal: httpx.Client, case_id: str) -> dict:
     """W2 waits for the supplier: one day passes. The chased supplier files GSTR-1A on the first day."""
-    if case_id in ("W2:B029", "W2:B030") and agent.view(case_id)["waiting"]["checks_done"] == 0:
-        portal.post("/mock-gstn/events/supplier-files-gstr1a", json={"ctin": FILES_GSTR1A})
+    if case_id in ("W2:B029", "W2:B030"):  # even after a Check again: the chased supplier files on the first day
+        portal.post("/mock-gstn/events/supplier-files-gstr1a", json={"ctin": FILES_GSTR1A})  # 404 once filed: fine
     return agent.answer(case_id, {"type": "day_passed"})
 
 

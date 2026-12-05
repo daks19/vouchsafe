@@ -37,7 +37,7 @@ const phoneOf = (to) => { const m = /\+?\d[\d ]{9,}\d/.exec(to ?? ''); return m 
 
 function Approval({ w, busy, onApprove, onAskOwner, channel, caseId, demo }) {
   const both = w.text_en && w.text_en !== w.text;
-  const phone = w.action === 'message' && phoneOf(w.to);
+  const phone = !demo && w.action === 'message' && phoneOf(w.to);  // never in the demo: its numbers are made up
   const byHand = () => {  // open WhatsApp with the text filled in; the person presses Send there
     window.open(`https://wa.me/${phone}?text=${encodeURIComponent(w.text)}`, '_blank', 'noopener');
     onApprove(true, w.sha256, { by_hand: true });

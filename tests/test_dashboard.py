@@ -467,3 +467,10 @@ def test_a_message_sent_by_hand_on_whatsapp_is_recorded_not_sent_again(client):
 
 def test_asking_the_owner_by_phone_needs_telegram(client):
     assert client.post(f"/api/cases/{W1}/ask-owner").status_code == 409
+
+
+def test_a_day_passes_still_fixes_it_after_a_check_again(client):
+    approve(client, "W2:B029")
+    client.post("/api/cases/W2:B029/check", json={"run": run_id(client)})
+    r = client.post("/api/cases/W2:B029/day", json={"run": run_id(client)})
+    assert r.json()["outcome"].startswith("Supplier fixed it")
