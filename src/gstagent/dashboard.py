@@ -12,6 +12,7 @@ to TELEGRAM_DEMO_CHAT; messages to suppliers stay simulated (one phone on stage)
 from __future__ import annotations
 
 import argparse
+import json
 from datetime import date
 from decimal import Decimal
 import functools
@@ -148,6 +149,16 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         s["cases"] = {c["case_id"]: c for c in demo.cases_for(portal, lang, shop, skipped=s["skipped"])}
         s["agent"] = Agent(portal, db=db, classify=classify, today=shop.today, translate=translate, deliver=deliver,
                            profile=shop.profile)
+        if mode == "real" and db != ":memory:":  # new files: earlier cases keep their history; one that is no longer
+            known_f = Path(db).with_suffix(".cases.json")  # a mismatch is settled, not deleted
+            for cid, c in (json.loads(known_f.read_text()) if known_f.exists() else {}).items():
+                if cid not in s["cases"]:
+                    open_now = s["agent"].view(cid)["outcome"] is None
+                    s["cases"][cid] = {**c, "settled": c.get("settled") or (open_now and
+                                       f"No longer a mismatch in the files uploaded on {date.today():%d-%m-%Y}.")}
+                elif c.get("settled"):
+                    s["cases"][cid] = {**s["cases"][cid], "settled": None}
+            known_f.write_text(json.dumps(s["cases"]))
         s["voice"], s["last_error"], s["seen"], s["notes"] = {}, None, [], {}  # notes: dashboard events per case
         s["readback"], s["confirmed"] = None, None  # last read-back shown; the hash the owner said yes to
         s["readback_sent"] = None  # (hash, how) of the read-back last sent to the owner's phone
@@ -158,7 +169,16 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         if cid not in s["cases"]:
             raise HTTPException(404, f"No case {cid}. The scenario may have been reset: reload the page.")
 
+    def view(cid: str) -> dict:
+        """The agent's view of a case; a settled case (the new files match) waits for nothing."""
+        v = s["agent"].view(cid)
+        if s["cases"].get(cid, {}).get("settled"):
+            v = {**v, "waiting": None, "outcome": v["outcome"] or s["cases"][cid]["settled"]}
+        return v
+
     def status(cid: str, v: dict) -> str:
+        if s["cases"].get(cid, {}).get("settled"):
+            return "resolved"
         if v["waiting"]:
             return STATUS[v["waiting"]["type"]]
         if s["agent"].stuck(cid):
@@ -167,7 +187,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
 
     def waiting_for(cid: str, kind: str) -> dict:
         known(cid)
-        w = s["agent"].view(cid)["waiting"]
+        w = view(cid)["waiting"]
         if not w or w["type"] != kind:
             raise HTTPException(409, f"This case is not waiting for {kind.replace('_', ' ')} now.")
         return w
@@ -182,7 +202,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         return out
 
     def reply_case() -> str | None:
-        return next((c for c in s["cases"] if (s["agent"].view(c)["waiting"] or {}).get("type") == "reply"), None)
+        return next((c for c in s["cases"] if (view(c)["waiting"] or {}).get("type") == "reply"), None)
 
     def demo_only() -> None:
         if mode != "demo":
@@ -196,7 +216,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         """A Telegram message: the reply to `case_id`, or (the demo) to the one case waiting for one. Anything else is
         logged and ignored."""
         with lock:
-            cid = case_id if case_id and (s["agent"].view(case_id)["waiting"] or {}).get("type") == "reply" \
+            cid = case_id if case_id and (view(case_id)["waiting"] or {}).get("type") == "reply" \
                 else None if case_id else reply_case()
         if cid is None:
             log.info("Telegram message with no case waiting for a reply: ignored")
@@ -208,7 +228,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
             s["last_error"] = f"Reply to {cid} not read: {e}"
             return
         with lock:
-            if (s["agent"].view(cid)["waiting"] or {}).get("type") != "reply":  # reset or answered meanwhile
+            if (view(cid)["waiting"] or {}).get("type") != "reply":  # reset, settled or answered meanwhile
                 log.info("case %s no longer waits for a reply: ignored", cid)
                 return
             try:
@@ -257,7 +277,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         with lock:
             rows = []
             for cid, c in s["cases"].items():
-                v = s["agent"].view(cid)
+                v = view(cid)
                 f = v["facts"] or c["facts"]
                 rows.append({"case_id": cid, "workflow": c["workflow"], "status": status(cid, v), "outcome": v["outcome"],
                              "title": f"{f.get('supplier', f['ctin'])} {f.get('invoice_no', '')}".strip()})
@@ -307,6 +327,14 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
             waiting_for(cid, "event")
             return run(lambda: demo.day_passes(s["agent"], portal, cid))
 
+    @app.post("/api/cases/{cid:path}/check")
+    def check_again(cid: str, body: Run):
+        """Look at the portal again for a case waiting on the supplier (each look counts towards the hand-off)."""
+        with lock:
+            same_run(body.run)
+            waiting_for(cid, "event")
+            return run(lambda: s["agent"].answer(cid, {"type": "checked"}))
+
     @app.post("/api/cases/{cid:path}/retry")
     def retry(cid: str):
         with lock:
@@ -331,7 +359,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
     def one(cid: str):
         with lock:
             known(cid)
-            v = s["agent"].view(cid)
+            v = view(cid)
             rules = [{"id": r, "title": (card := RULES.get(r, shop.today)).title, "citations": card.citations}
                      for r in RULE_IDS[s["cases"][cid]["workflow"]]]
             facts = v["facts"] or s["cases"][cid]["facts"]
@@ -393,7 +421,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         books = shop.books() + s["seen"]
         records = data.portal_records_from_2b(shop.gstr2b())
         matches = reconcile(books, records, RULES, agent_cases.period_start(shop.period))
-        views = [{**(v := s["agent"].view(cid)), "facts": v["facts"] or c["facts"], "workflow": c["workflow"]}
+        views = [{**(v := view(cid)), "facts": v["facts"] or c["facts"], "workflow": c["workflow"]}
                  for cid, c in s["cases"].items()]
         return readback.draft(shop.period, matches, {b.id: b for b in books}, views)[0]
 

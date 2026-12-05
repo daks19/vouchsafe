@@ -7,6 +7,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+import re
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 
@@ -23,8 +24,9 @@ def _mm_yyyy(period: str) -> str:
     return f"{period[:2]}-{period[2:]}"
 
 
-def read_gstr2b(raw: bytes, gstin: str, period: str) -> dict:
-    """The GSTR-2B download for this GSTIN and period (MMYYYY), checked record by record."""
+def read_gstr2b(raw: bytes, gstin: str, period: str, later_ok: bool = False) -> dict:
+    """The GSTR-2B download for this GSTIN and period (MMYYYY), checked record by record. With `later_ok`, a later
+    month's GSTR-2B is accepted too (it shows bills the suppliers reported late)."""
     try:
         doc = json.loads(raw.decode("utf-8-sig"))
     except (UnicodeDecodeError, json.JSONDecodeError):
@@ -34,8 +36,11 @@ def read_gstr2b(raw: bytes, gstin: str, period: str) -> dict:
         raise UploadError("This JSON isn't a GSTR-2B download. On the GST portal, open GSTR-2B and download the JSON.")
     if d["gstin"] != gstin:
         raise UploadError(f"This GSTR-2B is for GSTIN {d['gstin']}, not this client's {gstin}.")
-    if d["rtnprd"] != period:
-        raise UploadError(f"This GSTR-2B is for {_mm_yyyy(d['rtnprd'])}, not {_mm_yyyy(period)}.")
+    ym = lambda p: str(p)[2:] + str(p)[:2]  # noqa: E731  MMYYYY sorts as YYYYMM
+    if d["rtnprd"] != period and not (later_ok and re.fullmatch(r"(0[1-9]|1[0-2])\d{4}", str(d["rtnprd"]))
+                                      and ym(d["rtnprd"]) > ym(period)):
+        later = " or a later month (after uploading this one)" if not later_ok else " or a later month"
+        raise UploadError(f"This GSTR-2B is for {_mm_yyyy(d['rtnprd'])}, not {_mm_yyyy(period)}{later}.")
     try:
         records = data.portal_records_from_2b(doc)
     except (KeyError, TypeError, AttributeError, ValueError, InvalidOperation):  # Python's own text is no help to a CA

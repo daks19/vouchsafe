@@ -424,3 +424,12 @@ def test_w2_amount_mismatch_shows_the_bill_beside_what_the_supplier_filed(client
     assert c["says"] == "The supplier filed taxable value ₹45,000, but the bill says ₹54,000."
     assert case(client, "W2:B029")["compare"] is None  # not reported at all: nothing to put side by side
     assert case(client, W1)["compare"] is None
+
+
+def test_check_again_looks_at_the_portal_and_counts_towards_the_hand_off(client):
+    approve(client, "W2:B031")  # this supplier never files: three looks, then the CA
+    for n in (1, 2, 3):
+        r = client.post("/api/cases/W2:B031/check", json={"run": run_id(client)})
+        assert r.status_code == 200
+    assert statuses(client)["W2:B031"] == "waiting_approval"  # the hand-off to the CA, for the owner's OK
+    assert client.post("/api/cases/W2:B031/check", json={"run": run_id(client)}).status_code == 409

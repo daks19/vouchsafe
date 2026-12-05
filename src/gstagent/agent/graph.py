@@ -351,12 +351,27 @@ def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date
         ev = interrupt({"type": "event", "waiting_for": "supplier to file GSTR-1A", "checks_done": s["checks"]})
         return {"timeline": [_event("event.received", (ev or {}).get("type", "tick"))]}
 
+    def later_months(period: str) -> list[dict]:
+        r = portal.get("/mock-gstn/gstr2b/later", params={"gstin": prof.gstin, "rtnprd": period})
+        return r.json()["returns"] if r.status_code == 200 else []
+
     def w2_recheck(s: CaseState):
         f = s["facts"]
         bill = BookEntry.model_validate(s["bill"])
         records = data.portal_records_from_2b(gstr2b(f["period"]))
         m = next(m for m in reconcile([bill], records, RULES, period_start(f["period"])) if m.book_id == bill.id)
         checks = s["checks"] + 1
+        if m.status != MatchStatus.MATCHED and f["problem"] == MatchStatus.MISSING_IN_2B.value:
+            for later in later_months(f["period"]):  # reported late: it shows up in a later month's GSTR-2B
+                recs = data.portal_records_from_2b(later)
+                lm = next(x for x in reconcile([bill], recs, RULES, period_start(f["period"])) if x.book_id == bill.id)
+                if lm.status == MatchStatus.MATCHED:
+                    prd = later["data"]["rtnprd"]
+                    outcome = (f"The supplier reported it late: it is in the GSTR-2B for {prd[:2]}-{prd[2:]} "
+                               f"({lm.tier}). Claim the credit in that month's return.")
+                    return {"checks": checks, "outcome": outcome,
+                            "timeline": [_event("portal.checked", f"check {checks}: in GSTR-2B {prd[:2]}-{prd[2:]}"),
+                                         _event("case.closed", outcome)]}
         if m.status != MatchStatus.MATCHED:
             return {"checks": checks, "timeline": [_event("portal.checked", f"check {checks}: {m.status.value}")]}
         rec = next(p for p in records if f"{p.ctin}|{p.inum}" == m.portal_key)

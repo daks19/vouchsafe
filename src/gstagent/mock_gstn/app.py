@@ -30,6 +30,7 @@ class _State:
 
     def reset(self) -> None:
         self.gstr2b = self.shop.gstr2b()
+        self.later = self.shop.later_gstr2b()  # later months' GSTR-2B, as the CA uploaded them
         event = self.shop.dir / "gstr1a_event.json"  # sample only: the chased supplier's correction
         self.pending_event = load_json(event.name, self.shop.dir) if event.exists() else None
         self.ims: dict[str, str] = {}
@@ -96,6 +97,13 @@ def make_portal(shop: Shop = SAMPLE) -> FastAPI:
     def gstr2b(gstin: str, rtnprd: str):
         _check_period(gstin, rtnprd)
         return STATE.gstr2b
+
+
+    @app.get("/mock-gstn/gstr2b/later")
+    def gstr2b_later(gstin: str, rtnprd: str):
+        """GSTR-2B of the months after `rtnprd` (oldest first): where a bill the supplier reported late appears."""
+        _check_period(gstin, rtnprd)
+        return {"_simulated": BANNER, "returns": STATE.later}
 
 
     @app.post("/mock-gstn/events/supplier-files-gstr1a")

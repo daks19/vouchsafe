@@ -126,6 +126,15 @@ from pathlib import Path  # noqa: E402
 from gstagent import data  # noqa: E402
 
 REGISTER = (Path(__file__).parent / "fixtures" / "uploads" / "purchase_register.csv").read_bytes()
+def bid(invoice_no: str) -> str:
+    """The id a register row gets (data.bill_id): the same on every upload."""
+    import csv
+    import io
+    rows = list(csv.DictReader(io.StringIO(REGISTER.decode("utf-8-sig"))))
+    i = next(i for i, r in enumerate(rows) if r["invoice_no"] == invoice_no)
+    return data.bill_id(rows[i], rows[:i])
+
+
 NEW = {"trade_name": "Kaveri Textiles", "gstin": data.SAMPLE.profile.gstin, "period": "102026", "language": "hi-IN",
        "receiver": "Ravi (store keeper)", "scheme": "regular_monthly"}
 
@@ -150,12 +159,12 @@ def test_a_client_opens_cases_from_its_uploaded_files(tmp_path):
     got = a.get(ws(cid, "cases")).json()
     assert got["mode"] == "real"
     # no demo-only W3; the three bills of suppliers who reported nothing this month wait (they may file quarterly)
-    assert {c["case_id"] for c in got["cases"]} == {"W1:29CHCFC7955B1Z0|CP/7781", "W2:B032"}
-    assert {n["bill_id"] for n in got["not_chased"]} == {"B029", "B030", "B031"}
+    assert {c["case_id"] for c in got["cases"]} == {W1, f"W2:{bid('TSW/1489')}"}
+    assert {n["invoice_no"] for n in got["not_chased"]} == {"BE/6074", "BE/5633", "UL/131"}
     assert "13-01-2027" in got["not_chased"][0]["why"]
     w1 = a.get(ws(cid, "cases/" + "W1:29CHCFC7955B1Z0|CP/7781")).json()
     assert w1["facts"]["to"] == "Ravi (store keeper)" and w1["facts"]["lang"] == "hi-IN"
-    assert "Kaveri Textiles" in a.get(ws(cid, "cases/W2:B032")).json()["waiting"]["text"]  # the client's own name
+    assert "Kaveri Textiles" in a.get(ws(cid, f"cases/W2:{bid('TSW/1489')}")).json()["waiting"]["text"]  # own name
 
 
 def monthly(register: bytes, gstins=("29BTGPB9133V1ZT", "29XOJFU2199D1ZD")) -> bytes:
@@ -172,22 +181,60 @@ def test_a_monthly_supplier_is_chased_and_a_bill_of_another_month_is_not(tmp_pat
     july = b"29BTGPB9133V1ZT,Bharath Electricals,BE/0101,15-07-2026,10000,18,0,900,900,INV,monthly\n"
     assert a.put(f"/api/clients/{cid}/books", content=monthly(REGISTER) + july).status_code == 200
     got = a.get(ws(cid, "cases")).json()
-    assert {c["case_id"] for c in got["cases"]} == {"W1:29CHCFC7955B1Z0|CP/7781", "W2:B029", "W2:B030", "W2:B031",
-                                                     "W2:B032"}
+    assert {c["case_id"] for c in got["cases"]} == {W1, *(f"W2:{bid(i)}" for i in ("BE/6074", "BE/5633", "UL/131",
+                                                                                     "TSW/1489"))}
     assert [n["why"][:30] for n in got["not_chased"]] == ["Dated 15-07-2026, before 10-20"]
     weekly = monthly(REGISTER).replace(b",monthly\n", b",weekly\n", 1)
     assert a.put(f"/api/clients/{cid}/books", content=weekly).status_code == 422
 
 
-def test_uploading_again_starts_the_cases_over(tmp_path):
+def test_uploading_again_keeps_each_cases_history(tmp_path):
     a = signed_up(real(tmp_path))
     cid = a.post("/api/clients", json=NEW).json()["id"]
     a.put(f"/api/clients/{cid}/gstr2b", content=data.SAMPLE.gstr2b_file().read_bytes())
     a.put(f"/api/clients/{cid}/books", content=REGISTER)
     w = a.get(ws(cid, f"cases/{W1}")).json()["waiting"]
     a.post(ws(cid, f"cases/{W1}/approve"), json={"approve": True, "sha256": w["sha256"]})
-    a.put(f"/api/clients/{cid}/books", content=REGISTER)
-    assert a.get(ws(cid, f"cases/{W1}")).json()["waiting"]["type"] == "approval"
+    head, *rows = REGISTER.decode().strip().splitlines()
+    tsw = next(r for r in rows if "TSW/1489" in r)
+    fixed = "\n".join([head, *reversed([r for r in rows if r != tsw])]) + "\n"   # rows moved, one bill gone
+    assert a.put(f"/api/clients/{cid}/books", content=fixed.encode()).status_code == 200
+    assert a.get(ws(cid, f"cases/{W1}")).json()["waiting"]["type"] == "reply"      # still asked, not asked again
+    gone = a.get(ws(cid, f"cases/W2:{bid('TSW/1489')}")).json()
+    assert gone["status"] == "resolved" and gone["waiting"] is None and "No longer a mismatch" in gone["outcome"]
+    a.put(f"/api/clients/{cid}/books", content=REGISTER)                          # back again: open, not settled
+    assert a.get(ws(cid, f"cases/W2:{bid('TSW/1489')}")).json()["status"] == "waiting_approval"
+
+
+def test_a_later_gstr2b_closes_a_case_the_supplier_reported_late(tmp_path):
+    import json as _json
+    a = signed_up(real(tmp_path))
+    cid = a.post("/api/clients", json=NEW).json()["id"]
+    a.put(f"/api/clients/{cid}/gstr2b", content=data.SAMPLE.gstr2b_file().read_bytes())
+    a.put(f"/api/clients/{cid}/books", content=monthly(REGISTER))
+    case = f"W2:{bid('UL/131')}"
+    w = a.get(ws(cid, f"cases/{case}")).json()["waiting"]
+    a.post(ws(cid, f"cases/{case}/approve"), json={"approve": True, "sha256": w["sha256"]})
+    run_id = a.get(ws(cid, "cases")).json()["run"]
+    v = a.post(ws(cid, f"cases/{case}/check"), json={"run": run_id}).json()           # Check again: still missing
+    assert v["waiting"]["type"] == "event" and v["timeline"][-1]["summary"] == "check 1: missing_in_2b"
+    nov = _json.loads(data.SAMPLE.gstr2b_file().read_text())
+    nov["data"]["rtnprd"] = "112026"
+    ul = next(r for r in data.load_books() if r.invoice_no == "UL/131")
+    nov["data"]["docdata"]["b2b"] = [{"ctin": "29XOJFU2199D1ZD", "trdnm": "Udupi Logistics", "supfildt": "10-12-2026",
+                                     "supprd": "112026", "inv": [{
+        "inum": "UL/131", "typ": "R", "dt": ul.invoice_date.strftime("%d-%m-%Y"), "val": str(ul.taxable_value + ul.tax),
+        "pos": "29", "rev": "N", "itcavl": "Y", "rsn": "", "txval": str(ul.taxable_value), "igst": str(ul.igst),
+        "cgst": str(ul.cgst), "sgst": str(ul.sgst), "cess": "0"}]}]
+    nov["data"]["docdata"].pop("cdnr", None)
+    r = a.put(f"/api/clients/{cid}/gstr2b", content=_json.dumps(nov).encode())
+    assert r.status_code == 200 and r.json()["later"] == "112026"
+    v = a.get(ws(cid, f"cases/{case}")).json()
+    assert v["status"] == "resolved" and "GSTR-2B for 11-2026" in v["outcome"]
+    assert a.get(ws(cid, f"cases/{W1}")).json()["status"] == "waiting_approval"     # the month's own cases stay
+    sep = _json.loads(data.SAMPLE.gstr2b_file().read_text())
+    sep["data"]["rtnprd"] = "092026"
+    assert a.put(f"/api/clients/{cid}/gstr2b", content=_json.dumps(sep).encode()).status_code == 422
 
 
 def test_only_the_owner_uploads_and_the_sample_stays_fixed(tmp_path):

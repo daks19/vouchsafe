@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import csv
+import hashlib
 import json
+import re
 import os
 from datetime import datetime
 from decimal import Decimal
@@ -44,6 +46,15 @@ DOC_TYPES = {"inv": DocType.INVOICE, "invoice": DocType.INVOICE, "crn": DocType.
              "credit note": DocType.CREDIT_NOTE, "dbn": DocType.DEBIT_NOTE, "debit note": DocType.DEBIT_NOTE}
 
 
+def bill_id(row: dict, before: list[dict]) -> str:
+    """A register row's id, the same on every upload of the register: from the supplier, invoice number and type, so
+    a case keeps its history when the CA uploads the register again (rows can move). A repeat gets -2, -3, ..."""
+    sig = lambda r: "|".join((r["supplier_gstin"].strip().upper(), re.sub(r"[^0-9A-Z]", "", r["invoice_no"].upper()),  # noqa: E731
+                             (r.get("doc_type") or "INV").strip().upper()))
+    n = sum(sig(b) == sig(row) for b in before)
+    return "B" + hashlib.sha1(sig(row).encode()).hexdigest()[:6].upper() + (f"-{n + 1}" if n else "")
+
+
 def load_books(directory: Path = DEFAULT_DIR) -> list[BookEntry]:
     """books.json (our shape), or books.csv: a purchase register with BOOK_COLUMNS, dates as dd-mm-yyyy, and an
     optional doc_type column (INV, CRN or DBN; invoice when absent)."""
@@ -53,7 +64,8 @@ def load_books(directory: Path = DEFAULT_DIR) -> list[BookEntry]:
         rows = list(csv.DictReader(f))
     if rows and (missing := set(BOOK_COLUMNS) - set(rows[0])):
         raise ValueError(f"books.csv is missing columns: {', '.join(sorted(missing))}")
-    return [BookEntry(id=f"B{i:03d}", supplier_gstin_raw=r["supplier_gstin"].strip(), supplier_name=r["supplier_name"].strip(),
+    return [BookEntry(id=bill_id(r, rows[:i - 1]), supplier_gstin_raw=r["supplier_gstin"].strip(),
+                      supplier_name=r["supplier_name"].strip(),
                       doc_type=DOC_TYPES[(r.get("doc_type") or "INV").strip().lower()],
                       invoice_no=r["invoice_no"].strip(), invoice_date=_d(r["invoice_date"].strip()),
                       taxable_value=Decimal(r["taxable_value"] or "0"), rate=Decimal(r["rate"] or "0"),
@@ -112,6 +124,12 @@ class Shop:
 
     def gstr2b(self) -> dict:
         return json.loads(self.gstr2b_file().read_text())
+
+    def later_gstr2b(self) -> list[dict]:
+        """GSTR-2B downloads for months after this one: where a late supplier's bill shows up."""
+        key = lambda p: p[2:] + p[:2]  # noqa: E731  MMYYYY sorts as YYYYMM
+        files = [f for f in self.dir.glob("gstr2b_*.json") if key(f.stem[7:]) > key(self.period)]
+        return [json.loads(f.read_text()) for f in sorted(files, key=lambda f: key(f.stem[7:]))]
 
     def books(self) -> list[BookEntry]:
         return load_books(self.dir)

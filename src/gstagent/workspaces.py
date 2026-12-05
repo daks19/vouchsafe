@@ -114,13 +114,24 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
                                                  lang=shop.profile.preferred_language)
             return spaces[client["id"]]
 
-    def start_over(client: dict) -> None:
-        """New files: the client's cases are opened again from them (the old ones are dropped)."""
+    def refresh(client: dict) -> None:
+        """New files: the cases are worked out again from them. Each case keeps its history; a case no longer a
+        mismatch is marked settled; a case waiting on its supplier looks at the new files at once."""
         with spaces_lock:
             old = spaces.pop(client["id"], None)
             if old is not None:
                 old.state.scenario["agent"].close()
-            (var / f"client-{client['id']}.db").unlink(missing_ok=True)
+        if not (shop_of(client).ready() and ai_ok(client)):
+            return
+        st = space_for(client).state
+        with st.lock:
+            for cid in st.scenario["cases"]:
+                if (st.scenario["agent"].view(cid)["waiting"] or {}).get("type") == "event" \
+                        and not st.scenario["cases"][cid].get("settled"):
+                    try:
+                        st.scenario["agent"].answer(cid, {"type": "files_uploaded"})
+                    except Exception:  # noqa: BLE001 - one case failing must not lose the upload
+                        log.exception("re-checking %s after an upload failed", cid)
 
     def summary(client: dict) -> dict:
         if client["kind"] == "sample":
@@ -184,6 +195,8 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
         st = space_for(client).state.scenario
         out = []
         for cid in st["cases"]:
+            if st["cases"][cid].get("settled"):
+                continue
             v = st["agent"].view(cid)
             if (v["waiting"] or {}).get("type") == "reply" and \
                     person_of(cid, (v["facts"] or {}).get("to", ""), (v["facts"] or {}).get("ctin")) == person:
@@ -301,12 +314,13 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
         if len(raw) > MAX_UPLOAD:
             raise HTTPException(413, "That file is over 20 MB.")
         try:
-            doc = read_gstr2b(raw, shop.profile.gstin, shop.period)
+            doc = read_gstr2b(raw, shop.profile.gstin, shop.period, later_ok=shop.gstr2b_file().exists())
         except UploadError as e:
             raise HTTPException(422, str(e)) from None
-        start_over(client)
-        shop.gstr2b_file().write_text(json.dumps(doc))
-        return summary(client)
+        later = doc["data"]["rtnprd"] != shop.period  # a later month: where late-reported bills show up
+        (shop.dir / f"gstr2b_{doc['data']['rtnprd']}.json").write_text(json.dumps(doc))
+        refresh(client)
+        return {**summary(client), "later": doc["data"]["rtnprd"] if later else None}
 
     @app.put("/api/clients/{client_id}/books")
     async def upload_books(client_id: int, request: Request):
@@ -318,8 +332,8 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
             text, n = read_purchase_register(raw)
         except UploadError as e:
             raise HTTPException(422, str(e)) from None
-        start_over(client)
         (shop_of(client).dir / "books.csv").write_text(text)
+        refresh(client)
         return {**summary(client), "bills": n}
 
     @app.get("/api/clients/{client_id}/people")
