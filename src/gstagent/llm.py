@@ -28,6 +28,8 @@ from pathlib import Path
 import anthropic
 import httpx
 
+from gstagent import meter
+
 PROVIDERS = ("gemini", "groq", "claude", "lyzr")
 MODEL = "claude-opus-5-5"
 GEMINI_MODELS = ("gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite")  # free tier; the next one is tried when one is busy
@@ -137,6 +139,9 @@ def _gemini(content: list[dict], schema: dict, key: str, model: str | None = Non
                 raise
     global LAST
     LAST = f"gemini {model}"
+    u = out.get("usage") or {}
+    meter.record("vision" if timeout == TIMEOUT else "text", "gemini", model, u.get("total_input_tokens", 0),
+                 u.get("total_output_tokens", 0) + u.get("total_thought_tokens", 0))
     if out.get("status") != "completed":
         raise LLMError(f"Gemini stopped with status {out.get('status')!r}; try again")
     texts = [c["text"] for s in out.get("steps", []) if s.get("type") == "model_output"
@@ -166,6 +171,8 @@ def _groq(content: list[dict], schema: dict, key: str, model: str | None = None)
         raise LLMError(f"Groq stopped with {choice.get('finish_reason')}; try again")
     global LAST
     LAST = f"groq {model}"
+    u = out.get("usage") or {}
+    meter.record("vision" if images else "text", "groq", model, u.get("prompt_tokens", 0), u.get("completion_tokens", 0))
     return choice["message"]["content"]
 
 
@@ -188,6 +195,7 @@ def _claude(content: list[dict], schema: dict, effort: str) -> str:
         raise LLMError(f"Claude stopped with {msg.stop_reason}; try again")
     global LAST
     LAST = f"claude {msg.model}"
+    meter.record("text", "claude", msg.model, msg.usage.input_tokens, msg.usage.output_tokens)
     return next(b.text for b in msg.content if b.type == "text")
 
 
@@ -212,4 +220,5 @@ def _lyzr(content: list[dict], schema: dict, key: str, model: str | None = None)
         raise LLMError("Lyzr answered with broken JSON; try again") from None
     global LAST
     LAST = f"lyzr {agent}"
+    meter.record("text", "lyzr", agent)  # Lyzr's reply carries no token counts: the call is counted, not its size
     return m.group(0)

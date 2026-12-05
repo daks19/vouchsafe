@@ -31,7 +31,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
 
-from gstagent import ca_queue, data, extract, language, llm, readback
+from gstagent import ca_queue, data, extract, language, llm, meter, readback
 from gstagent.agent import cases as agent_cases, demo, reply
 from gstagent.rules.logic import rupees
 from gstagent.agent.graph import RULES, Agent, _dd, _event, ca_problem, filed_diffs, guard_demo
@@ -197,7 +197,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         s["cases"] = {c["case_id"]: c for c in demo.cases_for(portal, lang, shop, skipped=s["skipped"])}
         s["agent"] = Agent(portal, db=db, classify=classify, today=shop.scenario.get("today") and shop.today,
                            translate=translate, deliver=deliver,
-                           profile=shop.profile)
+                           profile=shop.profile, meter_prefix=f"{client_id}:")
         if mode == "real" and db != ":memory:":  # new files: earlier cases keep their history; one that is no longer
             known_f = Path(db).with_suffix(".cases.json")  # a mismatch is settled, not deleted
             for cid, c in (json.loads(known_f.read_text()) if known_f.exists() else {}).items():
@@ -299,7 +299,8 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
             log.info("Telegram message with no case waiting for a reply: ignored")
             return
         try:  # download + speech-to-text outside the lock, so the page keeps refreshing meanwhile
-            text = live.heard(m)
+            with meter.on_case(f"{client_id}:{cid}"):
+                text = live.heard(m)
         except Exception as e:  # noqa: BLE001 - whatever it is, the listener thread must survive
             log.exception("reading a Telegram reply failed")
             s["last_error"] = f"Reply to {cid} not read: {e}"
@@ -456,6 +457,22 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
             raise HTTPException(409, "This message has no amount to change.")
         return out
 
+    @app.get("/api/cases/{cid:path}/history")
+    def history(cid: str):
+        """The case's history as a chain: each event carries the hash of the one before, so changing any earlier event
+        changes the fingerprint at the end. Print or note the fingerprint to prove later the history wasn't edited."""
+        with lock:
+            known(cid)
+            v = view(cid)
+            events = v["timeline"] + s["notes"].get(cid, [])
+        prev, chained = "0" * 64, []
+        for e in sorted(events, key=lambda e: e["at"]):
+            h = hashlib.sha256((prev + json.dumps(e, sort_keys=True, ensure_ascii=False)).encode()).hexdigest()
+            chained.append({**e, "prev": prev, "hash": h})
+            prev = h
+        return {"case_id": cid, "outcome": v["outcome"], "events": chained, "fingerprint": prev,
+                "how": "sha256(previous hash + the event as sorted JSON), starting from 64 zeros"}
+
     @app.get("/api/cases/{cid:path}")
     def one(cid: str):
         with lock:
@@ -484,7 +501,8 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         with lock:
             run_now, seen = s["run"], list(s["seen"])
         try:  # the vision call takes seconds: outside the lock, so the page keeps refreshing
-            result = ca_queue.process(image, media_type, call=read_photo, seen=seen, shop=shop)
+            with meter.on_case(f"{client_id}:bill photos"):
+                result = ca_queue.process(image, media_type, call=read_photo, seen=seen, shop=shop)
         except llm.LLMError as e:
             raise HTTPException(502, f"Could not read the photo: {e}") from None
         with lock:
@@ -531,7 +549,8 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         """What the CA is preparing to file, in the owner's language, for the owner to confirm."""
         with lock:
             text, run_now = readback_en(), s["run"]
-        rb = readback.in_language(text, lang, translate)  # translation outside the lock: it can take seconds
+        with meter.on_case(f"{client_id}:read-back"):
+            rb = readback.in_language(text, lang, translate)  # translation outside the lock: it can take seconds
         with lock:
             same_run(run_now)
             s["readback"] = rb
@@ -574,6 +593,28 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
             return readback_view()
 
     app.get("/api/proof")(proof)
+
+    @app.get("/api/costs")
+    def costs():
+        """What the AI and voice cost for this client's cases (measured), and the JanAI Café helper's visits."""
+        prefix = f"{client_id}:"
+        with lock:
+            ids = [prefix + c for c in s["cases"]] + [prefix + "bill photos", prefix + "read-back"]
+            timelines = {cid: view(cid)["timeline"] for cid in s["cases"]}
+        m = meter.summary(ids)
+        m["cases"] = {k.removeprefix(prefix): v for k, v in m["cases"].items()}
+        visits = answered = 0
+        for tl in timelines.values():
+            asked = False
+            for e in tl:
+                if e["kind"] == "cafe.requested":
+                    visits, asked = visits + 1, True
+                elif e["kind"] == "shop.replied" and asked:
+                    answered, asked = answered + 1, False
+        fee = meter._price("CAFE_FEE_PER_VISIT_INR")
+        return {"meter": m, "cafe": {"visits": visits, "answered": answered,
+                                     "fee_per_visit": str(fee) if fee is not None else None,
+                                     "earned": str(fee * answered) if fee is not None else None}}
 
     @app.get("/api/ims-list")
     def ims_list():

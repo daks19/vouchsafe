@@ -1,5 +1,6 @@
 """Upload checks: a CA's GSTR-2B and purchase register, with plain errors for bad files."""
 
+import io
 import json
 from decimal import Decimal
 from pathlib import Path
@@ -126,3 +127,40 @@ def test_a_register_with_tally_style_column_names_is_read():
     head = "GSTIN/UIN,Party Name,Supplier Invoice No.,Invoice Date,Taxable Value,Rate,Integrated Tax,Central Tax,State Tax\n"
     text, n = read_purchase_register((head + "29BTGPB9133V1ZT,Bharath Electricals,BE/1,05-10-2026,1000,18,0,90,90\n").encode())
     assert n == 1 and text.startswith("supplier_gstin,supplier_name,invoice_no") and "BE/1" in text
+
+
+def _xlsx(rows: list[list]) -> bytes:
+    """A minimal Excel file: text as shared strings, numbers as numbers (as Excel saves them)."""
+    import zipfile
+    strings, sheet = [], []
+    for r, row in enumerate(rows, 1):
+        cells = []
+        for c, v in enumerate(row):
+            ref = f"{chr(65 + c)}{r}"
+            if isinstance(v, str):
+                strings.append(v)
+                cells.append(f'<c r="{ref}" t="s"><v>{len(strings) - 1}</v></c>')
+            else:
+                cells.append(f'<c r="{ref}"><v>{v}</v></c>')
+        sheet.append(f'<row r="{r}">{"".join(cells)}</row>')
+    ns = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"'
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("xl/sharedStrings.xml", f'<sst {ns}>' + "".join(f"<si><t>{s}</t></si>" for s in strings) + "</sst>")
+        z.writestr("xl/worksheets/sheet1.xml", f'<worksheet {ns}><sheetData>{"".join(sheet)}</sheetData></worksheet>')
+    return buf.getvalue()
+
+
+def test_an_excel_register_with_tally_names_and_excel_dates_is_read():
+    raw = _xlsx([["GSTIN/UIN", "Party Name", "Supplier Invoice No.", "Invoice Date", "Taxable Value", "Rate",
+                  "Integrated Tax", "Central Tax", "State Tax"],
+                 ["29BTGPB9133V1ZT", "Bharath Electricals", "BE/1", 46300, 1000, 18, 0, 89.99999999999, 90]])
+    text, n = read_purchase_register(raw)
+    assert n == 1 and "BE/1" in text and ",90.00," in text
+    assert data_date(text) == "05-10-2026"   # Excel day 46300 is 5 Oct 2026
+    with pytest.raises(UploadError, match="Excel"):
+        read_purchase_register(b"PK\x03\x04 not really a zip")
+
+
+def data_date(text: str) -> str:
+    return text.splitlines()[1].split(",")[3]

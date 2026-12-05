@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { ClipboardList, Clock, Printer } from 'lucide-react';
-import { getImsList } from '../api';
+import { ClipboardList, Clock, Gauge, Printer } from 'lucide-react';
+import { getCosts, getImsList } from '../api';
 
 const dd = (iso) => iso?.split('-').reverse().join('-');
 
@@ -72,6 +72,41 @@ export function ImsList({ busy, act }) {
             <p className="mt-2 text-xs text-gray-500">{list.note}</p>
           </div>
         ))}
+    </div>
+  );
+}
+
+// What the AI and voice used for this client's cases (measured), and the JanAI Café helper's work.
+export function CostsAndJobs({ busy, act }) {
+  const [c, setC] = useState(null);
+  const btn = 'inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50';
+  const m = c?.meter;
+  const num = (n) => Number(n).toLocaleString('en-IN');
+  return (
+    <div className="card p-5 space-y-3 no-print">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="font-semibold text-gray-900">Costs and jobs</p>
+          <p className="text-xs text-gray-500">AI and voice used for these cases, counted from each reply; the café helper's visits.</p>
+        </div>
+        <button type="button" className={btn} disabled={busy} onClick={() => act(async () => setC(await getCosts()))}>
+          <Gauge className="w-4 h-4" />{c ? 'Refresh' : 'Show'}
+        </button>
+      </div>
+      {c && (
+        <div className="space-y-1.5 text-sm text-gray-700">
+          <p><b>AI:</b> {m.total.calls} calls, {num(m.total.input_tokens)} tokens in, {num(m.total.output_tokens)} out
+            {m.total.tts_chars > 0 && <>; voice: {num(m.total.tts_chars)} characters spoken</>}
+            {m.total.stt_minutes_est > 0 && <>, about {m.total.stt_minutes_est} min heard</>}.</p>
+          <p><b>Cost:</b> {m.total.calls === 0 ? <span className="text-gray-500">nothing used yet (the offline demo uses no AI)</span>
+            : m.total.inr != null ? <>₹{m.total.inr} for {m.cases_counted} cases{m.per_case_inr && <> (₹{m.per_case_inr} a case)</>}</>
+            : <span className="text-gray-500">set the PRICE_INR_… settings to see rupees (no price is guessed)</span>}</p>
+          <p><b>JanAI Café:</b> {c.cafe.visits} {c.cafe.visits === 1 ? 'visit' : 'visits'} asked, {c.cafe.answered} answered
+            {c.cafe.earned != null ? <>; the helper earned ₹{c.cafe.earned} (₹{c.cafe.fee_per_visit} a visit)</>
+              : <span className="text-gray-500"> (set CAFE_FEE_PER_VISIT_INR to show earnings)</span>}.</p>
+          <p className="text-xs text-gray-500">Counted since the server started.</p>
+        </div>
+      )}
     </div>
   );
 }

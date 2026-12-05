@@ -12,7 +12,7 @@ import CaseDetail from './components/CaseDetail';
 import DemoControls from './components/DemoControls';
 import BillUpload from './components/BillUpload';
 import ReadBack from './components/ReadBack';
-import { ImsList, NotChased } from './components/Worklists';
+import { CostsAndJobs, ImsList, NotChased } from './components/Worklists';
 import DemoGuide from './components/DemoGuide';
 import Proof from './components/Proof';
 
@@ -160,6 +160,7 @@ function Workspace({ account }) {
           <BillUpload busy={busy} act={act} onOpen={setSelectedId} />
           <ReadBack busy={busy} act={act} demo={demo} />
           <ImsList busy={busy} act={act} />
+          <CostsAndJobs busy={busy} act={act} />
         </section>
         <section style={guide === null ? { '--stick': `${headerH + 16}px` } : undefined}
                  className={`card p-5 space-y-5 self-start min-[900px]:sticky min-[900px]:overflow-y-auto ${guide === null ? 'min-[900px]:top-[var(--stick)] min-[900px]:max-h-[calc(100vh-var(--stick)-1rem)]'

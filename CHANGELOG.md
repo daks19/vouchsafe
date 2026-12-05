@@ -5,6 +5,10 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Added
+- **Cost meter** (`meter.py`, `GET /api/costs`, a *Costs and jobs* card): tokens per AI call and Sarvam characters and audio, counted per case from each provider's reply; rupees only from the `PRICE_INR_...` settings (no price is guessed). Kept in memory.
+- **JanAI Café helper's work** on the same card: visits asked and answered, and earnings when `CAFE_FEE_PER_VISIT_INR` is set.
+- **Case history with a fingerprint** (`GET /api/cases/<id>/history`, in the audit tab): the events as a hash chain, downloadable; any change to an earlier event changes the fingerprint.
+- **Excel purchase registers** (.xlsx, first sheet), read with the standard library; Excel day-number dates are understood.
 - **E-invoice QR check** (`einvoice.py`, new packages `zxing-cpp` and `pillow`): the QR code on an e-invoice is read from the photo without any AI. Fields the AI left blank are filled from it; a field the AI read differently stops the bill with both values named. The QR's signature isn't verified yet (needs the invoice portal's public key), and PDFs aren't scanned for a QR.
 - **The owner approves on their own phone** (Telegram): *Ask the owner on their phone* sends the draft with Send / Don't send buttons; only the client's own owner chat counts, and only while the case still waits for that exact text.
 - **Send it yourself on WhatsApp** (real mode): opens WhatsApp with the approved text; the case records it as sent by hand.

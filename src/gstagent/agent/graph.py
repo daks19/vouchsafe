@@ -24,7 +24,7 @@ from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 
-from gstagent import data, guard, gstin, language, snapshots
+from gstagent import data, guard, gstin, language, meter, snapshots
 from gstagent.agent import reply as reply_mod
 from gstagent.agent.cases import CAFE_HELPER, period_start
 from gstagent.llm import LLMError
@@ -476,11 +476,13 @@ class Agent:
     def __init__(self, portal: httpx.Client, db: str = ":memory:",
                  classify: Callable[[str, str], str] = reply_mod.classify, today: date | None = None,
                  translate: Callable[[str, str], str] = language.translate,
-                 deliver: Callable[[dict], str] | None = None, profile: TaxpayerProfile | None = None):
-        """`deliver` sends an approved message on a real channel and says how; None keeps it simulated.
+                 deliver: Callable[[dict], str] | None = None, profile: TaxpayerProfile | None = None,
+                 meter_prefix: str = ""):
+        """`meter_prefix` (e.g. the client id) keeps each client's cases apart in the cost meter. `deliver` sends an approved message on a real channel and says how; None keeps it simulated.
         `profile` is the client's own business (the sample shop if None)."""
         self.conn = sqlite3.connect(db, check_same_thread=False)
         self.graph = build(portal, classify, today, SqliteSaver(self.conn), translate, deliver, profile)
+        self.meter_prefix = meter_prefix
 
     @staticmethod
     def _cfg(case_id: str) -> dict:
@@ -488,11 +490,13 @@ class Agent:
 
     def open(self, case: dict) -> dict:
         if not self.graph.get_state(self._cfg(case["case_id"])).values:  # never open the same case twice
-            self.graph.invoke(case, self._cfg(case["case_id"]))
+            with meter.on_case(self.meter_prefix + case["case_id"]):
+                self.graph.invoke(case, self._cfg(case["case_id"]))
         return self.view(case["case_id"])
 
     def answer(self, case_id: str, value) -> dict:
-        self.graph.invoke(Command(resume=value), self._cfg(case_id))
+        with meter.on_case(self.meter_prefix + case_id):
+            self.graph.invoke(Command(resume=value), self._cfg(case_id))
         return self.view(case_id)
 
     def approve(self, case_id: str, yes: bool = True, sha256: str | None = None, by: str | None = None,
@@ -523,7 +527,8 @@ class Agent:
 
     def retry(self, case_id: str) -> dict:
         """Run the step that failed again (e.g. the LLM was busy while reading a reply)."""
-        self.graph.invoke(None, self._cfg(case_id))
+        with meter.on_case(self.meter_prefix + case_id):
+            self.graph.invoke(None, self._cfg(case_id))
         return self.view(case_id)
 
     def stuck(self, case_id: str) -> bool:

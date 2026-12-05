@@ -8,7 +8,9 @@ import csv
 import io
 import json
 import re
-from datetime import date, datetime
+import zipfile
+from xml.etree import ElementTree
+from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 
 from gstagent import data
@@ -64,6 +66,8 @@ def read_gstr2b(raw: bytes, gstin: str, period: str, later_ok: bool = False) -> 
 
 
 def _date(s: str) -> date:
+    if re.fullmatch(r"\d{5}(\.0+)?", s) and 20000 < float(s) < 80000:  # an Excel date kept as its day number
+        return date(1899, 12, 30) + timedelta(days=int(float(s)))
     for fmt in ("%d-%m-%Y", "%d/%m/%Y", "%Y-%m-%d"):
         try:
             return datetime.strptime(s, fmt).date()
@@ -107,13 +111,58 @@ def _one_row_per_invoice(rows: list[dict], errors: list[str]) -> list[dict]:
     return out
 
 
+_NS = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
+MAX_XLSX_PART = 50_000_000  # an unpacked sheet bigger than this is refused (a zip can unpack to far more than it weighs)
+
+
+def xlsx_rows(raw: bytes) -> list[list[str]]:
+    """The first sheet of an Excel .xlsx file as rows of text, read with the standard library only."""
+    try:
+        z = zipfile.ZipFile(io.BytesIO(raw))
+        names = z.namelist()
+        sheets = sorted(n for n in names if re.fullmatch(r"xl/worksheets/sheet\d+\.xml", n))
+        if not sheets or any(z.getinfo(n).file_size > MAX_XLSX_PART for n in names):
+            raise UploadError("This Excel file has no sheet Vouchsafe can read. Save it as CSV and upload that.")
+        shared = []
+        if "xl/sharedStrings.xml" in names:
+            for si in ElementTree.fromstring(z.read("xl/sharedStrings.xml")).findall("m:si", _NS):
+                shared.append("".join(t.text or "" for t in si.iter(f"{{{_NS['m']}}}t")))
+        sheet = "xl/worksheets/sheet1.xml" if "xl/worksheets/sheet1.xml" in sheets else sheets[0]
+        rows = []
+        for row in ElementTree.fromstring(z.read(sheet)).iter(f"{{{_NS['m']}}}row"):
+            cells: dict[int, str] = {}
+            for c in row.findall("m:c", _NS):
+                letters = re.match(r"[A-Z]+", c.get("r", "A")).group()
+                col = 0
+                for ch in letters:
+                    col = col * 26 + ord(ch) - 64
+                v = c.find("m:v", _NS)
+                if c.get("t") == "s" and v is not None:
+                    text = shared[int(v.text)]
+                elif c.get("t") == "inlineStr":
+                    text = "".join(t.text or "" for t in c.iter(f"{{{_NS['m']}}}t"))
+                else:
+                    text = v.text if v is not None and v.text else ""
+                    if re.fullmatch(r"-?\d+\.\d{5,}", text):  # Excel's float noise: 1696.4999999 -> 1696.50
+                        text = str(Decimal(text).quantize(Decimal("0.01")))
+                cells[col - 1] = text
+            rows.append([cells.get(i, "") for i in range(max(cells) + 1)] if cells else [])
+        return rows
+    except (zipfile.BadZipFile, ElementTree.ParseError, KeyError, ValueError, IndexError):
+        raise UploadError("This Excel file couldn't be read. Save it as CSV and upload that.") from None
+
+
 def read_purchase_register(raw: bytes) -> tuple[str, int]:
     """The purchase register CSV, checked, as the CSV `data.load_books` reads (dates dd-mm-yyyy, plain numbers).
     Returns (that CSV, number of bills)."""
+    if raw[:4] == b"PK\x03\x04":  # an Excel .xlsx (a zip), not a CSV
+        buf = io.StringIO()
+        csv.writer(buf, lineterminator="\n").writerows(xlsx_rows(raw))
+        raw = buf.getvalue().encode()
     try:
         text = raw.decode("utf-8-sig")
     except UnicodeDecodeError:
-        raise UploadError("Save the purchase register as a CSV file (UTF-8) and upload that.") from None
+        raise UploadError("Save the purchase register as a CSV file (UTF-8) or Excel (.xlsx) and upload that.") from None
     reader = csv.reader(io.StringIO(text))
     names = [h.strip().lower() for h in next(reader, [])]  # column names in any case, any order
     other = {a: col for col, aliases in ALIASES.items() for a in aliases}

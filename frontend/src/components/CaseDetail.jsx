@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { MessageCircle, Send, FileCheck2, Loader2, RotateCw, ShieldAlert, Smartphone, Printer } from 'lucide-react';
-import { guardTest } from '../api';
+import { getHistory, guardTest } from '../api';
 import Badge from './ui/Badge';
 import Timeline from './Timeline';
 import DecisionPanel from './DecisionPanel';
@@ -34,6 +34,25 @@ function GuardTest({ caseId, translated }) {
 
 // A phone number in "Name (+91 90000 00015)": the person can send the approved text from their own WhatsApp.
 const phoneOf = (to) => { const m = /\+?\d[\d ]{9,}\d/.exec(to ?? ''); return m ? m[0].replace(/\D/g, '') : null; };
+
+// The case's history as a hash chain: anyone holding this fingerprint can tell later whether the history was edited.
+function HistoryFingerprint({ caseId, n }) {
+  const [h, setH] = useState(null);
+  const load = () => getHistory(caseId).then(setH).catch(() => setH(null));
+  const save = () => {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(h, null, 1)], { type: 'application/json' }));
+    Object.assign(document.createElement('a'), { href: url, download: `history-${caseId.replace(/[^\w-]/g, '_')}.json` }).click();
+    URL.revokeObjectURL(url);
+  };
+  return (
+    <div className="mt-3 space-y-1 text-xs text-gray-600">
+      {h && h.events.length >= n
+        ? <p>Fingerprint of this history: <span className="font-mono break-all text-gray-900">{h.fingerprint}</span>.
+            Any change to an earlier event changes it. <button type="button" className="no-print underline" onClick={save}>Download the history</button></p>
+        : <button type="button" className="no-print underline" onClick={load}>Show the history's fingerprint</button>}
+    </div>
+  );
+}
 
 function Approval({ w, busy, onApprove, onAskOwner, channel, caseId, demo }) {
   const both = w.text_en && w.text_en !== w.text;
@@ -207,6 +226,7 @@ export default function CaseDetail({ detail: d, busy, onApprove, onAskOwner, onD
         <div>
           <H>Audit trail</H>
           <Timeline items={d.timeline} />
+          <HistoryFingerprint caseId={d.case_id} n={d.timeline.length} />
         </div>
       </div>
     </div>
