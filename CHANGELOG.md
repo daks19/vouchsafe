@@ -5,6 +5,7 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Added
+- **E-invoice QR check** (`einvoice.py`, new packages `zxing-cpp` and `pillow`): the QR code on an e-invoice is read from the photo without any AI. Fields the AI left blank are filled from it; a field the AI read differently stops the bill with both values named. The QR's signature isn't verified yet (needs the invoice portal's public key), and PDFs aren't scanned for a QR.
 - **The owner approves on their own phone** (Telegram): *Ask the owner on their phone* sends the draft with Send / Don't send buttons; only the client's own owner chat counts, and only while the case still waits for that exact text.
 - **Send it yourself on WhatsApp** (real mode): opens WhatsApp with the approved text; the case records it as sent by hand.
 - Staff answers *only part came*, *sent back* and *another branch's order* go to the CA with what each means.

@@ -151,7 +151,9 @@ left, and what the next person should do first. Keep each entry to a few lines; 
   yourself on WhatsApp (real mode); staff answers *part came / sent back / another branch*; PDF bills. All 14 Demo
   guide steps walked in the browser (step 2's photo through the API): two fixes (A day passes after Check again;
   no WhatsApp button in the demo, its numbers are made up). Re-checks run only when a GSTR-2B is uploaded.
-- **Not done:** e-invoice QR check (needs a QR-reading package; adding one was blocked: decide first); cost meter;
+- **E-invoice QR check** added (packages `zxing-cpp`, `pillow`): fills blanks, stops contradictions; signature not
+  verified, PDFs not scanned for a QR.
+- **Not done:** cost meter;
   café helper earnings (needs a per-visit price); tamper-evident history export; reading .xlsx registers (CSV with
   Tally/Excel column names now works).
 - **Accuracy, live on the free Gemini tier (fictional bills):** standard 40 photos: 594/600 fields, 0 silent

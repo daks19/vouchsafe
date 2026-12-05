@@ -15,7 +15,8 @@ from datetime import date
 from decimal import Decimal, InvalidOperation
 
 from gstagent import gstin
-from gstagent.extract import BillRead
+from gstagent.einvoice import EInvoice
+from gstagent.extract import BillRead, Read
 from gstagent.models import BookEntry, DocType, Task, TaxpayerProfile
 from gstagent.rules import RuleBook
 from gstagent.rules.logic import rupees
@@ -57,6 +58,7 @@ def image_hash(image: bytes) -> str:
 class Checked:
     bill: BookEntry | None                 # None when the numbers can't be matched yet
     resnap: list[Task] = field(default_factory=list)
+    einvoice: dict | None = None           # the e-invoice QR: what it confirmed, filled in or contradicted
 
 
 def _money(v: str | None) -> Decimal | None:
@@ -66,7 +68,49 @@ def _money(v: str | None) -> Decimal | None:
         return None
 
 
-def validate(read: BillRead, img_hash: str, bill_id: str, profile: TaxpayerProfile, rules: RuleBook) -> Checked:
+QR_FIELDS = {"supplier_gstin": "supplier GSTIN", "buyer_gstin": "buyer GSTIN", "invoice_no": "invoice number",
+             "invoice_date": "invoice date", "doc_type": "document type", "total": "invoice total"}
+
+
+def _agrees(k: str, got: str, want: str) -> bool:
+    if k == "total":
+        a, b = _money(got), _money(want)
+        return a is not None and b is not None and abs(a - b) <= ARITH_TOLERANCE
+    return re.sub(r"\s", "", got).upper() == re.sub(r"\s", "", want).upper()
+
+
+def validate(read: BillRead, img_hash: str, bill_id: str, profile: TaxpayerProfile, rules: RuleBook,
+             qr: EInvoice | None = None) -> Checked:
+    """The checks on what the AI read. With the bill's e-invoice QR (einvoice.read), its exact fields come first: a
+    field the AI left blank or unsure is taken from the QR, and a field it read differently stops the bill."""
+    if qr is None:
+        return _validate(read, img_hash, bill_id, profile, rules)
+    want = {"supplier_gstin": qr.seller_gstin, "buyer_gstin": qr.buyer_gstin, "invoice_no": qr.doc_no,
+            "invoice_date": qr.doc_date.isoformat(), "doc_type": qr.doc_type, "total": str(qr.total)}
+    fixed, info = {}, {"irn": qr.irn, "confirmed": [], "filled": [], "differs": [], "signature_checked": False}
+    for k, v in want.items():
+        r = getattr(read, k)
+        if r.value is None or r.confidence < MIN_CONFIDENCE:
+            fixed[k] = Read(value=v, confidence=1.0)
+            info["filled"].append(k)
+        elif _agrees(k, r.value, v):
+            fixed[k] = Read(value=r.value, confidence=1.0)
+            info["confirmed"].append(k)
+        else:
+            info["differs"].append(f"{QR_FIELDS[k]}: the QR says {v}, the photo was read as {r.value}")
+    if info["differs"]:
+        task = Task(id=f"{bill_id}-resnap-1", kind="resnap", detail={
+            "check": "einvoice", "blocks_matching": True, "rule": "validator.einvoice", "citations": [],
+            "reason": "The bill's e-invoice QR code disagrees with what was read: " + "; ".join(info["differs"]) + ".",
+            "action": "Check the bill by hand: the QR code is exact, so either the photo was misread or the printed "
+                      "bill doesn't match what the supplier reported."})
+        return Checked(None, [task], info)
+    checked = _validate(read.model_copy(update=fixed), img_hash, bill_id, profile, rules)
+    checked.einvoice = info
+    return checked
+
+
+def _validate(read: BillRead, img_hash: str, bill_id: str, profile: TaxpayerProfile, rules: RuleBook) -> Checked:
     tasks: list[Task] = []
 
     def resnap(check: str, reason: str, blocks: bool, rule: str | None = None, citations: list[str] = (),
@@ -84,7 +128,8 @@ def validate(read: BillRead, img_hash: str, bill_id: str, profile: TaxpayerProfi
         inv_date = None
     doc_ok = f["doc_type"].value in {d.value for d in DocType}
     # a bill with several GST rates: the model lists them; then a single "rate" isn't needed
-    rates = sorted({r for x in (f["rates"].value or "").split(",") if (r := _money(x.replace("%", ""))) is not None})         if f.get("rates") and f["rates"].confidence >= MIN_CONFIDENCE else []
+    rates = sorted({r for x in (f["rates"].value or "").split(",") if (r := _money(x.replace("%", ""))) is not None}) \
+        if f.get("rates") and f["rates"].confidence >= MIN_CONFIDENCE else []
     if len(rates) > 1 and nums["rate"] is None:
         f["rate"] = type(f["rates"])(value=str(rates[-1]), confidence=f["rates"].confidence)
         nums["rate"] = rates[-1]

@@ -65,6 +65,7 @@ state → re-snap). Their `.reply.json` files are live Gemini recordings (27 Nov
 | `src/gstagent/gstin.py` | GSTIN structure + Luhn mod-36 checksum. OCR 'Z' repair only when the checksum then passes; never rewrites valid `D`/`C` (TDS/TCS) GSTINs. |
 | `src/gstagent/rules/` | Effective-dated **rule cards** (`cards/<id>@<version>.yaml`) plus their logic (`logic.py`). |
 | `src/gstagent/extract.py` | Claude vision reads a bill photo into fixed fields, each with a confidence; unclear = null. Only the image is sent; the prompt has no GSTIN/PAN. |
+| `src/gstagent/einvoice.py` | Reads an e-invoice's QR code from the photo (no AI) and checks the AI's read against it: blanks are filled, a disagreement stops the bill. Signature not verified yet. |
 | `src/gstagent/validate.py` | Checks on what Claude read: required fields + confidence, GSTIN check digit, CGST/SGST vs IGST split (`gst.tax_split`), arithmetic. A failure is a "resnap" task. |
 | `src/gstagent/ca_queue.py` | Photo → extract → validate → matcher + rule cards → CA queue rows. CLI and FastAPI app. |
 | `src/gstagent/agent/` | LangGraph agent: one thread per case (`cases.py`), W1/W2/W3 graph with hash-bound approval pauses and an append-only audit log (`graph.py`), Claude reading the shop's reply (`reply.py`), scripted demo (`demo.py`). SQLite checkpointer keeps cases across restarts. |

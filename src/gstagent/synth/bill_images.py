@@ -100,6 +100,12 @@ def render(b: dict) -> Image.Image:
         y += 40
         d.text((560, y), label, font=f(24), fill=ink)
         d.text((W - 60, y), _s(val), font=f(24), fill=ink, anchor="ra")
+    if b.get("qr"):  # an e-invoice: the signed QR code the invoice portal returns, printed bottom left
+        import zxingcpp
+        code = zxingcpp.create_barcode(b["qr"], zxingcpp.BarcodeFormat.QRCode).to_image(scale=4)
+        qr = Image.frombytes("L", (code.shape[1], code.shape[0]), bytes(memoryview(code))).convert("RGB")
+        page.paste(qr, (60, H - 120 - qr.size[1]))
+        d.text((60, H - 110), "e-Invoice (IRN): " + b.get("irn", "")[:24], font=f(16), fill=grey)
     d.text((W - 60, H - 120), f"For {b['supplier']}", font=f(22), fill=ink, anchor="ra")
     d.text((W - 60, H - 60), "Authorised signatory", font=f(20), fill=grey, anchor="ra")
     d.text((60, H - 60), "Goods once sold will not be taken back. E.&O.E.", font=f(18), fill=grey)

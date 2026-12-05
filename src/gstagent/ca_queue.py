@@ -21,7 +21,7 @@ import anthropic
 from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel
 
-from gstagent import data, extract
+from gstagent import data, einvoice, extract
 from gstagent.extract import BillRead
 from gstagent.llm import LLMError, NoCredentials
 from gstagent.matcher import reconcile
@@ -50,6 +50,7 @@ class Result:
     bill: BookEntry | None
     queue: list[QueueItem] = field(default_factory=list)
     matches: list[Match] = field(default_factory=list)  # this bill's matcher results (the dashboard opens cases)
+    einvoice: dict | None = None  # what the bill's e-invoice QR confirmed, filled in or contradicted
 
 
 # status (or matched tier) -> (issue, rule id, recommended action). Never "reject": that is the CA's call.
@@ -98,8 +99,10 @@ def process(image: bytes, media_type: str, call: Callable[[bytes, str], str] = e
     bill_id = f"IMG{len(seen) + 1:03d}"  # the image hash itself goes on the bill for duplicate checks
 
     read = extract.read_bill(image, media_type, call)
-    checked = validate(read, h, bill_id, profile, RULES)
+    qr = einvoice.read(image, media_type)  # an e-invoice's QR code: exact fields, read without any AI
+    checked = validate(read, h, bill_id, profile, RULES, qr=qr)
     result = Result(read, checked.bill)
+    result.einvoice = checked.einvoice
     for t in checked.resnap:
         result.queue.append(QueueItem(bill_id=bill_id, issue="Photo needs a re-snap", reason=t.detail["reason"],
                                       rule=t.detail["rule"], citations=t.detail["citations"],

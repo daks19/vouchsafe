@@ -55,6 +55,8 @@ PUBLISHED_ACCURACY = "40 fictional printed bill photos, 594 of 600 fields read r
 # What is real and what is simulated, said plainly for anyone checking the claims.
 REAL_OR_NOT = [
     ("Bill photo reading", "Real", "An AI vision model reads the photo; Python checks decide whether to trust it."),
+    ("E-invoice QR on a bill", "Real", "Read without any AI and checked against what the AI read; its signature "
+                                       "is not verified yet."),
     ("Rules (deadlines, IMS, tax split, s.16(4))", "Real", "Rule cards with dates, citations and worked examples."),
     ("Messages to the shop", "Real on Telegram", "Text and a voice note in the person's language; WhatsApp needs "
                                                   "Meta business verification first."),
@@ -512,7 +514,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
                              for k in extract.FIELDS},
                     "bill_id": result.bill.id if result.bill else None,
                     "rows": [q.model_dump(mode="json") for q in result.queue], "case_id": opened,
-                    "not_chased": skipped[0]["why"] if skipped else None,
+                    "not_chased": skipped[0]["why"] if skipped else None, "einvoice": result.einvoice,
                     "matched_case": matched}
 
     def readback_en() -> str:

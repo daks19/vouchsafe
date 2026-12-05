@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Camera } from 'lucide-react';
+import { QrCode, Camera } from 'lucide-react';
 import { uploadBill } from '../api';
 
 const LABEL = {
@@ -44,6 +44,14 @@ export default function BillUpload({ busy, act, onOpen }) {
       {result && (
         <div className="space-y-2 text-sm">
           <p className="font-medium text-gray-800">{verdict}</p>
+          {result.einvoice && result.einvoice.differs.length === 0 && (
+            <p className="flex items-start gap-1.5 text-xs text-emerald-800">
+              <QrCode aria-hidden="true" className="mt-0.5 w-3.5 h-3.5 shrink-0" />
+              <span>E-invoice QR read without AI: {result.einvoice.confirmed.length} fields agree
+                {result.einvoice.filled.length > 0 && `, ${result.einvoice.filled.length} filled in from the QR`}.
+                Its signature isn't checked here: verify the IRN on the e-invoice portal before relying on it.</span>
+            </p>
+          )}
           <dl className="grid grid-cols-1 gap-y-1 text-xs">
             {Object.entries(LABEL).map(([k, label]) => (
               <div key={k} className="flex justify-between gap-2 border-b border-gray-100 py-0.5">
