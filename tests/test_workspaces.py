@@ -269,6 +269,15 @@ class FakeTelegram:
         self.n += 1
         return self.n
 
+    def send_buttons(self, text, buttons, chat_id=None):
+        self.n += 1
+        self.out.append((chat_id, text, self.n))
+        self.buttons = buttons
+        return self.n
+
+    def answer_button(self, callback_id, text):
+        self.answered = text
+
     def poll(self, *a, **k):
         pass
 
@@ -432,3 +441,40 @@ def test_a_real_approval_names_the_signed_in_ca_and_a_browser_cant_pretend(tmp_p
 
 def test_the_proof_page_needs_no_sign_in(tmp_path):
     assert TestClient(real(tmp_path)).get("/api/proof").status_code == 200
+
+
+def tap(chat, data):
+    return {"from": chat, "id": "9", "type": "button", "data": data, "callback_id": "cb1"}
+
+
+def test_the_owner_approves_on_their_own_phone(bot):
+    app, tg = bot
+    a = signed_up(app)
+    cid = a.post("/api/clients/sample").json()["id"]
+    assert a.post(ws(cid, f"cases/{W1}/ask-owner")).status_code == 502          # owner not linked yet
+    link(app, a, cid, "owner", "owner-chat")
+    link(app, a, cid, "receiver", "staff-chat")
+    r = a.post(ws(cid, f"cases/{W1}/ask-owner"))
+    assert r.status_code == 200 and tg.out[-1][0] == "owner-chat" and "Send it?" in tg.out[-1][1]
+    yes = next(d for label, d in tg.buttons if d.endswith(":y"))
+    app.on_message(tap("staff-chat", yes))                                       # someone else's tap: ignored
+    assert tg.answered == "This button isn't for this chat."
+    assert a.get(ws(cid, f"cases/{W1}")).json()["waiting"]["type"] == "approval"
+    app.on_message(tap("owner-chat", yes))
+    v = a.get(ws(cid, f"cases/{W1}")).json()
+    assert tg.answered == "Sent." and v["waiting"]["type"] == "reply"
+    assert any("by the owner on their phone" in e["summary"] for e in v["timeline"])
+    app.on_message(tap("owner-chat", yes))                                       # a second tap does nothing
+    assert "already decided" in tg.answered
+
+
+def test_a_tap_on_an_old_draft_does_nothing(bot):
+    app, tg = bot
+    a = signed_up(app)
+    cid = a.post("/api/clients/sample").json()["id"]
+    link(app, a, cid, "owner", "owner-chat")
+    a.post(ws(cid, f"cases/{W1}/ask-owner"))
+    yes = next(d for label, d in tg.buttons if d.endswith(":y"))
+    approve(a, cid, W1)                                                          # the CA approved it meanwhile
+    app.on_message(tap("owner-chat", yes))
+    assert "already decided" in tg.answered

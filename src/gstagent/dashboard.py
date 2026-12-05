@@ -19,6 +19,7 @@ import functools
 import hashlib
 import logging
 import os
+import secrets
 import threading
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -82,6 +83,7 @@ def shop_only(send: Callable[[dict], str]) -> Callable[[dict], str]:
 class Approval(BaseModel):
     approve: bool
     sha256: str
+    by_hand: bool = False  # the person sends it themselves (WhatsApp click-to-send); Vouchsafe sends nothing
 
 
 class Decision(BaseModel):
@@ -161,7 +163,8 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
              read_photo: Callable[[bytes, str], str] | None = None,
              mode: str = "demo", db: str = ":memory:", portal_app: FastAPI | None = None,
              shop: data.Shop = data.SAMPLE, send: Callable[[dict], str] | None = None,
-             translate: Callable[[str, str], str] | None = None) -> FastAPI:
+             translate: Callable[[str, str], str] | None = None,
+             ask_owner: Callable[[str, list[tuple[str, str]]], str] | None = None, client_id: int = 0) -> FastAPI:
     """One client's workspace. `mode="real"` keeps cases in `db` across restarts and turns off the demo-only actions;
     `portal_app` gives the workspace its own simulated portal (each client needs its own); `send` delivers approved
     messages to the right person's linked chat (the product) instead of the demo chat."""
@@ -171,6 +174,9 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
     translate = translate or (functools.cache(language.translate) if real else demo.offline_translate)
     read_photo = read_photo or (extract.call_claude if real else replay_sample)
     deliver = send or (shop_only(live.deliver) if channel == "telegram" else None)
+    # the owner approves on their own phone: a message with Send / Don't send buttons (the demo: the demo chat)
+    ask_owner = ask_owner or ((lambda text, buttons: telegram.send_buttons(text, buttons) and "the demo chat")
+                              if channel == "telegram" and mode == "demo" else None)
     portal = TestClient(portal_app or mock_app)
     lock = threading.Lock()  # one agent call at a time: page clicks and the Telegram thread share it
     s: dict = {"run": 0}
@@ -197,6 +203,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         s["voice"], s["last_error"], s["seen"], s["notes"] = {}, None, [], {}  # notes: dashboard events per case
         s["readback"], s["confirmed"] = None, None  # last read-back shown; the hash the owner said yes to
         s["readback_sent"] = None  # (hash, how) of the read-back last sent to the owner's phone
+        s["asked"] = {}  # token -> (case id, approval hash): a draft sent to the owner's phone for their tap
         for c in s["cases"].values():
             s["agent"].open(c)
 
@@ -253,9 +260,30 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         if run != s["run"]:
             raise HTTPException(409, "The scenario was reset since this page loaded. Reload the page.")
 
+    def on_button(token: str, yes: bool, by: str = "the owner on their phone (Telegram)") -> str:
+        """The owner tapped Send or Don't send under a draft. Counts only if the case still waits for that exact text."""
+        with lock:
+            cid, sha = s["asked"].pop(token, (None, None))
+            w = view(cid)["waiting"] if cid in s["cases"] else None
+            if not w or w["type"] != "approval" or w["sha256"] != sha:
+                return "This message changed or was already decided. Nothing was sent."
+            try:
+                run(lambda: s["agent"].approve(cid, yes, sha256=sha, by=by))
+            except HTTPException as e:
+                return f"Not sent: {e.detail}"
+            return "Sent." if yes else "Not sent."
+
     def on_message(m: dict, case_id: str | None = None) -> None:
         """A Telegram message: the reply to `case_id`, or (the demo) to the one case waiting for one. Anything else is
         logged and ignored."""
+        if m.get("type") == "button":  # the demo: the owner's tap, in the demo chat
+            token, _, yes = m["data"].removeprefix("ap:0:").partition(":")
+            note = on_button(token, yes == "y")
+            try:
+                telegram.answer_button(m["callback_id"], note)
+            except telegram.TelegramError:
+                log.exception("could not answer a button tap")
+            return
         with lock:
             cid = case_id if case_id and (view(case_id)["waiting"] or {}).get("type") == "reply" \
                 else None if case_id else reply_case()
@@ -294,6 +322,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
             s["notes"].setdefault(case_id, []).append(_event(kind, text))
 
     app.state.on_message = on_message
+    app.state.on_button = on_button
     app.state.note = note
     app.state.lock = lock
     app.state.scenario = s
@@ -334,7 +363,8 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
             w = waiting_for(cid, "approval")
             if body.sha256 != w["sha256"]:
                 raise HTTPException(409, "The text changed since you saw it. Look again before approving.")
-            return run(lambda: s["agent"].approve(cid, body.approve, sha256=body.sha256, by=who(request)))
+            return run(lambda: s["agent"].approve(cid, body.approve, sha256=body.sha256, by=who(request),
+                                                     by_hand=body.by_hand and w["action"] == "message"))
 
     @app.post("/api/cases/{cid:path}/decide")
     def decide(cid: str, body: Decision, request: Request):
@@ -367,6 +397,28 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
             same_run(body.run)
             waiting_for(cid, "event")
             return run(lambda: demo.day_passes(s["agent"], portal, cid))
+
+    @app.post("/api/cases/{cid:path}/ask-owner")
+    def ask_owner_route(cid: str):
+        """Send the draft waiting for approval to the owner's phone, with Send / Don't send buttons."""
+        if ask_owner is None:
+            raise HTTPException(409, "The owner's phone isn't connected: switch on Telegram and link the owner on "
+                                     "the People page.")
+        with lock:
+            w = waiting_for(cid, "approval")
+            token = secrets.token_urlsafe(6)
+            s["asked"][token] = (cid, w["sha256"])
+            f = view(cid)["facts"] or s["cases"][cid]["facts"]
+        head = f"Vouchsafe has drafted this {'message to ' + w['to'] if w['action'] == 'message' else w['action'].replace('_', ' ')}. Send it?"
+        body = "\n\n".join(x for x in (head, w["text"], w.get("text_en") if w.get("text_en") != w["text"] else None) if x)
+        try:
+            how = ask_owner(body, [("✅ Send", f"ap:{client_id}:{token}:y"), ("❌ Don't send", f"ap:{client_id}:{token}:n")])
+        except live.ERRORS as e:
+            with lock:
+                s["asked"].pop(token, None)
+            raise HTTPException(502, f"Could not reach the owner's phone: {e}. Press it again.") from None
+        note(cid, "owner.asked", f"Sent to the owner's phone for approval ({how})")
+        return {"asked": True, "how": how, "for": f.get("supplier")}
 
     @app.post("/api/cases/{cid:path}/check")
     def check_again(cid: str, body: Run):

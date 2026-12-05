@@ -166,7 +166,8 @@ function Workspace({ account }) {
           : 'min-[900px]:top-28 min-[900px]:max-h-[calc(100vh-8rem)]' /* below the demo guide strip */}`} aria-label="Case detail">
           {detail
             ? <CaseDetail key={detail.case_id} detail={detail} busy={busy} channel={data?.channel} demo={demo}
-                          onApprove={(approve, sha256) => on('approve')({ approve, sha256 })}
+                          onApprove={(approve, sha256, more) => on('approve')({ approve, sha256, ...more })}
+                          onAskOwner={() => act(async () => { await caseAction(selectedId, 'ask-owner'); return "Sent to the owner's phone: they tap Send or Don't send."; })}
                           onDecide={on('decide')} onRetry={() => on('retry')()} />
             : <div className="flex flex-col items-center gap-3 py-10 text-center text-gray-500">
                 <span aria-hidden="true" className="grid h-12 w-12 place-items-center rounded-full bg-accent-100 text-accent-700"><MousePointerClick className="w-6 h-6" /></span>

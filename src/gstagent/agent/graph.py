@@ -52,6 +52,7 @@ class CaseState(TypedDict, total=False):
     bill: dict                    # W2: the bill being chased (BookEntry as JSON)
     draft: dict                   # the action waiting for approval
     approved: bool
+    by_hand: bool                 # the person sends the approved text themselves (WhatsApp click-to-send)
     reply: str
     answer: str
     asks: int
@@ -186,7 +187,8 @@ def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date
         ok = bool(ans.get("approve")) and ans.get("sha256") == h
         why = "approved" if ok else ("declined" if not ans.get("approve") else "declined (text changed since shown)")
         by = f" by {ans['by']}" if ans.get("by") else ""  # who actually pressed it, and where
-        return {"approved": ok, "timeline": [_event(f"{d['approver']}.{why.split()[0]}", f"{d['kind']} {why}{by}")]}
+        return {"approved": ok, "by_hand": ok and bool(ans.get("by_hand")),
+                "timeline": [_event(f"{d['approver']}.{why.split()[0]}", f"{d['kind']} {why}{by}")]}
 
     def declined(s: CaseState):
         return {"outcome": "Owner declined; nothing was sent.", "timeline": [_event("case.closed", "declined")]}
@@ -197,7 +199,8 @@ def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date
         lang = language.LANGUAGES.get(d["lang"], d["lang"])
         item = {"case_id": s["case_id"], "ctin": s["facts"].get("ctin"), "to": d["to"], "lang": d["lang"], "text": d["text"], "text_en": d.get("text_en"),
                 "note": d.get("note"), "sha256": _sha(d), "voice": s["workflow"] == "W1"}  # the shop gets a voice note
-        how = deliver(item) if deliver else "simulated channel"
+        how = ("sent by hand on WhatsApp by the person who approved it" if s.get("by_hand")
+               else deliver(item) if deliver else "simulated channel")
         return {"outbox": [item], "timeline": [_event(kind, f"Sent to {d['to']} in {lang} ({how})")]}
 
     def done(s: CaseState):
@@ -487,15 +490,18 @@ class Agent:
         self.graph.invoke(Command(resume=value), self._cfg(case_id))
         return self.view(case_id)
 
-    def approve(self, case_id: str, yes: bool = True, sha256: str | None = None, by: str | None = None) -> dict:
+    def approve(self, case_id: str, yes: bool = True, sha256: str | None = None, by: str | None = None,
+                by_hand: bool = False) -> dict:
         """`sha256` is the hash of the text the person saw; a different one means the page is stale. `by` says who
-        pressed it, and where (kept in the case's history)."""
+        pressed it, and where (kept in the case's history). `by_hand`: they send the text themselves, so Vouchsafe
+        records it as sent and sends nothing."""
         w = self.view(case_id)["waiting"]
         if not w or w["type"] != "approval":
             raise ValueError(f"{case_id} is not waiting for an approval")
         if sha256 is not None and sha256 != w["sha256"]:
             raise ValueError("the text changed since it was shown")
-        return self.answer(case_id, {"approve": yes, "sha256": w["sha256"], **({"by": by} if by else {})})
+        return self.answer(case_id, {"approve": yes, "sha256": w["sha256"], "by_hand": by_hand,
+                                     **({"by": by} if by else {})})
 
     def decide(self, case_id: str, choice: str, note: str = "", reason: str = "", not_applicable=(),
                sha256: str | None = None) -> dict:

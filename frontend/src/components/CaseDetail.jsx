@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Send, FileCheck2, Loader2, RotateCw, ShieldAlert, Printer } from 'lucide-react';
+import { MessageCircle, Send, FileCheck2, Loader2, RotateCw, ShieldAlert, Smartphone, Printer } from 'lucide-react';
 import { guardTest } from '../api';
 import Badge from './ui/Badge';
 import Timeline from './Timeline';
@@ -32,8 +32,16 @@ function GuardTest({ caseId, translated }) {
   );
 }
 
-function Approval({ w, busy, onApprove, caseId, demo }) {
+// A phone number in "Name (+91 90000 00015)": the person can send the approved text from their own WhatsApp.
+const phoneOf = (to) => { const m = /\+?\d[\d ]{9,}\d/.exec(to ?? ''); return m ? m[0].replace(/\D/g, '') : null; };
+
+function Approval({ w, busy, onApprove, onAskOwner, channel, caseId, demo }) {
   const both = w.text_en && w.text_en !== w.text;
+  const phone = w.action === 'message' && phoneOf(w.to);
+  const byHand = () => {  // open WhatsApp with the text filled in; the person presses Send there
+    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(w.text)}`, '_blank', 'noopener');
+    onApprove(true, w.sha256, { by_hand: true });
+  };
   return (
     <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-4 space-y-3">
       <p className="text-sm font-semibold text-amber-900">
@@ -53,13 +61,25 @@ function Approval({ w, busy, onApprove, caseId, demo }) {
         </button>
         <button type="button" disabled={busy} onClick={() => onApprove(false, w.sha256)}
                 className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50">Decline</button>
+        {channel === 'telegram' && w.approver !== 'CA' && (
+          <button type="button" disabled={busy} onClick={onAskOwner}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50">
+            <Smartphone className="w-4 h-4" />Ask the owner on their phone
+          </button>
+        )}
+        {phone && (
+          <button type="button" disabled={busy} onClick={byHand}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50">
+            <MessageCircle className="w-4 h-4" />Approve and send it yourself on WhatsApp
+          </button>
+        )}
       </div>
       {demo && <GuardTest key={w.sha256} caseId={caseId} translated={both} />}
     </div>
   );
 }
 
-export default function CaseDetail({ detail: d, busy, onApprove, onDecide, onRetry, channel, demo = true }) {
+export default function CaseDetail({ detail: d, busy, onApprove, onAskOwner, onDecide, onRetry, channel, demo = true }) {
   const f = d.facts, w = d.waiting, st = STATUS[d.status] ?? { label: d.status, variant: 'neutral' };
   const [tab, setTab] = useState('case');
   const tabs = [['case', 'Overview'], ['audit', `Rules and audit trail (${d.timeline.length})`]];
@@ -94,7 +114,7 @@ export default function CaseDetail({ detail: d, busy, onApprove, onDecide, onRet
       </div>
 
       <div role="tabpanel" id="panel-case" aria-labelledby="tab-case" className={shown('case')}>
-        {w?.type === 'approval' && <Approval w={w} busy={busy} onApprove={onApprove} caseId={d.case_id} demo={demo} />}
+        {w?.type === 'approval' && <Approval w={w} busy={busy} onApprove={onApprove} onAskOwner={onAskOwner} channel={channel} caseId={d.case_id} demo={demo} />}
         {w?.type === 'ca_decision' && <DecisionPanel key={w.sha256} waiting={w} busy={busy} onDecide={onDecide} />}
         {w?.type === 'reply' && <p className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">Waiting for {w.from} to reply on the phone.</p>}
         {w?.type === 'event' && <p className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">Waiting for the supplier to file GSTR-1A. Portal checks so far: {w.checks_done}.</p>}

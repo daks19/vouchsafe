@@ -260,3 +260,9 @@ def test_telegram_poll_survives_a_network_blip_at_start(env):
     with pytest.raises(Done):
         telegram.poll(on_message)
     assert got == ["arrived"]
+
+
+def test_a_button_tap_comes_back_as_a_message():
+    ups = [{"update_id": 7, "callback_query": {"id": "cb", "data": "ap:3:tok:y", "message": {"chat": {"id": 55}}}}]
+    assert telegram.messages(ups) == [{"from": "55", "id": "7", "type": "button", "data": "ap:3:tok:y",
+                                       "callback_id": "cb"}]

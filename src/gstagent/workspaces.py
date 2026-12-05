@@ -106,6 +106,19 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
         """A real client's cases go through an AI service only with a paid key; the sample is fictional."""
         return not ai or paid or client["kind"] == "sample"
 
+    def owner_phone(client: dict):
+        """Ask this client's owner on their own linked chat, with buttons; None without Telegram."""
+        if channel != "telegram":
+            return None
+
+        def ask(text: str, buttons: list[tuple[str, str]]) -> str:
+            chat = store.chat_for(client["id"], "owner")
+            if chat is None:
+                raise tg.TelegramError("The owner hasn't linked Telegram yet. Share their link from the People page.")
+            tg.send_buttons(text, buttons, chat)
+            return "Telegram, the owner's chat"
+        return ask
+
     def space_for(client: dict) -> FastAPI:
         if not ai_ok(client):  # every way in (pages, People, Telegram) builds the workspace here, and opening it
             raise HTTPException(403, NO_PAID_KEY)  # translates the first questions
@@ -114,7 +127,8 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
                 shop = shop_of(client)
                 spaces[client["id"]] = workspace(mode="real", db=str(var / f"client-{client['id']}.db"),
                                                  portal_app=make_portal(shop), shop=shop, send=sender(client), channel=channel,
-                                                 lang=shop.profile.preferred_language)
+                                                 lang=shop.profile.preferred_language, ask_owner=owner_phone(client),
+                                                 client_id=client["id"])
             return spaces[client["id"]]
 
     def refresh(client: dict) -> None:
@@ -209,6 +223,19 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
     def on_message(m: dict) -> None:
         """A Telegram message: a link being used, or a reply to the right case."""
         chat = m["from"]
+        if m["type"] == "button":  # the owner tapped Send / Don't send: only the client's own owner chat counts
+            _, cid_s, rest = (m["data"].split(":", 2) + ["", ""])[:3]
+            token, _, yes = rest.partition(":")
+            client = store.client_by_id(int(cid_s)) if cid_s.isdigit() else None
+            if client is None or store.chat_for(client["id"], "owner") != chat or not ai_ok(client):
+                note = "This button isn't for this chat."
+            else:
+                note = space_for(client).state.on_button(token, yes == "y")
+            try:
+                tg.answer_button(m["callback_id"], note)
+            except tg.TelegramError:
+                log.exception("could not answer a button tap")
+            return None
         if m["type"] == "text" and m["text"].startswith("/start"):
             token = m["text"].partition(" ")[2].strip()
             got = store.link(token, chat) if token else None

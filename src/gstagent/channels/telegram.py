@@ -59,6 +59,18 @@ def send_voice(ogg_opus: bytes, chat_id: str | None = None) -> int:
                  chat_id=chat_id or setting("TELEGRAM_DEMO_CHAT"))["message_id"]
 
 
+def send_buttons(text: str, buttons: list[tuple[str, str]], chat_id: str | None = None) -> int:
+    """A message with tap buttons under it: [(label, data)]. A tap comes back as a 'button' message with that data."""
+    keyboard = {"inline_keyboard": [[{"text": label, "callback_data": data} for label, data in buttons]]}
+    return _call("sendMessage", chat_id=chat_id or setting("TELEGRAM_DEMO_CHAT"), text=text,
+                 reply_markup=keyboard)["message_id"]
+
+
+def answer_button(callback_id: str, text: str) -> None:
+    """Tell Telegram the tap was handled (stops the spinner) and show a short note on the phone."""
+    _call("answerCallbackQuery", callback_query_id=callback_id, text=text[:190])
+
+
 _BOT: dict = {}
 
 
@@ -84,6 +96,11 @@ def messages(updates: list[dict]) -> list[dict]:
     """Text and voice messages from getUpdates: {from, id, type, text | media_id, mime}, like whatsapp.messages."""
     out = []
     for u in updates:
+        if cq := u.get("callback_query"):  # a tap on a button under one of our messages
+            chat = (cq.get("message") or {}).get("chat", {}).get("id")
+            out.append({"from": str(chat), "id": str(u["update_id"]), "type": "button", "data": cq.get("data", ""),
+                        "callback_id": cq["id"]})
+            continue
         m = u.get("message") or {}
         item = {"from": str(m.get("chat", {}).get("id")), "id": str(u["update_id"])}
         if "reply_to_message" in m:  # they swiped a question to answer it
@@ -108,7 +125,7 @@ def poll(on_message: Callable[[dict], None], everyone: bool = False) -> None:
             if offset is None:
                 old = _call("getUpdates", timeout=0)
                 offset = old[-1]["update_id"] + 1 if old else 0
-            updates = _call("getUpdates", offset=offset, timeout=POLL_SECONDS, allowed_updates=["message"])
+            updates = _call("getUpdates", offset=offset, timeout=POLL_SECONDS, allowed_updates=["message", "callback_query"])
         except TelegramError:
             time.sleep(3)  # network blip: try again
             continue

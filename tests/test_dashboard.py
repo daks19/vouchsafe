@@ -455,3 +455,15 @@ def test_the_proof_page_lists_rules_accuracy_and_what_is_simulated(client):
     p = client.get("/api/proof").json()
     assert p["examples"] > 20 and any(c["id"] == "ims.treatment" and c["versions"] == 2 for c in p["cards"])
     assert {r["status"] for r in p["real_or_not"]} >= {"Real", "Simulated", "Never"} and "600 of 600" in p["published"]
+
+
+def test_a_message_sent_by_hand_on_whatsapp_is_recorded_not_sent_again(client):
+    w = case(client, "W2:B029")["waiting"]
+    r = client.post("/api/cases/W2:B029/approve", json={"approve": True, "sha256": w["sha256"], "by_hand": True})
+    assert r.status_code == 200
+    assert "sent by hand on WhatsApp" in case(client, "W2:B029")["timeline"][-1]["summary"]
+    assert statuses(client)["W2:B029"] == "waiting_supplier"
+
+
+def test_asking_the_owner_by_phone_needs_telegram(client):
+    assert client.post(f"/api/cases/{W1}/ask-owner").status_code == 409
