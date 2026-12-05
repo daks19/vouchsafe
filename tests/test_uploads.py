@@ -99,7 +99,7 @@ def test_register_problems_name_the_row():
 
 def test_the_purchase_register_template_reads_as_an_invoice_and_a_credit_note(tmp_path):
     raw = (Path(__file__).parent.parent / "docs" / "purchase-register-template.csv").read_bytes()
-    assert raw.decode().splitlines()[0] == ",".join((*data.BOOK_COLUMNS, "doc_type"))
+    assert raw.decode().splitlines()[0] == ",".join((*data.BOOK_COLUMNS, "doc_type", "supplier_filing"))
     text, n = read_purchase_register(raw)
     assert n == 2
     (tmp_path / "books.csv").write_text(text)
