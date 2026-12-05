@@ -46,7 +46,7 @@ def test_sign_up_rules(tmp_path):
 
 def test_everything_needs_sign_in(tmp_path):
     c = TestClient(real(tmp_path))
-    assert c.get("/api/mode").json() == {"mode": "real"}
+    assert c.get("/api/mode").json() ["mode"] == "real"
     assert c.get("/api/me").status_code == 401
     assert c.get("/api/clients").status_code == 401
     assert c.get(ws(1, "cases")).status_code == 401
@@ -391,3 +391,40 @@ def test_no_page_sends_a_real_clients_text_to_a_free_ai_tier(tmp_path):
     assert a.get(f"/api/clients/{cid}/people").status_code == 200   # the page still opens, without supplier rows
     assert a.get(ws(cid, "cases")).status_code == 403
     assert calls == []                                               # nothing was translated
+
+
+def test_sign_up_can_be_limited_to_invited_cas(tmp_path, monkeypatch):
+    monkeypatch.setenv("SIGNUP_CODES", "ca-pilot-1, ca-pilot-2")
+    c = TestClient(real(tmp_path))
+    assert c.get("/api/mode").json()["signup_code"] is True
+    body = {"email": "a@ca.in", "name": "CA", "password": "longpass1"}
+    assert c.post("/api/auth/signup", json=body).status_code == 400
+    assert c.post("/api/auth/signup", json={**body, "code": "wrong"}).status_code == 400
+    assert c.post("/api/auth/signup", json={**body, "code": "ca-pilot-2"}).status_code == 200
+
+
+def test_links_expire_and_a_linked_person_can_be_unlinked(bot, monkeypatch):
+    import gstagent.accounts as accounts
+    app, tg = bot
+    a = signed_up(app)
+    cid = a.post("/api/clients/sample").json()["id"]
+    store = app.store
+    old = store.invite(cid, "owner", "Owner")
+    now = accounts.time.time()
+    monkeypatch.setattr(accounts.time, "time", lambda: now + 49 * 3600)   # two days later
+    assert store.link(old, "chat-1") is None                              # the old link no longer works
+    fresh = store.invite(cid, "owner", "Owner")
+    assert fresh != old and store.link(fresh, "chat-1")["person"] == "owner"
+    assert store.chat_for(cid, "owner") == "chat-1"
+    assert a.delete(f"/api/clients/{cid}/people/owner").status_code == 200
+    assert store.chat_for(cid, "owner") is None
+
+
+def test_a_real_approval_names_the_signed_in_ca_and_a_browser_cant_pretend(tmp_path):
+    a = signed_up(real(tmp_path))
+    cid = a.post("/api/clients/sample").json()["id"]
+    w = a.get(ws(cid, f"cases/{W1}")).json()["waiting"]
+    a.post(ws(cid, f"cases/{W1}/approve"), json={"approve": True, "sha256": w["sha256"]},
+           headers={"x-vouchsafe-user": "The Owner"})
+    said = a.get(ws(cid, f"cases/{W1}")).json()["timeline"][1]["summary"]
+    assert "by CA (a@ca.in) on the dashboard" in said and "The Owner" not in said

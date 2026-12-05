@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import re
 import threading
 from contextlib import asynccontextmanager
@@ -25,6 +26,7 @@ from gstagent import data, gstin, language
 from gstagent.accounts import SESSION_DAYS, AccountError, Store, Throttle
 from gstagent.agent.cases import CAFE_HELPER
 from gstagent.channels import live, telegram
+from gstagent.dashboard import USER_HEADER
 from gstagent.mock_gstn.app import make_portal
 from gstagent.uploads import UploadError, read_gstr2b, read_purchase_register
 
@@ -41,6 +43,7 @@ class SignUp(BaseModel):
     email: str
     name: str
     password: str
+    code: str = ""   # invite code, when the server asks for one (SIGNUP_CODES)
 
 
 class SignIn(BaseModel):
@@ -252,11 +255,11 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
 
     @app.get("/api/mode")
     def get_mode():
-        return {"mode": "real"}
+        return {"mode": "real", "signup_code": bool(os.environ.get("SIGNUP_CODES", "").strip())}
 
     @app.post("/api/auth/signup")
     def sign_up(body: SignUp, request: Request, response: Response):
-        return start_session(request, response, store.sign_up(body.email, body.name, body.password))
+        return start_session(request, response, store.sign_up(body.email, body.name, body.password, body.code))
 
     @app.post("/api/auth/signin")
     def sign_in(body: SignIn, request: Request, response: Response):
@@ -343,6 +346,15 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
             raise HTTPException(404, "No such client.")
         return {"telegram": channel == "telegram", "people": people(client)}
 
+    @app.delete("/api/clients/{client_id}/people/{person}")
+    def unlink_person(client_id: int, person: str, request: Request):
+        """Stop messages to this person's chat for this client; a fresh link can be shared again."""
+        client = store.client_of(signed_in(request)["id"], client_id)
+        if client is None:
+            raise HTTPException(404, "No such client.")
+        store.unlink(client_id, person)
+        return {"ok": True}
+
     @app.post("/api/clients/sample")
     def add_sample(request: Request):
         """A client made from the sample data, so a new CA can try every step before adding real clients."""
@@ -370,7 +382,9 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
         if not ai_ok(client):
             return await JSONResponse({"detail": NO_PAID_KEY}, status_code=403)(scope, receive, send)
         raw = scope.get("raw_path") or scope["path"].encode()
-        sub = dict(scope, path="/api/" + (rest[0] if rest else ""),
+        headers = [(k, v) for k, v in scope["headers"] if k.lower() != USER_HEADER.encode()]  # never the browser's
+        headers.append((USER_HEADER.encode(), f"{user['name']} ({user['email']})".encode()))
+        sub = dict(scope, path="/api/" + (rest[0] if rest else ""), headers=headers,
                    raw_path=b"/api/" + (raw.split(b"/", 4)[4] if raw.count(b"/") >= 4 else b""))
         await space_for(client)(sub, receive, send)
 

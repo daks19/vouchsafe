@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import os
 import re
 import secrets
 import sqlite3
@@ -16,6 +17,7 @@ import time
 from pathlib import Path
 
 SESSION_DAYS = 30
+INVITE_HOURS = 48  # a Telegram link works this long, then the CA copies a fresh one
 MIN_PASSWORD = 8
 EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 _SCRYPT = {"n": 2**14, "r": 8, "p": 1}
@@ -64,6 +66,8 @@ class Store:
         self.lock = threading.Lock()
         with self.lock:
             self.conn.executescript(SCHEMA)
+            if "created" not in {r[1] for r in self.conn.execute("PRAGMA table_info(invites)")}:  # older databases
+                self.conn.execute("ALTER TABLE invites ADD COLUMN created REAL NOT NULL DEFAULT 0")
 
     def _one(self, sql: str, *args) -> sqlite3.Row | None:
         with self.lock:
@@ -74,7 +78,11 @@ class Store:
             return self.conn.execute(sql, args).lastrowid
 
     # --- users and sessions ---------------------------------------------------------------------------------
-    def sign_up(self, email: str, name: str, password: str) -> int:
+    def sign_up(self, email: str, name: str, password: str, code: str = "") -> int:
+        """`code` must be one of the server's invite codes (SIGNUP_CODES, comma-separated) when it has any."""
+        codes = [c.strip() for c in os.environ.get("SIGNUP_CODES", "").split(",") if c.strip()]
+        if codes and not any(hmac.compare_digest(code.strip(), c) for c in codes):
+            raise AccountError("Sign-up needs an invite code. Ask the Vouchsafe team for one.")
         email = email.strip().lower()
         if not EMAIL.match(email):
             raise AccountError("Enter a valid email address.")
@@ -135,25 +143,35 @@ class Store:
 
     # --- Telegram links ---------------------------------------------------------------------------------------
     def invite(self, client_id: int, person: str, label: str) -> str:
-        """The start-link token for this person (the same one until it is used). Telegram allows A-Z a-z 0-9 _ -."""
-        row = self._one("SELECT token FROM invites WHERE client_id = ? AND person = ?", client_id, person)
+        """The start-link token for this person: the same one until it is used or INVITE_HOURS pass, then a new one,
+        so a link forwarded around or found later doesn't work. Telegram allows A-Z a-z 0-9 _ -."""
+        fresh = time.time() - INVITE_HOURS * 3600
+        row = self._one("SELECT token FROM invites WHERE client_id = ? AND person = ? AND created > ?",
+                        client_id, person, fresh)
         if row:
             return row["token"]
         token = secrets.token_urlsafe(16)
-        self._write("INSERT INTO invites (token, client_id, person, label) VALUES (?, ?, ?, ?)",
-                    token, client_id, person, label)
+        with self.lock, self.conn:
+            self.conn.execute("DELETE FROM invites WHERE client_id = ? AND person = ?", (client_id, person))
+            self.conn.execute("INSERT INTO invites (token, client_id, person, label, created) VALUES (?, ?, ?, ?, ?)",
+                              (token, client_id, person, label, time.time()))
         return token
 
     def link(self, token: str, chat_id: str) -> dict | None:
-        """Use an invite: this chat now speaks for that person. None if the token is unknown or already used."""
+        """Use an invite: this chat now speaks for that person. None if the token is unknown, used or too old."""
         with self.lock, self.conn:
-            row = self.conn.execute("SELECT client_id, person, label FROM invites WHERE token = ?", (token,)).fetchone()
+            row = self.conn.execute("SELECT client_id, person, label FROM invites WHERE token = ? AND created > ?",
+                                    (token, time.time() - INVITE_HOURS * 3600)).fetchone()
+            self.conn.execute("DELETE FROM invites WHERE token = ?", (token,))
             if row is None:
                 return None
-            self.conn.execute("DELETE FROM invites WHERE token = ?", (token,))
             self.conn.execute("INSERT OR REPLACE INTO links (client_id, person, chat_id, label, linked) "
                               "VALUES (?, ?, ?, ?, ?)", (row["client_id"], row["person"], chat_id, row["label"], time.time()))
         return dict(row)
+
+    def unlink(self, client_id: int, person: str) -> None:
+        """This person's chat gets nothing more for this client (a lost phone, the wrong person tapped the link)."""
+        self._write("DELETE FROM links WHERE client_id = ? AND person = ?", client_id, person)
 
     def chat_for(self, client_id: int, person: str) -> str | None:
         row = self._one("SELECT chat_id FROM links WHERE client_id = ? AND person = ?", client_id, person)

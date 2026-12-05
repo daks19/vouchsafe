@@ -433,3 +433,8 @@ def test_check_again_looks_at_the_portal_and_counts_towards_the_hand_off(client)
         assert r.status_code == 200
     assert statuses(client)["W2:B031"] == "waiting_approval"  # the hand-off to the CA, for the owner's OK
     assert client.post("/api/cases/W2:B031/check", json={"run": run_id(client)}).status_code == 409
+
+
+def test_the_history_says_who_pressed_approve(client):
+    approve(client, "W2:B029")
+    assert "by the presenter on the demo page" in case(client, "W2:B029")["timeline"][1]["summary"]

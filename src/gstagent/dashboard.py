@@ -47,6 +47,7 @@ SAMPLES = ["Kaveri Textiles (sample)", "Nandini Medicals (sample)"]  # not click
 # shortcut: offline, only the sample photos can be read (their recorded replies); live reads any photo.
 SAMPLE_BILLS = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "bills"
 MAX_PHOTO = 10_000_000
+USER_HEADER = "x-vouchsafe-user"  # set by the sign-in layer (workspaces.py) only
 
 
 def replay_sample(image: bytes, media_type: str) -> str:
@@ -147,7 +148,8 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         s["run"] += 1
         s["skipped"] = []  # bills not chased yet, with the reason (not late yet, or another month)
         s["cases"] = {c["case_id"]: c for c in demo.cases_for(portal, lang, shop, skipped=s["skipped"])}
-        s["agent"] = Agent(portal, db=db, classify=classify, today=shop.today, translate=translate, deliver=deliver,
+        s["agent"] = Agent(portal, db=db, classify=classify, today=shop.scenario.get("today") and shop.today,
+                           translate=translate, deliver=deliver,
                            profile=shop.profile)
         if mode == "real" and db != ":memory:":  # new files: earlier cases keep their history; one that is no longer
             known_f = Path(db).with_suffix(".cases.json")  # a mismatch is settled, not deleted
@@ -203,6 +205,12 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
 
     def reply_case() -> str | None:
         return next((c for c in s["cases"] if (view(c)["waiting"] or {}).get("type") == "reply"), None)
+
+    def who(request: Request) -> str:
+        """Who pressed a button on the page: the signed-in CA (the sign-in layer sets this header and strips any the
+        browser sent), or in the demo, the presenter playing the owner."""
+        name = request.headers.get(USER_HEADER)
+        return f"{name} on the dashboard" if name else "the presenter on the demo page"
 
     def demo_only() -> None:
         if mode != "demo":
@@ -288,20 +296,20 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
                     "llm": llm.LAST if real else None}
 
     @app.post("/api/cases/{cid:path}/approve")
-    def approve(cid: str, body: Approval):
+    def approve(cid: str, body: Approval, request: Request):
         with lock:
             w = waiting_for(cid, "approval")
             if body.sha256 != w["sha256"]:
                 raise HTTPException(409, "The text changed since you saw it. Look again before approving.")
-            return run(lambda: s["agent"].approve(cid, body.approve, sha256=body.sha256))
+            return run(lambda: s["agent"].approve(cid, body.approve, sha256=body.sha256, by=who(request)))
 
     @app.post("/api/cases/{cid:path}/decide")
-    def decide(cid: str, body: Decision):
+    def decide(cid: str, body: Decision, request: Request):
         with lock:
             w = waiting_for(cid, "ca_decision")
             if body.sha256 != w["sha256"]:
                 raise HTTPException(409, "The case changed since you saw it. Look again before deciding.")
-            ans = body.model_dump()
+            ans = {**body.model_dump(), "by": who(request)}
             why = ca_problem(w, ans)
             if why:  # the CA's input; a failure inside the agent below is a 502 with "Try again" instead
                 raise HTTPException(422, why)
@@ -439,6 +447,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
     def readback_view() -> dict:
         rb, sent = s["readback"], s["readback_sent"]
         return {**rb, "confirmed": rb["sha256"] == s["confirmed"],
+                "confirmed_by": s.get("confirmed_by") if rb["sha256"] == s["confirmed"] else None,
                 "sent": sent[1] if sent and sent[0] == rb["sha256"] else None}
 
     def shown_readback(sha256: str) -> dict:
@@ -464,9 +473,11 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
             return readback_view()
 
     @app.post("/api/readback/confirm")
-    def confirm_readback(body: Confirm):
+    def confirm_readback(body: Confirm, request: Request):
+        """The owner's yes, recorded by whoever pressed it on this page (the owner's own phone is the next step)."""
         with lock:
             s["confirmed"] = shown_readback(body.sha256)["sha256"]
+            s["confirmed_by"] = who(request)
             return readback_view()
 
     @app.post("/api/reset")

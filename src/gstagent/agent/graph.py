@@ -138,10 +138,14 @@ def ca_problem(waiting: dict, ans: dict) -> str | None:
     return None
 
 
-def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date, checkpointer,
+def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date | None, checkpointer,
           translate: Callable[[str, str], str] = language.translate,
           deliver: Callable[[dict], str] | None = None, profile: TaxpayerProfile | None = None):
     prof = profile or PROFILE  # the client's own business; the sample shop by default
+    fixed = today  # the sample's demo date; None means each step uses the real date (a server runs for days)
+
+    def now() -> date:
+        return fixed or date.today()
 
     def draft(*a, **k) -> dict:
         return _draft(*a, gstin=prof.gstin, **k)
@@ -181,7 +185,8 @@ def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date
                          "sha256": h})
         ok = bool(ans.get("approve")) and ans.get("sha256") == h
         why = "approved" if ok else ("declined" if not ans.get("approve") else "declined (text changed since shown)")
-        return {"approved": ok, "timeline": [_event(f"{d['approver']}.{why.split()[0]}", f"{d['kind']} {why}")]}
+        by = f" by {ans['by']}" if ans.get("by") else ""  # who actually pressed it, and where
+        return {"approved": ok, "timeline": [_event(f"{d['approver']}.{why.split()[0]}", f"{d['kind']} {why}{by}")]}
 
     def declined(s: CaseState):
         return {"outcome": "Owner declined; nothing was sent.", "timeline": [_event("case.closed", "declined")]}
@@ -214,6 +219,7 @@ def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date
                     f"(read as: {s.get('answer', 'no answer').replace('_', ' ')}). One staff answer is not proof. "
                     "The CA decides whether to reject it in IMS.")
             return {"draft": draft(s, "ca_handoff", "CA", text, then="handoff", extra=tuple(replies))}
+        today = now()
         tl = RULES.evaluate("itc.time_limit_16_4", today, invoice_date=f["invoice_date"], check_date=today,
                             filing_scheme=prof.scheme.value, state_code=prof.state_code)
         problem = {"missing_in_2b": "not in GSTR-2B", "amount_mismatch": "filed amount differs from the bill"}
@@ -252,7 +258,7 @@ def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date
             return {"decision": None, "timeline": [_event("ca.decision_refused", why)]}
         c, note, na = ans["choice"], str(ans.get("note") or "").strip(), list(ans.get("not_applicable") or [])
         summary = c + (f": {note}" if note else "") + (f"; reason: {ans['reason'].strip()}" if c == "closed" else "") \
-            + (f"; not applicable: {', '.join(na)}" if na else "")
+            + (f"; not applicable: {', '.join(na)}" if na else "") + (f" (by {ans['by']})" if ans.get("by") else "")
         again = c in ("wait_supplier", "follow_up")  # another full round of portal checks
         return {"decision": {**ans, "record": rec}, "checks": 0 if again else s.get("checks", 0),
                 "timeline": [_event("ca.decided", summary)]}
@@ -375,8 +381,8 @@ def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date
         if m.status != MatchStatus.MATCHED:
             return {"checks": checks, "timeline": [_event("portal.checked", f"check {checks}: {m.status.value}")]}
         rec = next(p for p in records if f"{p.ctin}|{p.inum}" == m.portal_key)
-        flow = RULES.evaluate("itc.gstr1a_flow", rec.supfildt or today, original_period=f["period"],
-                              gstr1a_filed_on=rec.supfildt or today)
+        flow = RULES.evaluate("itc.gstr1a_flow", rec.supfildt or now(), original_period=f["period"],
+                              gstr1a_filed_on=rec.supfildt or now())
         outcome = f"Supplier fixed it; the bill now matches ({m.tier}). {flow.explanation}"
         return {"checks": checks, "outcome": outcome,
                 "timeline": [_event("portal.checked", f"check {checks}: matched"), _event("case.closed", outcome)]}
@@ -400,6 +406,7 @@ def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date
         bills = sorted(exposed.values(), key=lambda b: b.invoice_date)
         g2b = gstr2b(f["period"])
         snaps = [snapshots.take(b, g2b) for b in bills]
+        today = now()
         packs = [RULES.evaluate("itc.evidence_pack", today, state_code=prof.state_code,
                                 present=["invoice"] + (["bank_payment"] if b.paid_on else [])) for b in bills]
         total = sum((b.tax for b in bills), Decimal("0"))
@@ -465,7 +472,7 @@ class Agent:
         """`deliver` sends an approved message on a real channel and says how; None keeps it simulated.
         `profile` is the client's own business (the sample shop if None)."""
         self.conn = sqlite3.connect(db, check_same_thread=False)
-        self.graph = build(portal, classify, today or date.today(), SqliteSaver(self.conn), translate, deliver, profile)
+        self.graph = build(portal, classify, today, SqliteSaver(self.conn), translate, deliver, profile)
 
     @staticmethod
     def _cfg(case_id: str) -> dict:
@@ -480,14 +487,15 @@ class Agent:
         self.graph.invoke(Command(resume=value), self._cfg(case_id))
         return self.view(case_id)
 
-    def approve(self, case_id: str, yes: bool = True, sha256: str | None = None) -> dict:
-        """`sha256` is the hash of the text the person saw; a different one means the page is stale."""
+    def approve(self, case_id: str, yes: bool = True, sha256: str | None = None, by: str | None = None) -> dict:
+        """`sha256` is the hash of the text the person saw; a different one means the page is stale. `by` says who
+        pressed it, and where (kept in the case's history)."""
         w = self.view(case_id)["waiting"]
         if not w or w["type"] != "approval":
             raise ValueError(f"{case_id} is not waiting for an approval")
         if sha256 is not None and sha256 != w["sha256"]:
             raise ValueError("the text changed since it was shown")
-        return self.answer(case_id, {"approve": yes, "sha256": w["sha256"]})
+        return self.answer(case_id, {"approve": yes, "sha256": w["sha256"], **({"by": by} if by else {})})
 
     def decide(self, case_id: str, choice: str, note: str = "", reason: str = "", not_applicable=(),
                sha256: str | None = None) -> dict:
