@@ -33,6 +33,9 @@ FIELDS = {
     "cgst": "total CGST amount, digits only; 0 if the bill shows none",
     "sgst": "total SGST/UTGST amount, digits only; 0 if the bill shows none",
     "total": "grand total payable, digits only",
+    "rates": "every GST rate in percent that the bill charges, comma-separated, e.g. 5,18 (one value if only one)",
+    "other_charges": "freight, packing, round-off or TCS added after the tax and before the grand total, as one "
+                     "signed number (e.g. -0.40 for a round-off down); 0 if there are none",
 }
 
 PROMPT = (
@@ -78,6 +81,8 @@ class BillRead(BaseModel):
     cgst: Read
     sgst: Read
     total: Read
+    rates: Read | None = None           # absent in replies recorded before 5 Dec
+    other_charges: Read | None = None
 
 
 class ExtractionError(LLMError):

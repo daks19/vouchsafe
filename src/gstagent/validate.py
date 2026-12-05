@@ -83,6 +83,11 @@ def validate(read: BillRead, img_hash: str, bill_id: str, profile: TaxpayerProfi
     except ValueError:
         inv_date = None
     doc_ok = f["doc_type"].value in {d.value for d in DocType}
+    # a bill with several GST rates: the model lists them; then a single "rate" isn't needed
+    rates = sorted({r for x in (f["rates"].value or "").split(",") if (r := _money(x.replace("%", ""))) is not None})         if f.get("rates") and f["rates"].confidence >= MIN_CONFIDENCE else []
+    if len(rates) > 1 and nums["rate"] is None:
+        f["rate"] = type(f["rates"])(value=str(rates[-1]), confidence=f["rates"].confidence)
+        nums["rate"] = rates[-1]
     unclear = [k for k in REQUIRED if f[k].value is None or f[k].confidence < MIN_CONFIDENCE
                or (k in nums and nums[k] is None) or (k == "invoice_date" and inv_date is None)
                or (k == "doc_type" and not doc_ok)]
@@ -102,6 +107,15 @@ def validate(read: BillRead, img_hash: str, bill_id: str, profile: TaxpayerProfi
     taxable, rate, igst, cgst, sgst, total = (nums[k] for k in MONEY)
     tax = igst + cgst + sgst
 
+    # 1c. The bill must be made out to this shop: credit is only for a bill in the buyer's own GSTIN.
+    b = f["buyer_gstin"]
+    bg = gstin.check(b.value or "") if b.value and b.confidence >= MIN_CONFIDENCE else None
+    if bg and bg.valid and bg.gstin != profile.gstin:
+        resnap("buyer", f"The bill is made out to GSTIN {bg.gstin}, not this shop's {profile.gstin}. Credit can only "
+                        "be claimed on a bill in the shop's own GSTIN.", blocks=True,
+               action="Ask the supplier for a bill in the shop's GSTIN; check whether this bill belongs to the shop.")
+        return Checked(None, tasks)
+
     # 2. GSTIN check digit, with the position-14 'Z' repair (gstin.py).
     g = gstin.check(f["supplier_gstin"].value or "")
     if not g.valid:
@@ -119,14 +133,24 @@ def validate(read: BillRead, img_hash: str, bill_id: str, profile: TaxpayerProfi
             resnap("tax_split", r.explanation, blocks=True, rule=f"{r.rule_id}@{r.version}", citations=r.citations,
                    action=RESNAP_ACTION + " If the print really shows this, ask the supplier for a corrected invoice.")
 
-    # 4. Arithmetic: tax is rate% of taxable value; total is taxable value plus tax.
-    expected_tax = taxable * rate / 100
-    if abs(tax - expected_tax) > ARITH_TOLERANCE:
-        resnap("arithmetic", f"Tax on the bill is {rupees(tax)}, but {rate}% of {rupees(taxable)} is "
-                             f"{rupees(expected_tax)}.", blocks=True)
-    if total is not None and f["total"].confidence >= MIN_CONFIDENCE and abs(total - (taxable + tax)) > ARITH_TOLERANCE:
-        resnap("arithmetic", f"Total on the bill is {rupees(total)}, but taxable value plus tax is "
-                             f"{rupees(taxable + tax)}.", blocks=True)
+    # 4. Arithmetic: tax is rate% of taxable value (between the lowest and highest rate on a multi-rate bill); total
+    # is taxable value plus tax plus any freight, packing, round-off or TCS printed after the tax.
+    if len(rates) > 1:
+        lo, hi = taxable * rates[0] / 100, taxable * rates[-1] / 100
+        if not lo - ARITH_TOLERANCE <= tax <= hi + ARITH_TOLERANCE:
+            resnap("arithmetic", f"Tax on the bill is {rupees(tax)}, but at rates from {rates[0]}% to {rates[-1]}% "
+                                 f"on {rupees(taxable)} it must be between {rupees(lo)} and {rupees(hi)}.", blocks=True)
+    else:
+        expected_tax = taxable * rate / 100
+        if abs(tax - expected_tax) > ARITH_TOLERANCE:
+            resnap("arithmetic", f"Tax on the bill is {rupees(tax)}, but {rate}% of {rupees(taxable)} is "
+                                 f"{rupees(expected_tax)}.", blocks=True)
+    o = f.get("other_charges")
+    other = (_money(o.value) or Decimal("0")) if o and o.value and o.confidence >= MIN_CONFIDENCE else Decimal("0")
+    if total is not None and f["total"].confidence >= MIN_CONFIDENCE             and abs(total - (taxable + tax + other)) > ARITH_TOLERANCE:
+        extra = f" plus other charges {rupees(other)}" if other else ""
+        resnap("arithmetic", f"Total on the bill is {rupees(total)}, but taxable value plus tax{extra} is "
+                             f"{rupees(taxable + tax + other)}.", blocks=True)
 
     if any(t.detail["blocks_matching"] for t in tasks):
         return Checked(None, tasks)

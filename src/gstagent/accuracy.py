@@ -37,7 +37,7 @@ ITEMS = [("Door hinges, steel 4 in", "8302"), ("Wood screws, box of 100", "7318"
          ("Turmeric, whole", "0910"), ("MS angle 40x40", "7216"), ("Urea, 45 kg bag", "3102"),
          ("PVC wire 1.5 sq mm", "8544"), ("Monoblock pump 1 HP", "8413"), ("Coir rope, 10 m", "5607"),
          ("Jaggery blocks, 10 kg", "1701"), ("LED bulb 9 W", "8539")]
-FIELDS = list(extract.FIELDS)
+FIELDS = [k for k in extract.FIELDS if k not in ("rates", "other_charges")]  # helpers for the checks, not scored
 
 
 def _gstin(rng: random.Random, state: str, holder: str, name: str) -> str:
