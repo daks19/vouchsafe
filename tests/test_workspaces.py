@@ -428,3 +428,7 @@ def test_a_real_approval_names_the_signed_in_ca_and_a_browser_cant_pretend(tmp_p
            headers={"x-vouchsafe-user": "The Owner"})
     said = a.get(ws(cid, f"cases/{W1}")).json()["timeline"][1]["summary"]
     assert "by CA (a@ca.in) on the dashboard" in said and "The Owner" not in said
+
+
+def test_the_proof_page_needs_no_sign_in(tmp_path):
+    assert TestClient(real(tmp_path)).get("/api/proof").status_code == 200

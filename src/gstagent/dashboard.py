@@ -48,6 +48,21 @@ SAMPLES = ["Kaveri Textiles (sample)", "Nandini Medicals (sample)"]  # not click
 SAMPLE_BILLS = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "bills"
 MAX_PHOTO = 10_000_000
 USER_HEADER = "x-vouchsafe-user"  # set by the sign-in layer (workspaces.py) only
+ACCURACY = Path(__file__).resolve().parents[2] / "data" / "accuracy"
+PUBLISHED_ACCURACY = "40 fictional printed bill photos, 600 of 600 fields read right (Gemini, 27 Nov 2026)."
+# What is real and what is simulated, said plainly for anyone checking the claims.
+REAL_OR_NOT = [
+    ("Bill photo reading", "Real", "An AI vision model reads the photo; Python checks decide whether to trust it."),
+    ("Rules (deadlines, IMS, tax split, s.16(4))", "Real", "Rule cards with dates, citations and worked examples."),
+    ("Messages to the shop", "Real on Telegram", "Text and a voice note in the person's language; WhatsApp needs "
+                                                  "Meta business verification first."),
+    ("Voice", "Real", "Sarvam text-to-speech and speech-to-text, in Indian languages."),
+    ("Reading the shop's reply", "Real", "The AI picks one of four answers; it never decides the outcome."),
+    ("GST portal (GSTR-2B, IMS)", "Simulated", "Student teams can't get GSP access. The CA uploads GSTR-2B and "
+                                               "applies IMS actions on the portal from Vouchsafe's list."),
+    ("Messages to suppliers", "Simulated on stage", "In the product they go to each supplier's linked chat."),
+    ("Filing and payments", "Never", "Vouchsafe prepares; a person approves and files. It never moves money."),
+]
 
 
 def replay_sample(image: bytes, media_type: str) -> str:
@@ -121,6 +136,24 @@ def deadlines(facts: dict, today, p=None) -> list[dict]:
     out = [("GSTR-3B for this period due", cal.get("gstr3b"), "gst.filing_calendar"),
            ("Last return that can claim this credit (s.16(4))", tl.get("claim_by") or tl["deadline"], "itc.time_limit_16_4")]
     return [{"label": label, "date": d.isoformat(), "days_left": (d - today).days, "rule": rule} for label, d, rule in out if d]
+
+
+def proof() -> dict:
+    """What anyone can check: the rule cards and their worked examples, measured accuracy, real vs simulated."""
+    cards = [{"id": rid, "title": vs[-1].title, "versions": len(vs), "examples": sum(len(c.examples) for c in vs),
+              "to_verify": any(c.verify_before_release for c in vs)} for rid, vs in sorted(RULES.cards.items())]
+    runs = {}
+    for name, folder in (("standard", ACCURACY), ("hard", ACCURACY / "hard")):
+        f = folder / "results.json"
+        if f.exists():
+            rs = json.loads(f.read_text())
+            runs[name] = {"bills": len(rs), "silent_errors": sum(r["outcome"] == "slipped through" for r in rs),
+                          "caught": sum(r["outcome"] == "caught" for r in rs),
+                          "fields_right": sum(v == "ok" for r in rs for v in r["fields"].values()),
+                          "fields": sum(len(r["fields"]) for r in rs)}
+    return {"cards": cards, "examples": sum(c["examples"] for c in cards), "accuracy": runs,
+            "published": PUBLISHED_ACCURACY,
+            "real_or_not": [{"part": a, "status": b, "how": c} for a, b, c in REAL_OR_NOT]}
 
 
 def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
@@ -479,6 +512,8 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
             s["confirmed"] = shown_readback(body.sha256)["sha256"]
             s["confirmed_by"] = who(request)
             return readback_view()
+
+    app.get("/api/proof")(proof)
 
     @app.get("/api/ims-list")
     def ims_list():

@@ -26,7 +26,7 @@ from gstagent import data, gstin, language
 from gstagent.accounts import SESSION_DAYS, AccountError, Store, Throttle
 from gstagent.agent.cases import CAFE_HELPER
 from gstagent.channels import live, telegram
-from gstagent.dashboard import USER_HEADER
+from gstagent.dashboard import USER_HEADER, proof
 from gstagent.mock_gstn.app import make_portal
 from gstagent.uploads import UploadError, read_gstr2b, read_purchase_register
 
@@ -249,9 +249,12 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
 
     app = FastAPI(title="Vouchsafe", lifespan=lifespan)
 
+
     @app.exception_handler(AccountError)
     async def account_error(request: Request, e: AccountError):
         return JSONResponse({"detail": str(e)}, status_code=400)
+
+    app.get("/api/proof")(proof)  # the same for every client, and public: no sign-in
 
     @app.get("/api/mode")
     def get_mode():

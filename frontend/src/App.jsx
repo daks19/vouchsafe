@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { CheckCircle2, FolderUp, LogOut, Users, Loader2, MousePointerClick, Plus, Presentation, ShieldAlert } from 'lucide-react';
+import { BadgeCheck, CheckCircle2, FolderUp, LogOut, Users, Loader2, MousePointerClick, Plus, Presentation, ShieldAlert } from 'lucide-react';
 import { addSampleClient, caseAction, getCase, getCases, getClients, getMe, getMode, getMyClients, post, setWorkspace, signOut } from './api';
 import SignIn from './components/SignIn';
 import { AddClient, ClientFiles } from './components/ClientSetup';
@@ -14,6 +14,7 @@ import BillUpload from './components/BillUpload';
 import ReadBack from './components/ReadBack';
 import { ImsList, NotChased } from './components/Worklists';
 import DemoGuide from './components/DemoGuide';
+import Proof from './components/Proof';
 
 const POLL_MS = 2000;
 
@@ -28,6 +29,7 @@ function Workspace({ account }) {
   const [toast, setToast] = useState(null);
   const [busy, setBusy] = useState(false);
   const [guide, setGuide] = useState(null);  // the demo guide's step, or null when closed
+  const [proof, setProof] = useState(false);
   const [group, setGroup] = useState('all');  // the case list's filter; the tiles set it too
   const [headerH, setHeaderH] = useState(0);  // the sticky header's height: the case panel sticks just below it
   const watching = useRef(null);
@@ -101,6 +103,7 @@ function Workspace({ account }) {
       </div>
       {guide !== null && <DemoGuide step={guide} setStep={setGuide} onClose={() => setGuide(null)}
                                     onSelect={setSelectedId} caseIds={cases.map((c) => c.case_id)} />}
+      {proof && <Proof onClose={() => setProof(false)} />}
       {error && <div role="alert" className="bg-red-50 text-red-700 text-sm px-6 py-2">{error}</div>}
       {busy && (
         <div role="status" className="no-print fixed bottom-6 right-6 z-10 animate-fade-in-up inline-flex items-center gap-2 rounded-full bg-accent-800 px-4 py-2 text-sm font-semibold text-white shadow-lg">
@@ -128,6 +131,10 @@ function Workspace({ account }) {
         <div className="ml-auto flex items-center gap-3">
           {data && <span className="rounded-full border border-gray-200 bg-gray-50 px-2.5 py-1 text-xs font-semibold text-gray-600">
             {account ? 'Real mode' : data.channel === 'telegram' ? 'Live: Telegram demo chat' : 'Offline demo'}</span>}
+          <button type="button" onClick={() => setProof(true)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-semibold text-gray-700 hover:bg-gray-50">
+            <BadgeCheck className="w-4 h-4" />Proof
+          </button>
           {account && <AccountMenu account={account} />}
           {demo && guide === null && (
             <button type="button" onClick={() => setGuide(0)}
