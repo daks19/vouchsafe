@@ -131,14 +131,17 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
                                                  client_id=client["id"])
             return spaces[client["id"]]
 
-    def refresh(client: dict) -> None:
+    def refresh(client: dict, recheck: bool = False) -> None:
         """New files: the cases are worked out again from them. Each case keeps its history; a case no longer a
-        mismatch is marked settled; a case waiting on its supplier looks at the new files at once."""
+        mismatch is marked settled. With `recheck` (a GSTR-2B came in), a case waiting on its supplier looks at it at
+        once; a new purchase register is no reason to count a portal check."""
         with spaces_lock:
             old = spaces.pop(client["id"], None)
             if old is not None:
                 old.state.scenario["agent"].close()
-        if not (shop_of(client).ready() and ai_ok(client)):
+        if not (recheck and shop_of(client).ready() and ai_ok(client)):
+            if shop_of(client).ready() and ai_ok(client):
+                space_for(client)  # open the cases now, so the next page load is quick
             return
         st = space_for(client).state
         with st.lock:
@@ -352,7 +355,7 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
             raise HTTPException(422, str(e)) from None
         later = doc["data"]["rtnprd"] != shop.period  # a later month: where late-reported bills show up
         (shop.dir / f"gstr2b_{doc['data']['rtnprd']}.json").write_text(json.dumps(doc))
-        refresh(client)
+        refresh(client, recheck=True)
         return {**summary(client), "later": doc["data"]["rtnprd"] if later else None}
 
     @app.put("/api/clients/{client_id}/books")

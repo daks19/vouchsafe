@@ -50,6 +50,7 @@ SAMPLE_BILLS = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "bil
 MAX_PHOTO = 10_000_000
 USER_HEADER = "x-vouchsafe-user"  # set by the sign-in layer (workspaces.py) only
 ACCURACY = Path(__file__).resolve().parents[2] / "data" / "accuracy"
+PUBLISHED = Path(__file__).resolve().parent / "published" / "accuracy"  # in the package: the public demo image has it
 PUBLISHED_ACCURACY = "40 fictional printed bill photos, 600 of 600 fields read right (Gemini, 27 Nov 2026)."
 # What is real and what is simulated, said plainly for anyone checking the claims.
 REAL_OR_NOT = [
@@ -145,8 +146,10 @@ def proof() -> dict:
     cards = [{"id": rid, "title": vs[-1].title, "versions": len(vs), "examples": sum(len(c.examples) for c in vs),
               "to_verify": any(c.verify_before_release for c in vs)} for rid, vs in sorted(RULES.cards.items())]
     runs = {}
-    for name, folder in (("standard", ACCURACY), ("hard", ACCURACY / "hard")):
-        f = folder / "results.json"
+    for name, sub in (("standard", ""), ("hard", "hard")):
+        # the latest local run, else the published one (fictional bills, safe to publish)
+        f = next((p for p in (ACCURACY / sub / "results.json", PUBLISHED / sub / "results.json") if p.exists()),
+                 ACCURACY / sub / "results.json")
         if f.exists():
             rs = json.loads(f.read_text())
             runs[name] = {"bills": len(rs), "silent_errors": sum(r["outcome"] == "slipped through" for r in rs),
