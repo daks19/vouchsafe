@@ -104,6 +104,9 @@ def render(b: dict) -> Image.Image:
     d.text((W - 60, H - 60), "Authorised signatory", font=f(20), fill=grey, anchor="ra")
     d.text((60, H - 60), "Goods once sold will not be taken back. E.&O.E.", font=f(18), fill=grey)
 
+    fade = b.get("fade", 0)  # a thermal-printer bill fading with age: the ink goes grey
+    if fade:
+        page = page.point(lambda p: min(255, p + fade))
     # Make it look photographed: slight tilt on a table, soft focus, uneven light.
     rnd = random.Random(b["name"])
     photo = Image.new("RGB", (W + 160, H + 160), (118, 96, 72))
@@ -112,6 +115,13 @@ def render(b: dict) -> Image.Image:
     dark = b.get("dark", 0)  # 0 = room light; higher = dimmer shop
     shade = Image.linear_gradient("L").resize(photo.size).point(lambda p: 205 - dark + p // 5)
     photo = Image.composite(photo, Image.new("RGB", photo.size, (0, 0, 0)), shade)
+    if b.get("noise"):  # a cheap phone camera in poor light: grain
+        grain = Image.effect_noise(photo.size, b["noise"]).convert("RGB")
+        photo = Image.blend(photo, grain, 0.18)
+    if b.get("fold"):  # a crease across the bill: a dark band where the paper was folded
+        dd2 = ImageDraw.Draw(photo)
+        y = photo.size[1] * b["fold"] // 100
+        dd2.rectangle((0, y - 6, photo.size[0], y + 6), fill=(70, 60, 50))
     return photo.filter(ImageFilter.GaussianBlur(b.get("blur", 0.7)))
 
 

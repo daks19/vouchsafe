@@ -2,6 +2,8 @@
 
     uv run python -m gstagent.accuracy                 # live: reads each photo once, saves the reply, scores
     uv run python -m gstagent.accuracy --offline       # rescore the saved replies, no LLM calls
+    uv run python -m gstagent.accuracy --hard          # 40 harder photos: faded thermal ink, grain, creases, dark
+    uv run python -m gstagent.accuracy --hard --baseline   # also read each with a one-line prompt, no checks
 
 Photos, replies and report.md go to data/accuracy/. A saved reply is reused, so a run cut short by the free-tier
 limit picks up where it stopped. Every field is scored against the printed value. A null is "unclear" (honest),
@@ -13,6 +15,7 @@ These are synthetic photos. The spec also asks for 20-40 consented real bills; t
 from __future__ import annotations
 
 import argparse
+import base64
 import io
 import json
 import random
@@ -46,9 +49,10 @@ def _gstin(rng: random.Random, state: str, holder: str, name: str) -> str:
     return first + gstin.checksum_char(first)
 
 
-def bills(n: int = 40, seed: int = 40) -> list[dict]:
-    """n fictional bills, a mix of easy and hard: day <= 12 (day/month swappable), dim light, tilt, blur."""
-    rng = random.Random(seed)
+def bills(n: int = 40, seed: int = 40, hard: bool = False) -> list[dict]:
+    """n fictional bills, a mix of easy and hard: day <= 12 (day/month swappable), dim light, tilt, blur. `hard` makes
+    every photo worse: faded thermal ink, grain, a crease, more blur and darkness."""
+    rng = random.Random(seed + (1000 if hard else 0))
     out = []
     for i in range(n):
         name, state, holder, rate = SUPPLIERS[i % len(SUPPLIERS)]
@@ -65,7 +69,14 @@ def bills(n: int = 40, seed: int = 40) -> list[dict]:
                    for _ in range(rng.randint(1, 4))],
             date_sep=rng.choice("-/."), tilt=rng.choice([1, 1, 2]), blur=rng.choice([0.7, 0.7, 1.2, 1.6]),
             dark=rng.choice([0, 0, 40, 70])))
+        if hard:
+            out[-1].update(name=f"hard_{i + 1:02d}", tilt=rng.choice([2, 3]), blur=rng.choice([1.4, 1.8, 2.2]),
+                           dark=rng.choice([50, 80, 100]), fade=rng.choice([0, 60, 100, 130]),
+                           noise=rng.choice([0, 30, 50]), fold=rng.choice([0, 35, 55, 70]))
     return out
+
+
+BASELINE_PROMPT = "Read this bill photo and fill in the fields."  # what a plain one-prompt reader would do
 
 
 def truth(b: dict) -> dict:
@@ -98,10 +109,18 @@ def score(b: dict, read: BillRead, image: bytes, profile, rules) -> dict:
                else "caught" if stopped else "slipped through")
     return {"bill": b["name"], "fields": fields, "wrong": wrong, "outcome": outcome,
             "checks": [t.detail["check"] for t in checked.resnap],
-            "hard": {k: b[k] for k in ("date_sep", "tilt", "blur", "dark")}}
+            "hard": {k: b.get(k, 0) for k in ("date_sep", "tilt", "blur", "dark", "fade", "noise", "fold")}}
 
 
-def report(results: list[dict], models: Counter) -> str:
+def baseline_outcome(b: dict, read: BillRead) -> dict:
+    """The plain reader: one-line prompt, no checks, so every wrong field goes on as read (a silent error)."""
+    want = truth(b)
+    wrong = [k for k in FIELDS if (r := getattr(read, k)) is not None and r.value is not None
+             and not same(k, r.value, want[k])]
+    return {"bill": b["name"], "wrong": wrong, "outcome": "slipped through" if wrong else "correct"}
+
+
+def report(results: list[dict], models: Counter, base: list[dict] | None = None) -> str:
     n = len(results)
     cells = Counter(v for r in results for v in r["fields"].values())
     per_field = {k: sum(r["fields"][k] == "ok" for r in results) for k in FIELDS}
@@ -118,11 +137,18 @@ def report(results: list[dict], models: Counter) -> str:
         f"- **Wrong reads the validators stopped:** {outcomes['caught']}; **slipped through:** {outcomes['slipped through']}"
         f"; correct bills stopped anyway (false alarm): {outcomes['false alarm']}.",
         f"- **Wrong invoice dates:** {len(dates)}, of which slipped past the date check: "
-        f"{sum(r['outcome'] == 'slipped through' for r in dates)}.", "",
+        f"{sum(r['outcome'] == 'slipped through' for r in dates)}.",
+        f"- **Silent errors** (a bill with a wrong field that nothing stopped): with Vouchsafe's checks "
+        f"{pct(outcomes['slipped through'], n)}; the same reads with no checks "
+        f"{pct(sum(bool(r['wrong']) for r in results), n)}.",
+        *([f"- **Baseline, a plain one-prompt reader with no checks:** silent errors "
+           f"{pct(sum(r['outcome'] == 'slipped through' for r in base), len(base))}."] if base else []), "",
         "| Field | Right |", "|---|---|", *[f"| {k} | {pct(v, n)} |" for k, v in per_field.items()], "",
         "| Bill | Outcome | Wrong fields | Checks that fired | Photo |", "|---|---|---|---|---|",
         *[f"| {r['bill']} | {r['outcome']} | {', '.join(r['wrong']) or '-'} | {', '.join(r['checks']) or '-'} | "
-          f"sep {r['hard']['date_sep']} tilt×{r['hard']['tilt']} blur {r['hard']['blur']} dark {r['hard']['dark']} |"
+          f"sep {r['hard']['date_sep']} tilt×{r['hard']['tilt']} blur {r['hard']['blur']} dark {r['hard']['dark']}"
+          f"{' fade ' + str(r['hard']['fade']) if r['hard'].get('fade') else ''}"
+          f"{' crease' if r['hard'].get('fold') else ''} |"
           for r in results],
     ]
     return "\n".join(lines) + "\n"
@@ -133,11 +159,15 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", type=Path, default=OUT)
     ap.add_argument("--offline", action="store_true", help="score saved replies only")
     ap.add_argument("--pause", type=float, default=6.0, help="seconds between live calls (free-tier limit)")
+    ap.add_argument("--hard", action="store_true", help="the harder set (in <out>/hard)")
+    ap.add_argument("--baseline", action="store_true", help="also read each photo with a one-line prompt, no checks")
     a = ap.parse_args(argv)
+    if a.hard:
+        a.out = a.out / "hard"
     a.out.mkdir(parents=True, exist_ok=True)
     profile, rules = data.load_profile(), RuleBook.load()
-    results, models = [], Counter()
-    for b in bills():
+    results, models, base = [], Counter(), []
+    for b in bills(hard=a.hard):
         buf = io.BytesIO()
         render(b).save(buf, "PNG", optimize=True)
         image = buf.getvalue()
@@ -158,9 +188,23 @@ def main(argv: list[str] | None = None) -> int:
         read = extract.read_bill(image, "image/png", call=lambda *_: json.dumps(rec["reply"]))
         r = score(b, read, image, profile, rules)
         results.append(r)
+        plain = a.out / f"{b['name']}.baseline.json"
+        if a.baseline and not plain.exists() and not a.offline:
+            try:
+                text = llm.ask_json([{"type": "image", "source": {"type": "base64", "media_type": "image/png",
+                                                                 "data": base64.standard_b64encode(image).decode()}},
+                                     {"type": "text", "text": BASELINE_PROMPT}], extract.SCHEMA)
+                plain.write_text(json.dumps({"model": llm.LAST, "reply": json.loads(text)}, indent=1))
+                time.sleep(a.pause)
+            except llm.LLMError as e:
+                print(f"{b['name']} baseline: {e}")
+        if plain.exists():
+            rec_b = json.loads(plain.read_text())
+            base.append(baseline_outcome(b, extract.read_bill(image, "image/png",
+                                                              call=lambda *_: json.dumps(rec_b["reply"]))))
         print(f"{r['bill']}: {r['outcome']:15} {', '.join(r['wrong'])}")
     (a.out / "results.json").write_text(json.dumps(results, indent=1))
-    (a.out / "report.md").write_text(report(results, models))
+    (a.out / "report.md").write_text(report(results, models, base or None))
     print(f"\n{len(results)} bills scored -> {a.out / 'report.md'}")
     return 0
 
