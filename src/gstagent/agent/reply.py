@@ -11,7 +11,7 @@ import json
 from gstagent.language import mask_ids
 from gstagent.llm import LLMError, ask_json
 
-ANSWERS = ("arrived", "still_coming", "never_ordered", "unclear")
+ANSWERS = ("arrived", "still_coming", "never_ordered", "partly_arrived", "returned", "other_branch", "unclear")
 MIN_CONFIDENCE = 0.6
 
 SCHEMA = {
@@ -30,7 +30,9 @@ def classify(question: str, reply: str) -> str:
         f"{question}\n\nTheir reply. It may be in any Indian language or English, in any script or typed in "
         f"Latin letters, and may mix languages:\n{reply}\n\n"
         "Classify the reply. arrived = the goods came. still_coming = ordered but not here yet. "
-        "never_ordered = the shop never ordered this. unclear = anything else, or you are not sure. "
+        "never_ordered = the shop never ordered this. partly_arrived = only part of the order came. "
+        "returned = the goods came but were sent back. other_branch = it was for another branch, shop or person. "
+        "unclear = anything else, or you are not sure. "
         "confidence is from 0 to 1.")}], SCHEMA, effort="low")
     try:
         r = json.loads(text)

@@ -475,3 +475,15 @@ def test_a_translation_that_drops_the_amount_is_not_sent(portal):
     c["facts"]["lang"] = "hi-IN"
     w = a.open(c)["waiting"]
     assert w["lang"] == "en-IN" and "changed a number" in w["note"]
+
+
+@pytest.mark.parametrize("said,hint", [("half came, rest pending", "credit note for the rest"),
+                                       ("we sent it back, damaged", "should issue a credit note"),
+                                       ("that was for our other branch", "another branch")])
+def test_part_returned_or_other_branch_goes_to_the_ca_with_what_it_means(portal, said, hint):
+    a = Agent(portal, classify=demo.offline_classify, today=demo.TODAY, translate=demo.offline_translate)
+    c = w1_case()
+    a.open(c)
+    a.approve(c["case_id"])
+    w = a.answer(c["case_id"], said)["waiting"]
+    assert w["type"] == "approval" and w["action"] == "ca_handoff" and hint in w["text"]

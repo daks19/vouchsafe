@@ -47,7 +47,10 @@ REPLIES = {
 SCRIPTED = {r: "never_ordered" for r in REPLIES.values()}  # offline stand-in for Claude reading the reply
 # Offline, a typed reply is read by the three answer words the question itself offers (English), checked in this
 # order so "not yet arrived" is still coming. shortcut: English only; the live LLM reads any language.
-OFFLINE_WORDS = (("never_ordered", ("never", "not ordered", "didn't order", "did not order")),
+OFFLINE_WORDS = (("returned", ("returned", " back", "return")),
+                 ("partly_arrived", ("part ", "partly", "half", "only some", "short")),
+                 ("other_branch", ("branch", "other shop", "another shop")),
+                 ("never_ordered", ("never", "not ordered", "didn't order", "did not order")),
                  ("still_coming", ("still", "not yet", "coming", "on the way")),
                  ("arrived", ("arrived", "received", "came", "got it")))
 

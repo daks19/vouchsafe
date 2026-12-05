@@ -39,6 +39,11 @@ FORMS = ("GSTR-2B", "GSTR-1A", "GSTR-1", "GSTR-3B", "IFF")  # form names whose d
 MAX_ASKS = 2     # W1: ask the receiver at most twice, then hand to the CA
 MAX_CHECKS = 3   # W2: re-check the portal three times, then hand to the CA
 CA_IMS = {"accept": "ACCEPTED", "pending": "PENDING", "reject": "REJECTED"}  # CA choice -> IMS action
+W1_HINT = {  # what the staff's answer means for the CA (never a decision)
+    "partly_arrived": "Only part of the order came: the supplier should issue a credit note for the rest. ",
+    "returned": "The goods went back: the supplier should issue a credit note. ",
+    "other_branch": "It may belong to another branch or business: check the GSTIN before any IMS action. ",
+}
 CA_OUTCOME = {"accept": "The CA accepted it in IMS (SIMULATED).",
               "pending": "The CA kept it Pending in IMS (SIMULATED).",
               "reject": "The CA rejected it in IMS (SIMULATED).",
@@ -220,7 +225,7 @@ def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date
             text = (f"{f['supplier']} invoice {f['invoice_no']} dated {_dd(f['invoice_date'])} for "
                     f"{rupees(Decimal(f['value']))} is in GSTR-2B with no bill. {heard} "
                     f"(read as: {s.get('answer', 'no answer').replace('_', ' ')}). One staff answer is not proof. "
-                    "The CA decides whether to reject it in IMS.")
+                    f"{W1_HINT.get(s.get('answer'), '')}The CA decides whether to reject it in IMS.")
             return {"draft": draft(s, "ca_handoff", "CA", text, then="handoff", extra=tuple(replies))}
         today = now()
         tl = RULES.evaluate("itc.time_limit_16_4", today, invoice_date=f["invoice_date"], check_date=today,
@@ -319,7 +324,7 @@ def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date
         a = s["answer"]
         if a == "unclear":
             return "w1_ask" if s["asks"] < MAX_ASKS else "handoff_draft"
-        return {"arrived": "w1_bill", "still_coming": "w1_ims", "never_ordered": "handoff_draft"}[a]
+        return {"arrived": "w1_bill", "still_coming": "w1_ims"}.get(a, "handoff_draft")  # the rest: the CA decides
 
     def w1_bill(s: CaseState):
         f = s["facts"]
