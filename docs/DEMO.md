@@ -79,9 +79,10 @@ W1 must fit in 90 s; if it runs long, skip the Tumkur row in W2 first.
 
 ## Questions judges may ask
 
-- **"How accurate is the bill reading?"** On 40 synthetic printed bills, 600 of 600 fields right. Real bills
-  (thermal, handwritten, creased) will be lower; we are measuring 20–40 real bills shared with consent. Don't claim
-  100% as the accuracy figure.
+- **"How accurate is the bill reading?"** On 40 synthetic printed bills (5 Dec), 594 of 600 fields right and no
+  wrong field got past the checks. On 40 harder photos (faded thermal ink, creases, dark, blurred): 564 of 600 right;
+  a wrong field got through on 3 bills with our checks, against 10 for a plain one-prompt reader with no checks.
+  The Proof page shows these. All synthetic: real bills will differ, and we are measuring 20–40 shared with consent.
 - **"Why Telegram, not WhatsApp?"** The WhatsApp adapter is built; Meta locks new accounts until the business is
   verified. The channel is one file.
 - **"What if Manju is wrong or lying?"** One staff answer is never proof. "Never ordered" only sends the case to

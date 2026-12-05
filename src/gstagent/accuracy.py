@@ -76,7 +76,10 @@ def bills(n: int = 40, seed: int = 40, hard: bool = False) -> list[dict]:
     return out
 
 
-BASELINE_PROMPT = "Read this bill photo and fill in the fields."  # what a plain one-prompt reader would do
+# A plain one-prompt reader: the same fields and formats, but none of Vouchsafe's rules (leave unclear fields blank,
+# never guess, copy the date as printed) and no checks after it. Scored on the same fields, so formats are fair.
+BASELINE_PROMPT = ("Read this Indian GST bill photo and fill in every field.\nFields:\n"
+                   + "\n".join(f"- {k}: {v}" for k, v in extract.FIELDS.items()))
 
 
 def truth(b: dict) -> dict:
@@ -205,6 +208,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{r['bill']}: {r['outcome']:15} {', '.join(r['wrong'])}")
     (a.out / "results.json").write_text(json.dumps(results, indent=1))
     (a.out / "report.md").write_text(report(results, models, base or None))
+    if base:
+        (a.out / "baseline.json").write_text(json.dumps(base, indent=1))
     print(f"\n{len(results)} bills scored -> {a.out / 'report.md'}")
     return 0
 

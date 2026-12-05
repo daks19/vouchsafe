@@ -1,0 +1,248 @@
+[
+ {
+  "bill": "hard_01",
+  "wrong": [],
+  "outcome": "correct"
+ },
+ {
+  "bill": "hard_02",
+  "wrong": [],
+  "outcome": "correct"
+ },
+ {
+  "bill": "hard_03",
+  "wrong": [
+   "supplier_gstin",
+   "buyer_gstin",
+   "invoice_no",
+   "invoice_date",
+   "invoice_date_printed",
+   "hsn"
+  ],
+  "outcome": "slipped through"
+ },
+ {
+  "bill": "hard_04",
+  "wrong": [],
+  "outcome": "correct"
+ },
+ {
+  "bill": "hard_05",
+  "wrong": [
+   "supplier_gstin",
+   "invoice_date",
+   "invoice_date_printed"
+  ],
+  "outcome": "slipped through"
+ },
+ {
+  "bill": "hard_06",
+  "wrong": [],
+  "outcome": "correct"
+ },
+ {
+  "bill": "hard_07",
+  "wrong": [],
+  "outcome": "correct"
+ },
+ {
+  "bill": "hard_08",
+  "wrong": [],
+  "outcome": "correct"
+ },
+ {
+  "bill": "hard_09",
+  "wrong": [],
+  "outcome": "correct"
+ },
+ {
+  "bill": "hard_10",
+  "wrong": [
+   "supplier_gstin"
+  ],
+  "outcome": "slipped through"
+ },
+ {
+  "bill": "hard_11",
+  "wrong": [],
+  "outcome": "correct"
+ },
+ {
+  "bill": "hard_12",
+  "wrong": [],
+  "outcome": "correct"
+ },
+ {
+  "bill": "hard_13",
+  "wrong": [],
+  "outcome": "correct"
+ },
+ {
+  "bill": "hard_14",
+  "wrong": [
+   "buyer_gstin",
+   "doc_type",
+   "invoice_date",
+   "invoice_date_printed",
+   "taxable_value",
+   "rate",
+   "igst",
+   "cgst",
+   "sgst"
+  ],
+  "outcome": "slipped through"
+ },
+ {
+  "bill": "hard_15",
+  "wrong": [],
+  "outcome": "correct"
+ },
+ {
+  "bill": "hard_16",
+  "wrong": [],
+  "outcome": "correct"
+ },
+ {
+  "bill": "hard_17",
+  "wrong": [
+   "buyer_gstin"
+  ],
+  "outcome": "slipped through"
+ },
+ {
+  "bill": "hard_18",
+  "wrong": [],
+  "outcome": "correct"
+ },
+ {
+  "bill": "hard_19",
+  "wrong": [],
+  "outcome": "correct"
+ },
+ {
+  "bill": "hard_20",
+  "wrong": [],
+  "outcome": "correct"
+ },
+ {
+  "bill": "hard_21",
+  "wrong": [],
+  "outcome": "correct"
+ },
+ {
+  "bill": "hard_22",
+  "wrong": [],
+  "outcome": "correct"
+ },
+ {
+  "bill": "hard_23",
+  "wrong": [],
+  "outcome": "correct"
+ },
+ {
+  "bill": "hard_24",
+  "wrong": [],
+  "outcome": "correct"
+ },
+ {
+  "bill": "hard_25",
+  "wrong": [
+   "buyer_gstin"
+  ],
+  "outcome": "slipped through"
+ },
+ {
+  "bill": "hard_26",
+  "wrong": [
+   "buyer_gstin",
+   "invoice_date",
+   "invoice_date_printed",
+   "rate",
+   "igst",
+   "cgst",
+   "sgst"
+  ],
+  "outcome": "slipped through"
+ },
+ {
+  "bill": "hard_27",
+  "wrong": [],
+  "outcome": "correct"
+ },
+ {
+  "bill": "hard_28",
+  "wrong": [
+   "supplier_gstin",
+   "invoice_date"
+  ],
+  "outcome": "slipped through"
+ },
+ {
+  "bill": "hard_29",
+  "wrong": [],
+  "outcome": "correct"
+ },
+ {
+  "bill": "hard_30",
+  "wrong": [],
+  "outcome": "correct"
+ },
+ {
+  "bill": "hard_31",
+  "wrong": [],
+  "outcome": "correct"
+ },
+ {
+  "bill": "hard_32",
+  "wrong": [],
+  "outcome": "correct"
+ },
+ {
+  "bill": "hard_33",
+  "wrong": [],
+  "outcome": "correct"
+ },
+ {
+  "bill": "hard_34",
+  "wrong": [
+   "invoice_date",
+   "invoice_date_printed"
+  ],
+  "outcome": "slipped through"
+ },
+ {
+  "bill": "hard_35",
+  "wrong": [],
+  "outcome": "correct"
+ },
+ {
+  "bill": "hard_36",
+  "wrong": [],
+  "outcome": "correct"
+ },
+ {
+  "bill": "hard_37",
+  "wrong": [
+   "rate",
+   "igst",
+   "cgst",
+   "sgst"
+  ],
+  "outcome": "slipped through"
+ },
+ {
+  "bill": "hard_38",
+  "wrong": [],
+  "outcome": "correct"
+ },
+ {
+  "bill": "hard_39",
+  "wrong": [],
+  "outcome": "correct"
+ },
+ {
+  "bill": "hard_40",
+  "wrong": [],
+  "outcome": "correct"
+ }
+]

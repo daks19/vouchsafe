@@ -45,7 +45,8 @@ export default function Proof({ onClose }) {
                 : Object.entries(p.accuracy).map(([name, a]) => (
                   <p key={name} className="text-sm text-gray-700">
                     <b>{name === 'hard' ? 'Harder photos' : 'Standard photos'}:</b> {a.bills} bills, fields right {pct(a.fields_right, a.fields)};
-                    wrong reads the checks stopped: {a.caught}; <b>silent errors: {a.silent_errors}</b>.
+                    wrong reads the checks stopped: {a.caught}; <b>silent errors: {a.silent_errors} of {a.bills}</b>
+                    {a.baseline_silent_errors != null && <> (a plain one-prompt reader with no checks: {a.baseline_silent_errors} of {a.bills})</>}.
                   </p>
                 ))}
               <p className="text-xs text-gray-500">A silent error is a wrong field that nothing stopped. Every bill is fictional.</p>

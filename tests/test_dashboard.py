@@ -454,7 +454,8 @@ def test_the_ims_list_shows_what_to_apply_on_the_real_portal(client):
 def test_the_proof_page_lists_rules_accuracy_and_what_is_simulated(client):
     p = client.get("/api/proof").json()
     assert p["examples"] > 20 and any(c["id"] == "ims.treatment" and c["versions"] == 2 for c in p["cards"])
-    assert {r["status"] for r in p["real_or_not"]} >= {"Real", "Simulated", "Never"} and "600 of 600" in p["published"]
+    assert {r["status"] for r in p["real_or_not"]} >= {"Real", "Simulated", "Never"} and "of 600" in p["published"]
+    assert p["accuracy"]["hard"]["baseline_silent_errors"] >= p["accuracy"]["hard"]["silent_errors"]
 
 
 def test_a_message_sent_by_hand_on_whatsapp_is_recorded_not_sent_again(client):

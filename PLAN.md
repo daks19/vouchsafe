@@ -154,6 +154,10 @@ left, and what the next person should do first. Keep each entry to a few lines; 
 - **Not done:** e-invoice QR check (needs a QR-reading package; adding one was blocked: decide first); cost meter;
   café helper earnings (needs a per-visit price); tamper-evident history export; reading .xlsx registers (CSV with
   Tally/Excel column names now works).
+- **Accuracy, live on the free Gemini tier (fictional bills):** standard 40 photos: 594/600 fields, 0 silent
+  errors. Harder 40 (faded, creased, dark, blurred): 564/600 fields; silent errors 3/40 with our checks vs 10/40 for
+  a plain one-prompt reader with no checks. Published in `src/gstagent/published/accuracy/` (the Proof page).
+  The 3 that slipped: two dates misread the same way twice (printed and ISO), one buyer GSTIN misread.
 - **Next:** merge after review; tell the field-run CA about `supplier_filing`.
 
 ### 2026-12-02 (purchase register template) · Shai (with Claude)

@@ -51,7 +51,7 @@ MAX_PHOTO = 10_000_000
 USER_HEADER = "x-vouchsafe-user"  # set by the sign-in layer (workspaces.py) only
 ACCURACY = Path(__file__).resolve().parents[2] / "data" / "accuracy"
 PUBLISHED = Path(__file__).resolve().parent / "published" / "accuracy"  # in the package: the public demo image has it
-PUBLISHED_ACCURACY = "40 fictional printed bill photos, 600 of 600 fields read right (Gemini, 27 Nov 2026)."
+PUBLISHED_ACCURACY = "40 fictional printed bill photos, 594 of 600 fields read right, no silent errors (5 Dec 2026)."
 # What is real and what is simulated, said plainly for anyone checking the claims.
 REAL_OR_NOT = [
     ("Bill photo reading", "Real", "An AI vision model reads the photo; Python checks decide whether to trust it."),
@@ -156,6 +156,9 @@ def proof() -> dict:
                           "caught": sum(r["outcome"] == "caught" for r in rs),
                           "fields_right": sum(v == "ok" for r in rs for v in r["fields"].values()),
                           "fields": sum(len(r["fields"]) for r in rs)}
+            if (bf := f.with_name("baseline.json")).exists():  # a plain one-prompt reader on the same photos
+                runs[name]["baseline_silent_errors"] = sum(r["outcome"] == "slipped through"
+                                                           for r in json.loads(bf.read_text()))
     return {"cards": cards, "examples": sum(c["examples"] for c in cards), "accuracy": runs,
             "published": PUBLISHED_ACCURACY,
             "real_or_not": [{"part": a, "status": b, "how": c} for a, b, c in REAL_OR_NOT]}
