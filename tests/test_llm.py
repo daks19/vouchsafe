@@ -231,3 +231,22 @@ def test_real_data_never_falls_back_to_a_free_tier(monkeypatch):
     with pytest.raises(llm.Busy):
         llm.ask_json([{"type": "text", "text": "hi"}], {})
     assert used == ["gemini"]
+
+
+def test_a_pdf_bill_goes_to_gemini_as_a_document_and_groq_refuses_it(monkeypatch):
+    from gstagent import extract
+    sent = {}
+    monkeypatch.setattr(llm, "ask_json", lambda content, schema, effort="medium": sent.setdefault("c", content) and "{}")
+    monkeypatch.setattr(extract, "ask_json", llm.ask_json)
+    extract.call_claude(b"%PDF-1.4", "application/pdf")
+    assert sent["c"][0]["type"] == "document" and sent["c"][0]["source"]["media_type"] == "application/pdf"
+    posted = {}
+
+    def fake_post(url, headers, body, timeout=0):
+        posted.update(body)
+        return {"status": "completed", "steps": [{"type": "model_output", "content": [{"type": "text", "text": "{}"}]}]}
+    monkeypatch.setattr(llm, "_post", fake_post)
+    llm._gemini(sent["c"], {}, "k", "m")
+    assert posted["input"][0] == {"type": "document", "data": sent["c"][0]["source"]["data"], "mime_type": "application/pdf"}
+    with pytest.raises(llm.LLMError, match="PDF"):
+        llm._groq(sent["c"], {}, "k")

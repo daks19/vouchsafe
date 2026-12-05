@@ -76,7 +76,7 @@ def provider() -> str:
 def ask_json(content: list[dict], schema: dict, effort: str = "medium") -> str:
     """Send content blocks; return the model's JSON text."""
     p = provider()
-    if p == "lyzr" and any(b["type"] == "image" for b in content):
+    if p == "lyzr" and any(b["type"] in ("image", "document") for b in content):
         p = "gemini"  # Lyzr agents read text; a bill photo goes to a vision model
     if p == "claude":
         return _claude(content, schema, effort)
@@ -118,11 +118,11 @@ def _post(url: str, headers: dict, body: dict, timeout: float = TIMEOUT) -> dict
 def _gemini(content: list[dict], schema: dict, key: str, model: str | None = None) -> str:
     """Interactions API (aistudio.google.com/api-reference, checked 2026-11-26)."""
     parts = [{"type": "text", "text": b["text"]} if b["type"] == "text"
-             else {"type": "image", "data": b["source"]["data"], "mime_type": b["source"]["media_type"]}
-             for b in content]
+             else {"type": b["type"], "data": b["source"]["data"], "mime_type": b["source"]["media_type"]}
+             for b in content]  # an image, or a document (a PDF bill)
     now = time.monotonic()
     models = [model] if model else ([m for m in GEMINI_MODELS if _busy_until.get(m, 0) <= now] or list(GEMINI_MODELS))
-    timeout = TIMEOUT if any(b["type"] == "image" for b in content) else TEXT_TIMEOUT
+    timeout = TIMEOUT if any(b["type"] != "text" for b in content) else TEXT_TIMEOUT
     for i, model in enumerate(models):
         try:
             out = _post("https://generativelanguage.googleapis.com/v1beta/interactions",
@@ -148,6 +148,8 @@ def _gemini(content: list[dict], schema: dict, key: str, model: str | None = Non
 
 def _groq(content: list[dict], schema: dict, key: str, model: str | None = None) -> str:
     """OpenAI-style chat completions with strict JSON schema (console.groq.com/docs, checked 2026-11-26)."""
+    if any(b["type"] == "document" for b in content):
+        raise LLMError("Groq can't read a PDF bill: send a photo, or use Gemini or Claude")
     images = any(b["type"] == "image" for b in content)
     blocks = [{"type": "text", "text": b["text"]} if b["type"] == "text"
               else {"type": "image_url", "image_url": {"url": f"data:{b['source']['media_type']};base64,"

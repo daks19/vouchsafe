@@ -469,7 +469,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         """A bill photo: read it, check it, match it. A bill the supplier hasn't reported opens a W2 case."""
         media_type = request.headers.get("content-type", "").split(";")[0]
         if media_type not in extract.MEDIA_TYPES.values():
-            raise HTTPException(415, "Send a PNG, JPEG or WebP photo.")
+            raise HTTPException(415, "Send a PNG, JPEG or WebP photo, or a PDF.")
         image = await request.body()
         if not image or len(image) > MAX_PHOTO:
             raise HTTPException(413, "The photo is empty or over 10 MB.")

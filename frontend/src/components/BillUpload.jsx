@@ -38,7 +38,7 @@ export default function BillUpload({ busy, act, onOpen }) {
         </div>
         <label className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg bg-accent-600 px-3 py-2 text-sm font-semibold text-white ${busy ? 'opacity-50' : 'cursor-pointer hover:bg-accent-700'}`}>
           <Camera className="w-4 h-4" />{busy ? 'Working…' : 'Add a bill photo'}
-          <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" disabled={busy} onChange={send} />
+          <input type="file" accept="image/png,image/jpeg,image/webp,application/pdf" className="sr-only" disabled={busy} onChange={send} />
         </label>
       </div>
       {result && (
