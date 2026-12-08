@@ -1,9 +1,7 @@
 import React from 'react';
 import { Mic, Volume2 } from 'lucide-react';
-import { LANGUAGE, istTime } from '../status';
-
-const READ_AS = { arrived: 'arrived', still_coming: 'still coming', never_ordered: 'never ordered', partly_arrived: 'only part came',
-                  returned: 'sent back', other_branch: 'another branch', unclear: 'unclear' };
+import { LANGUAGE, istTime, htmlLang } from '../status';
+import { READ_AS } from './caseWords';
 
 // The case's conversation as the person's phone shows it, so the room sees what happened on the phone.
 // Built from the case's own record: what was sent (outbox) and what came back (audit trail).
@@ -40,7 +38,7 @@ export default function PhoneChat({ detail: d, channel, demo = true }) {
         ) : it.type === 'out' ? (
           <li key={i} className="flex justify-end">
             <div className="max-w-[85%] rounded-2xl rounded-tr-sm bg-[#D7F2DA] px-3 py-2 text-sm text-gray-900 shadow-sm">
-              <p className="whitespace-pre-line [overflow-wrap:anywhere]" lang={it.m.lang.slice(0, 2)}>{it.m.text}</p>
+              <p className="whitespace-pre-line [overflow-wrap:anywhere]" lang={htmlLang(it.m.lang)}>{it.m.text}</p>
               {it.m.text_en && it.m.text_en !== it.m.text && <p className="mt-1 border-t border-emerald-200 pt-1 text-xs text-gray-600" lang="en">{it.m.text_en}</p>}
               <p className="mt-1 flex items-center justify-end gap-1 text-[11px] text-gray-500">
                 {it.m.voice && <><Volume2 className="h-3 w-3" aria-hidden="true" />voice note ·</>} {istTime(it.at).slice(0, 5)}

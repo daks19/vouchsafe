@@ -130,6 +130,73 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-08 (pages merged with main) · Dakshan
+
+- Branch `dakshan/merge-pages`: Shai's stacked #58–#62 plus `main` (#57). Conflicts: `readback.py` keeps Shai's
+  `items()` (the Owner view uses it) with #57's fixes (an invoice the CA rejected is never claimed when its bill comes
+  later; "not chased yet" bills listed); `workspaces.py` keeps the shared `my_clients()` with #57's client names and
+  one today for every row. 453 tests, build clean.
+- Clicked through offline (demo): all 14 menu pages load with no console errors and no failed calls; none scrolls
+  sideways at 375px. Owner view in Tamil, Hindi, Bengali and Odia; W1 approve shows in Conversations and the audit
+  trail; late-fee and e-way checks give answers.
+- Then fixed what the click-through found: Conversations shows who the message went to and the message itself;
+  Deadlines says "N days late"; rule forms use plain labels and Yes/No; the audit trail says what happened in words
+  (the recorded text stays beside it).
+- Real mode, offline (`--real`): signed up, added a client (Marathi) with GSTR-2B and register, all 14 pages read that
+  client's own data (`/api/w/<id>/`), W1 approve shows in Conversations and the audit trail and survives a restart.
+  Fixed: the Owner view opened in English; it now opens in the owner's own language (the server's, not a choice saved
+  for every client). Fixed: the real-mode client bar ran off a phone screen (also on `main`); none of the 14 pages
+  scrolls sideways at 375px now. **Not checked:** live AI, Telegram, the W3 report on these pages. Offline, a message
+  to the shop still has English parts ("Reply: arrived, ...") until the live translation runs.
+- **Not built:** Bill inbox page, Impact, Settings, Ask.
+
+### 2026-12-08 (every language in the demo) · Shai
+
+- Bengali, Telugu, Marathi, Gujarati, Malayalam, Odia and Punjabi showed English in the offline demo; recorded with
+  `language.translate` and its checks (free tier, fictional data). Odia is tagged `or` on the pages. **All recorded
+  translations need a native-speaker check.** Later drafts (after replies) can still show English offline.
+
+### 2026-12-08 (foundation, backend modules, data pages) · Shai
+
+- Shared `DataTable` (search, sort, CSV, Print), `SidePanel`, `RuleForm`; Noto Sans per script; recorded translations
+  in the offline demo. Backend: `rules_api`, `reconcile_api` (with IMS board), `suppliers_api`, `deadlines_api`,
+  `audit_api`, `conversations_api`; new card `gst.late_fee`. Pages for each in the menu.
+- **Needs CA check:** `gst.late_fee`, what "partly matched" means, IMS board, return pack, 37A and notices.
+  **Needs native-speaker check:** recorded Tamil, Hindi, Kannada. **Tone check:** vendor chase page.
+- **Not built:** row selection and bulk actions, server pagination, Impact and Settings pages, People and Proof as
+  pages, messaging a vendor from the chase list (messages stay on the case), axe scan.
+
+### 2026-12-08 (Owner view) · Shai
+
+- `owner.py` + `owner_lines.json`, `GET /api/owner`, `/api/owner/speak` (live only), `pages/OwnerView.jsx` at `#owner`.
+  Recorded lines: Hindi, Tamil, Kannada, **written by an AI: needs native-speaker check**. Other languages show English
+  offline with a note, and are translated live. Live audio not tried (no Sarvam call made).
+- **Next:** foundation (tokens, shared table parts, recorded demo translations).
+
+### 2026-12-08 (Cases page finished) · Shai
+
+- On Dakshan's WIP: one primary button per case (Accept and Reject are never the highlighted one), case note behind a
+  disclosure, action buttons pinned on wide screens, *Check again* on the case itself, demo guide says "Do this" and
+  says when its button is not on screen yet. W1, W2, W3 clicked through offline.
+- **Next:** Owner view.
+
+### 2026-12-08 (app shell and page registry) · Shai
+
+- `frontend/src/pages.js` (a new page is one line), `components/Shell.jsx` (left menu, Ctrl K page search, tab title and
+  heading focus on page change), `route.js` (`node src/route.test.mjs`), `ui/PageHeader.jsx`. Projector fixes from #53
+  carried over without its paper look; the pinned action buttons are left to the Cases page work.
+- Stacked on #58 (Today). **Next:** Cases page (`dakshan/cases-page`); design tokens and shared table parts after.
+
+### 2026-12-08 (Today page: rebased onto main) · Shai
+
+- Rebased onto main after #54–#56. In the demo, Today's case links and *Sample shop's cases* now open the sample
+  workspace, not the landing page. 435 tests, build clean; checked at 375px (no sideways scroll, no console errors).
+- **Next:** shell and `pages.js` (#53), which also adds a way back to Today from the workspace.
+
+### 2026-12-08 (Today page) · Dakshan
+
+- `today.py`, `GET /api/today` (demo and real), `frontend/src/pages/Today.jsx` at `#today`, 5-line hook in `App.jsx`.
+  428 tests. Checked at 1366px in the browser; 375px not checked yet. Next: one `pages.js` line once Shai's registry lands.
 ### 2026-12-08 (real-mode month dry run) · Dakshan (with Claude)
 
 - Ran one whole month in real mode (`--real`, offline) on `main` after #56: sign up / in / out, add a client, upload
@@ -154,6 +221,7 @@ left, and what the next person should do first. Keep each entry to a few lines; 
   public-host rule for the product (invite codes; paid key for AI). Tested with plain Docker: HTTPS through Caddy,
   wrong invite code refused, Secure cookie, sample client, backup archive. Compose itself not run locally (not installed).
 - **Next:** Dakshan creates the Oracle VM and follows `docs/deploy.md`; needs a paid AI key and the product's own bot.
+
 
 ### 2026-12-08 (CA portfolio data, redesign step 2) · Dakshan
 

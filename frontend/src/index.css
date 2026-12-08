@@ -1,6 +1,6 @@
 /* Theme adapted from IPO SHERPA (frontend/src/index.css): colours, type scale, card and input styles. */
 /* ─── Google Fonts ─────────────────────────────────────────── */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Noto+Sans:wght@400;600;700&family=Noto+Sans+Bengali&family=Noto+Sans+Devanagari&family=Noto+Sans+Gujarati&family=Noto+Sans+Gurmukhi&family=Noto+Sans+Kannada&family=Noto+Sans+Malayalam&family=Noto+Sans+Oriya&family=Noto+Sans+Tamil&family=Noto+Sans+Telugu&family=Outfit:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
 @import "tailwindcss";
 
@@ -505,6 +505,16 @@ button:active:not(:disabled) { transform: scale(0.97); }
 table { font-variant-numeric: tabular-nums; }
 
 /* ─── Demo guide: the button the presenter presses next ───── */
+[data-guide]::before { content: 'Do this: '; font-weight: 700; }
 [data-guide] { outline: 3px solid #f59e0b; outline-offset: 3px; animation: guide-pulse 1.4s ease-in-out infinite; }
 @keyframes guide-pulse { 50% { outline-color: #fcd34d; } }
 @media (prefers-reduced-motion: reduce) { [data-guide] { animation: none; } }
+
+/* Every Indian script in Noto Sans; Devanagari needs more line height. Figures line up in tables. */
+:lang(hi), :lang(mr), :lang(bn), :lang(ta), :lang(te), :lang(kn), :lang(ml), :lang(gu), :lang(pa), :lang(or) {
+  font-family: 'Noto Sans', 'Noto Sans Devanagari', 'Noto Sans Bengali', 'Noto Sans Tamil', 'Noto Sans Telugu',
+    'Noto Sans Kannada', 'Noto Sans Malayalam', 'Noto Sans Gujarati', 'Noto Sans Gurmukhi', 'Noto Sans Oriya', sans-serif;
+  line-height: 1.5;
+}
+:lang(hi), :lang(mr) { line-height: 1.8; }
+table { font-variant-numeric: tabular-nums; }

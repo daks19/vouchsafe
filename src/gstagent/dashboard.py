@@ -26,16 +26,18 @@ from pathlib import Path
 from typing import Callable
 
 import uvicorn
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
 
-from gstagent import ca_queue, data, extract, language, llm, meter, portfolio, readback
+from gstagent import audit_api, conversations_api, deadlines_api, reconcile_api, rules_api, suppliers_api
+from gstagent import ca_queue, data, extract, language, llm, meter, owner, portfolio, readback
+from gstagent import today as today_page
 from gstagent.agent import cases as agent_cases, demo, reply
 from gstagent.rules.logic import rupees
 from gstagent.agent.graph import RULES, Agent, _dd, _event, ca_problem, filed_diffs, guard_demo
-from gstagent.channels import live, telegram
+from gstagent.channels import live, telegram, voice
 from gstagent.matcher import AMOUNT_TOLERANCE, norm_inv, reconcile
 from gstagent.models import BookEntry
 from gstagent.mock_gstn.app import app as mock_app
@@ -82,6 +84,22 @@ def replay_sample(image: bytes, media_type: str) -> str:
 def shop_only(send: Callable[[dict], str]) -> Callable[[dict], str]:
     """Only the shop's messages (W1, sent with a voice note) go out for real; supplier messages stay simulated."""
     return lambda item: send(item) if item.get("voice") else "simulated channel (one phone on stage)"
+
+
+class RuleInputs(BaseModel):
+    inputs: dict = {}
+    on: date | None = None
+
+
+class ImsDecision(BaseModel):
+    key: str
+    action: str
+    reason: str = ""
+
+
+class AuditCopy(BaseModel):
+    events: list[dict]
+    fingerprint: str
 
 
 class Approval(BaseModel):
@@ -233,6 +251,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         s["readback"], s["confirmed"] = None, kept.get("confirmed")  # last read-back shown; the hash the owner said yes to
         s["confirmed_by"] = kept.get("confirmed_by")
         s["readback_sent"] = None  # (hash, how) of the read-back last sent to the owner's phone
+        s["ims_queue"] = {}  # key -> the CA's IMS choice, waiting to be pushed
         s["asked"] = {}  # token -> (case id, approval hash): a draft sent to the owner's phone for their tap
         for c in s["cases"].values():
             s["agent"].open(c)
@@ -359,6 +378,9 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
     app.state.lock = lock
     app.state.scenario = s
     app.state.statuses = lambda: [status(cid, view(cid)) for cid in s["cases"]]  # for the CA's client list
+    app.state.today = lambda: [({**(v := view(cid)), "facts": v["facts"] or c["facts"],  # for the Today page
+                                 "timeline": v["timeline"] + s["notes"].get(cid, [])}, status(cid, v), s["voice"].get(cid, []))
+                               for cid, c in s["cases"].items()]
     reset()
 
     @app.middleware("http")
@@ -385,6 +407,18 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
                                  lang=lang, sample=False, open=True)
         return {"today": shop.today.isoformat(),
                 "clients": portfolio.ranked([mine] + portfolio.sample_clients(shop.period, shop.today))}
+
+    @app.get("/api/today")
+    def demo_today():
+        """The demo CA's morning: the sample shop's cases in full, the fictional clients counted."""
+        demo_only()
+        with lock:
+            cases_now = app.state.today()
+            mine = portfolio.row(shop.profile.trade_name or shop.profile.legal_name, [st for _, st, _ in cases_now],
+                                 shop.profile.scheme.value, shop.profile.state_code, shop.period, shop.today,
+                                 lang=lang, sample=False, open=True)
+        rows = portfolio.ranked([mine] + portfolio.sample_clients(shop.period, shop.today))
+        return today_page.build(rows, [(mine, cases_now)], shop.today)
 
     @app.get("/api/cases")
     def cases():
@@ -634,6 +668,146 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
             s["confirmed_by"] = who(request)
             save()
             return readback_view()
+
+    def owner_cards(want: str) -> dict:
+        """The owner's cards in `want`, from the cases as they stand."""
+        if want not in language.LANGUAGES:
+            raise HTTPException(422, f"Unknown language {want}.")
+        with lock:
+            books = shop.books() + s["seen"]
+            matches = reconcile(books, data.portal_records_from_2b(shop.gstr2b()), RULES,
+                                agent_cases.period_start(shop.period))
+            views = [{**(v := view(cid)), "facts": v["facts"] or c["facts"], "workflow": c["workflow"], "case_id": cid}
+                     for cid, c in s["cases"].items()]
+            approvals = [(v["case_id"], v["waiting"]) for v in views
+                         if (w := v["waiting"]) and w["type"] == "approval" and w.get("approver") != "CA"]
+            cards = owner.status(shop.period, matches, {b.id: b for b in books}, views, shop.profile,
+                                 shop.today if mode == "demo" else date.today(), approvals,
+                                 readback_view() if s["readback"] else None)
+        with meter.on_case(f"{client_id}:read-back"):
+            return owner.in_language(cards, want, translate)  # outside the lock: live translation takes seconds
+
+    @app.get("/api/owner")
+    def get_owner(lang: str = lang):
+        """What the shop owner sees on their phone: a few status cards in the language they picked."""
+        return {**owner_cards(lang), "audio": real, "lang": lang}
+
+    @app.get("/api/owner/speak")
+    def speak_owner(card: str, lang: str = lang):
+        """One card read aloud (Sarvam). Offline there is no audio: the page shows the words only."""
+        if not real:
+            raise HTTPException(404, "Offline: transcript only.")
+        found = next((c for c in owner_cards(lang)["cards"] if c["id"] == card), None)
+        if not found:
+            raise HTTPException(404, "That card is gone. Reload the page.")
+        try:
+            with meter.on_case(f"{client_id}:read-back"):
+                audio = voice.speak(*owner.spoken(found))
+        except live.ERRORS as e:
+            raise HTTPException(502, f"Could not read it aloud: {e}") from None
+        return Response(audio, media_type="audio/ogg")
+
+    def snapshot():
+        """The files and cases as they stand now, for the data pages (call under the lock)."""
+        books = shop.books() + s["seen"]
+        records = data.portal_records_from_2b(shop.gstr2b())
+        matches = reconcile(books, records, RULES, agent_cases.period_start(shop.period))
+        views = {cid: view(cid) for cid in s["cases"]}
+        return books, records, matches, views
+
+    def today_here() -> date:
+        return shop.today if mode == "demo" else date.today()
+
+    def recon_rows() -> list[dict]:
+        books, records, matches, _ = snapshot()
+        return reconcile_api.rows(books, records, matches, s["cases"])
+
+    @app.get("/api/rules")
+    def get_rules():
+        return {"rules": rules_api.listing(today_here())}
+
+    @app.post("/api/rules/{rule_id}")
+    def run_rule(rule_id: str, body: RuleInputs):
+        return rules_api.evaluate(rule_id, body.on or today_here(), body.inputs)
+
+    @app.get("/api/reconcile")
+    def get_reconcile():
+        with lock:
+            books, _, matches, _ = snapshot()
+            return {"period": shop.period, "rows": recon_rows(), "itc": reconcile_api.itc_table(books, matches)}
+
+    def ims_state() -> dict:
+        records = data.portal_records_from_2b(shop.gstr2b())
+        r = portal.get("/mock-gstn/ims", params={"gstin": shop.profile.gstin, "rtnprd": shop.period})
+        r.raise_for_status()
+        return {"_simulated": True, "rows": reconcile_api.ims_rows(r.json()["records"], records, s["ims_queue"])}
+
+    @app.get("/api/ims")
+    def get_ims():
+        with lock:
+            return ims_state()
+
+    @app.post("/api/ims")
+    def decide_ims(body: ImsDecision):
+        """The CA's choice, queued. Nothing reaches the (simulated) portal until Push."""
+        with lock:
+            p = next((p for p in data.portal_records_from_2b(shop.gstr2b()) if f"{p.ctin}|{p.inum}" == body.key), None)
+            if not p:
+                raise HTTPException(404, "That record is not in IMS for this period.")
+            if why := reconcile_api.check_decision(p, body.action, body.reason, agent_cases.period_start(shop.period)):
+                raise HTTPException(422, why)
+            s["ims_queue"][body.key] = {"action": body.action, "reason": body.reason.strip(), "state": "ready"}
+            return ims_state()
+
+    @app.post("/api/ims/push")
+    def push_ims():
+        with lock:
+            for k, q in s["ims_queue"].items():
+                if q["state"] == "pushed":
+                    continue
+                ctin, inum = k.split("|", 1)
+                r = portal.post("/mock-gstn/ims/save", json={"gstin": shop.profile.gstin, "rtnprd": shop.period,
+                                "actions": [{"ctin": ctin, "inum": inum, "action": q["action"]}]})
+                q.update({"state": "pushed", "error": None} if r.is_success
+                         else {"state": "failed", "error": f"The portal refused it ({r.status_code})."})
+            return ims_state()
+
+    @app.get("/api/suppliers")
+    def get_suppliers():
+        with lock:
+            rows = recon_rows()
+            names = {cid: c["facts"].get("supplier", "") for cid, c in s["cases"].items()}
+            return {"suppliers": suppliers_api.vendors(rows, names, s["cases"], {c: view(c) for c in s["cases"]})}
+
+    def due_rows() -> list[dict]:
+        p = shop.profile
+        return deadlines_api.upcoming(shop.period, p.scheme.value, p.state_code, today_here())
+
+    @app.get("/api/deadlines")
+    def get_deadlines():
+        return {"today": today_here().isoformat(), "rows": due_rows()}
+
+    @app.get("/api/deadlines.ics")
+    def get_ics():
+        text = deadlines_api.ics(due_rows(), shop.profile.trade_name or shop.profile.legal_name)
+        return Response(text, media_type="text/calendar",
+                        headers={"Content-Disposition": 'attachment; filename="gst-deadlines.ics"'})
+
+    @app.get("/api/audit")
+    def get_audit():
+        with lock:
+            return audit_api.chain({c: view(c)["timeline"] + s["notes"].get(c, []) for c in s["cases"]})
+
+    @app.post("/api/audit/verify")
+    def verify_audit(body: AuditCopy):
+        return audit_api.verify(body.events, body.fingerprint)
+
+    @app.get("/api/conversations")
+    def get_conversations():
+        with lock:
+            people = {cid: (c["facts"].get("receiver") or c["facts"].get("supplier") or "",
+                            c.get("lang") or lang) for cid, c in s["cases"].items()}
+            return {"messages": conversations_api.messages({c: view(c) for c in s["cases"]}, people)}
 
     app.get("/api/proof")(proof)
 

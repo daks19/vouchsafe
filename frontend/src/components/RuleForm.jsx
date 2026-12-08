@@ -1,0 +1,74 @@
+import React, { useState } from 'react';
+import { post } from '../api';
+
+// A form built from a rule card's own examples, with the answer and its citation. The server does the working out.
+// Plain names for the rule cards' fields; anything not listed falls back to its key in words.
+const LABELS = {
+  fy_start_year: 'Financial year starts in (e.g. 2024)', section: 'Section that applies',
+  invoice_present: 'Invoice is with the goods', ewb_present: 'E-way bill is with the goods',
+  name_spelling_error_gstin_correct: 'Name misspelt, but GSTIN is right', vehicle_no_ewb: 'Vehicle number on the e-way bill',
+  vehicle_no_actual: 'Vehicle number on the truck', covered: 'Minor error only (no detention)', paras: 'Circular paragraphs',
+  doc_date: 'Invoice date', generate_on: 'E-way bill made on', allowed: 'Can be made', age_days: 'Invoice age (days)',
+  original_generated_at: 'E-way bill made at', expires_at: 'Expires at', now: 'Now', can_extend: 'Can be extended now',
+  window_opens: 'Extension window opens', window_closes: 'Extension window closes',
+  ewb_no: 'E-way bill number', valid_format: 'Number looks right', expected_digits: 'Digits expected',
+  distance_km: 'Distance (km)', odc: 'Over-dimensional cargo', validity_start_at: 'Valid from', days: 'Valid for (days)',
+  valid_through_date: 'Valid till',
+  itc_2b: 'ITC in GSTR-2B (₹)', itc_3b: 'ITC claimed in GSTR-3B (₹)', would_trigger: 'DRC-01C notice likely',
+  excess: 'Excess ITC (₹)', excess_pct: 'Excess (%)',
+  days_late: 'Days late', nil_return: 'Nil return', turnover: 'Turnover last year (₹)', cash_tax: 'Tax paid in cash (₹)',
+  late_fee: 'Late fee (₹)', interest: 'Interest (₹)',
+  invoice_date: 'Invoice date', check_date: 'Check on', supplier_3b_filed_by_cutoff: 'Supplier filed GSTR-3B in time',
+  reversal_required: 'Credit must be reversed', supplier_cutoff: "Supplier's cut-off", reverse_by: 'Reverse by',
+  days_left: 'Days left',
+};
+const words = (k) => LABELS[k] ?? k.replaceAll('_', ' ').replace(/^./, (c) => c.toUpperCase());
+const shown = (v) => (typeof v === 'boolean' ? (v ? 'Yes' : 'No') : Array.isArray(v) ? v.join(', ')
+  : String(v).replace(/^(\d{4})-(\d\d)-(\d\d)/, '$3-$2-$1'));  // dates as dd-mm-yyyy
+const kind = (v) => (typeof v === 'boolean' ? 'checkbox' : /^\d{4}-\d\d-\d\d$/.test(v) ? 'date' : /^\d{4}-\d\d-\d\dT/.test(v) ? 'datetime-local' : 'text');
+
+export default function RuleForm({ rule }) {
+  const shape = Object.assign({}, ...[...rule.examples].reverse().map((e) => e.inputs));  // every input any example uses
+  const [values, setValues] = useState({});
+  const [on, setOn] = useState(null);
+  const [out, setOut] = useState(null);
+  const [error, setError] = useState(null);
+  const set = (k, v) => { setValues((x) => ({ ...x, [k]: v })); setOut(null); };
+  const run = async (e) => {
+    e.preventDefault();
+    const inputs = Object.fromEntries(Object.entries(values).filter(([, v]) => v !== ''));
+    try { setOut(await post(`/api/rules/${rule.id}`, { inputs, on })); setError(null); } catch (x) { setError(x.message); setOut(null); }
+  };
+
+  return (
+    <form onSubmit={run} className="card space-y-3 p-4">
+      <h2 className="text-lg font-bold text-gray-900">{rule.title}</h2>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Try an example">
+        {rule.examples.map((x) => (
+          <button key={x.name} type="button" className="min-h-8 rounded-full border border-gray-400 px-3 text-sm text-gray-800 hover:bg-gray-50"
+                  onClick={() => { setValues(x.inputs); setOn(x.as_of); setOut(null); }}>Try: {x.name}</button>
+        ))}
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {Object.entries(shape).map(([k, sample]) => (kind(sample) === 'checkbox'
+          ? <label key={k} className="flex min-h-8 items-center gap-2 text-sm text-gray-800"><input type="checkbox" className="h-6 w-6" checked={values[k] === true} onChange={(e) => set(k, e.target.checked)} />{words(k)}</label>
+          : <label key={k} className="block text-sm font-semibold text-gray-800">{words(k)}
+              <input type={kind(sample)} className="form-input-base mt-1 w-full" value={values[k] ?? ''} onChange={(e) => set(k, e.target.value)} />
+            </label>))}
+      </div>
+      <button type="submit" className="min-h-10 rounded-lg bg-accent-600 px-4 text-sm font-semibold text-white hover:bg-accent-700">Work it out</button>
+      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+      <div role="status">
+        {out && (
+          <div className="space-y-1 rounded-lg border border-gray-300 p-3 text-sm text-gray-900">
+            <p className="font-semibold">{out.explanation}</p>
+            {Object.entries(out.value).map(([k, v]) => <p key={k}>{words(k)}: <b>{shown(v)}</b></p>)}
+            <p className="text-gray-600">{out.citations.join(' · ')}</p>
+            {out.verify && <p className="text-amber-800">A CA still has to confirm this rule.</p>}
+          </div>
+        )}
+      </div>
+      <p className="text-xs text-gray-600">A calculation from a rule card, not legal advice.</p>
+    </form>
+  );
+}

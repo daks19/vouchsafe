@@ -52,7 +52,7 @@ export default function BillUpload({ busy, act, onOpen }) {
                 Its signature isn't checked here: verify the IRN on the e-invoice portal before relying on it.</span>
             </p>
           )}
-          <dl className="grid grid-cols-1 gap-y-1 text-xs">
+          <dl className="grid grid-cols-1 min-[1100px]:grid-cols-2 gap-x-6 gap-y-1 text-xs">
             {Object.entries(LABEL).map(([k, label]) => (
               <div key={k} className="flex justify-between gap-2 border-b border-gray-100 py-0.5">
                 <dt className="text-gray-500">{label}</dt>

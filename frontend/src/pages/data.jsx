@@ -1,0 +1,231 @@
+// The data pages: each is a list or a rule form over what the server computes.
+import React, { useCallback, useEffect, useState } from 'react';
+import { call, getPortfolio, getReadback, post, route } from '../api';
+import DataTable from '../components/table/DataTable';
+import SidePanel from '../components/SidePanel';
+import RuleForm from '../components/RuleForm';
+import { historyLine } from '../components/caseWords';
+import PageHeader from '../components/ui/PageHeader';
+import { istDate, istTime, htmlLang } from '../status';
+
+const INR = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0, maximumFractionDigits: 2 });
+const money = (v) => (v == null ? '' : INR.format(v));
+const dmy = (iso) => iso?.split('-').reverse().join('-') ?? '';
+const when = (iso) => `${istDate(iso)} ${istTime(iso).slice(0, 5)}`;
+const btn = 'min-h-8 rounded-lg border border-gray-400 bg-white px-3 text-sm font-semibold text-gray-800 hover:bg-gray-50 disabled:opacity-50';
+const col = (key, label, value = (r) => r[key], more = {}) => ({ key, label, value, ...more });
+const amount = (key, label, value = (r) => r[key]) => col(key, label, value, { right: true, render: (r) => money(value(r)) });
+const date = (key, label) => col(key, label, undefined, { render: (r) => <span className="whitespace-nowrap">{dmy(r[key])}</span> });
+const caseLink = (r) => r.case_id && <a className="font-semibold text-accent-700 underline" href={`#case/0/${encodeURIComponent(r.case_id)}`}>Open case</a>;
+
+function useData(path) {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState(null);
+  const load = useCallback(() => call(path).then((d) => { setData(d); setError(null); }).catch((e) => setError(e.message)), [path]);
+  useEffect(() => { load(); }, [load]);
+  return { data, error, setData, setError, loading: !data && !error };
+}
+
+function Page({ title, sub, error, actions, children }) {
+  return (
+    <main className="space-y-4 p-4 sm:p-6">
+      <h1 className="sr-only">{title}</h1>
+      <PageHeader title={title} sub={sub}>{actions}</PageHeader>
+      {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}
+      {children}
+    </main>
+  );
+}
+
+export function Portfolio({ demo }) {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState(null);
+  useEffect(() => { getPortfolio().then(setData).catch((e) => setError(e.message)); }, []);
+  const w = (k, label) => col(k, label, (r) => r.waiting?.[k], { right: true });
+  return (
+    <Page title="Portfolio" sub={`Every client, who its cases wait on, and the GSTR-3B date.${demo ? ' Fictional clients.' : ''}`} error={error}>
+      <DataTable name="portfolio" loading={!data && !error} rows={data?.clients ?? []} columns={[col('name', 'Client'), w('you', 'On you'), w('shop', 'On the shop'),
+        w('supplier', 'On suppliers'), date('gstr3b_due', 'GSTR-3B due'), col('days_left', 'Days left', undefined, { right: true })]} />
+    </Page>
+  );
+}
+
+const TABS = [['all', 'All'], ['matched', 'Matched'], ['partly', 'Partly matched'], ['amount_mismatch', 'Mismatch'], ['missing_in_2b', 'Missing in 2B'], ['missing_in_books', 'Missing in books'], ['duplicate_in_books', 'Entered twice']];
+
+export function Reconcile() {
+  const { data, error, loading } = useData('/api/reconcile');
+  const [tab, setTab] = useState('all');
+  const rows = data?.rows ?? [];
+  const side = (k, f, label, show) => col(`${k}.${f}`, label, (r) => r[k]?.[f], { render: (r) => (
+    <span className={r.differs.includes(f) ? 'rounded bg-amber-100 px-1 font-semibold text-amber-900' : ''}>
+      {r[k] ? <span className="whitespace-nowrap">{show(r[k][f])}</span> : '–'}{r.differs.includes(f) && <span className="sr-only"> (differs)</span>}
+    </span>) });
+  return (
+    <Page title="Reconciliation" sub="The shop's purchase register beside GSTR-2B. Only what differs is highlighted." error={error}>
+      <div className="no-print flex flex-wrap gap-2" role="group" aria-label="Show">
+        {TABS.map(([k, label]) => (
+          <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)}
+                  title={k === 'partly' ? 'Matched, but the invoice number or date is written differently' : undefined}
+                  className={`min-h-8 rounded-full border px-3 text-sm font-semibold ${tab === k ? 'border-accent-600 bg-accent-600 text-white' : 'border-gray-400 bg-white text-gray-800'}`}>
+            {label} {k === 'all' ? rows.length : rows.filter((r) => r.status === k).length}
+          </button>
+        ))}
+      </div>
+      <DataTable name="reconciliation" loading={loading} rows={tab === 'all' ? rows : rows.filter((r) => r.status === tab)} columns={[
+        col('supplier', 'Supplier'),
+        side('books', 'invoice_no', 'Books: invoice', (v) => v), side('books', 'date', 'Books: date', dmy), side('books', 'tax', 'Books: GST', money),
+        side('gstr2b', 'invoice_no', '2B: invoice', (v) => v), side('gstr2b', 'date', '2B: date', dmy), side('gstr2b', 'tax', '2B: GST', money),
+        col('reason', 'Why', undefined, { render: (r) => <span>{r.reason} {caseLink(r)}</span> })]} />
+    </Page>
+  );
+}
+
+const IMS = { NO_ACTION: 'No action', ACCEPTED: 'Accept', REJECTED: 'Reject', PENDING: 'Pending' };
+
+export function Ims() {
+  const { data, error, loading, setData, setError } = useData('/api/ims');
+  const [open, setOpen] = useState(null);
+  const [reason, setReason] = useState('');
+  const ready = (data?.rows ?? []).filter((r) => r.queue === 'ready' || r.queue === 'failed').length;
+  const send = async (path, body) => {
+    try { setData(await post(path, body)); setError(null); setOpen(null); } catch (e) { setError(e.message); }
+  };
+  return (
+    <Page title="IMS board" sub="Choose per invoice, then push. Pushing is SIMULATED: nothing reaches the real GST portal." error={!open && error}
+          actions={<button type="button" disabled={!ready} className="min-h-10 rounded-lg bg-accent-600 px-4 text-sm font-semibold text-white disabled:opacity-50" onClick={() => send('/api/ims/push')}>Push {ready} (simulated)</button>}>
+      <DataTable name="ims" loading={loading} rows={data?.rows ?? []} openLabel="Decide" onOpen={(r) => { setOpen(r); setReason(r.reason ?? ''); setError(null); }} columns={[
+        col('trdnm', 'Supplier'), col('inum', 'Invoice'), col('doc_type', 'Type'), date('date', 'Date'), amount('tax', 'GST'),
+        amount('reversal', 'ITC to reduce'), col('action', 'On the portal', (r) => IMS[r.action]),
+        col('chosen', 'Your choice', (r) => (r.chosen ? `${IMS[r.chosen]} (${r.queue})${r.error ? ` ${r.error}` : ''}` : ''))]} />
+      {open && (
+        <SidePanel title={`${open.trdnm} ${open.inum}`} onClose={() => setOpen(null)}>
+          <p className="text-sm text-gray-700">GST {money(open.tax)} · now: {IMS[open.action]}</p>
+          <label className="mt-3 block text-sm font-semibold text-gray-800">Reason (needed for Reject and Pending)
+            <input className="form-input-base mt-1 w-full" value={reason} onChange={(e) => setReason(e.target.value)} />
+          </label>
+          {error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
+          <div className="mt-3 flex flex-wrap gap-2">
+            {Object.entries(IMS).map(([k, label]) => <button key={k} type="button" className={btn} onClick={() => send('/api/ims', { key: open.key, action: k, reason })}>{label}</button>)}
+          </div>
+        </SidePanel>
+      )}
+    </Page>
+  );
+}
+
+export function Suppliers() {
+  const { data, error, loading } = useData('/api/suppliers');
+  const [open, setOpen] = useState(null);
+  return (
+    <Page title="Vendor chase list" sub="Credit at risk per supplier and every message sent. A late filing is not a sign of fraud." error={error}>
+      <DataTable name="suppliers" loading={loading} rows={data?.suppliers ?? []} onOpen={setOpen} openLabel="History" columns={[
+        col('supplier', 'Supplier'), col('status', 'Filing'), col('bills', 'Bills', undefined, { right: true }),
+        col('problems', 'With a problem', undefined, { right: true }), amount('at_risk', 'Credit at risk')]} />
+      {open && (
+        <SidePanel title={open.supplier} onClose={() => setOpen(null)}>
+          {open.history.length
+            ? <ol className="space-y-2 text-sm">{open.history.map((e, i) => <li key={i}><time className="text-gray-600">{when(e.at)}</time><br />{e.summary}</li>)}</ol>
+            : <p className="text-sm text-gray-600">No message has been sent. Messages are approved on the case.</p>}
+        </SidePanel>
+      )}
+    </Page>
+  );
+}
+
+export function Deadlines() {
+  const { data, error, loading } = useData('/api/deadlines');
+  const rules = useData('/api/rules');
+  const fee = rules.data?.rules.find((r) => r.id === 'gst.late_fee');
+  const calendar = () => Object.assign(document.createElement('a'), { href: route('/api/deadlines.ics'), download: '' }).click();
+  return (
+    <Page title="Deadlines" sub="From the filing-calendar rule card. Check the portal for any extension." error={error}
+          actions={<button type="button" className={btn} onClick={calendar}>Add to calendar (.ics)</button>}>
+      <DataTable name="deadlines" loading={loading} rows={data?.rows ?? []} columns={[col('form', 'Return'), col('period', 'For'), date('due', 'Due'),
+        col('days_left', 'Days left', undefined, { right: true, render: (r) => r.days_left < 0
+          ? <strong className="text-red-700">{-r.days_left} day{r.days_left === -1 ? '' : 's'} late</strong>
+          : r.days_left === 0 ? 'Due today' : r.days_left })]} />
+      {fee && <RuleForm rule={fee} />}
+    </Page>
+  );
+}
+
+function Rules({ title, sub, pick }) {
+  const { data, error } = useData('/api/rules');
+  return (
+    <Page title={title} sub={sub} error={error}>
+      {(data?.rules ?? []).filter((r) => pick(r.id)).map((r) => <RuleForm key={r.id} rule={r} />)}
+    </Page>
+  );
+}
+export const Eway = () => <Rules key="eway" title="E-way bill checks" sub="The five e-way bill rule cards." pick={(id) => id.startsWith('ewb.')} />;
+export const Notices = () => <Rules key="notices" title="Rule 37A and notices" sub="Reversal dates, the DRC-01C check and which section applies. For the CA to read, not advice." pick={(id) => ['itc.rule_37a', 'gst.drc01c_trigger', 'demand.section'].includes(id)} />;
+
+const TODO = { missing_in_books: 'Get the bill from the shop', missing_in_2b: 'Supplier has to report it', amount_mismatch: 'Supplier or shop has to correct it', duplicate_in_books: 'Remove the second entry' };
+
+export function Missing() {
+  const { data, error, loading } = useData('/api/reconcile');
+  const rows = (data?.rows ?? []).filter((r) => TODO[r.status]);
+  return (
+    <Page title="Still missing this month" sub="What is left before the books and GSTR-2B agree." error={error}>
+      <DataTable name="still-missing" loading={loading} rows={rows} empty="Nothing is missing." columns={[col('todo', 'To do', (r) => TODO[r.status]), col('supplier', 'Supplier'),
+        col('invoice', 'Invoice', (r) => (r.books ?? r.gstr2b).invoice_no), amount('tax', 'GST', (r) => (r.books ?? r.gstr2b).tax), col('case', 'Case', (r) => r.case_id ?? '', { render: caseLink })]} />
+    </Page>
+  );
+}
+
+export function ReturnPack() {
+  const { data, error, loading } = useData('/api/reconcile');
+  const [back, setBack] = useState(null);
+  useEffect(() => { getReadback().then(setBack).catch(() => setBack(null)); }, []);
+  return (
+    <Page title="Return pack" sub="The input-credit figures for GSTR-3B, prepared for the CA. Nothing is filed." error={error}>
+      <DataTable name="return-pack" loading={loading} rows={data?.itc ?? []} columns={[col('line', 'Input tax credit'), col('bills', 'Bills', undefined, { right: true }),
+        amount('igst', 'IGST'), amount('cgst', 'CGST'), amount('sgst', 'SGST')]} />
+      {back && (
+        <section className="card p-4">
+          <h2 className="mb-2 font-bold text-gray-900">In the owner's words</h2>
+          <p lang={htmlLang(back.lang)} className="whitespace-pre-line text-sm text-gray-900">{back.text}</p>
+        </section>
+      )}
+    </Page>
+  );
+}
+
+export function Audit() {
+  const { data, error, loading } = useData('/api/audit');
+  const [said, setSaid] = useState('');
+  const check = async (file) => {
+    try {
+      const copy = JSON.parse(await file.text());
+      const r = await post('/api/audit/verify', { events: copy.events, fingerprint: copy.fingerprint });
+      setSaid(r.ok ? 'The copy agrees with its fingerprint.' : `Changed: it stops agreeing at event ${r.first_bad + 1}.`);
+    } catch (e) { setSaid(`Could not check that file: ${e.message}`); }
+  };
+  const download = () => {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }));
+    Object.assign(document.createElement('a'), { href: url, download: 'audit-trail.json' }).click();
+    URL.revokeObjectURL(url);
+  };
+  return (
+    <Page title="Audit trail" sub="Every event, each carrying the fingerprint of the one before." error={error}
+          actions={<>
+            <button type="button" className={btn} disabled={!data} onClick={download}>Download</button>
+            <label className={`${btn} inline-flex cursor-pointer items-center focus-within:outline-2`}>Verify a copy<input type="file" accept="application/json" className="sr-only" onChange={(e) => e.target.files[0] && check(e.target.files[0])} /></label>
+          </>}>
+      <p role="status" className="text-sm font-semibold text-gray-900">{said}</p>
+      {data && <p className="text-xs text-gray-600">Fingerprint: <span className="break-all font-mono">{data.fingerprint}</span></p>}
+      <DataTable name="audit" loading={loading} rows={data?.events ?? []} columns={[col('at', 'When', undefined, { render: (r) => when(r.at) }), col('case_id', 'Case'), col('kind', 'What', undefined, { render: (r) => historyLine(r) ?? r.summary }), col('summary', 'As recorded')]} />
+    </Page>
+  );
+}
+
+export function Conversations() {
+  const { data, error, loading } = useData('/api/conversations');
+  return (
+    <Page title="Conversations" sub="Every message sent and reply heard, across cases." error={error}>
+      <DataTable name="conversations" loading={loading} rows={data?.messages ?? []} empty="No message has been sent yet. Approve one on a case."
+                 columns={[col('at', 'When', undefined, { render: (r) => when(r.at) }), col('person', 'Person'), col('language', 'Language'), col('direction', 'Direction'),
+                   col('text', 'Message', undefined, { render: (r) => <span>{r.text} {caseLink(r)}</span> })]} />
+    </Page>
+  );
+}

@@ -16,6 +16,11 @@ import ReadBack from './components/ReadBack';
 import { CostsAndJobs, ImsList, NotChased } from './components/Worklists';
 import DemoGuide from './components/DemoGuide';
 import Proof from './components/Proof';
+import { caseFromHash, useHash } from './pages/Today';
+import Shell from './components/Shell';
+import PageHeader from './components/ui/PageHeader';
+import { PAGES } from './pages';
+import { routeFor } from './route';
 
 const POLL_MS = 2000;
 
@@ -24,7 +29,7 @@ function Workspace({ account }) {
   const demo = !account;
   const [data, setData] = useState(null);
   const [clients, setClients] = useState([]);
-  const [selectedId, setSelectedId] = useState(null);
+  const [selectedId, setSelectedId] = useState(() => caseFromHash()?.case ?? null);
   const [detail, setDetail] = useState(null);
   const [error, setError] = useState(null);
   const [toast, setToast] = useState(null);
@@ -114,7 +119,7 @@ function Workspace({ account }) {
       )}
       {done && !busy && !(toast || data?.last_error) && (
         <div role="status" className="no-print fixed bottom-6 right-6 z-10 max-w-md animate-fade-in-up inline-flex items-start gap-2 rounded-xl bg-emerald-700 px-4 py-3 text-sm text-white shadow-lg">
-          <CheckCircle2 aria-hidden="true" className="mt-0.5 w-4 h-4 shrink-0" /><span>{done}</span>
+          <CheckCircle2 aria-hidden="true" className="mt-0.5 w-4 h-4 shrink-0" /><span className="line-clamp-3">{done}</span>
         </div>
       )}
       {(toast || data?.last_error) && (
@@ -126,7 +131,7 @@ function Workspace({ account }) {
       <header ref={header} className={`no-print border-b border-gray-200 bg-white/90 backdrop-blur px-6 py-3 flex flex-wrap items-center gap-x-4 gap-y-2 ${guide === null ? 'min-[900px]:sticky min-[900px]:top-0 z-30' : ''}`}>
         <div className="flex items-center gap-2.5">
           <span aria-hidden="true" className="grid h-8 w-8 place-items-center rounded-lg bg-accent-600 font-display text-lg font-bold text-white">V</span>
-          <h1 className="text-xl font-display font-bold text-gray-900">Vouchsafe <span className="font-medium text-gray-400">CA workspace</span></h1>
+          <h1 className="text-xl font-display font-bold text-gray-900 focus:outline-none">Vouchsafe <span className="font-medium text-gray-400">CA workspace</span></h1>
         </div>
         {demo && client && <p className="text-sm text-gray-600 border-l border-gray-200 pl-4">Client: <span className="font-semibold text-gray-900">{client.name}</span></p>}
         {account && <ClientSwitcher account={account} />}
@@ -146,6 +151,7 @@ function Workspace({ account }) {
           )}
         </div>
       </header>
+      <div className="px-6 pt-5"><PageHeader title="Cases" sub="Each case is a bill where the shop's books and the GST portal don't agree." /></div>
       <main className={`p-6 grid gap-5 grid-cols-1 animate-fade-in-up min-[900px]:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] ${demo ? 'min-[1440px]:grid-cols-[224px_minmax(0,1.2fr)_minmax(0,1fr)]' : ''}`}>
         {demo && <div className="hidden min-[1440px]:block"><ClientList clients={clients} /></div>}
         <section className="space-y-5" aria-label="Cases">
@@ -171,13 +177,13 @@ function Workspace({ account }) {
             ? <CaseDetail key={detail.case_id} detail={detail} busy={busy} channel={data?.channel} demo={demo}
                           onApprove={(approve, sha256, more) => on('approve')({ approve, sha256, ...more })}
                           onAskOwner={() => act(async () => { await caseAction(selectedId, 'ask-owner'); return "Sent to the owner's phone: they tap Send or Don't send."; })}
-                          onDecide={on('decide')} onRetry={() => on('retry')()} />
+                          onDecide={on('decide')} onRetry={() => on('retry')()} onCheck={() => on('check')({ run: data?.run })} />
             : <div className="flex flex-col items-center gap-3 py-10 text-center text-gray-500">
                 <span aria-hidden="true" className="grid h-12 w-12 place-items-center rounded-full bg-accent-100 text-accent-700"><MousePointerClick className="w-6 h-6" /></span>
                 <p className="text-base font-medium">Select a case to see what it is waiting for.</p>
               </div>}
           <DemoControls detail={detail} busy={busy} demo={demo}
-                        onDay={() => on('day')({ run: data?.run })} onCheck={() => on('check')({ run: data?.run })} onReply={(text) => on('reply')({ text, run: data?.run })}
+                        onDay={() => on('day')({ run: data?.run })} onReply={(text) => on('reply')({ text, run: data?.run })}
                         onReset={() => window.confirm('Start every case over?') && act(async () => { await post('/api/reset'); setDetail(null); setSelectedId(null); })} />
         </section>
       </main>
@@ -189,7 +195,7 @@ const pill = 'inline-flex whitespace-nowrap items-center gap-1.5 rounded-lg bord
 
 function ClientSwitcher({ account }) {
   return (
-    <div className="flex items-center gap-2 border-l border-gray-200 pl-4 text-sm text-gray-600">
+    <div className="flex flex-wrap items-center gap-2 text-sm text-gray-600 sm:border-l sm:border-gray-200 sm:pl-4">
       <label htmlFor="client-pick">Client:</label>
       <select id="client-pick" className="form-input-base py-1.5 font-semibold text-gray-900" value={account.clientId}
               onChange={(e) => account.onSwitch(Number(e.target.value))}>
@@ -240,6 +246,7 @@ export default function App() {
   const [view, setView] = useState(null);   // null: the client's cases; 'add': new client; 'files': its uploads
   const [version, setVersion] = useState(0); // new files restart the client's workspace on the server
   const [error, setError] = useState(null);
+  const hash = useHash();  // '#today', or '#case/<client>/<case>' from the Today page
 
   const choose = (id, list = clients) => {
     setWorkspace(id); lastClient.set(id); setClientId(id);
@@ -255,19 +262,17 @@ export default function App() {
       if (!u) return;
       const cs = await getMyClients();
       setClients(cs);
-      if (cs.length) choose(cs.some((c) => c.id === lastClient.get()) ? lastClient.get() : cs[0].id, cs);
+      const want = caseFromHash()?.client ?? lastClient.get();
+      if (cs.length) choose(cs.some((c) => c.id === want) ? want : cs[0].id, cs);
     } catch (e) {
       setError(e.message);
     }
   };
   useEffect(() => { load(); }, []);  // eslint-disable-line react-hooks/exhaustive-deps
-  // the public demo opens on the landing page; #demo is the sample workspace (the back button returns to the landing)
-  const [demoOpen, setDemoOpen] = useState(() => window.location.hash === '#demo');
-  useEffect(() => {
-    const on = () => setDemoOpen(window.location.hash === '#demo');
-    window.addEventListener('hashchange', on);
-    return () => window.removeEventListener('hashchange', on);
-  }, []);
+  // choosing a page in the menu leaves the add-client, files and people screens
+  const shown = useRef(hash);
+  useEffect(() => { if (shown.current !== hash) { shown.current = hash; setView(null); } }, [hash]);
+  useEffect(() => { const c = caseFromHash(); if (c && clients.some((x) => x.id === c.client) && c.client !== clientId) choose(c.client); }, [hash]);  // eslint-disable-line react-hooks/exhaustive-deps
 
   const signedOut = () => { setWorkspace(null); setClientId(null); setClients([]); setView(null); setMe(null); };
   const added = (c) => { const list = [...clients.filter((x) => x.id !== c.id), c]; setClients(list); choose(c.id, list); };
@@ -283,12 +288,19 @@ export default function App() {
 
   if (error) return <p role="alert" className="p-6 text-red-700">{error}</p>;
   if (mode === null || (mode === 'real' && me === undefined)) return <p className="p-6 text-gray-500">Loading…</p>;
-  if (mode !== 'real') return demoOpen ? <Workspace /> : <Landing onOpen={() => { window.location.hash = 'demo'; window.scrollTo(0, 0); }} />;
-  if (!me) return <SignIn onDone={load} />;
-  if (view === 'add') return (
+  const real = mode === 'real';
+  if (real && !me) return <SignIn onDone={load} />;
+  const pages = PAGES.filter((p) => p.mode === 'both' || p.mode === (real ? 'real' : 'demo'));
+  const page = pages.find((p) => p.path === routeFor(hash, real));
+  // the public demo opens on the landing page (the back button returns to it)
+  if (!real && !page) return <Landing onOpen={() => { window.location.hash = 'demo'; window.scrollTo(0, 0); }} />;
+  const shell = (children, current = page?.path ?? 'cases') => <Shell pages={pages} current={current}>{children}</Shell>;
+  if (page?.component) return shell(<page.component demo={!real} />);
+  if (!real) return shell(<Workspace />);
+  if (view === 'add') return shell(
     <><Bar account={account} /><AddClient onAdded={added} onCancel={() => (clientId == null ? setView(null) : choose(clientId))} /></>
   );
-  if (clientId == null) return (
+  if (clientId == null) return shell(
     <><Bar account={account} />
       <main className="px-6 py-16 flex justify-center">
         <div className="card max-w-md p-6 space-y-4 text-center">
@@ -303,18 +315,18 @@ export default function App() {
       </main>
     </>
   );
-  if (view === 'people') return (
+  if (view === 'people') return shell(
     <><Bar account={account} />
       <People client={account.client} />
       <p className="text-center"><button type="button" className={pill} onClick={() => setView(null)}>Back to the cases</button></p>
     </>
   );
-  if (view === 'files') return (
+  if (view === 'files') return shell(
     <><Bar account={account} />
       <ClientFiles client={account.client}
                    onChanged={(c) => { setClients(clients.map((x) => (x.id === c.id ? { ...x, ...c } : x))); setVersion(version + 1); }}
                    onOpen={() => setView(null)} />
     </>
   );
-  return <Workspace key={`${clientId}-${version}`} account={account} />;
+  return shell(<Workspace key={`${clientId}-${version}`} account={account} />);
 }

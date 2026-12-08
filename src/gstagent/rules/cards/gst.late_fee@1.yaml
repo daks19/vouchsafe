@@ -1,0 +1,25 @@
+id: gst.late_fee
+version: 1
+title: Late fee and interest for a late GSTR-3B (Sections 47 and 50)
+effective_from: 2021-06-01
+selects_on: the first day of the tax period
+params:
+  per_day: "50"        # CGST 25 + SGST 25
+  per_day_nil: "20"    # CGST 10 + SGST 10
+  cap_nil: "500"
+  caps_by_turnover: [["15000000", "2000"], ["50000000", "5000"], [null, "10000"]]   # [turnover up to, cap]
+  interest_pct_per_year: "18"
+citations:
+  - "CGST Act s.47 (late fee) read with Notifications 19/2021-CT and 20/2021-CT (reduced fee and caps)"
+  - "CGST Act s.50(1) and Notification 13/2017-CT (interest 18% a year on tax paid late in cash)"
+verify_before_release: true
+notes: >-
+  Needs a CA check before use. Waivers and amnesty notifications are not applied. Interest is on the tax paid
+  in cash after the due date.
+examples:
+  - {name: ten days late small shop, as_of: 2026-10-01, inputs: {days_late: 10, nil_return: false, turnover: "9000000", cash_tax: "10000"},
+     expect: {late_fee: "500", interest: "49.32"}}
+  - {name: nil return capped, as_of: 2026-10-01, inputs: {days_late: 90, nil_return: true, turnover: "9000000", cash_tax: "0"},
+     expect: {late_fee: "500", interest: "0.00"}}
+  - {name: large shop long delay, as_of: 2026-10-01, inputs: {days_late: 300, nil_return: false, turnover: "90000000", cash_tax: "100000"},
+     expect: {late_fee: "10000", interest: "14794.52"}}

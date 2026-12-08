@@ -501,3 +501,17 @@ def tds_contractor(card: RuleCard, i: dict) -> tuple[dict, str]:
     tds = (base * rate / 100).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
     return ({"tds": tds, "base": base, "rate": rate, "payment_code": code},
             f"Deduct {rupees(tds)} ({rate}% of {rupees(base)}, GST excluded) because the {why}.")
+
+
+@rule("gst.late_fee")
+def late_fee(card: RuleCard, i: dict) -> tuple[dict, str]:
+    p = card.params
+    days = max(0, int(i["days_late"]))
+    nil = i["nil_return"] in (True, "true")
+    turnover, cash = D(i["turnover"]), D(i["cash_tax"])
+    cap = D(p["cap_nil"]) if nil else next(D(c) for upto, c in p["caps_by_turnover"]
+                                          if upto is None or turnover <= D(upto))
+    fee = min(D(p["per_day_nil" if nil else "per_day"]) * days, cap)
+    interest = (cash * D(p["interest_pct_per_year"]) / 100 * days / 365).quantize(D("0.01"))
+    return ({"late_fee": str(fee), "interest": str(interest)},
+            f"{days} days late: late fee {rupees(fee)} (capped at {rupees(cap)}), interest {rupees(interest)}.")

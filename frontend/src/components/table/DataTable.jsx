@@ -1,0 +1,70 @@
+import React, { useMemo, useState } from 'react';
+import { ArrowDown, ArrowUp, Download, Printer, Search } from 'lucide-react';
+
+// One list: native table, search, a sort button in each header, CSV export and Print. A row can open a side panel.
+// columns: { key, label, value(row) -> text or number, render?(row), right? }
+const cell = (v) => {
+  const s = String(v ?? '');
+  const safe = /^[=+\-@\t\r]/.test(s) && Number.isNaN(Number(s)) ? `'${s}` : s;  // spreadsheets run a leading = as a formula
+  return `"${safe.replaceAll('"', '""')}"`;
+};
+const tool = 'inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-gray-400 bg-white px-3 text-sm font-semibold text-gray-800 hover:bg-gray-50';
+
+export default function DataTable({ columns, rows, name, empty = 'Nothing here.', onOpen, openLabel = 'Open', loading }) {
+  const [sort, setSort] = useState(null);  // [key, 1 | -1]
+  const [query, setQuery] = useState('');
+  const q = query.trim().toLowerCase();
+  const found = rows.filter((r) => !q || columns.some((c) => String(c.value(r) ?? '').toLowerCase().includes(q)));
+  const by = sort && columns.find((c) => c.key === sort[0]).value;
+  const shown = useMemo(() => (by ? [...found].sort((a, b) => sort[1] * String(by(a) ?? '').localeCompare(String(by(b) ?? ''), 'en-IN', { numeric: true })) : found), [found, by, sort]);
+  const csv = () => {
+    const text = [columns.map((c) => cell(c.label)), ...shown.map((r) => columns.map((c) => cell(c.value(r))))].map((l) => l.join(',')).join('\r\n');
+    const url = URL.createObjectURL(new Blob(['﻿' + text], { type: 'text/csv' }));
+    Object.assign(document.createElement('a'), { href: url, download: `${name}.csv` }).click();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <div className="card overflow-hidden" aria-busy={loading}>
+      <div className="no-print flex flex-wrap items-center gap-2 p-3">
+        <label className="relative min-w-40 flex-1 max-w-xs">
+          <span className="sr-only">Search</span>
+          <Search aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
+          <input className="form-input-base w-full py-1.5 text-sm" style={{ paddingLeft: '2rem' }} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search" />
+        </label>
+        <span className="text-sm text-gray-600" role="status">{shown.length} of {rows.length}</span>
+        <button type="button" className={`${tool} ml-auto`} onClick={csv}><Download aria-hidden="true" className="h-4 w-4" />CSV</button>
+        <button type="button" className={tool} onClick={() => window.print()}><Printer aria-hidden="true" className="h-4 w-4" />Print</button>
+      </div>
+      <div className="relative overflow-x-auto">
+        <table className="w-full text-sm">
+          <caption className="sr-only">{name}</caption>
+          <thead className="bg-gray-50 text-gray-700">
+            <tr>
+              {columns.map((c) => {
+                const on = sort?.[0] === c.key;
+                return (
+                  <th key={c.key} scope="col" aria-sort={on ? (sort[1] > 0 ? 'ascending' : 'descending') : undefined} className={`px-3 py-2 ${c.right ? 'text-right' : 'text-left'}`}>
+                    <button type="button" className="inline-flex min-h-6 items-center gap-1 font-semibold" onClick={() => setSort([c.key, on ? -sort[1] : 1])}>
+                      {c.label}{on && (sort[1] > 0 ? <ArrowUp aria-hidden="true" className="h-3 w-3" /> : <ArrowDown aria-hidden="true" className="h-3 w-3" />)}
+                    </button>
+                  </th>
+                );
+              })}
+              {onOpen && <th className="no-print px-3 py-2"><span className="sr-only">{openLabel}</span></th>}
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map((r, i) => (
+              <tr key={i} className="border-t border-gray-100 align-top">
+                {columns.map((c) => <td key={c.key} className={`px-3 py-2 ${c.right ? 'text-right' : ''}`}>{c.render ? c.render(r) : c.value(r)}</td>)}
+                {onOpen && <td className="no-print px-3 py-2 text-right"><button type="button" className={tool} onClick={() => onOpen(r)}>{openLabel}</button></td>}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {!shown.length && <p className="p-4 text-sm text-gray-600">{loading ? 'Loading…' : empty}</p>}
+    </div>
+  );
+}

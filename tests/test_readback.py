@@ -14,7 +14,8 @@ def client():
 
 def test_read_back_lists_what_is_held_and_what_moves_to_a_later_month():
     c = client()
-    text = c.get("/api/readback").json()["text"]
+    rb = c.get("/api/readback").json()
+    text = rb["text_en"] or rb["text"]  # the demo shows the recorded Tamil, with the English beside it
     assert "31 bills match what your suppliers filed, with GST of ₹1,61,970.50" in text  # W3's 3 bills not counted
     assert "Chamundi Packaging: 3 bills, GST ₹16,047" in text and "BE/6074: GST ₹4,320 not claimed" in text
     assert "SIMULATED" in text and "later month" not in text
@@ -30,7 +31,7 @@ def test_read_back_lists_what_is_held_and_what_moves_to_a_later_month():
 def test_owner_confirms_only_the_text_shown_and_only_while_it_still_holds():
     c = client()
     rb = c.get("/api/readback").json()
-    assert not rb["confirmed"] and rb["note"]  # offline: shown in English, with a note saying so
+    assert not rb["confirmed"] and rb["lang"] == "ta-IN" and rb["text_en"]  # offline: the recorded Tamil
     assert c.post("/api/readback/confirm", json={"sha256": "other"}).status_code == 409
     assert c.post("/api/readback/confirm", json={"sha256": rb["sha256"]}).json()["confirmed"]
     assert c.get("/api/readback").json()["confirmed"]
@@ -38,7 +39,7 @@ def test_owner_confirms_only_the_text_shown_and_only_while_it_still_holds():
     c.post("/api/bills", content=(dashboard.SAMPLE_BILLS / "nandi_missing_in_2b.png").read_bytes(),
            headers={"content-type": "image/png"})  # a new case: the confirmed text no longer holds
     rb2 = c.get("/api/readback").json()
-    assert not rb2["confirmed"] and "NH/2291" in rb2["text"]
+    assert not rb2["confirmed"] and "NH/2291" in rb2["text"] and rb2["note"]  # new text, no record: English
 
 
 def test_translation_must_carry_exactly_the_same_numbers():

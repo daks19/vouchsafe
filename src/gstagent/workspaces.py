@@ -24,6 +24,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from gstagent import data, gstin, language, portfolio
+from gstagent import today as today_page
 from gstagent.accounts import SESSION_DAYS, AccountError, Store, Throttle
 from gstagent.agent.cases import CAFE_HELPER
 from gstagent.channels import live, telegram
@@ -321,24 +322,35 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
     def me(request: Request):
         return signed_in(request)
 
-    @app.get("/api/portfolio")
-    def my_portfolio(request: Request):
-        """This CA's clients, needing you first, then by GSTR-3B date. Counts come only from a client already
-        opened since the server started: listing never opens a workspace (that would send a real client's text
-        to the AI)."""
-        rows, today = [], date.today()  # one today for every row (the sample's cases keep their own demo date)
+    def my_clients(request: Request) -> tuple[list[dict], list]:
+        """This CA's portfolio rows, and the cases of each client already opened since the server started. Never
+        opens a workspace: that would send a real client's text to the AI just to list it."""
+        rows, opened, today = [], [], date.today()  # one today for every row
         for c in store.clients_of(signed_in(request)["id"]):
             shop = shop_of(c)
             with spaces_lock:
                 ws = spaces.get(c["id"])
+            cases = None
             if ws is not None:
                 with ws.state.lock:
-                    statuses = ws.state.statuses()
-            else:
-                statuses = None
-            rows.append(portfolio.row(c["name"], statuses, shop.profile.scheme.value, shop.profile.state_code,
-                                      shop.period, today, client_id=c["id"], ready=shop.ready()))
-        return {"today": today.isoformat(), "clients": portfolio.ranked(rows)}
+                    cases = ws.state.today()
+            rows.append(portfolio.row(c["name"], None if cases is None else [st for _, st, _ in cases],
+                                      shop.profile.scheme.value, shop.profile.state_code, shop.period, today,
+                                      client_id=c["id"], ready=shop.ready()))
+            if cases is not None:
+                opened.append((rows[-1], cases))
+        return rows, opened
+
+    @app.get("/api/portfolio")
+    def my_portfolio(request: Request):
+        """This CA's clients, needing you first, then by GSTR-3B date. Counts only clients already opened."""
+        return {"today": date.today().isoformat(), "clients": portfolio.ranked(my_clients(request)[0])}
+
+    @app.get("/api/today")
+    def my_today(request: Request):
+        """This CA's morning across clients: what needs them, the next GSTR-3B dates, the latest replies."""
+        rows, opened = my_clients(request)
+        return today_page.build(portfolio.ranked(rows), opened, date.today())
 
     @app.get("/api/clients")
     def clients(request: Request):

@@ -5,9 +5,9 @@ const id = (caseId) => encodeURIComponent(caseId);
 // Real mode: a client's workspace lives at /api/w/<client id>/...; account calls stay at /api/.
 let workspace = null;
 export const setWorkspace = (clientId) => { workspace = clientId == null ? null : `/api/w/${clientId}`; };
-const route = (path) => (workspace && !/^\/api\/(auth|me|mode|clients)\b/.test(path) ? workspace + path.slice(4) : path);
+export const route = (path) => (workspace && !/^\/api\/(auth|me|mode|clients|portfolio|today)\b/.test(path) ? workspace + path.slice(4) : path);
 
-async function call(path, options) {
+export async function call(path, options) {
   const r = await fetch(route(path), options);
   const body = await r.json().catch(() => ({}));
   if (!r.ok) {
@@ -37,6 +37,9 @@ export const reportCancelled = (clientId, body) => post(`/api/clients/${clientId
 export const uploadClientFile = (clientId, kind, file) =>
   call(`/api/clients/${clientId}/${kind}`, { method: 'PUT', headers: { 'Content-Type': 'application/octet-stream' }, body: file });
 
+export const getPortfolio = () => call('/api/portfolio');
+export const getToday = () => call('/api/today');  // across every client
+
 // one client's workspace
 export const getCases = () => call('/api/cases');
 export const getClients = () => call('/api/clients');
@@ -48,6 +51,8 @@ export const getReadback = () => call('/api/readback');
 export const getImsList = () => call('/api/ims-list');
 export const getProof = () => call('/api/proof');
 export const getCosts = () => call('/api/costs');
+export const getOwner = (lang) => call(lang ? `/api/owner?lang=${lang}` : '/api/owner');
+export const ownerAudio = (card, lang) => route(`/api/owner/speak?card=${id(card)}&lang=${lang}`);
 export const getHistory = (caseId) => call(`/api/cases/${id(caseId)}/history`);
 export const confirmReadback = (sha256) => post('/api/readback/confirm', { sha256 });
 export const sendReadback = (sha256) => post('/api/readback/send', { sha256 });

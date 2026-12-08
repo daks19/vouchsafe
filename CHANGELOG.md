@@ -5,6 +5,14 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Added
+- The new pages (Today, menu, Cases, Owner view, data pages) now carry the real-mode month fixes: the read-back never
+  counts an invoice the CA rejected, and the portfolio uses the client names the CA gave.
+- The offline demo now has all 11 languages: the Owner view, its buttons, the read-back and the first messages no longer fall back to English.
+- **Data pages**: Portfolio, Reconciliation, Still missing, IMS board (push is simulated), Vendor chase, Return pack, Deadlines with calendar file and late-fee calculator, 37A and notice checks, E-way bill checks, Conversations, Audit trail with Verify. Lists have search, sorting, CSV and Print. The offline demo shows the recorded Tamil, Hindi and Kannada.
+- **Owner view** (`#owner`): the shop owner's phone screen in the language they pick: next return due, bills held back, credit not claimed, messages waiting for their yes with big Send / Don't send, and the read-back. Every figure is computed; a translation must carry the same numbers or the card stays English.
+- **Cases page** shows the issue in plain words, who acts next and one main button; rules, hashes and long texts sit behind *Details*. Changes are announced to screen readers. The demo guide no longer reads as if a step already happened.
+- **Page menu**: Today and Cases in a left menu (a row on phones) with Ctrl K page search. Pages are listed once in `frontend/src/pages.js`. The case list starts higher on a projector.
+- **Today page** (`#today`, `GET /api/today`, `today.py`): the CA's first screen. Four filter tiles (Needs you, Due this week, Waiting on shop, Waiting on supplier), a work queue with one reason line and an *Open case* button per case, the next 3 GSTR-3B dates from `gst.filing_calendar`, and the latest shop and supplier replies with how each was read. Case links are `#case/<client>/<case>`. Real mode details only clients already opened.
 - **Report a cancelled supplier** (real mode, the client's Files screen): when the GST portal shows a supplier's
   registration cancelled from a past date, the CA enters the GSTIN and the date; a W3 case opens for that client's
   bills from that date, with the evidence pack. The history says who reported it. Several suppliers per client.
@@ -31,6 +39,14 @@ All notable changes to this project. Newest first. Dates are when the work lande
 - Every approval, CA decision and read-back confirmation records who pressed it.
 - Telegram links expire after 48 hours; a linked person can be unlinked. `SIGNUP_CODES` limits sign-up to invited CAs.
 
+
+### Fixed
+- Conversations: the person a message went to and the message itself (was the supplier's name and a log line).
+- Deadlines: a late return reads "N days late", not a minus number.
+- E-way, notice and late-fee forms: plain field names and Yes/No answers; dates as dd-mm-yyyy.
+- Audit trail: each event in plain words, with what was recorded beside it.
+- Owner view opens in the owner's own language (was English, or the last language picked for any client).
+- Real mode: the client bar (People, Files, Add client) wraps on a phone instead of running off the screen.
 ### Changed
 - **Number guard:** translations never see a figure (amounts, dates, invoice numbers go as tokens and come back in place); digits glued to letters (`Rs.83160`) and scale words (`lakh`, `crore`, in each script) the facts don't use are blocked; a translation must carry exactly the English draft's figures.
 - A real client's text can no longer reach a free AI tier through the People page or an incoming Telegram message; with `PAID_LLM=yes` a busy model never falls back to another provider's free tier.
