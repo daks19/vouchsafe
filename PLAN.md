@@ -139,9 +139,9 @@ left, and what the next person should do first. Keep each entry to a few lines; 
 - Clicked through offline (demo): all 14 menu pages load with no console errors and no failed calls; none scrolls
   sideways at 375px. Owner view in Tamil, Hindi, Bengali and Odia; W1 approve shows in Conversations and the audit
   trail; late-fee and e-way checks give answers.
-- **Seen, not fixed:** Conversations shows the supplier under "Person" (the message went to Manju) and the log note
-  instead of the message; Deadlines shows "-1" days left for a late return; e-way and rule forms show raw field names
-  ("Ewb present", "Covered: true"); the audit trail shows event codes (`case.open`). **Not checked:** real mode.
+- Then fixed what the click-through found: Conversations shows who the message went to and the message itself;
+  Deadlines says "N days late"; rule forms use plain labels and Yes/No; the audit trail says what happened in words
+  (the recorded text stays beside it). **Not checked:** real mode.
 - **Not built:** Bill inbox page, Impact, Settings, Ask.
 
 ### 2026-12-08 (every language in the demo) · Shai

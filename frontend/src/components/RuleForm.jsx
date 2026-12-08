@@ -2,7 +2,29 @@ import React, { useState } from 'react';
 import { post } from '../api';
 
 // A form built from a rule card's own examples, with the answer and its citation. The server does the working out.
-const words = (k) => k.replaceAll('_', ' ').replace(/^./, (c) => c.toUpperCase());
+// Plain names for the rule cards' fields; anything not listed falls back to its key in words.
+const LABELS = {
+  fy_start_year: 'Financial year starts in (e.g. 2024)', section: 'Section that applies',
+  invoice_present: 'Invoice is with the goods', ewb_present: 'E-way bill is with the goods',
+  name_spelling_error_gstin_correct: 'Name misspelt, but GSTIN is right', vehicle_no_ewb: 'Vehicle number on the e-way bill',
+  vehicle_no_actual: 'Vehicle number on the truck', covered: 'Minor error only (no detention)', paras: 'Circular paragraphs',
+  doc_date: 'Invoice date', generate_on: 'E-way bill made on', allowed: 'Can be made', age_days: 'Invoice age (days)',
+  original_generated_at: 'E-way bill made at', expires_at: 'Expires at', now: 'Now', can_extend: 'Can be extended now',
+  window_opens: 'Extension window opens', window_closes: 'Extension window closes',
+  ewb_no: 'E-way bill number', valid_format: 'Number looks right', expected_digits: 'Digits expected',
+  distance_km: 'Distance (km)', odc: 'Over-dimensional cargo', validity_start_at: 'Valid from', days: 'Valid for (days)',
+  valid_through_date: 'Valid till',
+  itc_2b: 'ITC in GSTR-2B (₹)', itc_3b: 'ITC claimed in GSTR-3B (₹)', would_trigger: 'DRC-01C notice likely',
+  excess: 'Excess ITC (₹)', excess_pct: 'Excess (%)',
+  days_late: 'Days late', nil_return: 'Nil return', turnover: 'Turnover last year (₹)', cash_tax: 'Tax paid in cash (₹)',
+  late_fee: 'Late fee (₹)', interest: 'Interest (₹)',
+  invoice_date: 'Invoice date', check_date: 'Check on', supplier_3b_filed_by_cutoff: 'Supplier filed GSTR-3B in time',
+  reversal_required: 'Credit must be reversed', supplier_cutoff: "Supplier's cut-off", reverse_by: 'Reverse by',
+  days_left: 'Days left',
+};
+const words = (k) => LABELS[k] ?? k.replaceAll('_', ' ').replace(/^./, (c) => c.toUpperCase());
+const shown = (v) => (typeof v === 'boolean' ? (v ? 'Yes' : 'No') : Array.isArray(v) ? v.join(', ')
+  : String(v).replace(/^(\d{4})-(\d\d)-(\d\d)/, '$3-$2-$1'));  // dates as dd-mm-yyyy
 const kind = (v) => (typeof v === 'boolean' ? 'checkbox' : /^\d{4}-\d\d-\d\d$/.test(v) ? 'date' : /^\d{4}-\d\d-\d\dT/.test(v) ? 'datetime-local' : 'text');
 
 export default function RuleForm({ rule }) {
@@ -40,7 +62,7 @@ export default function RuleForm({ rule }) {
         {out && (
           <div className="space-y-1 rounded-lg border border-gray-300 p-3 text-sm text-gray-900">
             <p className="font-semibold">{out.explanation}</p>
-            {Object.entries(out.value).map(([k, v]) => <p key={k}>{words(k)}: <b>{Array.isArray(v) ? v.join(', ') : String(v)}</b></p>)}
+            {Object.entries(out.value).map(([k, v]) => <p key={k}>{words(k)}: <b>{shown(v)}</b></p>)}
             <p className="text-gray-600">{out.citations.join(' · ')}</p>
             {out.verify && <p className="text-amber-800">A CA still has to confirm this rule.</p>}
           </div>

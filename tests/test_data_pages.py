@@ -42,3 +42,8 @@ def test_audit_chain_notices_an_edit_and_conversations_record_sends():
         a["events"][0]["summary"] = "edited"
         assert c.post("/api/audit/verify", json=a).json() == {"ok": False, "first_bad": 0}
         assert c.get("/api/conversations").json()["messages"] == []  # nothing is sent before an approval
+        cid = next(k for k in (x["case_id"] for x in c.get("/api/cases").json()["cases"]) if k.startswith("W1:"))
+        w = c.get(f"/api/cases/{cid}").json()["waiting"]
+        c.post(f"/api/cases/{cid}/approve", json={"approve": True, "sha256": w["sha256"]})
+        m = c.get("/api/conversations").json()["messages"][0]
+        assert (m["person"], m["text"], m["direction"]) == (w["to"], w["text"], "sent")  # the message, to whom it went

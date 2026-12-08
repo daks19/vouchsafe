@@ -8,13 +8,17 @@ SENT = ("shop.asked", "supplier.messaged")
 
 
 def messages(views: dict[str, dict], people: dict[str, tuple[str, str]]) -> list[dict]:
-    """`views`: case id -> view; `people`: case id -> (who, language code) of the person asked."""
+    """`views`: case id -> view; `people`: case id -> (who, language code) of the person asked, for their replies."""
     out = []
     for cid, v in views.items():
         who, lang = people[cid]
+        sent = iter(v.get("outbox", []))  # one outbox item per send event, in the same order
         for e in v["timeline"]:
-            if e["kind"] in SENT or e["kind"] == "shop.replied":
-                out.append({"at": e["at"], "case_id": cid, "person": who, "text": e["summary"],
-                            "direction": "reply" if e["kind"] == "shop.replied" else "sent",
+            if e["kind"] in SENT:
+                m = next(sent, None) or {"to": who, "lang": lang, "text": e["summary"]}
+                out.append({"at": e["at"], "case_id": cid, "person": m["to"], "text": m["text"], "direction": "sent",
+                            "language": language.LANGUAGES.get(m["lang"], m["lang"])})
+            elif e["kind"] == "shop.replied":
+                out.append({"at": e["at"], "case_id": cid, "person": who, "text": e["summary"], "direction": "reply",
                             "language": language.LANGUAGES.get(lang, lang)})
     return sorted(out, key=lambda m: m["at"], reverse=True)

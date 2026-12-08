@@ -4,6 +4,7 @@ import { call, getPortfolio, getReadback, post, route } from '../api';
 import DataTable from '../components/table/DataTable';
 import SidePanel from '../components/SidePanel';
 import RuleForm from '../components/RuleForm';
+import { historyLine } from '../components/caseWords';
 import PageHeader from '../components/ui/PageHeader';
 import { istDate, istTime, htmlLang } from '../status';
 
@@ -140,7 +141,9 @@ export function Deadlines() {
     <Page title="Deadlines" sub="From the filing-calendar rule card. Check the portal for any extension." error={error}
           actions={<button type="button" className={btn} onClick={calendar}>Add to calendar (.ics)</button>}>
       <DataTable name="deadlines" loading={loading} rows={data?.rows ?? []} columns={[col('form', 'Return'), col('period', 'For'), date('due', 'Due'),
-        col('days_left', 'Days left', undefined, { right: true })]} />
+        col('days_left', 'Days left', undefined, { right: true, render: (r) => r.days_left < 0
+          ? <strong className="text-red-700">{-r.days_left} day{r.days_left === -1 ? '' : 's'} late</strong>
+          : r.days_left === 0 ? 'Due today' : r.days_left })]} />
       {fee && <RuleForm rule={fee} />}
     </Page>
   );
@@ -211,7 +214,7 @@ export function Audit() {
           </>}>
       <p role="status" className="text-sm font-semibold text-gray-900">{said}</p>
       {data && <p className="text-xs text-gray-600">Fingerprint: <span className="break-all font-mono">{data.fingerprint}</span></p>}
-      <DataTable name="audit" loading={loading} rows={data?.events ?? []} columns={[col('at', 'When', undefined, { render: (r) => when(r.at) }), col('case_id', 'Case'), col('kind', 'What'), col('summary', 'Detail')]} />
+      <DataTable name="audit" loading={loading} rows={data?.events ?? []} columns={[col('at', 'When', undefined, { render: (r) => when(r.at) }), col('case_id', 'Case'), col('kind', 'What', undefined, { render: (r) => historyLine(r) ?? r.summary }), col('summary', 'As recorded')]} />
     </Page>
   );
 }

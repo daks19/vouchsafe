@@ -39,6 +39,12 @@ All notable changes to this project. Newest first. Dates are when the work lande
 - Every approval, CA decision and read-back confirmation records who pressed it.
 - Telegram links expire after 48 hours; a linked person can be unlinked. `SIGNUP_CODES` limits sign-up to invited CAs.
 
+
+### Fixed
+- Conversations: the person a message went to and the message itself (was the supplier's name and a log line).
+- Deadlines: a late return reads "N days late", not a minus number.
+- E-way, notice and late-fee forms: plain field names and Yes/No answers; dates as dd-mm-yyyy.
+- Audit trail: each event in plain words, with what was recorded beside it.
 ### Changed
 - **Number guard:** translations never see a figure (amounts, dates, invoice numbers go as tokens and come back in place); digits glued to letters (`Rs.83160`) and scale words (`lakh`, `crore`, in each script) the facts don't use are blocked; a translation must carry exactly the English draft's figures.
 - A real client's text can no longer reach a free AI tier through the People page or an incoming Telegram message; with `PAID_LLM=yes` a busy model never falls back to another provider's free tier.
