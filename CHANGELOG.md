@@ -5,6 +5,10 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Added
+- **Ask Vouchsafe**: a question box on every page. It answers from the client's own figures only (GST in question,
+  what can be claimed, what needs you, a supplier's cases, missing bills, due date), links to the page each answer
+  comes from, and refuses to file, pay or send. The AI only picks the question; every figure comes from Vouchsafe.
+- Today and Ask say "Approve the hand-off to the CA" instead of "Approve ca handoff".
 - **GST at stake** in the case list: each open case shows its figure (GST on the portal bill, GST at risk, or GST on
   exposed bills) and the list shows the open total.
 - **Case journey**: four steps at the top of each case: what is done, where it waits, what comes next.

@@ -29,10 +29,10 @@ import uvicorn
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.testclient import TestClient
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from gstagent import audit_api, conversations_api, deadlines_api, reconcile_api, rules_api, suppliers_api
-from gstagent import ca_queue, data, extract, gstin, impact, language, llm, meter, owner, portfolio, readback
+from gstagent import assistant, ca_queue, data, extract, gstin, guard, impact, language, llm, meter, owner, portfolio, readback
 from gstagent import today as today_page
 from gstagent.agent import cases as agent_cases, demo, reply
 from gstagent.rules.logic import rupees
@@ -126,6 +126,11 @@ class Run(BaseModel):
 
 class Reply(Run):
     text: str
+
+
+class Ask(BaseModel):
+    question: str = Field(min_length=1, max_length=500)
+    lang: str = "en-IN"
 
 
 def compare(f: dict) -> dict | None:
@@ -753,6 +758,48 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
 
     def today_here() -> date:
         return shop.today if mode == "demo" else date.today()
+
+    def ask_context() -> dict:
+        """What Ask may answer from: this client's cases, claimable credit, missing bills and due date (under the lock)."""
+        books, records, matches, vs = snapshot()
+        views = [{**v, "facts": v["facts"] or s["cases"][cid]["facts"], "workflow": s["cases"][cid]["workflow"]}
+                 for cid, v in vs.items()]
+        ok, _ = readback.items(matches, {b.id: b for b in books}, views)
+        rows = []
+        for v in views:
+            cid, f, st = v["case_id"], v["facts"], status(v["case_id"], v)
+            closed = st in ("resolved", "declined")
+            rows.append({"case_id": cid, "title": f"{f.get('supplier', f['ctin'])} {f.get('invoice_no', '')}".strip(),
+                         "supplier": f.get("supplier"), "invoice_no": f.get("invoice_no"), "status": st,
+                         "reason": (v["outcome"] or "Closed.") if closed else today_page.reason(v, st),
+                         "href": today_page.link(client_id, cid), "stake": None if closed else stake(v["workflow"], f)})
+        missing = [{"supplier": r["supplier"], "invoice_no": r["books"]["invoice_no"], "tax": Decimal(r["books"]["tax"]),
+                    "case_id": r["case_id"]} for r in reconcile_api.rows(books, records, matches, s["cases"])
+                   if r["status"] == MatchStatus.MISSING_IN_2B.value]
+        return assistant.context(shop.period, today_here(), rows, (sum((b.tax for b in ok), Decimal("0")), len(ok)),
+                                 missing, owner.return_due(shop.period, shop.profile))
+
+    @app.post("/api/ask")
+    def ask(body: Ask):
+        """A question about this client's month, answered from the figures above; never files, pays or sends."""
+        if body.lang not in language.LANGUAGES:
+            raise HTTPException(422, "Unknown language.")
+        with lock:
+            ctx = ask_context()
+        note = None
+        try:
+            out = assistant.answer(body.question, ctx, live=real)
+        except llm.LLMError:  # no key or the AI is busy: the keyword match still answers the common questions
+            out, note = assistant.answer(body.question, ctx, live=False), "The AI was not reachable; matched by keywords."
+        if body.lang != "en-IN":
+            try:
+                t = translate(out["text"], body.lang)
+                if not guard.same_figures(out["text"], t):
+                    raise llm.LLMError("translation changed a figure")
+                out = {**out, "text": t, "english": out["text"]}
+            except llm.LLMError:
+                note = "Shown in English: this translation needs the live AI."
+        return {**out, "lang": body.lang if "english" in out else "en-IN", "note": note, "live": real}
 
     def recon_rows() -> list[dict]:
         books, records, matches, _ = snapshot()
