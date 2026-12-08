@@ -5,6 +5,7 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Added
+- The public demo stays awake: a GitHub workflow opens it every 10 minutes, so a first visit no longer waits about a minute.
 - Field-run plan (`docs/field-run.md`) with two measurement sheets: time today vs with Vouchsafe, errors the CA had missed, staff answers read right, and the CA's choice of three prices.
 - A real client's cases open with live AI or Telegram only when a paid AI key is set (`PAID_LLM=yes`); the sample client may use any tier.
 - `docs/purchase-register-template.csv`: a purchase register CSV with the right columns, one invoice and one credit note, for CAs to copy.

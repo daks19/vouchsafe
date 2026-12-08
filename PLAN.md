@@ -130,6 +130,13 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-08 (keep the public demo awake) · Dakshan
+
+- `.github/workflows/keep-demo-awake.yml` opens https://vouchsafe-demo.onrender.com every 10 minutes (a first visit
+  took 53 s on 8 Dec). Runs only once merged to `main`; can also be started by hand from the Actions tab.
+- Unverified: that Render never sleeps between visits. A free Render workspace gets 750 hours a month, so keep the
+  demo as its only free always-on service.
+
 ### 2026-12-02 (purchase register template) · Shai (with Claude)
 
 - Branch `shai/register-template`: `docs/purchase-register-template.csv` (the `BOOK_COLUMNS` header plus `doc_type`;
