@@ -295,7 +295,7 @@ export default function App() {
   // the public demo opens on the landing page (the back button returns to it)
   if (!real && !page) return <Landing onOpen={() => { window.location.hash = 'demo'; window.scrollTo(0, 0); }} />;
   const shell = (children, current = page?.path ?? 'cases') => <Shell pages={pages} current={current}>{children}</Shell>;
-  if (page?.component) return shell(<page.component demo={!real} />);
+  if (page?.component) return shell(<page.component key={clientId} demo={!real} />);  // another client: fresh data
   if (!real) return shell(<Workspace />);
   if (view === 'add') return shell(
     <><Bar account={account} /><AddClient onAdded={added} onCancel={() => (clientId == null ? setView(null) : choose(clientId))} /></>

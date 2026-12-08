@@ -1,6 +1,6 @@
 // The data pages: each is a list or a rule form over what the server computes.
 import React, { useCallback, useEffect, useState } from 'react';
-import { call, getPortfolio, getReadback, post, route } from '../api';
+import { call, caseHref, getPortfolio, getReadback, post, route } from '../api';
 import DataTable from '../components/table/DataTable';
 import SidePanel from '../components/SidePanel';
 import RuleForm from '../components/RuleForm';
@@ -16,7 +16,7 @@ const btn = 'min-h-8 rounded-lg border border-gray-400 bg-white px-3 text-sm fon
 const col = (key, label, value = (r) => r[key], more = {}) => ({ key, label, value, ...more });
 const amount = (key, label, value = (r) => r[key]) => col(key, label, value, { right: true, render: (r) => money(value(r)) });
 const date = (key, label) => col(key, label, undefined, { render: (r) => <span className="whitespace-nowrap">{dmy(r[key])}</span> });
-const caseLink = (r) => r.case_id && <a className="font-semibold text-accent-700 underline" href={`#case/0/${encodeURIComponent(r.case_id)}`}>Open case</a>;
+const caseLink = (r) => r.case_id && <a className="font-semibold text-accent-700 underline" href={caseHref(r.case_id)}>Open case</a>;
 
 function useData(path) {
   const [data, setData] = useState(null);

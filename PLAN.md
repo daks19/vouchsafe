@@ -130,6 +130,14 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-08 (case links and supplier replies) · Dakshan
+
+- "Open case" on the data pages always opened client 0; it now opens the case of the client on screen
+  (`caseHref` in `api.js`), and a data page reloads its rows when the client changes. Checked in real mode with two
+  clients holding the same invoices: the link, a reload and Back all stay on the right client.
+- Conversations now shows a supplier's reply (kept as a note on its W2 case), as Today already did. 455 tests.
+- **Not checked:** a real supplier reply over Telegram (no bot in this run).
+
 ### 2026-12-08 (pages merged with main) · Dakshan
 
 - Branch `dakshan/merge-pages`: Shai's stacked #58–#62 plus `main` (#57). Conflicts: `readback.py` keeps Shai's
