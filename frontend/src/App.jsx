@@ -15,6 +15,7 @@ import ReadBack from './components/ReadBack';
 import { CostsAndJobs, ImsList, NotChased } from './components/Worklists';
 import DemoGuide from './components/DemoGuide';
 import Proof from './components/Proof';
+import Today, { caseFromHash, useHash } from './pages/Today';
 
 const POLL_MS = 2000;
 
@@ -23,7 +24,7 @@ function Workspace({ account }) {
   const demo = !account;
   const [data, setData] = useState(null);
   const [clients, setClients] = useState([]);
-  const [selectedId, setSelectedId] = useState(null);
+  const [selectedId, setSelectedId] = useState(() => caseFromHash()?.case ?? null);
   const [detail, setDetail] = useState(null);
   const [error, setError] = useState(null);
   const [toast, setToast] = useState(null);
@@ -238,6 +239,7 @@ export default function App() {
   const [view, setView] = useState(null);   // null: the client's cases; 'add': new client; 'files': its uploads
   const [version, setVersion] = useState(0); // new files restart the client's workspace on the server
   const [error, setError] = useState(null);
+  const hash = useHash();  // '#today', or '#case/<client>/<case>' from the Today page
 
   const choose = (id, list = clients) => {
     setWorkspace(id); lastClient.set(id); setClientId(id);
@@ -253,12 +255,14 @@ export default function App() {
       if (!u) return;
       const cs = await getMyClients();
       setClients(cs);
-      if (cs.length) choose(cs.some((c) => c.id === lastClient.get()) ? lastClient.get() : cs[0].id, cs);
+      const want = caseFromHash()?.client ?? lastClient.get();
+      if (cs.length) choose(cs.some((c) => c.id === want) ? want : cs[0].id, cs);
     } catch (e) {
       setError(e.message);
     }
   };
   useEffect(() => { load(); }, []);  // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const c = caseFromHash(); if (c && clients.some((x) => x.id === c.client) && c.client !== clientId) choose(c.client); }, [hash]);  // eslint-disable-line react-hooks/exhaustive-deps
 
   const signedOut = () => { setWorkspace(null); setClientId(null); setClients([]); setView(null); setMe(null); };
   const added = (c) => { const list = [...clients.filter((x) => x.id !== c.id), c]; setClients(list); choose(c.id, list); };
@@ -274,6 +278,7 @@ export default function App() {
 
   if (error) return <p role="alert" className="p-6 text-red-700">{error}</p>;
   if (mode === null || (mode === 'real' && me === undefined)) return <p className="p-6 text-gray-500">Loading…</p>;
+  if (hash === '#today' && (mode !== 'real' || me)) return <Today demo={mode !== 'real'} />;
   if (mode !== 'real') return <Workspace />;
   if (!me) return <SignIn onDone={load} />;
   if (view === 'add') return (

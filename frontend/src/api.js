@@ -5,7 +5,7 @@ const id = (caseId) => encodeURIComponent(caseId);
 // Real mode: a client's workspace lives at /api/w/<client id>/...; account calls stay at /api/.
 let workspace = null;
 export const setWorkspace = (clientId) => { workspace = clientId == null ? null : `/api/w/${clientId}`; };
-const route = (path) => (workspace && !/^\/api\/(auth|me|mode|clients)\b/.test(path) ? workspace + path.slice(4) : path);
+const route = (path) => (workspace && !/^\/api\/(auth|me|mode|clients|portfolio|today)\b/.test(path) ? workspace + path.slice(4) : path);
 
 async function call(path, options) {
   const r = await fetch(route(path), options);
@@ -35,6 +35,8 @@ export const unlinkPerson = (clientId, person) =>
   call(`/api/clients/${clientId}/people/${encodeURIComponent(person)}`, { method: 'DELETE' });
 export const uploadClientFile = (clientId, kind, file) =>
   call(`/api/clients/${clientId}/${kind}`, { method: 'PUT', headers: { 'Content-Type': 'application/octet-stream' }, body: file });
+
+export const getToday = () => call('/api/today');  // across every client
 
 // one client's workspace
 export const getCases = () => call('/api/cases');

@@ -5,6 +5,7 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Added
+- **Today page** (`#today`, `GET /api/today`, `today.py`): the CA's first screen. Four filter tiles (Needs you, Due this week, Waiting on shop, Waiting on supplier), a work queue with one reason line and an *Open case* button per case, the next 3 GSTR-3B dates from `gst.filing_calendar`, and the latest shop and supplier replies with how each was read. Case links are `#case/<client>/<case>`. Real mode details only clients already opened.
 - `GET /api/portfolio`: the CA's clients in one list, needing you first, then by GSTR-3B date (from `gst.filing_calendar`), with how many cases wait on the CA or owner, the shop and the supplier. The demo lists the live sample shop with 14 fictional clients across states and languages (`data/synthetic/portfolio.json`); real mode lists the CA's own clients and counts only those already opened, so listing never sends a real client's text to the AI. No screen yet: the look waits for the redesign brief.
 - **Cost meter** (`meter.py`, `GET /api/costs`, a *Costs and jobs* card): tokens per AI call and Sarvam characters and audio, counted per case from each provider's reply; rupees only from the `PRICE_INR_...` settings (no price is guessed). Kept in memory.
 - **JanAI Café helper's work** on the same card: visits asked and answered, and earnings when `CAFE_FEE_PER_VISIT_INR` is set.

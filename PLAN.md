@@ -130,6 +130,11 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-08 (Today page) · Dakshan
+
+- `today.py`, `GET /api/today` (demo and real), `frontend/src/pages/Today.jsx` at `#today`, 5-line hook in `App.jsx`.
+  428 tests. Checked at 1366px in the browser; 375px not checked yet. Next: one `pages.js` line once Shai's registry lands.
+
 ### 2026-12-08 (CA portfolio data, redesign step 2) · Dakshan
 
 - `portfolio.py` + `GET /api/portfolio` (demo and real mode) and `data/synthetic/portfolio.json` (14 fictional
