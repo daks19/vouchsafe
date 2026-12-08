@@ -130,6 +130,13 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-08 (Phase 4 go live: deploy files) · Dakshan
+
+- `deploy/compose.yml` + `deploy/Caddyfile` + `docs/deploy.md` (Oracle Cloud free VM), `gstagent.backup`, and the
+  public-host rule for the product (invite codes; paid key for AI). Tested with plain Docker: HTTPS through Caddy,
+  wrong invite code refused, Secure cookie, sample client, backup archive. Compose itself not run locally (not installed).
+- **Next:** Dakshan creates the Oracle VM and follows `docs/deploy.md`; needs a paid AI key and the product's own bot.
+
 ### 2026-12-08 (CA portfolio data, redesign step 2) · Dakshan
 
 - `portfolio.py` + `GET /api/portfolio` (demo and real mode) and `data/synthetic/portfolio.json` (14 fictional

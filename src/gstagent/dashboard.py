@@ -665,16 +665,25 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--channel", choices=["none", "telegram"], default="none")
     ap.add_argument("--live", action="store_true", help="the LLM translates and reads replies (key in .env)")
     ap.add_argument("--port", type=int, default=8000)
-    ap.add_argument("--host", default="127.0.0.1", help="0.0.0.0 to serve a public demo (offline mode only)")
+    ap.add_argument("--host", default="127.0.0.1",
+                    help="0.0.0.0 to serve publicly: the offline sample demo, or the product (--real) invite-only")
     ap.add_argument("--real", action="store_true", help="the product: CAs sign in and see only their own clients")
     ap.add_argument("--var", default="var", help="with --real: folder for accounts and saved cases")
     a = ap.parse_args(argv)
     if a.channel == "telegram":  # fail now, not on the first click; the product messages linked chats, not a demo chat
         for name in ("TELEGRAM_BOT_TOKEN",) if a.real else live.SETTINGS["telegram"]:
             telegram.setting(name)
-    if a.host != "127.0.0.1" and (a.live or a.channel != "none" or data.SCENARIO["real"] or a.real):
-        ap.error("a public host serves the offline sample demo only: no keys, no real messages, no real data")
     llm.load_dotenv()
+    public = a.host != "127.0.0.1"
+    if public and not a.real and (a.live or a.channel != "none" or data.SCENARIO["real"]):
+        ap.error("a public host serves the offline sample demo only: no keys, no real messages, no real data "
+                 "(the product is --real)")
+    if public and a.real:  # the product on a server: invited CAs only, and real bills only through a paid AI key
+        if not os.environ.get("SIGNUP_CODES", "").strip():
+            ap.error("the product on a public host is invite-only: set SIGNUP_CODES in .env")
+        if (a.live or a.channel != "none") and os.environ.get("PAID_LLM") != "yes":
+            ap.error("real clients go only through a paid AI key (free tiers may train on the data): "
+                     "set PAID_LLM=yes in .env once LLM_PROVIDER uses a paid key")
     if data.SCENARIO["real"] and (a.live or a.channel != "none") and os.environ.get("PAID_LLM") != "yes":
         ap.error("real cases go only through a paid AI key (free tiers may train on the data): "
                  "set PAID_LLM=yes in .env once LLM_PROVIDER uses a paid key")
@@ -684,7 +693,9 @@ def main(argv: list[str] | None = None) -> int:
                             ai=a.live or a.channel != "none", paid=os.environ.get("PAID_LLM") == "yes")
     else:
         app = make_app(a.lang, a.channel, a.live)
-    uvicorn.run(app, host=a.host, port=a.port, log_level="warning")
+    # behind the HTTPS proxy (deploy/compose.yml): trust its X-Forwarded-Proto so sign-in cookies are marked Secure
+    uvicorn.run(app, host=a.host, port=a.port, log_level="warning", proxy_headers=True,
+                forwarded_allow_ips=os.environ.get("FORWARDED_ALLOW_IPS", "127.0.0.1"))
     return 0
 
 
