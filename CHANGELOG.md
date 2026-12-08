@@ -5,6 +5,9 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Added
+- **Supplier page** (`#supplier/<name>`, from Vendor chase): the supplier's bills this month (in the books, in
+  GSTR-2B or both), how many of their bills GSTR-2B shows, their open cases with the GST at stake and the total, and
+  every message and reply on their cases, each with a link to its case. Replaces the History side panel.
 - **Bill review** (`#bill/<id>`, from *Review* in the Bill inbox): the bill photo beside each field read from it,
   unclear fields left blank and marked, the GSTIN check, the checks that failed, how it matched GSTR-2B (with the
   GSTR-2B line when there is one) and a link to its case. Each photo and its read result are now kept (real mode:

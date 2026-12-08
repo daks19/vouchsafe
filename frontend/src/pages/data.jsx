@@ -10,7 +10,7 @@ import { useHash } from './Today';
 import BarChart from '../components/ui/BarChart';
 import PageHeader from '../components/ui/PageHeader';
 import StatTile from '../components/ui/StatTile';
-import { istDate, istTime, htmlLang, WORKFLOW } from '../status';
+import { istDate, istTime, htmlLang, STATUS, WORKFLOW } from '../status';
 
 const INR = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0, maximumFractionDigits: 2 });
 const money = (v) => (v == null ? '' : INR.format(v));
@@ -184,19 +184,67 @@ export function Ims() {
 }
 
 export function Suppliers() {
+  const hash = useHash();
+  const open = hash.match(/^#supplier\/(.+)$/)?.[1];
+  return open ? <Supplier key={open} name={decodeURIComponent(open)} /> : <VendorChase />;
+}
+
+const supplierHref = (name) => `#supplier/${encodeURIComponent(name)}`;
+
+function VendorChase() {
   const { data, error, loading } = useData('/api/suppliers');
-  const [open, setOpen] = useState(null);
   return (
     <Page title="Vendor chase list" sub="Credit at risk per supplier and every message sent. A late filing is not a sign of fraud." error={error}>
-      <DataTable name="suppliers" loading={loading} rows={data?.suppliers ?? []} onOpen={setOpen} openLabel="History" columns={[
-        col('supplier', 'Supplier'), col('status', 'Filing'), col('bills', 'Bills', undefined, { right: true }),
+      <DataTable name="suppliers" loading={loading} rows={data?.suppliers ?? []} onOpen={(r) => { window.location.hash = supplierHref(r.supplier); }} openLabel="Open" columns={[
+        col('supplier', 'Supplier', undefined, { render: (r) => <a className="font-semibold text-accent-700 underline" href={supplierHref(r.supplier)}>{r.supplier}</a> }),
+        col('status', 'Filing'), col('bills', 'Bills', undefined, { right: true }),
         col('problems', 'With a problem', undefined, { right: true }), amount('at_risk', 'Credit at risk')]} />
-      {open && (
-        <SidePanel title={open.supplier} onClose={() => setOpen(null)}>
-          {open.history.length
-            ? <ol className="space-y-2 text-sm">{open.history.map((e, i) => <li key={i}><time className="text-gray-600">{when(e.at)}</time><br />{e.summary}</li>)}</ol>
-            : <p className="text-sm text-gray-600">No message has been sent. Messages are approved on the case.</p>}
-        </SidePanel>
+    </Page>
+  );
+}
+
+// One supplier: their bills, how many GSTR-2B shows, their open cases with the GST at stake, every message.
+function Supplier({ name }) {
+  const { data, error } = useData(`/api/suppliers/${encodeURIComponent(name)}`);
+  const names = Object.fromEntries(TABS);
+  return (
+    <Page title={name} sub="Their bills this month, what GSTR-2B shows, their cases and every message. A late filing is not a sign of fraud." error={error}
+          actions={<a className={`${btn} inline-flex items-center`} href="#suppliers">Back to vendor chase</a>}>
+      {data && (
+        <>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <StatTile value={data.in_books} label="Bills in the books" />
+            <StatTile value={`${data.in_books_and_2b} of ${data.in_books}`} label="Also in GSTR-2B" tone={data.in_books_and_2b < data.in_books ? 'warning' : 'success'} />
+            <StatTile value={data.open_cases.length} label="Open cases" tone="accent" />
+            <StatTile value={money(data.open_stake)} label="GST at stake, open cases" tone={Number(data.open_stake) ? 'danger' : 'success'} />
+          </div>
+          <section aria-labelledby="sup-cases" className="space-y-2">
+            <h2 id="sup-cases" className="font-bold text-gray-900">Open cases</h2>
+            {data.open_cases.length === 0 ? <p className="text-sm text-gray-700">No open case.{data.closed_cases > 0 && ` ${data.closed_cases} closed.`}</p> : (
+              <ul className="grid gap-2 sm:grid-cols-2">
+                {data.open_cases.map((c) => (
+                  <li key={c.case_id} className="card p-3 text-sm">
+                    <p className="font-semibold text-gray-900">{WORKFLOW[c.workflow]?.label ?? c.workflow}</p>
+                    <p className="text-gray-700">{STATUS[c.status]?.label ?? c.status}{c.stake && <> · {c.stake_label} <strong className="tabular-nums">{money(c.stake)}</strong></>}</p>
+                    <a className="font-semibold text-accent-700 underline" href={caseHref(c.case_id)}>Open case</a>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+          <section aria-labelledby="sup-bills" className="space-y-2">
+            <h2 id="sup-bills" className="font-bold text-gray-900">Bills</h2>
+            <DataTable name={`supplier-bills`} rows={data.bills} columns={[col('invoice_no', 'Invoice'), date('date', 'Date'), amount('tax', 'GST'),
+              col('where', 'Where', (r) => (r.in_books && r.in_gstr2b ? 'Books and GSTR-2B' : r.in_books ? 'Books only' : 'GSTR-2B only')),
+              col('status', 'Result', (r) => names[r.status] ?? r.status), col('case_id', 'Case', (r) => r.case_id ?? '', { render: caseLink })]} />
+          </section>
+          <section aria-labelledby="sup-msgs" className="space-y-2">
+            <h2 id="sup-msgs" className="font-bold text-gray-900">Messages and replies</h2>
+            <DataTable name="supplier-messages" rows={data.messages} empty="No message yet. Messages are approved on the case."
+                       columns={[col('at', 'When', undefined, { render: (r) => when(r.at) }), col('person', 'Person'), col('language', 'Language'), col('direction', 'Direction'),
+                         col('text', 'Message', undefined, { render: (r) => <span>{r.text} {caseLink(r)}</span> })]} />
+          </section>
+        </>
       )}
     </Page>
   );

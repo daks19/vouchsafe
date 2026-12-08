@@ -1,5 +1,7 @@
 """The data pages' backend: figures from the files and rule cards; IMS needs a reason and a push."""
 
+from decimal import Decimal
+
 from fastapi.testclient import TestClient
 
 from gstagent import audit_api, dashboard
@@ -119,3 +121,19 @@ def test_reconcile_summary_adds_up_per_status():
     assert lines["amount_mismatch"]["diff"]["tax"] == "1620.00"            # books ₹9,720 vs 2B ₹8,100
     assert lines["missing_in_books"]["diff"]["count"] == -1                 # on the portal, not in the books
     assert sum(l["books"]["count"] for s, l in lines.items() if s != "total") == 39
+
+
+def test_a_supplier_page_has_their_bills_cases_at_stake_and_every_message():
+    with TestClient(dashboard.make_app()) as c:
+        top = c.get("/api/suppliers").json()["suppliers"][0]
+        p = c.get(f"/api/suppliers/{top['supplier']}").json()
+        assert len(p["bills"]) == top["bills"] and p["in_books"] >= p["in_books_and_2b"]
+        assert sum(Decimal(x["stake"]) for x in p["open_cases"]) == Decimal(p["open_stake"]) > 0
+        assert all(b["case_id"] in {x["case_id"] for x in p["open_cases"]} for b in p["bills"] if b["case_id"])
+        assert p["messages"] == []
+        first = p["open_cases"][0]["case_id"]
+        w = c.get(f"/api/cases/{first}").json()["waiting"]
+        c.post(f"/api/cases/{first}/approve", json={"approve": True, "sha256": w["sha256"]})
+        sent = c.get(f"/api/suppliers/{top['supplier']}").json()["messages"]
+        assert sent and {m["case_id"] for m in sent} == {first} and sent[0]["direction"] == "sent"
+        assert c.get("/api/suppliers/Nobody%20Traders").status_code == 404

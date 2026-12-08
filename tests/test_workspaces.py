@@ -534,6 +534,18 @@ def test_a_bill_photo_and_its_review_survive_a_restart_and_stay_with_their_clien
     assert b.get(ws(other, "bills/IMG001/photo")).status_code == 404  # another client's inbox has no such bill
 
 
+def test_a_supplier_page_shows_only_that_clients_cases(tmp_path):
+    a = signed_up(real(tmp_path))
+    sample = a.post("/api/clients/sample").json()["id"]
+    other = real_client(a)
+    top = a.get(ws(sample, "suppliers")).json()["suppliers"][0]["supplier"]
+    p = a.get(ws(sample, f"suppliers/{top}")).json()
+    assert p["open_cases"] and all(c["case_id"] in {b["case_id"] for b in p["bills"]} for c in p["open_cases"])
+    theirs = a.get(ws(other, f"suppliers/{top}"))
+    assert theirs.status_code == 404 or not set(c["case_id"] for c in theirs.json()["open_cases"]) - {
+        b["case_id"] for b in theirs.json()["bills"]}
+
+
 def test_a_reply_typed_on_the_dashboard_names_who_typed_it(tmp_path):
     a = signed_up(real(tmp_path))
     cid = a.post("/api/clients/sample").json()["id"]

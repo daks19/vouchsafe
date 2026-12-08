@@ -130,6 +130,14 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-09 (Phase G 3: supplier page) · Dakshan
+
+- **Supplier page** (`#supplier/<name>`; `GET /api/suppliers/<name>`, `suppliers_api.page`): bills with where each
+  appears, "n of m also in GSTR-2B", open cases with `stake()` and their total, every message and reply on their
+  cases (`all_messages()`, shared with Conversations). Vendor chase rows link to it. 483 tests.
+- **Not checked:** a supplier with replies over Telegram (no bot in this run); suppliers are keyed by the name on
+  the bills, as Vendor chase already was.
+
 ### 2026-12-09 (Phase G 2: bill review) · Dakshan
 
 - **Bill review** (`#bill/<id>`; `GET /api/bills/<id>` and `/api/bills/<id>/photo` in `dashboard.py`): the photo

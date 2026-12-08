@@ -13,6 +13,7 @@ export const tabFor = (hash) => {
   const path = hash.slice(1);
   if (path === '' || path === 'demo' || /^case\/\d+\/$/.test(path)) return 'cases';
   if (path.startsWith('bill/')) return 'bills';
+  if (path.startsWith('supplier/')) return 'suppliers';
   return path;
 };
 
