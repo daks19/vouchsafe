@@ -5,6 +5,8 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Added
+- **Loading lists**: a list that is still loading shows four placeholder rows with a slow sheen instead of the word
+  *Loading…* (screen readers still hear "Loading…").
 - **Counting tiles**: the number tiles (Today, Cases, Portfolio, Supplier) count up from zero the first time they show,
   in 0.6 s; screen readers get the final figure, and the final figure always lands, even in a background tab. The
   case journey's steps arrive in order and change colour smoothly when one is done.

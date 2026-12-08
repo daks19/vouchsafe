@@ -130,6 +130,11 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-09 (UI pass 4: loading placeholders) · Dakshan
+
+- `DataTable.jsx`: four `.skeleton` rows while loading, in a `role="status"` with a hidden "Loading…". Checked with a
+  slowed fetch: placeholders while waiting, rows after.
+
 ### 2026-12-09 (UI pass 3: counting tiles, journey) · Dakshan
 
 - `StatTile.jsx`: whole numbers count up once (requestAnimationFrame, plus a timer that always sets the final figure:

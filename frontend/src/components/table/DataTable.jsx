@@ -64,7 +64,10 @@ export default function DataTable({ columns, rows, name, empty = 'Nothing here.'
           </tbody>
         </table>
       </div>
-      {!shown.length && <p className="p-4 text-sm text-gray-600">{loading ? 'Loading…' : empty}</p>}
+      {!shown.length && (loading
+        ? <div className="space-y-3 p-4" role="status"><span className="sr-only">Loading…</span>
+            {[0, 1, 2, 3].map((i) => <div key={i} aria-hidden="true" className="skeleton h-4" style={{ width: `${90 - i * 12}%` }} />)}</div>
+        : <p className="p-4 text-sm text-gray-600">{empty}</p>)}
     </div>
   );
 }
