@@ -53,6 +53,9 @@ All notable changes to this project. Newest first. Dates are when the work lande
 
 
 ### Fixed
+- Real mode: a bill photo that later appears in the purchase register keeps its one case; a current-month GSTR-2B
+  holding only amendments is refused; the read-back no longer calls an earlier month's bill unreported; a typed reply
+  keeps its author if the step fails; reporting a cancelled supplier needs bills on or after the cancellation date.
 - "Open case" on Reconciliation, Still missing, IMS board, Conversations and the audit trail opens the right client
   in real mode (it always opened the first one).
 - Conversations shows a supplier's reply, not only the shop's.

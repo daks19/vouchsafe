@@ -32,7 +32,7 @@ from fastapi.testclient import TestClient
 from pydantic import BaseModel
 
 from gstagent import audit_api, conversations_api, deadlines_api, reconcile_api, rules_api, suppliers_api
-from gstagent import ca_queue, data, extract, impact, language, llm, meter, owner, portfolio, readback
+from gstagent import ca_queue, data, extract, gstin, impact, language, llm, meter, owner, portfolio, readback
 from gstagent import today as today_page
 from gstagent.agent import cases as agent_cases, demo, reply
 from gstagent.rules.logic import rupees
@@ -226,6 +226,21 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         return {c["case_id"]: c for c in agent_cases.from_matches(ms, s["seen"], records, shop.period, lang, shop,
                                                                   skipped=s["skipped"])}
 
+    def carry_photo_cases() -> None:
+        """A bill first sent as a photo and now in the register too: the photo's case, with its history, carries on
+        instead of a second one for the register row."""
+        before = json.loads(known_f.read_text()) if known_f.exists() else {}
+        same = lambda b: (gstin.check(b.supplier_gstin_raw).gstin, norm_inv(b.invoice_no), b.doc_type)  # noqa: E731
+        rows = {same(b): b.id for b in shop.books()}
+        for p in s["seen"]:
+            old, row = f"W2:{p.id}", rows.get(same(p))
+            new = f"W2:{row}"
+            if old in before and row and new not in before \
+                    and (new in s["cases"] or any(x["bill_id"] == row for x in s["skipped"])):
+                s["cases"].pop(new, None)
+                s["cases"][old] = {**before[old], "settled": None}
+                s["skipped"] = [x for x in s["skipped"] if x["bill_id"] != row]
+
     def reset() -> None:
         if "agent" in s:
             s["agent"].close()
@@ -240,6 +255,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
                            translate=translate, deliver=deliver,
                            profile=shop.profile, meter_prefix=f"{client_id}:", books=lambda: shop.books() + s["seen"])
         if saved:  # new files: earlier cases keep their history; one that is no longer a mismatch is settled, not deleted
+            carry_photo_cases()
             for cid, c in (json.loads(known_f.read_text()) if known_f.exists() else {}).items():
                 if cid not in s["cases"]:
                     open_now = s["agent"].view(cid)["outcome"] is None
@@ -467,11 +483,10 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         with lock:
             same_run(body.run)
             waiting_for(cid, "reply")
-            v = run(lambda: s["agent"].answer(cid, body.text))
             if request.headers.get(USER_HEADER):  # the CA typed what the shop said: the history says so, and who
                 s["notes"].setdefault(cid, []).append(_event("reply.typed", f"Reply typed in by {who(request)}"))
                 save()
-            return v
+            return run(lambda: s["agent"].answer(cid, body.text))
 
     @app.post("/api/cases/{cid:path}/day")
     def day(cid: str, body: Run):

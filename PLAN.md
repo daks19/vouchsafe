@@ -130,6 +130,14 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-08 (#57 review fixes landed) · Dakshan
+
+- #57 was merged without its 7 review fixes (commit `fdf516b`, from Shai's handover). Applied them on top of main:
+  a photo bill later in the register keeps one case; a current-month GSTR-2B with only amendments is refused; the
+  read-back's "other bills" leaves out earlier months; a typed reply keeps its author if the step fails; a
+  cancelled-supplier report needs bills on or after that date. 466 tests.
+- **Still not on main from the handover:** GST at stake per case in the case list (`dakshan/money-up-front`) and the
+  case journey strip (`dakshan/case-journey`); both only in the older copy's bundle.
 ### 2026-12-08 (page tabs) · Dakshan
 
 - **Tabs of open pages** (`components/Tabs.jsx`): every page and case opened gets a tab above the page, with a
@@ -236,6 +244,12 @@ left, and what the next person should do first. Keep each entry to a few lines; 
 
 - `today.py`, `GET /api/today` (demo and real), `frontend/src/pages/Today.jsx` at `#today`, 5-line hook in `App.jsx`.
   428 tests. Checked at 1366px in the browser; 375px not checked yet. Next: one `pages.js` line once Shai's registry lands.
+### 2026-12-08 (review of the dry-run fixes) · Shai
+
+- Fixed: a photo bill later in the register keeps one case; amendment rows count only in a later month's GSTR-2B; the
+  read-back's "other bills" leaves out earlier months'; a typed reply keeps its author if the step fails; a cancelled-
+  supplier report needs bills on or after that date and a workspace that can open, and is written under a lock.
+
 ### 2026-12-08 (real-mode month dry run) · Dakshan (with Claude)
 
 - Ran one whole month in real mode (`--real`, offline) on `main` after #56: sign up / in / out, add a client, upload

@@ -87,6 +87,7 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
     store, throttle = Store(var / "accounts.db"), Throttle()
     spaces: dict[int, FastAPI] = {}
     spaces_lock = threading.Lock()
+    report_lock = threading.Lock()  # scenario.json is read, changed and written back
 
     def shop_of(client: dict) -> data.Shop:
         return data.SAMPLE if client["kind"] == "sample" else data.Shop(var / "clients" / str(client["id"]))
@@ -415,6 +416,12 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
         """The CA saw on the GST portal that a supplier's registration was cancelled from a past date: a W3 case opens
         to keep the evidence for that supplier's bills. A report can't be taken back; the CA closes the case instead."""
         client = own_client(request, client_id)
+        if not ai_ok(client):  # the case, and who reported it, could not be recorded
+            raise HTTPException(403, NO_PAID_KEY)
+        with report_lock:
+            return report(client, body, request)
+
+    def report(client: dict, body: Cancelled, request: Request) -> dict:
         shop, g = shop_of(client), gstin.check(body.gstin)
         if not shop.ready():
             raise AccountError("Upload this client's GSTR-2B and purchase register first.")
@@ -426,17 +433,23 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
             raise AccountError("The cancellation date can't be in the future.")
         if any(c == g.gstin for c, _ in shop.cancellations):
             raise AccountError("This supplier is already reported. Its case is in the list.")
+        mine = shop.books() + space_for(client).state.scenario["seen"]  # register and bill photos
+        if not any(gstin.check(b.supplier_gstin_raw).gstin == g.gstin and b.invoice_date >= body.effective_from
+                   for b in mine):
+            raise AccountError("This client has no bills from that supplier dated on or after that day. "
+                               "Check the GSTIN and the date.")
         f = shop.dir / "scenario.json"
         scenario = json.loads(f.read_text())
         scenario["cancelled_suppliers"] = [*scenario.get("cancelled_suppliers", []),
                                            [g.gstin, body.effective_from.isoformat()]]
-        f.write_text(json.dumps(scenario))
+        part = f.with_suffix(".part")  # written aside, then swapped in
+        part.write_text(json.dumps(scenario))
+        part.replace(f)
         refresh(client)  # the W3 case opens with the client's files
-        if ai_ok(client):
-            who = signed_in(request)
-            space_for(client).state.note(f"W3:{g.gstin}", "ca.reported",
-                                         f"Reported by {who['name']} ({who['email']}) from the GST portal: "
-                                         f"registration cancelled from {body.effective_from:%d-%m-%Y}")
+        who = signed_in(request)
+        space_for(client).state.note(f"W3:{g.gstin}", "ca.reported",
+                                     f"Reported by {who['name']} ({who['email']}) from the GST portal: "
+                                     f"registration cancelled from {body.effective_from:%d-%m-%Y}")
         return summary(client)
 
     @app.get("/api/clients/{client_id}/people")
