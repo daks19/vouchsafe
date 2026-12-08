@@ -475,3 +475,21 @@ def test_a_day_passes_still_fixes_it_after_a_check_again(client):
     client.post("/api/cases/W2:B029/check", json={"run": run_id(client)})
     r = client.post("/api/cases/W2:B029/day", json={"run": run_id(client)})
     assert r.json()["outcome"].startswith("Supplier fixed it")
+
+
+def test_queue_shows_gst_at_stake_and_open_total(client):
+    rows = {x["case_id"]: x["stake"] for x in client.get("/api/cases").json()["cases"]}
+    assert rows[W1] == {"label": "GST on the portal bill", "amount": "₹11,160"}  # 2B igst+cgst+sgst
+    assert rows["W2:B032"] == {"label": "GST at risk", "amount": "₹1,620"}  # Tumkur: bill ₹9,720, filed ₹8,100
+    assert rows["W3:29CHCFC7955B1Z0"] == {"label": "GST on exposed bills", "amount": "₹16,047"}
+    assert client.get("/api/cases").json()["at_stake"] == "₹38,637"
+    approve(client, "W2:B029")  # Bharath BE/6074: the supplier fixes it after a day, so it leaves the total
+    client.post("/api/cases/W2:B029/day", json={"run": run_id(client)})
+    r = client.get("/api/cases").json()
+    assert r["at_stake"] == "₹34,317"
+    assert next(x for x in r["cases"] if x["case_id"] == "W2:B029")["stake"] is None
+
+
+def test_stake_is_none_without_a_figure():
+    assert dashboard.stake("W1", {}) is None
+    assert dashboard.stake("W2", {"at_risk": "0"}) is None

@@ -130,6 +130,14 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-09 (GST at stake and case journey, from the handover) · Dakshan
+
+- Ported two commits that were only in the older copy (`dakshan/money-up-front`, `dakshan/case-journey`):
+  the case list shows the GST at stake on each open case and the open total (`stake()` in `dashboard.py`; W1 facts
+  now carry the portal bill's `tax`, W3 its `exposed_tax`), and each case shows a four-step journey strip
+  (`components/Journey.jsx`). The plain-word audit trail from that commit was already on main. 468 tests.
+- **Not checked:** real mode (cases opened before this keep no W1 `tax`, so they show no amount).
+
 ### 2026-12-08 (#57 review fixes landed) · Dakshan
 
 - #57 was merged without its 7 review fixes (commit `fdf516b`, from Shai's handover). Applied them on top of main:

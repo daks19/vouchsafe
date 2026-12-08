@@ -5,6 +5,9 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Added
+- **GST at stake** in the case list: each open case shows its figure (GST on the portal bill, GST at risk, or GST on
+  exposed bills) and the list shows the open total.
+- **Case journey**: four steps at the top of each case: what is done, where it waits, what comes next.
 - **Tabs of open pages**: each page or case you open gets a tab above the page; close it with × or Delete, move
   with the arrow keys. Each client keeps its own tabs, and they survive a reload. Not shown on phones.
 - **Reconciliation summary**: one line per status with bills, taxable value and GST in the books, in GSTR-2B and the

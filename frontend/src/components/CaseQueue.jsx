@@ -19,7 +19,7 @@ const SORTS = {
 };
 
 // `group` is the filter in use; the summary tiles above set it too.
-export default function CaseQueue({ cases, selectedId, onSelect, group, onGroup, loading = false }) {
+export default function CaseQueue({ cases, atStake, selectedId, onSelect, group, onGroup, loading = false }) {
   const [query, setQuery] = useState('');
   const setGroup = onGroup;
   const [sort, setSort] = useState('needs');
@@ -37,7 +37,9 @@ export default function CaseQueue({ cases, selectedId, onSelect, group, onGroup,
     <div className="card overflow-hidden" aria-busy={loading}>
       <div className="px-5 pt-4 pb-3 space-y-3">
         <div className="flex flex-wrap items-center gap-3">
-          <h2 className="text-sm font-bold text-gray-900">Cases this month <span className="font-normal text-gray-500">({cases.length})</span></h2>
+          <h2 className="text-sm font-bold text-gray-900">Cases this month <span className="font-normal text-gray-500">({cases.length})</span>
+            {atStake && <span className="block font-normal text-gray-700"><span className="font-display text-lg font-bold tabular-nums text-gray-900">{atStake}</span> of GST credit in question on open cases</span>}
+          </h2>
           <label className="relative ml-auto min-w-[8rem] flex-1 max-w-xs">
             <span className="sr-only">Search cases</span>
             <Search aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
@@ -96,6 +98,7 @@ export default function CaseQueue({ cases, selectedId, onSelect, group, onGroup,
                 <td className="px-5 py-3">
                   <span className="block font-semibold text-gray-800">{c.title}</span>
                   <span className="block text-sm text-gray-600">{WORKFLOW[c.workflow]?.issue}</span>
+                  {c.stake && <span className="block text-sm text-gray-700"><span className="font-semibold tabular-nums text-gray-900">{c.stake.amount}</span> {c.stake.label}</span>}
                 </td>
                 <td className="px-5 py-3 w-0">
                   <div className="flex flex-col items-start gap-1 whitespace-nowrap">

@@ -73,7 +73,7 @@ def from_matches(matches: list[Match], books: list[BookEntry], portal: list[Port
             p = by_key[m.portal_key]
             cases.append({"case_id": f"W1:{m.portal_key}", "workflow": "W1", "facts": {
                 "period": period, "ctin": p.ctin, "supplier": p.trdnm, "invoice_no": p.inum,
-                "invoice_date": p.dt.isoformat(), "value": str(p.val), "to": shop.receiver, "lang": shop_lang}})
+                "invoice_date": p.dt.isoformat(), "value": str(p.val), "tax": str(p.igst + p.cgst + p.sgst), "to": shop.receiver, "lang": shop_lang}})
         elif m.status in (MatchStatus.MISSING_IN_2B, MatchStatus.AMOUNT_MISMATCH):
             b = by_id[m.book_id]
             g = gstin.check(b.supplier_gstin_raw)
