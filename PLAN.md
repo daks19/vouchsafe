@@ -130,6 +130,21 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-08 (real-mode month dry run) · Dakshan (with Claude)
+
+- Ran one whole month in real mode (`--real`, offline) on `main` after #56: sign up / in / out, add a client, upload
+  GSTR-2B and register, W1 (never ordered → CA rejected), W2 (3 checks → CA kept Pending; a corrected GSTR-2B settles
+  it), W3 on the sample client, read-back + owner's yes, IMS list, portfolio, a second client and a second CA
+  (isolation holds), restart, backup → restore → start. Branch `claude/month-dry-run-2bb19b`, PR "Real-mode month dry run: fixes".
+- Fixed: photos, notes and the owner's yes lost on restart; typed replies not attributed; a rejected invoice counted
+  in the read-back once its bill arrived; portfolio names and days left; Hindi preselected on Add a client. 434 tests.
+- **Not fixed, needs a decision:** a real client can never get a W3 case (only the sample's scripted cancellation
+  opens one; there is no way for the CA to report a cancelled supplier). The banner says "fictional data" in real mode
+  too (`App.jsx`, Shai's shell). An amount fix the supplier makes via GSTR-1A only closes the case if the CA uploads
+  the same month's GSTR-2B again; a later month's GSTR-2B is checked only for missing bills, and amendment sections
+  (`b2ba`) aren't read. The read-back doesn't list the "not chased yet" bills under "Not claimed for now".
+- Unverified: Telegram and live AI in real mode (no keys in this run); printing the W3 pack on paper.
+
 ### 2026-12-08 (Phase 4 go live: deploy files) · Dakshan
 
 - `deploy/compose.yml` + `deploy/Caddyfile` + `docs/deploy.md` (Oracle Cloud free VM), `gstagent.backup`, and the

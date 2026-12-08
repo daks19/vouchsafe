@@ -37,6 +37,7 @@ from gstagent.rules.logic import rupees
 from gstagent.agent.graph import RULES, Agent, _dd, _event, ca_problem, filed_diffs, guard_demo
 from gstagent.channels import live, telegram
 from gstagent.matcher import AMOUNT_TOLERANCE, norm_inv, reconcile
+from gstagent.models import BookEntry
 from gstagent.mock_gstn.app import app as mock_app
 
 log = logging.getLogger("gstagent.dashboard")
@@ -184,18 +185,42 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
     portal = TestClient(portal_app or mock_app)
     lock = threading.Lock()  # one agent call at a time: page clicks and the Telegram thread share it
     s: dict = {"run": 0}
+    saved = mode == "real" and db != ":memory:"
+    known_f = Path(db).with_suffix(".cases.json")  # real mode: every case opened so far, so none is ever lost
+    saved_f = Path(db).with_suffix(".saved.json")  # real mode: bill photos, case notes, the owner's yes
+
+    def save() -> None:
+        """Keep what lives outside the agent's database across a restart (call under the lock)."""
+        if saved:  # written aside, then swapped in: a crash mid-write never leaves a broken file
+            part = saved_f.with_suffix(".part")
+            part.write_text(json.dumps({"seen": [b.model_dump(mode="json") for b in s["seen"]], "notes": s["notes"],
+                                        "confirmed": s["confirmed"], "confirmed_by": s.get("confirmed_by")}))
+            part.replace(saved_f)
+
+    def photo_cases() -> dict:
+        """The cases the bill photos open, worked out again from the files as they are now."""
+        if not s["seen"]:
+            return {}
+        records = data.portal_records_from_2b(shop.gstr2b())
+        ids = {b.id for b in s["seen"]}
+        ms = [m for m in reconcile(shop.books() + s["seen"], records, RULES, agent_cases.period_start(shop.period))
+              if m.book_id in ids]
+        return {c["case_id"]: c for c in agent_cases.from_matches(ms, s["seen"], records, shop.period, lang, shop,
+                                                                  skipped=s["skipped"])}
 
     def reset() -> None:
         if "agent" in s:
             s["agent"].close()
         s["run"] += 1
+        kept = json.loads(saved_f.read_text()) if saved and saved_f.exists() else {}
+        s["seen"] = [BookEntry.model_validate(b) for b in kept.get("seen", [])]  # bills from photos
         s["skipped"] = []  # bills not chased yet, with the reason (not late yet, or another month)
         s["cases"] = {c["case_id"]: c for c in demo.cases_for(portal, lang, shop, skipped=s["skipped"])}
+        s["cases"].update(photo_cases())
         s["agent"] = Agent(portal, db=db, classify=classify, today=shop.scenario.get("today") and shop.today,
                            translate=translate, deliver=deliver,
                            profile=shop.profile, meter_prefix=f"{client_id}:")
-        if mode == "real" and db != ":memory:":  # new files: earlier cases keep their history; one that is no longer
-            known_f = Path(db).with_suffix(".cases.json")  # a mismatch is settled, not deleted
+        if saved:  # new files: earlier cases keep their history; one that is no longer a mismatch is settled, not deleted
             for cid, c in (json.loads(known_f.read_text()) if known_f.exists() else {}).items():
                 if cid not in s["cases"]:
                     open_now = s["agent"].view(cid)["outcome"] is None
@@ -204,8 +229,9 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
                 elif c.get("settled"):
                     s["cases"][cid] = {**s["cases"][cid], "settled": None}
             known_f.write_text(json.dumps(s["cases"]))
-        s["voice"], s["last_error"], s["seen"], s["notes"] = {}, None, [], {}  # notes: dashboard events per case
-        s["readback"], s["confirmed"] = None, None  # last read-back shown; the hash the owner said yes to
+        s["voice"], s["last_error"], s["notes"] = {}, None, kept.get("notes", {})  # notes: dashboard events per case
+        s["readback"], s["confirmed"] = None, kept.get("confirmed")  # last read-back shown; the hash the owner said yes to
+        s["confirmed_by"] = kept.get("confirmed_by")
         s["readback_sent"] = None  # (hash, how) of the read-back last sent to the owner's phone
         s["asked"] = {}  # token -> (case id, approval hash): a draft sent to the owner's phone for their tap
         for c in s["cases"].values():
@@ -325,6 +351,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         """Something that came in for a case without moving it on (e.g. a supplier's message): kept in its history."""
         with lock:
             s["notes"].setdefault(case_id, []).append(_event(kind, text))
+            save()
 
     app.state.on_message = on_message
     app.state.on_button = on_button
@@ -401,11 +428,15 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
             return v
 
     @app.post("/api/cases/{cid:path}/reply")
-    def typed_reply(cid: str, body: Reply):
+    def typed_reply(cid: str, body: Reply, request: Request):
         with lock:
             same_run(body.run)
             waiting_for(cid, "reply")
-            return run(lambda: s["agent"].answer(cid, body.text))
+            v = run(lambda: s["agent"].answer(cid, body.text))
+            if request.headers.get(USER_HEADER):  # the CA typed what the shop said: the history says so, and who
+                s["notes"].setdefault(cid, []).append(_event("reply.typed", f"Reply typed in by {who(request)}"))
+                save()
+            return v
 
     @app.post("/api/cases/{cid:path}/day")
     def day(cid: str, body: Run):
@@ -536,6 +567,9 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
                 if matched:  # the late bill: the W1 case's own history says it came
                     s["notes"].setdefault(matched, []).append(_event(
                         "bill.received", f"Bill photo {result.bill.id} received and matched to this invoice"))
+                save()
+                if saved:
+                    known_f.write_text(json.dumps(s["cases"]))
             return {"read": {k: getattr(result.read, k) and getattr(result.read, k).model_dump()
                              for k in extract.FIELDS},
                     "bill_id": result.bill.id if result.bill else None,
@@ -598,6 +632,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         with lock:
             s["confirmed"] = shown_readback(body.sha256)["sha256"]
             s["confirmed_by"] = who(request)
+            save()
             return readback_view()
 
     app.get("/api/proof")(proof)

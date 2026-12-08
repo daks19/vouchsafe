@@ -320,7 +320,7 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
         """This CA's clients, needing you first, then by GSTR-3B date. Counts come only from a client already
         opened since the server started: listing never opens a workspace (that would send a real client's text
         to the AI)."""
-        rows = []
+        rows, today = [], date.today()  # one today for every row (the sample's cases keep their own demo date)
         for c in store.clients_of(signed_in(request)["id"]):
             shop = shop_of(c)
             with spaces_lock:
@@ -330,10 +330,9 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
                     statuses = ws.state.statuses()
             else:
                 statuses = None
-            rows.append(portfolio.row(shop.profile.trade_name or shop.profile.legal_name, statuses,
-                                      shop.profile.scheme.value, shop.profile.state_code, shop.period, shop.today,
-                                      client_id=c["id"], ready=shop.ready()))
-        return {"today": date.today().isoformat(), "clients": portfolio.ranked(rows)}
+            rows.append(portfolio.row(c["name"], statuses, shop.profile.scheme.value, shop.profile.state_code,
+                                      shop.period, today, client_id=c["id"], ready=shop.ready()))
+        return {"today": today.isoformat(), "clients": portfolio.ranked(rows)}
 
     @app.get("/api/clients")
     def clients(request: Request):

@@ -8,7 +8,7 @@ const SCHEMES = { regular_monthly: 'Regular, monthly returns', regular_qrmp: 'Re
 
 // A new client: their business details. Their files are uploaded on the next screen.
 export function AddClient({ onAdded, onCancel }) {
-  const [f, setF] = useState({ trade_name: '', gstin: '', month: '', language: 'hi-IN', receiver: '', scheme: 'regular_monthly' });
+  const [f, setF] = useState({ trade_name: '', gstin: '', month: '', language: '', receiver: '', scheme: 'regular_monthly' });
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
@@ -53,7 +53,8 @@ export function AddClient({ onAdded, onCancel }) {
           <input className="form-input-base mt-1 w-full" required placeholder="e.g. Ravi (store keeper)" value={f.receiver} onChange={set('receiver')} />
         </label>
         <label className={label}>Language they speak
-          <select className="form-input-base mt-1 w-full" value={f.language} onChange={set('language')}>
+          <select className="form-input-base mt-1 w-full" required value={f.language} onChange={set('language')}>
+            <option value="" disabled>Pick their language</option>
             {Object.entries(LANGUAGE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
         </label>

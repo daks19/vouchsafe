@@ -152,6 +152,16 @@ All notable changes to this project. Newest first. Dates are when the work lande
   (`gemini-3.8-flash` → `gemini-3.6-flash` → `gemini-3.5-flash-lite`).
 
 ### Fixed
+- Real mode (found in a full month run on 8 Dec): a restart no longer loses bill photos (and the cases they opened,
+  even ones already messaged), case notes (a bill arriving, a supplier writing back, the owner asked on their phone)
+  or the owner's read-back confirmation; they are kept in `client-<id>.saved.json` next to the cases and go into the
+  backup. Before, a restart also changed a case's history fingerprint.
+- A reply the CA types in for the shop is marked in the case history with who typed it, so it never reads as the
+  shop's own words.
+- The read-back never counts an invoice the CA rejected in IMS, even when its bill photo turns up afterwards.
+- `/api/portfolio` (real mode) names each client as the CA added it (the sample says "(sample)") and counts every
+  client's days left from the same today.
+- Add a client: no language is picked in advance (it was Hindi); the CA picks the shop's own.
 - A broken invoice in an uploaded GSTR-2B gets a plain message, not Python's error text, and never crashes the upload.
 - The test suite passes on a machine with no `.env` (`test_a_public_host_refuses_live_mode` sets placeholder Telegram settings).
 - In product mode the phone panel and banner now say Telegram messages go to linked people, not "simulated" or "the demo chat".

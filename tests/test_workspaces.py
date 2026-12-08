@@ -478,3 +478,75 @@ def test_a_tap_on_an_old_draft_does_nothing(bot):
     approve(a, cid, W1)                                                          # the CA approved it meanwhile
     app.on_message(tap("owner-chat", yes))
     assert "already decided" in tg.answered
+
+
+# --- Real-mode month dry run (8 Dec): what a restart or a second look used to lose ---------------------------------
+PHOTOS = Path(__file__).parent / "fixtures" / "bills"
+
+
+def real_client(a) -> int:
+    cid = a.post("/api/clients", json=NEW).json()["id"]
+    a.put(f"/api/clients/{cid}/gstr2b", content=data.SAMPLE.gstr2b_file().read_bytes())
+    a.put(f"/api/clients/{cid}/books", content=REGISTER)
+    return cid
+
+
+def photo(a, cid: int, name: str) -> dict:
+    return a.post(ws(cid, "bills"), content=(PHOTOS / f"{name}.png").read_bytes(),
+                  headers={"content-type": "image/png"}).json()
+
+
+def test_bill_photos_case_notes_and_the_owners_yes_survive_a_restart(tmp_path):
+    a = signed_up(real(tmp_path))
+    cid = real_client(a)
+    assert photo(a, cid, "nandi_missing_in_2b")["case_id"] == "W2:IMG001"  # a bill only the photo knows about
+    assert approve(a, cid, "W2:IMG001").json()["waiting"]["type"] == "event"         # already asked the supplier
+    assert photo(a, cid, "chamundi_matches_2b")["matched_case"] == W1        # its history says the bill came
+    rb = a.get(ws(cid, "readback")).json()
+    a.post(ws(cid, "readback/confirm"), json={"sha256": rb["sha256"]})
+    before = a.get(ws(cid, f"cases/{W1}/history")).json()["fingerprint"]
+
+    b = TestClient(real(tmp_path))  # a fresh server over the same folder
+    b.post("/api/auth/signin", json={"email": "a@ca.in", "password": "longpass1"})
+    assert {"W2:IMG001", W1} <= {c["case_id"] for c in b.get(ws(cid, "cases")).json()["cases"]}
+    assert b.get(ws(cid, "cases/W2:IMG001")).json()["waiting"]["type"] == "event"
+    assert b.get(ws(cid, f"cases/{W1}/history")).json()["fingerprint"] == before  # nothing dropped from history
+    again = b.get(ws(cid, "readback")).json()
+    assert again["sha256"] == rb["sha256"] and again["confirmed"] and "a@ca.in" in again["confirmed_by"]
+    again = photo(b, cid, "nandi_missing_in_2b")  # sent twice: still known after the restart, so no second case
+    assert again["bill_id"] == "IMG003" and again["case_id"] is None
+
+
+def test_a_reply_typed_on_the_dashboard_names_who_typed_it(tmp_path):
+    a = signed_up(real(tmp_path))
+    cid = a.post("/api/clients/sample").json()["id"]
+    approve(a, cid, W1)
+    a.post(ws(cid, f"cases/{W1}/reply"), json={"run": 1, "text": "never ordered"})
+    kinds = {e["kind"]: e["summary"] for e in a.get(ws(cid, f"cases/{W1}")).json()["timeline"]}
+    assert kinds["shop.replied"] == "never ordered" and "CA (a@ca.in)" in kinds["reply.typed"]
+
+
+def test_a_rejected_invoice_is_never_counted_even_if_its_bill_turns_up(tmp_path):
+    a = signed_up(real(tmp_path))
+    cid = real_client(a)
+    approve(a, cid, W1)
+    a.post(ws(cid, f"cases/{W1}/reply"), json={"run": 1, "text": "never ordered"})
+    approve(a, cid, W1)  # hand-off to the CA
+    w = a.get(ws(cid, f"cases/{W1}")).json()["waiting"]
+    assert a.post(ws(cid, f"cases/{W1}/decide"), json={"choice": "reject", "sha256": w["sha256"]}).status_code == 200
+    counted = a.get(ws(cid, "readback")).json()["text"].splitlines()[1]
+    photo(a, cid, "chamundi_matches_2b")  # the bill for CP/7781 arrives after the CA rejected it
+    text = a.get(ws(cid, "readback")).json()["text"]
+    assert text.splitlines()[1] == counted  # same bills, same GST
+    assert "Chamundi Packaging invoice CP/7781, ₹73,160: Not claimed; your CA rejected it in IMS." in text
+
+
+def test_the_portfolio_names_each_client_as_the_ca_does_and_counts_days_from_today(tmp_path):
+    from datetime import date
+    a = signed_up(real(tmp_path))
+    real_client(a)
+    a.post("/api/clients/sample")
+    p = a.get("/api/portfolio").json()
+    assert sorted(r["name"] for r in p["clients"]) == ["Kaveri Textiles", "Sri Lakshmi Agro Traders (sample)"]
+    for r in p["clients"]:
+        assert r["days_left"] == (date.fromisoformat(r["gstr3b_due"]) - date.fromisoformat(p["today"])).days

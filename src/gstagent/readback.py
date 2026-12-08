@@ -44,7 +44,11 @@ def draft(period: str, matches: list[Match], bills: dict[str, BookEntry], cases:
             exposed[c["case_id"]] = sorted(ids - dup)
     held = {i for ids in exposed.values() for i in ids}
     matched = {m.portal_key: m.book_id for m in matches if m.status == MatchStatus.MATCHED}
-    ok = [bills[m.book_id] for m in matches if m.status == MatchStatus.MATCHED and m.book_id not in held]
+    # rejected in IMS by the CA: never claimed, even if its bill turns up afterwards
+    rejected = {f"{c['facts']['ctin']}|{c['facts']['invoice_no']}" for c in cases
+                if c["workflow"] == "W1" and (c["outcome"] or "").startswith("The CA rejected")}
+    ok = [bills[m.book_id] for m in matches if m.status == MatchStatus.MATCHED and m.book_id not in held
+          and m.portal_key not in rejected]
     gst = sum((b.tax for b in ok), Decimal("0"))
     month = date(int(period[2:]), int(period[:2]), 1)
     facts: list = [len(ok), gst, month.year]
@@ -54,11 +58,13 @@ def draft(period: str, matches: list[Match], bills: dict[str, BookEntry], cases:
     later, held_lines = [], []
     for c in cases:
         f, out = c["facts"], c["outcome"]
-        if c["workflow"] == "W1" and f"{f['ctin']}|{f['invoice_no']}" in matched:
+        k = f"{f['ctin']}|{f['invoice_no']}" if c["workflow"] == "W1" else None
+        if k in matched and k not in rejected:
             continue  # its bill came in later: counted with the bills that match, or with the cancelled supplier's
         if c["workflow"] == "W1":
-            held_lines.append(f"- {f['supplier']} invoice {f['invoice_no']}, {rupees(Decimal(f['value']))}: on the GST "
-                              f"portal, but you have no bill. Not claimed; {_state(out, 'still being checked')}.")
+            why = "" if k in matched else "on the GST portal, but you have no bill. "
+            held_lines.append(f"- {f['supplier']} invoice {f['invoice_no']}, {rupees(Decimal(f['value']))}: {why}"
+                              f"Not claimed; {_state(out, 'still being checked')}.")
             facts += [f["invoice_no"], Decimal(f["value"])]
         elif c["workflow"] == "W2" and (out or "").startswith("Supplier fixed"):
             later.append(f"- {f['supplier']} invoice {f['invoice_no']}: GST {rupees(Decimal(f['tax']))}. The supplier "
