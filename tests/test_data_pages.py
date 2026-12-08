@@ -90,3 +90,12 @@ def test_impact_counts_from_the_cases_and_says_how():
     assert rows["Credit ready to claim"]["value"] == "₹1,61,970.50 on 31 bills"  # same as the read-back
     assert rows["Bills checked against GSTR-2B"]["n"] == 39 and rows["Follow-ups opened"]["value"] == f"{got['cases']} cases"
     assert all(r["method"] and isinstance(r["n"], int) for r in got["rows"])
+
+
+def test_reconcile_summary_adds_up_per_status():
+    got = TestClient(dashboard.make_app()).get("/api/reconcile").json()
+    lines = {l["status"]: l for l in got["summary"]}
+    assert lines["total"]["books"]["count"] == 39 and lines["total"]["gstr2b"]["count"] == 36
+    assert lines["amount_mismatch"]["diff"]["tax"] == "1620.00"            # books ₹9,720 vs 2B ₹8,100
+    assert lines["missing_in_books"]["diff"]["count"] == -1                 # on the portal, not in the books
+    assert sum(l["books"]["count"] for s, l in lines.items() if s != "total") == 39
