@@ -1,8 +1,8 @@
 // Every page, once: the menu, the routes and Ctrl K search read this list. A new page is one line.
 // mode: 'demo' | 'real' | 'both'. No component: the client workspace, which App renders itself.
-import { AlertCircle, ArrowLeftRight, Briefcase, CalendarDays, FileCheck2, Fingerprint, Gavel, Inbox, ListChecks, MessageSquare, Smartphone, Sun, Truck, Users } from 'lucide-react';
+import { AlertCircle, ArrowLeftRight, Briefcase, CalendarDays, Camera, FileCheck2, Fingerprint, Gavel, Inbox, ListChecks, MessageSquare, Smartphone, Sun, Truck, Users } from 'lucide-react';
 import OwnerView from './pages/OwnerView';
-import { Audit, Conversations, Deadlines, Eway, Ims, Missing, Notices, Portfolio, Reconcile, ReturnPack, Suppliers } from './pages/data';
+import { Audit, Bills, Conversations, Deadlines, Eway, Ims, Missing, Notices, Portfolio, Reconcile, ReturnPack, Suppliers } from './pages/data';
 import Today from './pages/Today';
 
 export const PAGES = [
@@ -10,6 +10,7 @@ export const PAGES = [
   { path: 'cases', title: 'Cases', group: 'Work', mode: 'both', icon: ListChecks },
   { path: 'owner', title: 'Owner view', group: 'Work', mode: 'both', icon: Smartphone, component: OwnerView },
   { path: 'portfolio', title: 'Portfolio', group: 'Work', mode: 'both', icon: Briefcase, component: Portfolio },
+  { path: 'bills', title: 'Bill inbox', group: 'Client', mode: 'both', icon: Camera, component: Bills },
   { path: 'reconcile', title: 'Reconciliation', group: 'Client', mode: 'both', icon: ArrowLeftRight, component: Reconcile },
   { path: 'missing', title: 'Still missing', group: 'Client', mode: 'both', icon: AlertCircle, component: Missing },
   { path: 'ims', title: 'IMS board', group: 'Client', mode: 'both', icon: Inbox, component: Ims },

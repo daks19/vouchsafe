@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { MessageCircle, Send, FileCheck2, Loader2, RefreshCw, RotateCw, ShieldAlert, Smartphone, Printer } from 'lucide-react';
+import { MessageCircle, Send, Loader2, RefreshCw, RotateCw, ShieldAlert, Smartphone, Printer, CheckCircle2, Circle } from 'lucide-react';
 import { getHistory, guardTest } from '../api';
 import Timeline from './Timeline';
 import DecisionPanel from './DecisionPanel';
@@ -234,7 +234,28 @@ export default function CaseDetail({ detail: d, busy, onApprove, onAskOwner, onD
             </tbody>
           </table>
           <p className="text-xs text-gray-600 mt-1">Status on the purchase date: not available (no snapshot was taken then).</p>
-          {w?.missing?.length > 0 && <p className="text-xs text-gray-700 mt-1"><FileCheck2 className="w-3.5 h-3.5 inline mr-1" aria-hidden="true" />Missing: {w.missing.map((k) => DOCUMENT[k] ?? k).join(', ')}</p>}
+          {d.evidence?.length > 0 && (
+            <div className="mt-3">
+              <H>Evidence checklist</H>
+              <ul className="text-sm divide-y divide-gray-100 rounded-lg border border-gray-200">
+                {d.evidence.map((e) => {
+                  const all = e.have === e.of, none = e.have === 0;
+                  const Icon = all ? CheckCircle2 : Circle;
+                  return (
+                    <li key={e.doc} className="flex items-center gap-2 px-3 py-1.5">
+                      <Icon className={`w-4 h-4 shrink-0 ${all ? 'text-green-600' : none ? 'text-gray-400' : 'text-amber-600'}`} aria-hidden="true" />
+                      <span className="flex-1">{DOCUMENT[e.doc] ?? e.doc}
+                        {!e.named_in_judgment && <span className="text-xs text-gray-500"> (also worth having)</span>}</span>
+                      <span className={`text-xs ${all ? 'text-green-700' : none ? 'text-gray-600' : 'text-amber-800'}`}>
+                        {all ? `Have (${e.of} of ${e.of})` : none ? 'Not found yet' : `Have ${e.have} of ${e.of}`}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+              <p className="text-xs text-gray-600 mt-1">Para 103(vi) names these as examples, not a fixed list; the CA judges whether the proof is enough.</p>
+            </div>
+          )}
         </div>
       )}
 

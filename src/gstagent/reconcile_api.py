@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 
+from gstagent import readback
 from gstagent.agent.graph import RULES
 from gstagent.matcher import AMOUNT_TOLERANCE, key, norm_inv
 from gstagent.models import BookEntry, Match, MatchStatus, PortalRecord
@@ -64,12 +65,22 @@ def check_decision(p: PortalRecord, action: str, reason: str, on: date) -> str |
     return None if r.value["allowed"] else r.explanation
 
 
-def itc_table(books: list[BookEntry], matches: list[Match]) -> list[dict]:
-    """The books' GST by tax head: bills that match GSTR-2B, and bills not claimed for now."""
+def itc_table(books: list[BookEntry], matches: list[Match], views: list[dict]) -> list[dict]:
+    """The books' GST by tax head: the bills the read-back counts as matching, and the rest, each with its bills.
+    `views`: each case's view, as for the read-back, so the two never disagree."""
     by_id = {b.id: b for b in books}
-    ok = [by_id[m.book_id] for m in matches if m.status == MatchStatus.MATCHED]
-    rest = [by_id[m.book_id] for m in matches if m.book_id and m.status != MatchStatus.MATCHED]
+    ok, held = readback.items(matches, by_id, views)
+    ok_ids = {b.id for b in ok}
+    rest = [by_id[m.book_id] for m in matches if m.book_id and m.book_id not in ok_ids]
+    w3 = {i: it["case"]["case_id"] for it in held if it["kind"] == "cancelled" for i in it["ids"]}
+    cases = {v["case_id"] for v in views}
+
+    def bill(b: BookEntry) -> dict:
+        case = f"W2:{b.id}" if f"W2:{b.id}" in cases else w3.get(b.id)
+        return {"supplier": b.supplier_name, "invoice_no": b.invoice_no, "date": b.invoice_date.isoformat(),
+                "tax": str(b.tax), "case_id": case}
     return [{"line": line, "bills": len(bills), **{h: str(sum((getattr(b, h) for b in bills), Decimal("0")))
-                                                   for h in ("igst", "cgst", "sgst")}}
+                                                   for h in ("igst", "cgst", "sgst")},
+             "list": [bill(b) for b in bills]}
             for line, bills in (("Bills matched with GSTR-2B (CA checks before claiming)", ok),
                                 ("Bills not claimed for now (see Still missing)", rest))]
