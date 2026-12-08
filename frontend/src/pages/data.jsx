@@ -6,6 +6,7 @@ import DataTable from '../components/table/DataTable';
 import SidePanel from '../components/SidePanel';
 import RuleForm from '../components/RuleForm';
 import { historyLine } from '../components/caseWords';
+import { useHash } from './Today';
 import BarChart from '../components/ui/BarChart';
 import PageHeader from '../components/ui/PageHeader';
 import StatTile from '../components/ui/StatTile';
@@ -231,7 +232,87 @@ export const Notices = () => <Rules key="notices" title="Rule 37A and notices" s
 
 const TODO = { missing_in_books: 'Get the bill from the shop', missing_in_2b: 'Supplier has to report it', amount_mismatch: 'Supplier or shop has to correct it', duplicate_in_books: 'Remove the second entry' };
 
+const FIELD = { supplier_name: 'Supplier', supplier_gstin: 'Supplier GSTIN', buyer_gstin: 'Buyer GSTIN', doc_type: 'Document type',
+  invoice_no: 'Invoice number', invoice_date: 'Invoice date', invoice_date_printed: 'Date as printed', place_of_supply: 'Place of supply (state code)',
+  hsn: 'HSN codes', taxable_value: 'Taxable value', rate: 'GST rate (%)', igst: 'IGST', cgst: 'CGST', sgst: 'SGST', total: 'Grand total',
+  rates: 'All rates on the bill (%)', other_charges: 'Other charges' };
+
+// One bill: the photo beside what was read from it, the GSTIN check, the failed checks and the GSTR-2B match.
+function BillReview({ id }) {
+  const { data, error } = useData(`/api/bills/${encodeURIComponent(id)}`);
+  const photo = route(`/api/bills/${encodeURIComponent(id)}/photo`);
+  const g = data?.gstin;
+  const names = Object.fromEntries(TABS);
+  return (
+    <Page title={`Bill ${id}`} sub="The photo beside what was read from it. Unclear fields stay blank: ask the shop for a clearer photo." error={error}
+          actions={<a className={`${btn} inline-flex items-center`} href="#bills">Back to the bill inbox</a>}>
+      {data && (
+        <div className="grid items-start gap-4 lg:grid-cols-2">
+          <figure className="card p-2 lg:sticky lg:top-2">
+            {data.media_type === 'application/pdf'
+              ? <a className="font-semibold text-accent-700 underline" href={photo} target="_blank" rel="noreferrer">Open the bill (PDF)</a>
+              : <img src={photo} alt={`Bill ${id} as the shop sent it`} className="w-full rounded-lg" />}
+            <figcaption className="px-1 pt-1 text-xs text-gray-600">Sent {dmy(data.at)}</figcaption>
+          </figure>
+          <div className="space-y-4">
+            <section className={`rounded-lg p-3 text-sm ${data.case_id || !data.read ? 'bg-amber-50 text-amber-900' : 'bg-emerald-50 text-emerald-800'}`} aria-label="What came of it">
+              <p className="font-semibold">{data.outcome}</p>
+              {data.case_id && <a className="font-semibold text-accent-700 underline" href={caseHref(data.case_id)}>Open its case</a>}
+            </section>
+            <section className="card p-4" aria-labelledby="read">
+              <h2 id="read" className="mb-2 font-bold text-gray-900">Read from the photo</h2>
+              <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+                {data.fields.map((f) => (
+                  <React.Fragment key={f.key}>
+                    <dt className="text-gray-600">{FIELD[f.key] ?? f.key}</dt>
+                    <dd className="break-all text-gray-900">{f.unclear
+                      ? <span className="rounded bg-amber-100 px-1 font-semibold text-amber-900">Unclear, left blank</span>
+                      : f.value}</dd>
+                  </React.Fragment>
+                ))}
+              </dl>
+            </section>
+            <section className="card p-4" aria-labelledby="gstin">
+              <h2 id="gstin" className="mb-1 font-bold text-gray-900">GSTIN check</h2>
+              {!g ? <p className="text-sm text-gray-700">No supplier GSTIN could be read.</p>
+                : <p className={`text-sm ${g.valid ? 'text-emerald-800' : 'text-red-800'}`}>
+                    <span className="font-mono">{g.gstin}</span>: {g.valid ? `valid (checksum agrees${g.state_code ? `, state code ${g.state_code}` : ''})` : `not valid: ${g.reason}`}{g.repaired && ' (one character repaired: confirm with the supplier)'}
+                  </p>}
+            </section>
+            <section className="card p-4" aria-labelledby="match">
+              <h2 id="match" className="mb-1 font-bold text-gray-900">Against GSTR-2B</h2>
+              {!data.match ? <p className="text-sm text-gray-700">Not matched: the bill could not be read well enough to check.</p> : (
+                <>
+                  <p className="text-sm text-gray-900"><strong>{names[data.match.status] ?? data.match.status}.</strong> {data.match.reason}</p>
+                  {data.gstr2b && (
+                    <p className="mt-1 text-sm text-gray-700">In GSTR-2B: {data.gstr2b.supplier}, invoice {data.gstr2b.invoice_no} of {dmy(data.gstr2b.date)},
+                      taxable {money(data.gstr2b.taxable)}, GST {money(data.gstr2b.tax)}.</p>
+                  )}
+                </>
+              )}
+            </section>
+            {data.checks.length > 0 && (
+              <section className="card p-4" aria-labelledby="checks">
+                <h2 id="checks" className="mb-1 font-bold text-gray-900">For the CA</h2>
+                <ul className="space-y-2 text-sm">
+                  {data.checks.map((c, i) => <li key={i}><strong>{c.issue}.</strong> {c.reason} <span className="text-gray-700">Next: {c.recommended_action}</span></li>)}
+                </ul>
+              </section>
+            )}
+          </div>
+        </div>
+      )}
+    </Page>
+  );
+}
+
 export function Bills() {
+  const hash = useHash();
+  const open = hash.match(/^#bill\/(.+)$/)?.[1];
+  return open ? <BillReview key={open} id={decodeURIComponent(open)} /> : <BillInbox />;
+}
+
+function BillInbox() {
   const { data, error, setError, load, loading } = useData('/api/bills');
   const [busy, setBusy] = useState(false);
   const act = async (fn) => {
@@ -256,7 +337,8 @@ export function Bills() {
       )}
       <DataTable name="bill-inbox" loading={loading} rows={data?.bills ?? []} empty="No bill photos yet. Add one above."
                  columns={[col('outcome', 'What came of it'), col('supplier', 'Supplier', (r) => r.supplier ?? ''), col('invoice_no', 'Invoice', (r) => r.invoice_no ?? ''),
-                   date('date', 'Date'), amount('tax', 'GST'), col('case_id', 'Case', (r) => r.case_id ?? '', { render: caseLink })]} />
+                   date('date', 'Date'), amount('tax', 'GST'), col('case_id', 'Case', (r) => r.case_id ?? '', { render: caseLink }),
+                   col('photo_id', 'Bill', (r) => r.photo_id ?? '', { render: (r) => r.photo_id && <a className="font-semibold text-accent-700 underline" href={`#bill/${encodeURIComponent(r.photo_id)}`}>Review</a> })]} />
     </Page>
   );
 }

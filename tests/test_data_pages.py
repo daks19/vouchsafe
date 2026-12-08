@@ -82,6 +82,26 @@ def test_bill_inbox_lists_each_photo_with_its_outcome():
         assert c.get("/api/bills/samples/..%2Fpyproject").status_code == 404
 
 
+def test_a_bill_opens_for_review_with_its_photo_fields_gstin_and_match():
+    with TestClient(dashboard.make_app()) as c:
+        for s in c.get("/api/bills").json()["samples"]:
+            sent = c.get(f"/api/bills/samples/{s['name']}").content
+            c.post("/api/bills", content=sent, headers={"content-type": "image/png"})
+        bills = c.get("/api/bills").json()["bills"]
+        assert all(b["photo_id"] for b in bills)
+        w2 = next(b for b in bills if b["case_id"] == f"W2:{b['bill_id']}")
+        r = c.get(f"/api/bills/{w2['photo_id']}").json()
+        assert r["read"] and r["case_id"] == w2["case_id"] and r["outcome"] == w2["outcome"]
+        assert r["gstin"]["valid"] and r["match"]["status"] == "missing_in_2b" and r["gstr2b"] is None
+        assert [f["key"] for f in r["fields"]][:2] == ["supplier_name", "supplier_gstin"]
+        photo = c.get(f"/api/bills/{w2['photo_id']}/photo")
+        assert photo.headers["content-type"] == "image/png" and photo.content[:4] == b"\x89PNG"
+        bad = c.get(f"/api/bills/{bills[0]['photo_id']}").json()  # the photo that needs a re-snap
+        assert not bad["read"] and bad["outcome"].startswith("Needs a clearer photo")
+        assert bad["checks"][0]["reason"] and all("unclear" in f for f in bad["fields"])
+        assert c.get("/api/bills/IMG999").status_code == 404 and c.get("/api/bills/..%2Fx/photo").status_code == 404
+
+
 def test_impact_counts_from_the_cases_and_says_how():
     c = TestClient(dashboard.make_app())
     got = c.get("/api/impact").json()
