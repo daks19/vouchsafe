@@ -130,6 +130,17 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-09 (Ask Vouchsafe) · Dakshan
+
+- **Ask** (button in the menu on every page; `assistant.py`, `POST /api/ask`, `components/Ask.jsx`): the CA's
+  questions about the client on screen. The AI (live) or a keyword match (offline) only picks which question it is:
+  GST in question, what can be claimed, what needs you, a supplier's or invoice's cases, missing bills, due date. The
+  answer is written in Python from computed figures, passes the number guard and links to its page. Asked to file,
+  pay, send or reject, it says who does it and where. Anything else: it says what it can answer. The AI sees only the
+  question (IDs masked) and supplier names. Answers in any of the 11 languages through the checked translation
+  (offline: English with a note). 476 tests.
+- **Not checked:** the live router with a real key (tested with a recorded reply only); a translated answer live.
+
 ### 2026-12-09 (GST at stake and case journey, from the handover) · Dakshan
 
 - Ported two commits that were only in the older copy (`dakshan/money-up-front`, `dakshan/case-journey`):

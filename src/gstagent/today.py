@@ -40,7 +40,7 @@ def reason(v: dict, status: str) -> str:
     if status == "waiting_ca":
         return f"Your decision: {why}."
     if status == "waiting_approval":
-        what = f"the message to {w['to']}" if w.get("action") == "message" else w.get("action", "").replace("_", " ")
+        what = f"the message to {w['to']}" if w.get("action") == "message" else {"ca_handoff": "the hand-off to the CA"}.get(w.get("action"), (w.get("action") or "").replace("_", " "))
         return f"Approve {what}: {why}."
     if status == "waiting_reply":
         return f"Asked {w.get('from') or f.get('to')}: {why}."
