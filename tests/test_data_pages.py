@@ -137,3 +137,14 @@ def test_a_supplier_page_has_their_bills_cases_at_stake_and_every_message():
         sent = c.get(f"/api/suppliers/{top['supplier']}").json()["messages"]
         assert sent and {m["case_id"] for m in sent} == {first} and sent[0]["direction"] == "sent"
         assert c.get("/api/suppliers/Nobody%20Traders").status_code == 404
+
+
+def test_settings_show_the_business_people_languages_and_ai(monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "claude")
+    monkeypatch.delenv("PAID_LLM", raising=False)
+    got = TestClient(dashboard.make_app(lang="hi-IN")).get("/api/settings").json()
+    assert got["business"]["gstin"] == "29KEMPR1791C1ZW" and got["business"]["period"] == "102026"
+    assert len({p["language"] for p in got["people"]}) > 1  # each person in their own language, not one
+    assert got["ai"] == {"live": False, "provider": "claude", "model": None, "paid": False}
+    monkeypatch.setenv("PAID_LLM", "yes")
+    assert TestClient(dashboard.make_app()).get("/api/settings").json()["ai"]["paid"]

@@ -4,7 +4,7 @@ import { getPeople, unlinkPerson } from '../api';
 
 // Who Vouchsafe may message for this client. Each person taps their own link once; after that, approved
 // questions go to their Telegram and their answers come back to the right case. Nobody else gets anything.
-export default function People({ client }) {
+export default function People({ client, as: Tag = 'main' }) {  // inside another page: as="section"
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const [copied, setCopied] = useState(null);
@@ -20,7 +20,7 @@ export default function People({ client }) {
   };
 
   return (
-    <main className="px-6 py-8 flex justify-center animate-fade-in-up">
+    <Tag className="px-6 py-8 flex justify-center animate-fade-in-up">
       <div className="card w-full max-w-2xl p-6 space-y-4">
         <h2 className="text-xl font-display font-bold text-gray-900">{client.name}: people to ask</h2>
         <p className="text-sm text-gray-600">Send each person their link (by SMS or WhatsApp). They tap it and press Start in Telegram, once. A link works for 48 hours.
@@ -56,6 +56,6 @@ export default function People({ client }) {
           ))}
         </ul>
       </div>
-    </main>
+    </Tag>
   );
 }

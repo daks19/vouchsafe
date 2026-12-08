@@ -1001,6 +1001,26 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         with lock:
             return {"messages": all_messages()}
 
+    @app.get("/api/settings")
+    def get_settings():
+        """This client's settings page: business details from its profile, the people asked and their languages,
+        and which AI service reads bills and replies (real client data needs a paid key)."""
+        p = shop.profile
+        try:
+            provider = llm.provider()
+        except llm.LLMError:
+            provider = None
+        with lock:
+            people = sorted({(c["facts"]["to"], c["facts"].get("lang") or lang)
+                             for c in s["cases"].values() if c["facts"].get("to")})
+        return {"business": {"trade_name": p.trade_name, "legal_name": p.legal_name, "gstin": p.gstin,
+                             "state_code": p.state_code, "scheme": p.scheme.value, "holder_type": p.holder_type,
+                             "turnover": str(p.prior_year_turnover), "period": shop.period,
+                             "language": language.LANGUAGES.get(p.preferred_language, p.preferred_language)},
+                "people": [{"who": who, "language": language.LANGUAGES.get(code, code)} for who, code in people],
+                "ai": {"live": real, "provider": provider, "model": os.environ.get("LLM_MODEL") or None,
+                       "paid": os.environ.get("PAID_LLM") == "yes"}}
+
     @app.get("/api/suppliers/{name}")
     def get_supplier(name: str):
         """One supplier's page: bills, GSTR-2B presence, open cases with the GST at stake, every message."""

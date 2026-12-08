@@ -743,3 +743,11 @@ def test_a_cancelled_report_needs_bills_and_a_workspace_that_can_open(tmp_path):
     r = unpaid.post(f"/api/clients/{cid}/cancelled", json={**late, "effective_from": "2026-10-01"})
     assert r.status_code == 403
     assert a.get("/api/clients").json()[0]["cancelled"] == []
+
+
+def test_each_client_has_its_own_settings(tmp_path):
+    a = signed_up(real(tmp_path))
+    sample = a.post("/api/clients/sample").json()["id"]
+    other = real_client(a)
+    assert a.get(ws(sample, "settings")).json()["business"]["trade_name"] != a.get(ws(other, "settings")).json()["business"]["trade_name"]
+    assert TestClient(real(tmp_path)).get(ws(sample, "settings")).status_code == 401  # signed in only
