@@ -32,6 +32,7 @@ from fastapi.testclient import TestClient
 from pydantic import BaseModel
 
 from gstagent import ca_queue, data, extract, language, llm, meter, portfolio, readback
+from gstagent import today as today_page
 from gstagent.agent import cases as agent_cases, demo, reply
 from gstagent.rules.logic import rupees
 from gstagent.agent.graph import RULES, Agent, _dd, _event, ca_problem, filed_diffs, guard_demo
@@ -332,6 +333,9 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
     app.state.lock = lock
     app.state.scenario = s
     app.state.statuses = lambda: [status(cid, view(cid)) for cid in s["cases"]]  # for the CA's client list
+    app.state.today = lambda: [({**(v := view(cid)), "facts": v["facts"] or c["facts"],  # for the Today page
+                                 "timeline": v["timeline"] + s["notes"].get(cid, [])}, status(cid, v), s["voice"].get(cid, []))
+                               for cid, c in s["cases"].items()]
     reset()
 
     @app.middleware("http")
@@ -358,6 +362,18 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
                                  lang=lang, sample=False, open=True)
         return {"today": shop.today.isoformat(),
                 "clients": portfolio.ranked([mine] + portfolio.sample_clients(shop.period, shop.today))}
+
+    @app.get("/api/today")
+    def demo_today():
+        """The demo CA's morning: the sample shop's cases in full, the fictional clients counted."""
+        demo_only()
+        with lock:
+            cases_now = app.state.today()
+            mine = portfolio.row(shop.profile.trade_name or shop.profile.legal_name, [st for _, st, _ in cases_now],
+                                 shop.profile.scheme.value, shop.profile.state_code, shop.period, shop.today,
+                                 lang=lang, sample=False, open=True)
+        rows = portfolio.ranked([mine] + portfolio.sample_clients(shop.period, shop.today))
+        return today_page.build(rows, [(mine, cases_now)], shop.today)
 
     @app.get("/api/cases")
     def cases():
