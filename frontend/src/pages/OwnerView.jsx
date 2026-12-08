@@ -10,10 +10,9 @@ const OWN = { 'en-IN': 'English', 'hi-IN': 'हिन्दी', 'bn-IN': 'ব�
 const RUPEES = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2, minimumFractionDigits: 0 });
 const leading = (lang) => (['hi-IN', 'mr-IN'].includes(lang) ? 'leading-[1.8]' : 'leading-normal');
 const big = 'min-h-12 flex-1 rounded-xl px-4 py-3 text-lg font-bold disabled:opacity-50';
-const saved = () => { try { return localStorage.getItem('vs-owner-lang'); } catch { return null; } };
 
 export default function OwnerView() {
-  const [lang, setLang] = useState(() => saved() ?? 'en-IN');
+  const [lang, setLang] = useState(null);  // null: the owner's own language, which the server knows
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -27,7 +26,8 @@ export default function OwnerView() {
   }, [lang]);
   useEffect(() => { load(); }, [load]);
 
-  const pick = (l) => { setLang(l); try { localStorage.setItem('vs-owner-lang', l); } catch { /* private window */ } };
+  const pick = setLang;
+  const shown = lang ?? data?.lang;
   const label = (k) => { const x = data.labels[k]; return <span lang={htmlLang(x.lang)}>{x.text}</span>; };
   const act = async (fn, done) => {
     setBusy(true);
@@ -37,7 +37,7 @@ export default function OwnerView() {
   };
   const listen = (card) => {
     player.current?.pause();
-    player.current = new Audio(ownerAudio(card, lang));
+    player.current = new Audio(ownerAudio(card, shown));
     player.current.play().catch(() => setError('Could not play the audio. The words are on the card.'));
   };
 
@@ -46,8 +46,8 @@ export default function OwnerView() {
       <h1 className="text-2xl font-bold text-gray-900 focus:outline-none">Owner view</h1>
       <div role="group" aria-label="Language" className="grid grid-cols-3 gap-2">
         {Object.entries(OWN).map(([code, name]) => (
-          <button key={code} type="button" lang={htmlLang(code)} aria-pressed={lang === code} onClick={() => pick(code)}
-                  className={`min-h-11 rounded-lg border px-2 py-2 text-base font-semibold ${lang === code ? 'border-accent-600 bg-accent-600 text-white' : 'border-gray-400 bg-white text-gray-900'}`}>
+          <button key={code} type="button" lang={htmlLang(code)} aria-pressed={shown === code} onClick={() => pick(code)}
+                  className={`min-h-11 rounded-lg border px-2 py-2 text-base font-semibold ${shown === code ? 'border-accent-600 bg-accent-600 text-white' : 'border-gray-400 bg-white text-gray-900'}`}>
             {name}
           </button>
         ))}

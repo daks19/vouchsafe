@@ -195,7 +195,7 @@ const pill = 'inline-flex whitespace-nowrap items-center gap-1.5 rounded-lg bord
 
 function ClientSwitcher({ account }) {
   return (
-    <div className="flex items-center gap-2 border-l border-gray-200 pl-4 text-sm text-gray-600">
+    <div className="flex flex-wrap items-center gap-2 text-sm text-gray-600 sm:border-l sm:border-gray-200 sm:pl-4">
       <label htmlFor="client-pick">Client:</label>
       <select id="client-pick" className="form-input-base py-1.5 font-semibold text-gray-900" value={account.clientId}
               onChange={(e) => account.onSwitch(Number(e.target.value))}>

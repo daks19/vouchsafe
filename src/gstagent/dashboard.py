@@ -690,7 +690,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
     @app.get("/api/owner")
     def get_owner(lang: str = lang):
         """What the shop owner sees on their phone: a few status cards in the language they picked."""
-        return {**owner_cards(lang), "audio": real}
+        return {**owner_cards(lang), "audio": real, "lang": lang}
 
     @app.get("/api/owner/speak")
     def speak_owner(card: str, lang: str = lang):

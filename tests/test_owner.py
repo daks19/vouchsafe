@@ -42,3 +42,9 @@ def test_send_needs_the_hash_of_the_text_shown():
         assert c.post(url, json={"approve": True, "sha256": "wrong"}).status_code == 409
         assert c.post(url, json={"approve": True, "sha256": card["message"]["sha256"]}).status_code == 200
         assert f"approve:{card['case_id']}" not in {x["id"] for x in c.get("/api/owner").json()["cards"]}
+
+
+def test_owner_view_opens_in_the_owners_own_language():
+    with TestClient(dashboard.make_app(lang="mr-IN")) as c:
+        assert c.get("/api/owner").json()["lang"] == "mr-IN"  # not English: the page shows what the server sends
+        assert c.get("/api/owner?lang=hi-IN").json()["lang"] == "hi-IN"

@@ -141,7 +141,13 @@ left, and what the next person should do first. Keep each entry to a few lines; 
   trail; late-fee and e-way checks give answers.
 - Then fixed what the click-through found: Conversations shows who the message went to and the message itself;
   Deadlines says "N days late"; rule forms use plain labels and Yes/No; the audit trail says what happened in words
-  (the recorded text stays beside it). **Not checked:** real mode.
+  (the recorded text stays beside it).
+- Real mode, offline (`--real`): signed up, added a client (Marathi) with GSTR-2B and register, all 14 pages read that
+  client's own data (`/api/w/<id>/`), W1 approve shows in Conversations and the audit trail and survives a restart.
+  Fixed: the Owner view opened in English; it now opens in the owner's own language (the server's, not a choice saved
+  for every client). Fixed: the real-mode client bar ran off a phone screen (also on `main`); none of the 14 pages
+  scrolls sideways at 375px now. **Not checked:** live AI, Telegram, the W3 report on these pages. Offline, a message
+  to the shop still has English parts ("Reply: arrived, ...") until the live translation runs.
 - **Not built:** Bill inbox page, Impact, Settings, Ask.
 
 ### 2026-12-08 (every language in the demo) · Shai
