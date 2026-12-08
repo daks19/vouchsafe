@@ -164,6 +164,8 @@ All notable changes to this project. Newest first. Dates are when the work lande
 - The read-back never counts an invoice the CA rejected in IMS, even when its bill photo turns up afterwards.
 - `/api/portfolio` (real mode) names each client as the CA added it (the sample says "(sample)") and counts every
   client's days left from the same today.
+- Real mode: the banner no longer says "fictional data" for a real client; it says the portal is a mock and IMS
+  actions go on the real portal by hand. The demo and the sample client still say fictional data.
 - W3 read the sample shop's bills for every client; it now reads the client's own register and bill photos.
 - Add a client: no language is picked in advance (it was Hindi); the CA picks the shop's own.
 - A broken invoice in an uploaded GSTR-2B gets a plain message, not Python's error text, and never crashes the upload.

@@ -141,8 +141,8 @@ left, and what the next person should do first. Keep each entry to a few lines; 
 - Added: the CA reports a supplier the GST portal shows as cancelled (client's Files screen, `POST
   /api/clients/<id>/cancelled`); a W3 case opens over that client's own bills (W3 used to read the sample's books).
   The report is in the case history with the CA's name. It can't be taken back; the CA closes the case. 435 tests.
-- **Not fixed, needs a decision:** the banner says "fictional data" in real mode
-  too (`App.jsx`, Shai's shell). An amount fix the supplier makes via GSTR-1A only closes the case if the CA uploads
+- Banner: a real client's no longer says "fictional data" (one line in `App.jsx`, Shai's shell).
+- **Not fixed, needs a decision:** an amount fix the supplier makes via GSTR-1A only closes the case if the CA uploads
   the same month's GSTR-2B again; a later month's GSTR-2B is checked only for missing bills, and amendment sections
   (`b2ba`) aren't read. The read-back doesn't list the "not chased yet" bills under "Not claimed for now".
 - Unverified: Telegram and live AI in real mode (no keys in this run); printing the W3 pack on paper.

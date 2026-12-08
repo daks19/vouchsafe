@@ -95,7 +95,8 @@ function Workspace({ account }) {
     <div className="min-h-screen">
       <div role="status" className="bg-amber-100 border-b border-amber-300 text-amber-900 text-sm px-6 py-2 flex items-center gap-2">
         <ShieldAlert className="w-4 h-4 shrink-0" />
-        <span><b>SIMULATED:</b> mock GST portal and fictional data.{' '}
+        <span><b>SIMULATED:</b> {account?.client?.kind === 'client'
+            ? 'mock GST portal; apply IMS actions on the real portal by hand.' : 'mock GST portal and fictional data.'}{' '}
           {!data ? 'Loading…'
             : data.channel === 'telegram' ? (account ? 'Telegram messages are real and go only to people linked on the People page.' : 'Telegram messages are real and go only to the demo chat.')
             : 'Messages are simulated.'}
