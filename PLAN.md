@@ -130,6 +130,12 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-09 (UI pass 3: counting tiles, journey) · Dakshan
+
+- `StatTile.jsx`: whole numbers count up once (requestAnimationFrame, plus a timer that always sets the final figure:
+  a hidden tab paints no frames); the animated digits are `aria-hidden`, the real value is in `sr-only`. Off under
+  reduced motion. `Journey.jsx`: staggered steps, colour transition.
+
 ### 2026-12-09 (UI pass 2: landing page) · Dakshan
 
 - `Landing.jsx`: `.hero-glow` behind the hero, `animate-float` on the phone, scroll reveal (`data-reveal` and

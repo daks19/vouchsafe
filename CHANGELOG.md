@@ -5,6 +5,9 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Added
+- **Counting tiles**: the number tiles (Today, Cases, Portfolio, Supplier) count up from zero the first time they show,
+  in 0.6 s; screen readers get the final figure, and the final figure always lands, even in a background tab. The
+  case journey's steps arrive in order and change colour smoothly when one is done.
 - **Landing page depth**: a soft light behind the phone and a faint dot grid on the first screen, the phone floats
   slowly, the section titles and cards below rise into place as they scroll into view, and *Open the demo* lifts on
   hover. Nothing moves under reduced motion, and printing shows everything.
