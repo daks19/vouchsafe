@@ -1,0 +1,44 @@
+# The product (real mode) on one Linux server: the app, HTTPS in front of it, and a daily backup.
+#   cd deploy && DOMAIN=vouchsafe.example.org docker compose up -d --build
+# Settings and keys come from ../.env (never committed). See docs/deploy.md.
+services:
+  app:
+    build: ..
+    image: vouchsafe
+    # --live and --channel telegram: real AI and real messages. Without them (VS_FLAGS="") the product runs offline.
+    command: ["sh", "-c", "exec uv run --no-sync python -m gstagent.dashboard --real ${VS_FLAGS---live --channel telegram} --host 0.0.0.0 --port 8000 --var /data/var"]
+    env_file: ${VS_ENV_FILE:-../.env}
+    environment:
+      FORWARDED_ALLOW_IPS: "*"  # only the proxy below can reach the app: its port is not published
+    volumes: [vsdata:/data]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/mode', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  backup:  # one archive a day of /data/var into /data/backups; the newest 14 are kept
+    image: vouchsafe
+    depends_on: [app]
+    command: ["sh", "-c", "while true; do uv run --no-sync python -m gstagent.backup /data/var /data/backups --keep 14; sleep 86400; done"]
+    volumes: [vsdata:/data]
+    restart: unless-stopped
+
+  proxy:  # Caddy gets and renews the HTTPS certificate for DOMAIN by itself
+    image: caddy:2.8
+    depends_on: [app]
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN, e.g. DOMAIN=vouchsafe.duckdns.org}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    restart: unless-stopped
+
+volumes:
+  vsdata:
+  caddy_data:
+  caddy_config:

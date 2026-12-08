@@ -5,6 +5,7 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Added
+- Going live: `deploy/compose.yml` runs the product on one server (app in real mode, Caddy for HTTPS, a daily backup keeping 14), with a step-by-step guide for an Oracle Cloud free VM in `docs/deploy.md`. `python -m gstagent.backup` archives the data folder (SQLite copied consistently while the server runs). The product may now run on a public address, but only with `SIGNUP_CODES` set (invite-only) and, with real AI or messages, `PAID_LLM=yes`; the public demo keeps refusing keys. Behind the proxy, sign-in cookies are marked Secure.
 - **Cost meter** (`meter.py`, `GET /api/costs`, a *Costs and jobs* card): tokens per AI call and Sarvam characters and audio, counted per case from each provider's reply; rupees only from the `PRICE_INR_...` settings (no price is guessed). Kept in memory.
 - **JanAI Café helper's work** on the same card: visits asked and answered, and earnings when `CAFE_FEE_PER_VISIT_INR` is set.
 - **Case history with a fingerprint** (`GET /api/cases/<id>/history`, in the audit tab): the events as a hash chain, downloadable; any change to an earlier event changes the fingerprint.
