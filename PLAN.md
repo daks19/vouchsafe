@@ -137,9 +137,11 @@ left, and what the next person should do first. Keep each entry to a few lines; 
   it), W3 on the sample client, read-back + owner's yes, IMS list, portfolio, a second client and a second CA
   (isolation holds), restart, backup → restore → start. Branch `claude/month-dry-run-2bb19b`, PR "Real-mode month dry run: fixes".
 - Fixed: photos, notes and the owner's yes lost on restart; typed replies not attributed; a rejected invoice counted
-  in the read-back once its bill arrived; portfolio names and days left; Hindi preselected on Add a client. 434 tests.
-- **Not fixed, needs a decision:** a real client can never get a W3 case (only the sample's scripted cancellation
-  opens one; there is no way for the CA to report a cancelled supplier). The banner says "fictional data" in real mode
+  in the read-back once its bill arrived; portfolio names and days left; Hindi preselected on Add a client.
+- Added: the CA reports a supplier the GST portal shows as cancelled (client's Files screen, `POST
+  /api/clients/<id>/cancelled`); a W3 case opens over that client's own bills (W3 used to read the sample's books).
+  The report is in the case history with the CA's name. It can't be taken back; the CA closes the case. 435 tests.
+- **Not fixed, needs a decision:** the banner says "fictional data" in real mode
   too (`App.jsx`, Shai's shell). An amount fix the supplier makes via GSTR-1A only closes the case if the CA uploads
   the same month's GSTR-2B again; a later month's GSTR-2B is checked only for missing bills, and amendment sections
   (`b2ba`) aren't read. The read-back doesn't list the "not chased yet" bills under "Not claimed for now".

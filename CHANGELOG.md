@@ -5,6 +5,9 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Added
+- **Report a cancelled supplier** (real mode, the client's Files screen): when the GST portal shows a supplier's
+  registration cancelled from a past date, the CA enters the GSTIN and the date; a W3 case opens for that client's
+  bills from that date, with the evidence pack. The history says who reported it. Several suppliers per client.
 - Going live: `deploy/compose.yml` runs the product on one server (app in real mode, Caddy for HTTPS, a daily backup keeping 14), with a step-by-step guide for an Oracle Cloud free VM in `docs/deploy.md`. `python -m gstagent.backup` archives the data folder (SQLite copied consistently while the server runs). The product may now run on a public address, but only with `SIGNUP_CODES` set (invite-only) and, with real AI or messages, `PAID_LLM=yes`; the public demo keeps refusing keys. Behind the proxy, sign-in cookies are marked Secure.
 - `GET /api/portfolio`: the CA's clients in one list, needing you first, then by GSTR-3B date (from `gst.filing_calendar`), with how many cases wait on the CA or owner, the shop and the supplier. The demo lists the live sample shop with 14 fictional clients across states and languages (`data/synthetic/portfolio.json`); real mode lists the CA's own clients and counts only those already opened, so listing never sends a real client's text to the AI. No screen yet: the look waits for the redesign brief.
 - Landing page for the public demo: what Vouchsafe does in ten seconds, a phone showing the same question to shop staff in English, Hindi, Tamil and Kannada (the recorded translations), every language by its own name, and the measured accuracy read live from `/api/proof`. **Open the demo** goes to the sample workspace (`#demo`); the back button returns.
@@ -161,6 +164,7 @@ All notable changes to this project. Newest first. Dates are when the work lande
 - The read-back never counts an invoice the CA rejected in IMS, even when its bill photo turns up afterwards.
 - `/api/portfolio` (real mode) names each client as the CA added it (the sample says "(sample)") and counts every
   client's days left from the same today.
+- W3 read the sample shop's bills for every client; it now reads the client's own register and bill photos.
 - Add a client: no language is picked in advance (it was Hindi); the CA picks the shop's own.
 - A broken invoice in an uploaded GSTR-2B gets a plain message, not Python's error text, and never crashes the upload.
 - The test suite passes on a machine with no `.env` (`test_a_public_host_refuses_live_mode` sets placeholder Telegram settings).

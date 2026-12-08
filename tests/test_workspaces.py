@@ -484,11 +484,14 @@ def test_a_tap_on_an_old_draft_does_nothing(bot):
 PHOTOS = Path(__file__).parent / "fixtures" / "bills"
 
 
-def real_client(a) -> int:
-    cid = a.post("/api/clients", json=NEW).json()["id"]
+def real_client_files(a, cid: int) -> int:
     a.put(f"/api/clients/{cid}/gstr2b", content=data.SAMPLE.gstr2b_file().read_bytes())
     a.put(f"/api/clients/{cid}/books", content=REGISTER)
     return cid
+
+
+def real_client(a) -> int:
+    return real_client_files(a, a.post("/api/clients", json=NEW).json()["id"])
 
 
 def photo(a, cid: int, name: str) -> dict:
@@ -550,3 +553,31 @@ def test_the_portfolio_names_each_client_as_the_ca_does_and_counts_days_from_tod
     assert sorted(r["name"] for r in p["clients"]) == ["Kaveri Textiles", "Sri Lakshmi Agro Traders (sample)"]
     for r in p["clients"]:
         assert r["days_left"] == (date.fromisoformat(r["gstr3b_due"]) - date.fromisoformat(p["today"])).days
+
+
+def test_a_ca_reports_a_cancelled_supplier_and_a_w3_case_keeps_that_clients_bills(tmp_path):
+    a = signed_up(real(tmp_path))
+    cid = a.post("/api/clients", json=NEW).json()["id"]
+    tumkur = {"gstin": "29VFDCT4078L1ZW", "effective_from": "2026-10-01"}
+    assert a.post(f"/api/clients/{cid}/cancelled", json=tumkur).status_code == 400  # no files yet
+    real_client_files(a, cid)
+    for bad in ({**tumkur, "gstin": "29VFDCT4078L1ZX"}, {**tumkur, "gstin": NEW["gstin"]},
+                {**tumkur, "effective_from": "2999-01-01"}):
+        assert a.post(f"/api/clients/{cid}/cancelled", json=bad).status_code == 400, bad
+    assert signed_up(a.app, "b@ca.in").post(f"/api/clients/{cid}/cancelled", json=tumkur).status_code == 404
+    sample = a.post("/api/clients/sample").json()["id"]
+    assert a.post(f"/api/clients/{sample}/cancelled", json=tumkur).status_code == 409
+
+    got = a.post(f"/api/clients/{cid}/cancelled", json=tumkur).json()
+    assert got["cancelled"] == [tumkur]
+    assert a.post(f"/api/clients/{cid}/cancelled", json=tumkur).status_code == 400  # reported once only
+    case = a.get(ws(cid, "cases/W3:29VFDCT4078L1ZW")).json()
+    text = case["waiting"]["text"]
+    assert "2 bills dated on or after that are exposed" in text and "TSW/517" in text and "TSW/1489" in text
+    assert "Chamundi" not in text  # the client's own bills, never the sample's
+    said = {e["kind"]: e["summary"] for e in case["timeline"]}
+    assert "CA (a@ca.in)" in said["ca.reported"] and "01-10-2026" in said["ca.reported"]
+
+    b = TestClient(real(tmp_path))  # still there after a restart
+    b.post("/api/auth/signin", json={"email": "a@ca.in", "password": "longpass1"})
+    assert b.get(ws(cid, "cases/W3:29VFDCT4078L1ZW")).json()["waiting"]["action"] == "ca_handoff"

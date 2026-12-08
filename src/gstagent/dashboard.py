@@ -219,7 +219,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         s["cases"].update(photo_cases())
         s["agent"] = Agent(portal, db=db, classify=classify, today=shop.scenario.get("today") and shop.today,
                            translate=translate, deliver=deliver,
-                           profile=shop.profile, meter_prefix=f"{client_id}:")
+                           profile=shop.profile, meter_prefix=f"{client_id}:", books=lambda: shop.books() + s["seen"])
         if saved:  # new files: earlier cases keep their history; one that is no longer a mismatch is settled, not deleted
             for cid, c in (json.loads(known_f.read_text()) if known_f.exists() else {}).items():
                 if cid not in s["cases"]:

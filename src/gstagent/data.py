@@ -110,6 +110,12 @@ class Shop:
         self.cancelled = tuple(self.scenario.get("cancelled") or ())
 
     @property
+    def cancellations(self) -> list[tuple[str, str]]:
+        """Suppliers whose registration was cancelled from a past date, (GSTIN, yyyy-mm-dd): the sample's scripted
+        one, and each one the CA reported from the GST portal (`cancelled_suppliers` in scenario.json)."""
+        return ([self.cancelled] if self.cancelled else []) + [tuple(c) for c in self.scenario.get("cancelled_suppliers", [])]
+
+    @property
     def today(self):
         """The sample's fixed demo date; a real client lives in the real today."""
         t = self.scenario.get("today")
