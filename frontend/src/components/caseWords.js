@@ -1,0 +1,86 @@
+// Plain words for a case: the amount, who acts next, and one line per history event.
+// Figures are only formatted here, never computed: they come from the case's own facts.
+import { CHOICE } from '../status';
+
+// Intl takes the server's decimal string as an exact decimal (no float rounding on the way).
+const INR = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0, maximumFractionDigits: 2 });
+export const rupees = (s) => (s == null || s === '' ? null : INR.format(s));
+export const dmy = (iso) => iso?.split('-').reverse().join('-');
+
+// "Manju (receives goods at the shop)" -> "Manju"; "Bharath Electricals (+91 90000 00010)" -> "Bharath Electricals"
+export const nameOf = (to) => (to ?? '').replace(/\s*\(.*$/, '') || null;
+
+export const READ_AS = { arrived: 'arrived', still_coming: 'still coming', never_ordered: 'never ordered', partly_arrived: 'only part came',
+                         returned: 'sent back', other_branch: 'another branch', unclear: 'unclear' };
+
+// The plain issue: W2 says which problem the supplier's record has.
+export function issueOf(d) {
+  if (d.workflow === 'W1') return 'On the GST portal, but the shop has no bill for it';
+  if (d.workflow === 'W3') return "The supplier's registration was cancelled from a past date";
+  return d.facts.problem === 'amount_mismatch' ? 'The supplier reported a different amount from the bill'
+    : 'The supplier has not reported this bill on the GST portal';
+}
+
+// Supplier, invoice and amount, as figures the case already holds.
+export function amountOf(f) {
+  if (f.value) return `${rupees(f.value)} invoice value`;
+  if (f.taxable) {
+    const risk = f.at_risk && f.at_risk !== f.tax ? ` · ${rupees(f.at_risk)} GST at risk` : '';
+    return `Taxable ${rupees(f.taxable)} · GST ${rupees(f.tax)}${risk}`;
+  }
+  if (f.effective_from) return `Registration cancelled from ${dmy(f.effective_from)}`;
+  return null;
+}
+
+// Who moves next. tone: you (the CA or owner on this page), others, problem, done.
+export function nextStep(d) {
+  const w = d.waiting;
+  if (d.status === 'needs_retry') return { who: 'A step failed', why: 'Nothing was sent. Try the step again.', tone: 'problem' };
+  if (w?.type === 'approval') {
+    if (w.approver === 'CA') return { who: 'Your decision', why: 'Read the text below, then approve or decline it.', tone: 'you' };
+    return { who: "Waiting for the owner's approval",
+             why: w.action === 'ca_handoff' ? 'The owner approves handing this case to you.'
+               : `The owner approves this exact message to ${nameOf(w.to)} before it is sent.`, tone: 'you' };
+  }
+  if (w?.type === 'ca_decision') return { who: 'Your decision', why: 'Choose what to do in IMS. Nothing is saved on the portal until you click.', tone: 'you' };
+  if (w?.type === 'reply') return { who: `Waiting for ${nameOf(w.from)}'s reply`, why: 'Nothing for you to do until they answer.', tone: 'others' };
+  if (w?.type === 'event') return { who: 'Waiting for the supplier to file', why: `Portal checks so far: ${w.checks_done}.`, tone: 'others' };
+  return { who: d.status === 'declined' ? 'Closed: declined' : 'Closed', why: d.outcome, tone: 'done' };
+}
+
+const PORTAL = { matched: 'the bill now matches', amount_mismatch: 'the amounts still differ', missing_in_2b: 'still not reported' };
+
+// One history event as a short sentence; null for events that only repeat the next one.
+export function historyLine(e, f = {}) {
+  const s = e.summary ?? '';
+  const [who, verb] = e.kind.split('.');
+  const what = (x) => (x.startsWith('ca_handoff') ? 'handing the case to the CA' : 'the message');
+  switch (e.kind) {
+    case 'case.open': return 'Case opened';
+    case 'owner.approved': case 'CA.approved': case 'owner.declined': case 'CA.declined':
+      return `${who === 'CA' ? 'CA' : 'Owner'} ${verb} ${what(s)}`;
+    case 'shop.asked': case 'supplier.messaged':
+      return s.replace(/\s*\([^)]*\)(?= in )/, '').replace(/^Sent to/, e.kind === 'shop.asked' ? 'Question sent to' : 'Message sent to');
+    case 'shop.replied': return `${nameOf(f.receiver ?? f.to) ?? 'The shop'} replied: “${s}”`;
+    case 'reply.understood': return `Read as: ${READ_AS[s] ?? s}`;
+    case 'ca.handoff': return 'Handed to the CA';
+    case 'ca.decided': return `CA chose: ${CHOICE[s.split(/[:;( ]/)[0]] ?? s}`;
+    case 'ca.decision_refused': return `Decision not saved: ${s}`;
+    case 'ims.ca_saved': case 'ims.pending_saved': return `Saved in IMS: ${s} (simulated)`;
+    case 'ims.save_failed': return `The portal refused the IMS save: ${s}`;
+    case 'event.received': return s === 'day_passed' ? 'A day passed (demo)' : null;
+    case 'portal.checked': {
+      const m = /^check (\d+): (.*)$/.exec(s);
+      if (!m) return `Portal checked: ${s.replace(/(\d{4})-(\d\d)-(\d\d)/, '$3-$2-$1').replace('bills exposed', 'bills affected')}`;
+      return `Portal check ${m[1]}: ${PORTAL[m[2]] ?? m[2]}`;
+    }
+    case 'case.closed': return s === 'declined' ? 'Closed: nothing was sent' : 'Closed';
+    default: return s;
+  }
+}
+
+// One primary button per case; everything else outlined. Both are at least 40px tall (WCAG 2.5.8 asks 24).
+export const BTN = {
+  primary: 'inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-accent-600 px-4 py-2 text-sm font-semibold text-white hover:bg-accent-700 disabled:opacity-50',
+  secondary: 'inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-gray-400 bg-white px-4 py-2 text-sm font-semibold text-gray-800 hover:bg-gray-50 disabled:opacity-50',
+};
