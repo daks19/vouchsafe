@@ -10,9 +10,9 @@ export const STATUS = {
 };
 
 export const WORKFLOW = {
-  W1: { label: 'W1 Confirm delivery', issue: 'On the GST portal, but no bill in the books' },
-  W2: { label: 'W2 Supplier fix',     issue: 'Supplier has not reported the bill correctly' },
-  W3: { label: 'W3 Keep evidence',    issue: "Supplier's registration cancelled from a past date" },
+  W1: { label: 'Confirm delivery',           issue: 'On the GST portal, but no bill in the books' },
+  W2: { label: 'Get the supplier to fix it', issue: 'Supplier has not reported the bill correctly' },
+  W3: { label: 'Keep purchase evidence',     issue: "Supplier's registration cancelled from a past date" },
 };
 
 export const LANGUAGE = {
