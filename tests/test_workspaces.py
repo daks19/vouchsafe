@@ -605,3 +605,11 @@ def test_an_amount_the_supplier_corrects_closes_the_case_from_a_later_gstr2b(tmp
     assert v["status"] == "resolved" and v["outcome"].startswith("Supplier fixed it") and "12-2026" in v["outcome"]
     assert "Tumkur Steel Works invoice TSW/1489: GST ₹9,720. The supplier corrected it" in \
         a.get(ws(cid, "readback")).json()["text"]
+
+
+def test_the_read_back_tells_the_owner_about_bills_nobody_is_chasing_yet(tmp_path):
+    a = signed_up(real(tmp_path))
+    cid = real_client(a)
+    assert len(a.get(ws(cid, "cases")).json()["not_chased"]) == 3  # BE/6074, BE/5633, UL/131: not late yet
+    text = a.get(ws(cid, "readback")).json()["text"]
+    assert "- 3 other bills, GST ₹9,810: their suppliers haven't reported them for this month" in text

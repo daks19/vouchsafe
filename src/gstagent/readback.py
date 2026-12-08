@@ -30,8 +30,10 @@ def _state(outcome: str | None, default: str) -> str:
     return "your CA " + o.removeprefix("The CA ") if o.startswith("The CA ") else default
 
 
-def draft(period: str, matches: list[Match], bills: dict[str, BookEntry], cases: list[dict]) -> tuple[str, list]:
-    """English read-back and the facts its numbers come from. `cases`: each case's view plus its waiting state."""
+def draft(period: str, matches: list[Match], bills: dict[str, BookEntry], cases: list[dict],
+          skipped: list[dict] = ()) -> tuple[str, list]:
+    """English read-back and the facts its numbers come from. `cases`: each case's view plus its waiting state.
+    `skipped`: bills missing from this GSTR-2B that nobody is chasing yet (not late yet, or another month's)."""
     dup = {m.book_id for m in matches if m.status == MatchStatus.DUPLICATE_IN_BOOKS}
     exposed = {}  # W3 case -> bills of a cancelled supplier dated on or after the cancellation (photos included)
     for c in cases:
@@ -84,6 +86,12 @@ def draft(period: str, matches: list[Match], bills: dict[str, BookEntry], cases:
             held_lines.append(f"- {f['supplier']}: {len(ids)} bills, GST {rupees(tax)}. The supplier's "
                               f"registration was cancelled from an earlier date; {_state(out, 'your CA decides, using the evidence pack')}.")
             facts += [len(ids), tax]
+    waiting = {s["bill_id"] for s in skipped} & bills.keys() - dup - held  # not in this GSTR-2B, not chased yet
+    if waiting:
+        tax = sum((bills[i].tax for i in waiting), Decimal("0"))
+        held_lines.append(f"- {len(waiting)} other bill{'s' if len(waiting) > 1 else ''}, GST {rupees(tax)}: their "
+                          "suppliers haven't reported them for this month, so they aren't claimed now. Your CA has the list.")
+        facts += [len(waiting), tax]
     if held_lines:
         lines += ["Not claimed for now:", *held_lines]
     if later:

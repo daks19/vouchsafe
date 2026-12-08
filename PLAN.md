@@ -144,7 +144,7 @@ left, and what the next person should do first. Keep each entry to a few lines; 
 - Banner: a real client's no longer says "fictional data" (one line in `App.jsx`, Shai's shell).
 - GSTR-1A amount fixes: a later month's GSTR-2B now closes a W2 amount case too, from `b2b` or `b2ba` rows.
   **Unverified:** which section a real GSTR-2B download uses for a GSTR-1A correction; check one real download.
-- **Not fixed:** the read-back doesn't list the "not chased yet" bills under "Not claimed for now".
+- The read-back now lists the "not chased yet" bills (count and GST) under "Not claimed for now". 438 tests.
 - Unverified: Telegram and live AI in real mode (no keys in this run); printing the W3 pack on paper.
 
 ### 2026-12-08 (Phase 4 go live: deploy files) · Dakshan

@@ -170,6 +170,8 @@ All notable changes to this project. Newest first. Dates are when the work lande
   month's GSTR-2B now closes the case ("Supplier fixed it", the credit in that month). Later months were only
   checked for missing bills. Amended invoices (the `b2ba` section) are read in later months' GSTR-2B, and a later
   GSTR-2B with only amendments is accepted on upload.
+- The read-back now tells the owner about bills nobody is chasing yet (missing from this GSTR-2B but not late, or
+  another month's): one line with how many and their GST, under "Not claimed for now". Before, they weren't mentioned.
 - W3 read the sample shop's bills for every client; it now reads the client's own register and bill photos.
 - Add a client: no language is picked in advance (it was Hindi); the CA picks the shop's own.
 - A broken invoice in an uploaded GSTR-2B gets a plain message, not Python's error text, and never crashes the upload.

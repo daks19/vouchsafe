@@ -584,7 +584,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         matches = reconcile(books, records, RULES, agent_cases.period_start(shop.period))
         views = [{**(v := view(cid)), "facts": v["facts"] or c["facts"], "workflow": c["workflow"]}
                  for cid, c in s["cases"].items()]
-        return readback.draft(shop.period, matches, {b.id: b for b in books}, views)[0]
+        return readback.draft(shop.period, matches, {b.id: b for b in books}, views, s["skipped"])[0]
 
     @app.get("/api/readback")
     def get_readback():
