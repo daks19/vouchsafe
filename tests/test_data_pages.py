@@ -47,3 +47,13 @@ def test_audit_chain_notices_an_edit_and_conversations_record_sends():
         c.post(f"/api/cases/{cid}/approve", json={"approve": True, "sha256": w["sha256"]})
         m = c.get("/api/conversations").json()["messages"][0]
         assert (m["person"], m["text"], m["direction"]) == (w["to"], w["text"], "sent")  # the message, to whom it went
+
+
+def test_conversations_show_a_suppliers_reply():
+    app = dashboard.make_app()
+    with TestClient(app) as c:
+        cid = next(x["case_id"] for x in c.get("/api/cases").json()["cases"] if x["case_id"].startswith("W2:"))
+        app.state.note(cid, "supplier.replied", "Bharath Electricals wrote: filed in GSTR-1A today")
+        m = c.get("/api/conversations").json()["messages"][0]
+        assert (m["case_id"], m["direction"], m["text"]) == (cid, "reply", "Bharath Electricals wrote: filed in GSTR-1A today")
+        assert m["person"]  # the supplier, from the case

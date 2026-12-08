@@ -807,7 +807,8 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         with lock:
             people = {cid: (c["facts"].get("receiver") or c["facts"].get("supplier") or "",
                             c.get("lang") or lang) for cid, c in s["cases"].items()}
-            return {"messages": conversations_api.messages({c: view(c) for c in s["cases"]}, people)}
+            views = {c: (v := view(c)) | {"timeline": v["timeline"] + s["notes"].get(c, [])} for c in s["cases"]}
+            return {"messages": conversations_api.messages(views, people)}
 
     app.get("/api/proof")(proof)
 

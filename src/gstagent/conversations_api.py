@@ -18,7 +18,7 @@ def messages(views: dict[str, dict], people: dict[str, tuple[str, str]]) -> list
                 m = next(sent, None) or {"to": who, "lang": lang, "text": e["summary"]}
                 out.append({"at": e["at"], "case_id": cid, "person": m["to"], "text": m["text"], "direction": "sent",
                             "language": language.LANGUAGES.get(m["lang"], m["lang"])})
-            elif e["kind"] == "shop.replied":
+            elif e["kind"] in ("shop.replied", "supplier.replied"):  # a supplier's reply is a note on its case
                 out.append({"at": e["at"], "case_id": cid, "person": who, "text": e["summary"], "direction": "reply",
                             "language": language.LANGUAGES.get(lang, lang)})
     return sorted(out, key=lambda m: m["at"], reverse=True)
