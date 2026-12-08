@@ -130,6 +130,13 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-09 (UI pass 1: motion) · Dakshan
+
+- `index.css`: `.stagger` (children fade up 40 ms apart), `.bar-grow` (SVG bars scale in), row hover tint, all off
+  under `prefers-reduced-motion`. Used on the data pages (`Page` fades in), Portfolio, Supplier, Settings, Impact and
+  Today. No new dependency. Tests unchanged (485).
+- **Not checked:** low-power laptops (animations only touch opacity and transform).
+
 ### 2026-12-09 (Phase G 4: settings page) · Dakshan
 
 - **Settings** (`#settings`, group *Admin*; `GET /api/settings` per client): business details, people asked and

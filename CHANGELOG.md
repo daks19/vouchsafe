@@ -5,6 +5,9 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Added
+- **Motion**: pages fade in; tiles, cards and the Today work queue arrive one after another (40 ms apart); chart bars
+  grow from zero to their count; table rows tint under the pointer. All of it stops under the system's reduced-motion
+  setting. CSS only, no new library.
 - **Settings page** (`#settings`, menu group *Admin*): the client's business details from its profile, the people
   Vouchsafe asks with each one's language, which AI service reads bills and replies (or none, offline) and whether
   the server has a paid key, with the note that real client data needs one. Real mode adds whether sign-up is
