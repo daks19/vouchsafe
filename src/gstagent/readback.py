@@ -108,6 +108,7 @@ def draft(period: str, matches: list[Match], bills: dict[str, BookEntry], cases:
     dup = {m.book_id for m in matches if m.status == MatchStatus.DUPLICATE_IN_BOOKS}
     held = {i for it in lines_of if it["kind"] == "cancelled" for i in it["ids"]}
     waiting = {s["bill_id"] for s in skipped} & bills.keys() - dup - held  # not in this GSTR-2B, not chased yet
+    waiting = {i for i in waiting if bills[i].invoice_date >= month}  # an earlier month's may already be claimed
     if waiting:
         tax = sum((bills[i].tax for i in waiting), Decimal("0"))
         held_lines.append(f"- {len(waiting)} other bill{'s' if len(waiting) > 1 else ''}, GST {rupees(tax)}: their "

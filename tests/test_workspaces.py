@@ -647,3 +647,73 @@ def test_a_real_clients_impact_says_it_is_real(tmp_path):
     a.put(f"/api/clients/{cid}/books", content=REGISTER)
     got = a.get(ws(cid, "impact")).json()
     assert got["real"] and "real files" in got["source"] and got["rows"][0]["n"] == 39
+
+
+# --- Review of the dry-run fixes -----------------------------------------------------------------------------------
+def test_a_photo_bill_added_to_the_register_keeps_one_case(tmp_path):
+    a = signed_up(real(tmp_path))
+    cid = real_client(a)
+    old = photo(a, cid, "nandi_missing_in_2b")["case_id"]
+    approve(a, cid, old)  # the supplier has been asked
+    f = a.get(ws(cid, f"cases/{old}")).json()["facts"]
+    half = float(f["tax"]) / 2
+    day = "-".join(reversed(f["invoice_date"].split("-")))
+    row = f'{f["ctin"]},{f["supplier"]},{f["invoice_no"]},{day},{f["taxable"]},18,0,{half},{half}'
+    register = REGISTER if isinstance(REGISTER, bytes) else REGISTER.encode()
+    for _ in range(2):  # and again on the next upload
+        assert a.put(f"/api/clients/{cid}/books", content=register.rstrip() + f"\n{row}\n".encode()).status_code == 200
+        w2 = [c["case_id"] for c in a.get(ws(cid, "cases")).json()["cases"] if c["case_id"].startswith("W2:")]
+        same = [x for x in w2 if a.get(ws(cid, f"cases/{x}")).json()["facts"]["invoice_no"] == f["invoice_no"]]
+        assert same == [old]
+        assert a.get(ws(cid, f"cases/{old}")).json()["waiting"]["type"] == "event"
+
+
+def test_a_current_month_gstr2b_with_only_amendments_is_refused(tmp_path):
+    import json as _json
+    a = signed_up(real(tmp_path))
+    cid = a.post("/api/clients", json=NEW).json()["id"]
+    d = _json.loads(data.SAMPLE.gstr2b_file().read_text())
+    d["data"]["docdata"] = {"b2ba": d["data"]["docdata"]["b2b"][:1]}
+    r = a.put(f"/api/clients/{cid}/gstr2b", content=_json.dumps(d).encode())
+    assert r.status_code >= 400 and "no invoices" in r.json()["detail"]
+
+
+def test_the_read_back_does_not_call_an_earlier_months_bill_unreported():
+    from datetime import date
+    from decimal import Decimal
+
+    from gstagent import readback
+    from gstagent.models import BookEntry
+
+    old = BookEntry(id="B1", supplier_gstin_raw="29VFDCT4078L1ZW", supplier_name="T", invoice_no="1",
+                    invoice_date=date(2026, 9, 20), taxable_value=Decimal("100"), rate=Decimal("18"),
+                    cgst=Decimal("9"), sgst=Decimal("9"))
+    text, _ = readback.draft("102026", [], {"B1": old}, [], [{"bill_id": "B1"}])
+    assert "other bill" not in text
+
+
+def test_a_typed_reply_keeps_its_author_when_the_step_fails(tmp_path, monkeypatch):
+    from gstagent.llm import LLMError
+
+    def busy(question, reply):
+        raise LLMError("busy")
+    monkeypatch.setattr(agent_demo, "offline_classify", busy)
+    a = signed_up(real(tmp_path))
+    cid = a.post("/api/clients/sample").json()["id"]
+    approve(a, cid, W1)
+    assert a.post(ws(cid, f"cases/{W1}/reply"), json={"run": 1, "text": "never ordered"}).status_code == 502
+    kinds = [e["kind"] for e in a.get(ws(cid, f"cases/{W1}")).json()["timeline"]]
+    assert "reply.typed" in kinds
+
+
+def test_a_cancelled_report_needs_bills_and_a_workspace_that_can_open(tmp_path):
+    a = signed_up(real(tmp_path))
+    cid = real_client(a)
+    late = {"gstin": "29VFDCT4078L1ZW", "effective_from": "2026-11-30"}
+    r = a.post(f"/api/clients/{cid}/cancelled", json=late)
+    assert r.status_code == 400 and "no bills" in r.json()["detail"]
+    unpaid = TestClient(make_real_app(tmp_path, functools.partial(make_app), ai=True))
+    unpaid.post("/api/auth/signin", json={"email": "a@ca.in", "password": "longpass1"})
+    r = unpaid.post(f"/api/clients/{cid}/cancelled", json={**late, "effective_from": "2026-10-01"})
+    assert r.status_code == 403
+    assert a.get("/api/clients").json()[0]["cancelled"] == []
