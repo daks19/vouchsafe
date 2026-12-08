@@ -5,6 +5,7 @@ import Timeline from './Timeline';
 import DecisionPanel from './DecisionPanel';
 import PhoneChat from './PhoneChat';
 import LiveRegion from './LiveRegion';
+import Journey from './Journey';
 import { BTN, amountOf, dmy, historyLine, issueOf, nameOf, nextStep } from './caseWords';
 import { DOCUMENT, LANGUAGE, WORKFLOW, istDate, istTime, htmlLang } from '../status';
 
@@ -147,6 +148,8 @@ export default function CaseDetail({ detail: d, busy, onApprove, onAskOwner, onD
         </p>
         {amount && <p className="text-base font-semibold tabular-nums text-gray-900">{amount}</p>}
       </div>
+
+      <Journey detail={d} />
 
       <section aria-labelledby="next-step" className={`rounded-xl border p-4 space-y-3 ${TONE[step.tone]}`}>
         <h3 id="next-step" ref={nextRef} tabIndex={-1} className="text-lg font-bold focus:outline-none focus-visible:outline-2 focus-visible:outline-accent-600">{step.who}</h3>

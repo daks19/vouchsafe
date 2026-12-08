@@ -167,7 +167,7 @@ function Workspace({ account }) {
             <StatTile value={count('resolved', 'declined')} label="Resolved" tone="success" {...tile('done')} />
           </div>
           </Readiness>
-          <CaseQueue cases={cases} selectedId={selectedId} onSelect={select} loading={!data} group={group} onGroup={setGroup} />
+          <CaseQueue cases={cases} atStake={data?.at_stake} selectedId={selectedId} onSelect={select} loading={!data} group={group} onGroup={setGroup} />
           <NotChased rows={data?.not_chased} />
           <BillUpload busy={busy} act={act} onOpen={select} />
           <ReadBack busy={busy} act={act} demo={demo} />

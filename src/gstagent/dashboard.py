@@ -145,6 +145,17 @@ def compare(f: dict) -> dict | None:
             "says": f"The supplier filed {' and '.join(filed_diffs(f))}."}
 
 
+# What each workflow puts at stake, in GST credit: the label says exactly which figure it is.
+STAKE = {"W1": ("tax", "GST on the portal bill"), "W2": ("at_risk", "GST at risk"),
+         "W3": ("exposed_tax", "GST on exposed bills")}
+
+
+def stake(workflow: str, facts: dict) -> tuple[str, Decimal] | None:
+    key, label = STAKE[workflow]
+    amount = Decimal(facts.get(key) or "0")
+    return (label, amount) if amount else None
+
+
 def deadlines(facts: dict, today, p=None) -> list[dict]:
     """The dates that make a W1/W2 case urgent, each from a rule card: this quarter's GSTR-3B and the s.16(4) limit."""
     if not facts.get("invoice_date") or not facts.get("period"):
@@ -440,14 +451,19 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
     @app.get("/api/cases")
     def cases():
         with lock:
-            rows = []
+            rows, waiting = [], Decimal("0")
             for cid, c in s["cases"].items():
                 v = view(cid)
                 f = v["facts"] or c["facts"]
-                rows.append({"case_id": cid, "workflow": c["workflow"], "status": status(cid, v), "outcome": v["outcome"],
-                             "title": f"{f.get('supplier', f['ctin'])} {f.get('invoice_no', '')}".strip()})
+                st = status(cid, v)
+                sk = None if st in ("resolved", "declined") else stake(c["workflow"], f)  # a closed case risks nothing
+                waiting += sk[1] if sk else 0
+                rows.append({"case_id": cid, "workflow": c["workflow"], "status": st, "outcome": v["outcome"],
+                             "title": f"{f.get('supplier', f['ctin'])} {f.get('invoice_no', '')}".strip(),
+                             "stake": {"label": sk[0], "amount": rupees(sk[1])} if sk else None})
             return {"cases": rows, "readiness": {"resolved": sum(r["status"] == "resolved" for r in rows),
                                                  "total": len(rows)},
+                    "at_stake": rupees(waiting) if waiting else None,
                     "not_chased": s["skipped"],
                     "channel": channel, "lang": lang, "mode": mode, "last_error": s["last_error"], "run": s["run"],
                     "llm": llm.LAST if real else None}

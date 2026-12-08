@@ -446,7 +446,8 @@ def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date
                  *(sn["sha256"][:12] for sn in snaps), *(p.explanation for p in packs), *seen)
         evidence = [{"doc": k, "have": sum(k not in p.value["missing"] for p in packs), "of": len(bills),
                      "named_in_judgment": k in card["documents"]} for k in docs]
-        return {"snapshots": snaps, "missing": missing, "evidence": evidence, "facts": {**f, "supplier": name, "effective_from": st["effective_from"]},
+        return {"snapshots": snaps, "missing": missing, "evidence": evidence, "facts": {**f, "supplier": name, "effective_from": st["effective_from"],
+                                                                                    "exposed_tax": str(total)},
                 "draft": draft(s, "ca_handoff", "CA", "\n".join(lines), then="handoff", extra=extra),
                 "timeline": [_event("portal.checked", f"cancelled from {st['effective_from']}; {len(bills)} bills exposed")]}
 
