@@ -628,3 +628,13 @@ def test_an_amount_case_in_the_ims_list_shows_the_value_the_supplier_filed(tmp_p
     assert a.post(ws(cid, f"cases/{case}/decide"), json={"choice": "pending", "sha256": w["sha256"]}).status_code == 200
     row = a.get(ws(cid, "ims-list")).json()["rows"][0]
     assert (row["invoice_no"], row["action"], row["value"]) == ("TSW/1489", "Pending", "₹53,100")  # as in GSTR-2B
+
+
+def test_a_real_clients_bill_inbox_has_no_demo_samples(tmp_path):
+    a = signed_up(real(tmp_path))
+    cid = a.post("/api/clients", json=NEW).json()["id"]
+    a.put(f"/api/clients/{cid}/gstr2b", content=data.SAMPLE.gstr2b_file().read_bytes())
+    a.put(f"/api/clients/{cid}/books", content=REGISTER)
+    got = a.get(ws(cid, "bills")).json()
+    assert got["bills"] == [] and not got.get("samples")
+    assert a.get(ws(cid, "bills/samples/chamundi_matches_2b")).status_code == 404

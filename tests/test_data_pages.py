@@ -57,3 +57,26 @@ def test_conversations_show_a_suppliers_reply():
         m = c.get("/api/conversations").json()["messages"][0]
         assert (m["case_id"], m["direction"], m["text"]) == (cid, "reply", "Bharath Electricals wrote: filed in GSTR-1A today")
         assert m["person"]  # the supplier, from the case
+
+
+def test_return_pack_counts_the_same_bills_as_the_read_back():
+    with TestClient(dashboard.make_app()) as c:
+        claimed, held = c.get("/api/reconcile").json()["itc"]
+        text = c.get("/api/readback").json()["text_en"] or c.get("/api/readback").json()["text"]
+        assert f"{claimed['bills']} bills match" in text  # the cancelled supplier's bills are held in both
+        assert len(claimed["list"]) == claimed["bills"] and len(held["list"]) == held["bills"]
+        assert any(b["case_id"] and b["case_id"].startswith("W3:") for b in held["list"])  # each held bill opens its case
+
+
+def test_bill_inbox_lists_each_photo_with_its_outcome():
+    with TestClient(dashboard.make_app()) as c:
+        first = c.get("/api/bills").json()
+        assert first["bills"] == [] and len(first["samples"]) == 3
+        for s in first["samples"]:
+            photo = c.get(f"/api/bills/samples/{s['name']}")
+            assert c.post("/api/bills", content=photo.content, headers={"content-type": "image/png"}).status_code == 200
+        bills = c.get("/api/bills").json()["bills"]
+        assert len(bills) == 3 and all(b["outcome"] for b in bills)
+        assert bills[0]["outcome"].startswith("Needs a clearer photo")  # a photo that failed its checks still shows
+        assert any(b["case_id"] == f"W2:{b['bill_id']}" for b in bills)  # the bill the supplier hasn't reported
+        assert c.get("/api/bills/samples/..%2Fpyproject").status_code == 404

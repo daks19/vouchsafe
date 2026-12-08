@@ -64,6 +64,7 @@ class CaseState(TypedDict, total=False):
     checks: int
     snapshots: list[dict]
     missing: list[str]            # W3: evidence documents not in the pack
+    evidence: list[dict]          # W3: per document, how many exposed bills have it
     decision: dict | None         # the CA's choice after a hand-off
     outcome: str
     timeline: Annotated[list[dict], operator.add]   # append-only audit log
@@ -443,7 +444,9 @@ def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date
         extra = (st["effective_from"], str(len(bills)), rupees(total), *(rupees(b.tax) for b in bills),
                  *(b.invoice_no for b in bills), *(b.invoice_date.isoformat() for b in bills),
                  *(sn["sha256"][:12] for sn in snaps), *(p.explanation for p in packs), *seen)
-        return {"snapshots": snaps, "missing": missing, "facts": {**f, "supplier": name, "effective_from": st["effective_from"]},
+        evidence = [{"doc": k, "have": sum(k not in p.value["missing"] for p in packs), "of": len(bills),
+                     "named_in_judgment": k in card["documents"]} for k in docs]
+        return {"snapshots": snaps, "missing": missing, "evidence": evidence, "facts": {**f, "supplier": name, "effective_from": st["effective_from"]},
                 "draft": draft(s, "ca_handoff", "CA", "\n".join(lines), then="handoff", extra=extra),
                 "timeline": [_event("portal.checked", f"cancelled from {st['effective_from']}; {len(bills)} bills exposed")]}
 
@@ -547,7 +550,7 @@ class Agent:
         return {"case_id": case_id, "workflow": v.get("workflow"),
                 "waiting": st.interrupts[0].value if st.interrupts else None,
                 "outcome": v.get("outcome"), "facts": v.get("facts", {}), "timeline": v.get("timeline", []), "outbox": v.get("outbox", []),
-                "snapshots": v.get("snapshots", [])}
+                "snapshots": v.get("snapshots", []), "evidence": v.get("evidence", [])}
 
     def close(self) -> None:
         self.conn.close()

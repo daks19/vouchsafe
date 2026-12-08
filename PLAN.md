@@ -130,6 +130,15 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-08 (bill inbox, return pack bills, W3 checklist) · Dakshan
+
+- **Bill inbox** (`#bills`, `GET /api/bills`): every bill photo with what came of it (matches GSTR-2B, case open,
+  the missing bill for a case, or "needs a clearer photo"). The demo has three sample buttons; real mode has none.
+- **Return pack**: each bill count opens its bills, with *Open case* where a case holds them. The matched count now
+  comes from the read-back, so both say 31 bills, ₹1,61,970.50 (it said 34 before).
+- **W3 case**: an evidence checklist, one row per document with how many of the exposed bills have it. 458 tests.
+- **Not checked:** a real phone photo through the inbox (only the samples, offline).
+
 ### 2026-12-08 (case links and supplier replies) · Dakshan
 
 - "Open case" on the data pages always opened client 0; it now opens the case of the client on screen

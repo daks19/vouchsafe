@@ -1,6 +1,7 @@
 // The data pages: each is a list or a rule form over what the server computes.
 import React, { useCallback, useEffect, useState } from 'react';
-import { call, caseHref, getPortfolio, getReadback, post, route } from '../api';
+import { call, caseHref, getPortfolio, getReadback, post, route, uploadBill } from '../api';
+import BillUpload from '../components/BillUpload';
 import DataTable from '../components/table/DataTable';
 import SidePanel from '../components/SidePanel';
 import RuleForm from '../components/RuleForm';
@@ -23,7 +24,7 @@ function useData(path) {
   const [error, setError] = useState(null);
   const load = useCallback(() => call(path).then((d) => { setData(d); setError(null); }).catch((e) => setError(e.message)), [path]);
   useEffect(() => { load(); }, [load]);
-  return { data, error, setData, setError, loading: !data && !error };
+  return { data, error, setData, setError, load, loading: !data && !error };
 }
 
 function Page({ title, sub, error, actions, children }) {
@@ -162,6 +163,36 @@ export const Notices = () => <Rules key="notices" title="Rule 37A and notices" s
 
 const TODO = { missing_in_books: 'Get the bill from the shop', missing_in_2b: 'Supplier has to report it', amount_mismatch: 'Supplier or shop has to correct it', duplicate_in_books: 'Remove the second entry' };
 
+export function Bills() {
+  const { data, error, setError, load, loading } = useData('/api/bills');
+  const [busy, setBusy] = useState(false);
+  const act = async (fn) => {
+    setBusy(true);
+    try { await fn(); } catch (e) { setError(e.message); } finally { setBusy(false); load(); }
+  };
+  const sample = (name) => act(async () => {
+    const r = await fetch(route(`/api/bills/samples/${name}`));
+    await uploadBill(new File([await r.blob()], `${name}.png`, { type: 'image/png' }));
+  });
+  return (
+    <Page title="Bill inbox" sub="Every bill photo from the shop, and what came of it. Unclear fields stay blank." error={error}>
+      <BillUpload busy={busy} act={act} onOpen={() => {}} />
+      {data?.samples?.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Try a sample bill">
+          <span className="text-sm text-gray-700">No photo to hand? Try a sample (fictional):</span>
+          {data.samples.map((x) => (
+            <button key={x.name} type="button" disabled={busy} onClick={() => sample(x.name)}
+                    className="min-h-8 rounded-full border border-gray-400 px-3 text-sm text-gray-800 hover:bg-gray-50 disabled:opacity-50">{x.label}</button>
+          ))}
+        </div>
+      )}
+      <DataTable name="bill-inbox" loading={loading} rows={data?.bills ?? []} empty="No bill photos yet. Add one above."
+                 columns={[col('outcome', 'What came of it'), col('supplier', 'Supplier', (r) => r.supplier ?? ''), col('invoice_no', 'Invoice', (r) => r.invoice_no ?? ''),
+                   date('date', 'Date'), amount('tax', 'GST'), col('case_id', 'Case', (r) => r.case_id ?? '', { render: caseLink })]} />
+    </Page>
+  );
+}
+
 export function Missing() {
   const { data, error, loading } = useData('/api/reconcile');
   const rows = (data?.rows ?? []).filter((r) => TODO[r.status]);
@@ -176,11 +207,23 @@ export function Missing() {
 export function ReturnPack() {
   const { data, error, loading } = useData('/api/reconcile');
   const [back, setBack] = useState(null);
+  const [shown, setShown] = useState(null);  // the line whose bills are listed
   useEffect(() => { getReadback().then(setBack).catch(() => setBack(null)); }, []);
+  const line = data?.itc?.find((l) => l.line === shown);
   return (
     <Page title="Return pack" sub="The input-credit figures for GSTR-3B, prepared for the CA. Nothing is filed." error={error}>
-      <DataTable name="return-pack" loading={loading} rows={data?.itc ?? []} columns={[col('line', 'Input tax credit'), col('bills', 'Bills', undefined, { right: true }),
+      <DataTable name="return-pack" loading={loading} rows={data?.itc ?? []} columns={[col('line', 'Input tax credit'),
+        col('bills', 'Bills', undefined, { right: true, render: (r) => (
+          <button type="button" aria-expanded={shown === r.line} onClick={() => setShown(shown === r.line ? null : r.line)}
+                  className="font-semibold text-accent-700 underline">{r.bills} {shown === r.line ? '(hide)' : '(see them)'}</button>) }),
         amount('igst', 'IGST'), amount('cgst', 'CGST'), amount('sgst', 'SGST')]} />
+      {line && (
+        <section className="space-y-2">
+          <h2 className="font-bold text-gray-900">{line.line}: {line.bills} bills</h2>
+          <DataTable name="return-pack-bills" rows={line.list} empty="No bills on this line." columns={[col('supplier', 'Supplier'),
+            col('invoice_no', 'Invoice'), date('date', 'Date'), amount('tax', 'GST'), col('case_id', 'Case', (r) => r.case_id ?? '', { render: caseLink })]} />
+        </section>
+      )}
       {back && (
         <section className="card p-4">
           <h2 className="mb-2 font-bold text-gray-900">In the owner's words</h2>

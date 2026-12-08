@@ -81,6 +81,9 @@ def test_w3_lists_exposed_bills_with_snapshots_and_evidence(portal):
     assert "At purchase" not in pack and "GSTR-2B for 10-2026, observed " in pack and "(SIMULATED)" in pack
     assert pack.count("Status on the purchase date: not available.") == 3 and "Available: tax invoices" in pack
     assert len(v["snapshots"]) == 3 and all(len(s["sha256"]) == 64 for s in v["snapshots"])
+    ev = {e["doc"]: e for e in v["evidence"]}  # the checklist the case page shows, one row per document
+    assert ev["invoice"]["have"] == ev["invoice"]["of"] == 3 and ev["eway_bill"]["have"] == 0
+    assert ev["eway_bill"]["named_in_judgment"] and not ev["bank_payment"]["named_in_judgment"]
 
 
 def test_w3_active_supplier_closes_without_a_pack(portal):

@@ -5,6 +5,11 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Added
+- **Bill inbox** (`#bills`): every bill photo the shop sent and what came of it, newest first, with *Open case*
+  where one exists. A photo that can't be read shows as "Needs a clearer photo". The demo has three fictional samples to try.
+- **Return pack** bill counts open the bills behind them. The matched count now equals the read-back's (31 bills in the demo).
+- **W3 evidence checklist**: the cancelled-supplier case lists each document from para 103(vi) and the other useful
+  proof, marked Have (n of N) or Not found yet.
 - The new pages (Today, menu, Cases, Owner view, data pages) now carry the real-mode month fixes: the read-back never
   counts an invoice the CA rejected, and the portfolio uses the client names the CA gave.
 - The offline demo now has all 11 languages: the Owner view, its buttons, the read-back and the first messages no longer fall back to English.

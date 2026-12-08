@@ -39,7 +39,7 @@ from gstagent.rules.logic import rupees
 from gstagent.agent.graph import RULES, Agent, _dd, _event, ca_problem, filed_diffs, guard_demo
 from gstagent.channels import live, telegram, voice
 from gstagent.matcher import AMOUNT_TOLERANCE, norm_inv, reconcile
-from gstagent.models import BookEntry
+from gstagent.models import BookEntry, MatchStatus
 from gstagent.mock_gstn.app import app as mock_app
 
 log = logging.getLogger("gstagent.dashboard")
@@ -212,7 +212,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         if saved:  # written aside, then swapped in: a crash mid-write never leaves a broken file
             part = saved_f.with_suffix(".part")
             part.write_text(json.dumps({"seen": [b.model_dump(mode="json") for b in s["seen"]], "notes": s["notes"],
-                                        "confirmed": s["confirmed"], "confirmed_by": s.get("confirmed_by")}))
+                                        "unread": s["unread"], "confirmed": s["confirmed"], "confirmed_by": s.get("confirmed_by")}))
             part.replace(saved_f)
 
     def photo_cases() -> dict:
@@ -232,6 +232,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         s["run"] += 1
         kept = json.loads(saved_f.read_text()) if saved and saved_f.exists() else {}
         s["seen"] = [BookEntry.model_validate(b) for b in kept.get("seen", [])]  # bills from photos
+        s["unread"] = kept.get("unread", [])  # photos that need a re-snap: kept so the CA sees them in the inbox
         s["skipped"] = []  # bills not chased yet, with the reason (not late yet, or another month)
         s["cases"] = {c["case_id"]: c for c in demo.cases_for(portal, lang, shop, skipped=s["skipped"])}
         s["cases"].update(photo_cases())
@@ -582,6 +583,10 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
             same_run(run_now)
             opened = matched = None
             skipped: list[dict] = []
+            if not result.bill:
+                s["unread"].append({"at": date.today().isoformat() if mode == "real" else shop.today.isoformat(),
+                                    "issue": result.queue[0].issue if result.queue else "Some fields were unclear"})
+                save()
             if result.bill:
                 result.bill.id = f"IMG{len(s['seen']) + 1:03d}"  # another photo may have landed meanwhile
                 for m in result.matches:
@@ -730,11 +735,47 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
     def run_rule(rule_id: str, body: RuleInputs):
         return rules_api.evaluate(rule_id, body.on or today_here(), body.inputs)
 
+    @app.get("/api/bills")
+    def list_bills():
+        """Every bill photo read so far, newest first, with what came of it. The demo also lists its sample photos."""
+        with lock:
+            _, _, matches, _ = snapshot()
+            by_bill = {m.book_id: m for m in matches if m.book_id}
+            skipped = {x["bill_id"]: x["why"] for x in s["skipped"]}
+            out = []
+            for b in reversed(s["seen"]):
+                m, case, outcome = by_bill.get(b.id), None, None
+                if f"W2:{b.id}" in s["cases"]:
+                    case, outcome = f"W2:{b.id}", "Case open: the supplier hasn't reported it"
+                elif m and m.status == MatchStatus.MATCHED and f"W1:{m.portal_key}" in s["cases"]:
+                    case, outcome = f"W1:{m.portal_key}", "The missing bill for this case"
+                elif m and m.status == MatchStatus.MATCHED:
+                    outcome = "Matches GSTR-2B"
+                outcome = outcome or (f"Not chased yet: {skipped[b.id]}" if b.id in skipped else m.reason if m else "Read")
+                out.append({"bill_id": b.id, "supplier": b.supplier_name, "invoice_no": b.invoice_no,
+                            "date": b.invoice_date.isoformat(), "tax": str(b.tax), "outcome": outcome, "case_id": case})
+            out[:0] = [{"bill_id": None, "supplier": None, "invoice_no": None, "date": u["at"], "tax": None,
+                        "outcome": f"Needs a clearer photo: {u['issue']}", "case_id": None} for u in reversed(s["unread"])]
+        samples = [{"name": p.stem, "label": p.stem.split("_", 1)[0].title() + ": " +
+                    p.stem.split("_", 1)[1].replace("_", " ").replace("2b", "GSTR-2B")}
+                   for p in sorted(SAMPLE_BILLS.glob("*.png"))] if mode == "demo" else []
+        return {"bills": out, "samples": samples}
+
+    @app.get("/api/bills/samples/{name}")
+    def sample_bill(name: str):
+        """A sample bill photo (fictional), so a visitor can try the bill inbox without one of their own."""
+        f = SAMPLE_BILLS / f"{name}.png"
+        if mode != "demo" or f.parent != SAMPLE_BILLS or not f.is_file():
+            raise HTTPException(404, "No such sample bill.")
+        return Response(f.read_bytes(), media_type="image/png")
+
     @app.get("/api/reconcile")
     def get_reconcile():
         with lock:
             books, _, matches, _ = snapshot()
-            return {"period": shop.period, "rows": recon_rows(), "itc": reconcile_api.itc_table(books, matches)}
+            views = [{**(v := view(cid)), "facts": v["facts"] or c["facts"], "workflow": c["workflow"], "case_id": cid}
+                     for cid, c in s["cases"].items()]
+            return {"period": shop.period, "rows": recon_rows(), "itc": reconcile_api.itc_table(books, matches, views)}
 
     def ims_state() -> dict:
         records = data.portal_records_from_2b(shop.gstr2b())
