@@ -130,6 +130,12 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-08 (review of the dry-run fixes) · Shai
+
+- Fixed: a photo bill later in the register keeps one case; amendment rows count only in a later month's GSTR-2B; the
+  read-back's "other bills" leaves out earlier months'; a typed reply keeps its author if the step fails; a cancelled-
+  supplier report needs bills on or after that date and a workspace that can open, and is written under a lock.
+
 ### 2026-12-08 (real-mode month dry run) · Dakshan (with Claude)
 
 - Ran one whole month in real mode (`--real`, offline) on `main` after #56: sign up / in / out, add a client, upload

@@ -57,7 +57,7 @@ def read_gstr2b(raw: bytes, gstin: str, period: str, later_ok: bool = False) -> 
         later = " or a later month (after uploading this one)" if not later_ok else " or a later month"
         raise UploadError(f"This GSTR-2B is for {_mm_yyyy(d['rtnprd'])}, not {_mm_yyyy(period)}{later}.")
     try:
-        records = data.portal_records_from_2b(doc, amended=True)
+        records = data.portal_records_from_2b(doc, amended=d["rtnprd"] != period)
     except (KeyError, TypeError, AttributeError, ValueError, InvalidOperation):  # Python's own text is no help to a CA
         raise UploadError("An invoice in this GSTR-2B is missing or has a wrong field. Download it again.") from None
     if not records:
