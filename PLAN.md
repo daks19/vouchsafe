@@ -130,6 +130,12 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-09 (UI pass 2: landing page) · Dakshan
+
+- `Landing.jsx`: `.hero-glow` behind the hero, `animate-float` on the phone, scroll reveal (`data-reveal` and
+  `.reveal-group`, one IntersectionObserver; everything shown without it, under reduced motion and in print), lift on
+  the main button. 485 tests.
+
 ### 2026-12-09 (UI pass 1: motion) · Dakshan
 
 - `index.css`: `.stagger` (children fade up 40 ms apart), `.bar-grow` (SVG bars scale in), row hover tint, all off
