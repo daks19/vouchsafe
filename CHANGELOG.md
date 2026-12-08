@@ -5,6 +5,7 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Added
+- **Cases page** shows the issue in plain words, who acts next and one main button; rules, hashes and long texts sit behind *Details*. Changes are announced to screen readers. The demo guide no longer reads as if a step already happened.
 - **Page menu**: Today and Cases in a left menu (a row on phones) with Ctrl K page search. Pages are listed once in `frontend/src/pages.js`. The case list starts higher on a projector.
 - **Today page** (`#today`, `GET /api/today`, `today.py`): the CA's first screen. Four filter tiles (Needs you, Due this week, Waiting on shop, Waiting on supplier), a work queue with one reason line and an *Open case* button per case, the next 3 GSTR-3B dates from `gst.filing_calendar`, and the latest shop and supplier replies with how each was read. Case links are `#case/<client>/<case>`. Real mode details only clients already opened.
 - Going live: `deploy/compose.yml` runs the product on one server (app in real mode, Caddy for HTTPS, a daily backup keeping 14), with a step-by-step guide for an Oracle Cloud free VM in `docs/deploy.md`. `python -m gstagent.backup` archives the data folder (SQLite copied consistently while the server runs). The product may now run on a public address, but only with `SIGNUP_CODES` set (invite-only) and, with real AI or messages, `PAID_LLM=yes`; the public demo keeps refusing keys. Behind the proxy, sign-in cookies are marked Secure.

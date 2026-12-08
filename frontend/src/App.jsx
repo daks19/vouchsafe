@@ -118,7 +118,7 @@ function Workspace({ account }) {
       )}
       {done && !busy && !(toast || data?.last_error) && (
         <div role="status" className="no-print fixed bottom-6 right-6 z-10 max-w-md animate-fade-in-up inline-flex items-start gap-2 rounded-xl bg-emerald-700 px-4 py-3 text-sm text-white shadow-lg">
-          <CheckCircle2 aria-hidden="true" className="mt-0.5 w-4 h-4 shrink-0" /><span>{done}</span>
+          <CheckCircle2 aria-hidden="true" className="mt-0.5 w-4 h-4 shrink-0" /><span className="line-clamp-3">{done}</span>
         </div>
       )}
       {(toast || data?.last_error) && (
@@ -176,13 +176,13 @@ function Workspace({ account }) {
             ? <CaseDetail key={detail.case_id} detail={detail} busy={busy} channel={data?.channel} demo={demo}
                           onApprove={(approve, sha256, more) => on('approve')({ approve, sha256, ...more })}
                           onAskOwner={() => act(async () => { await caseAction(selectedId, 'ask-owner'); return "Sent to the owner's phone: they tap Send or Don't send."; })}
-                          onDecide={on('decide')} onRetry={() => on('retry')()} />
+                          onDecide={on('decide')} onRetry={() => on('retry')()} onCheck={() => on('check')({ run: data?.run })} />
             : <div className="flex flex-col items-center gap-3 py-10 text-center text-gray-500">
                 <span aria-hidden="true" className="grid h-12 w-12 place-items-center rounded-full bg-accent-100 text-accent-700"><MousePointerClick className="w-6 h-6" /></span>
                 <p className="text-base font-medium">Select a case to see what it is waiting for.</p>
               </div>}
           <DemoControls detail={detail} busy={busy} demo={demo}
-                        onDay={() => on('day')({ run: data?.run })} onCheck={() => on('check')({ run: data?.run })} onReply={(text) => on('reply')({ text, run: data?.run })}
+                        onDay={() => on('day')({ run: data?.run })} onReply={(text) => on('reply')({ text, run: data?.run })}
                         onReset={() => window.confirm('Start every case over?') && act(async () => { await post('/api/reset'); setDetail(null); setSelectedId(null); })} />
         </section>
       </main>

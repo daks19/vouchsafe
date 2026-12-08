@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 
 // The presenter's cue card for docs/DEMO.md: which case to open, which real button to press, what to say.
@@ -11,9 +11,9 @@ export const STEPS = [
   { title: 'W1: ask the shop', case: W1, press: 'Approve as owner (demo)', say: 'This bill is on the portal, but the shop has no bill for it. The agent asks the person who receives goods, in their own language. The owner approves the exact text.' },
   { title: 'W1: the answer', case: W1, press: 'Never ordered', say: 'Manju just answers out loud: “No, we never ordered this.” (Without the phone, tap Never ordered.)' },
   { title: 'W1: to the CA', case: W1, press: 'Send to the CA (owner approves)', say: 'It never rejects by itself and never calls the supplier a fraud. One staff answer is not proof, so it goes to the accountant.' },
-  { title: 'W1: the CA decides', case: W1, press: 'Keep Pending in IMS', say: 'The accountant keeps it Pending while they check. That is saved on the (simulated) portal. One case done.' },
+  { title: 'W1: the CA decides', case: W1, press: 'Keep Pending in IMS', say: 'The accountant can keep it Pending while they check. Pressing it saves that on the (simulated) portal and finishes this case.' },
   { title: 'W2: ask the supplier', case: W2, press: 'Approve as owner (demo)', say: 'Here the shop has the bill, but the supplier never reported it. With the owner’s OK, the agent asks the supplier to fix it.' },
-  { title: 'W2: a day passes', case: W2, press: 'A day passes', say: 'The agent checks the portal every day. The supplier filed a correction, so the case closes, and it says which month the credit lands in. That is a rule card, not the model.' },
+  { title: 'W2: a day passes', case: W2, press: 'A day passes', say: 'The agent checks the portal every day. When the supplier files a correction, the case closes and says which month the credit lands in. That is a rule card, not the model.' },
   { title: 'W2: what differs', case: 'W2:B032', say: 'Here the supplier filed a smaller amount than the bill. The agent puts the two side by side and names only what differs. If a supplier stays silent after three checks, it goes to the CA.' },
   { title: 'W3: keep evidence', case: W3, press: 'Send to the CA (owner approves)', say: 'This supplier’s registration was cancelled back to a past date. The agent builds an evidence pack: what we have, what is missing. It guarantees nothing; the accountant judges it.' },
   { title: 'Read-back', press: 'Prepare the read-back', say: 'Before anything is filed, the owner reads what is being prepared in their name, in their language. Every figure is computed, and the translation must carry the same numbers.' },
@@ -27,6 +27,7 @@ const plain = (s) => s.replaceAll('’', "'").trim();
 
 export default function DemoGuide({ step, setStep, onClose, onSelect, caseIds }) {
   const s = STEPS[step];
+  const [there, setThere] = useState(true);  // is the button to press on screen?
 
   useEffect(() => {
     if (s.case && caseIds.includes(s.case)) onSelect(s.case);
@@ -40,6 +41,7 @@ export default function DemoGuide({ step, setStep, onClose, onSelect, caseIds })
       if (!s.press) return;
       // labels too: "Add a bill photo" is a label wrapping a file input
       const el = [...document.querySelectorAll('button, label')].find((b) => plain(b.textContent) === plain(s.press));
+      setThere(Boolean(el));
       if (!el) return;
       // a button on a case tab that isn't showing: open that tab first
       const panel = el.closest('[role="tabpanel"]');
@@ -67,7 +69,7 @@ export default function DemoGuide({ step, setStep, onClose, onSelect, caseIds })
             Demo guide · step {step + 1} of {STEPS.length} · {s.title}
           </p>
           <p className="text-sm text-gray-900 mt-0.5">
-            {s.press ? <>Press <span className="font-semibold">{s.press}</span> (highlighted). </> : 'Just talk. '}
+            {!s.press ? 'Just talk. ' : <>Do this: press <span className="font-semibold">{s.press}</span>{there ? ' (highlighted). ' : '. It is not on screen yet: finish the step before it. '}</>}
             <span className="italic text-gray-700">Say: {s.say}</span>
           </p>
         </div>

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { Gavel } from 'lucide-react';
 import { CHOICE, DOCUMENT } from '../status';
+import { BTN } from './caseWords';
 
 // The CA's decision on a handed-over case. Options come from the server (from the actual IMS record).
 export default function DecisionPanel({ waiting, busy, onDecide }) {
@@ -10,20 +10,24 @@ export default function DecisionPanel({ waiting, busy, onDecide }) {
   const toggle = (k) => setNa((x) => (x.includes(k) ? x.filter((y) => y !== k) : [...x, k]));
   const decide = (choice) =>
     onDecide({ choice, note, reason, not_applicable: na, sha256: waiting.sha256 });
+  // one primary button, always a choice that waits: Accept and Reject are never suggested
+  const primary = ['pending', 'wait_supplier', 'follow_up', 'collect_proof'].find((c) => waiting.options.includes(c));
 
   return (
-    <div className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-4 space-y-3">
-      <p className="flex items-center gap-2 font-semibold text-indigo-900"><Gavel className="w-4 h-4" />Your decision (CA)</p>
-      <p className="text-sm text-gray-700 whitespace-pre-line">{waiting.text}</p>
+    <div className="space-y-3">
+      <details>
+        <summary className="min-h-6 cursor-pointer text-sm font-semibold">Read the case note</summary>
+        <p className="mt-1 text-sm text-gray-800 whitespace-pre-line [overflow-wrap:anywhere]">{waiting.text}</p>
+      </details>
       {waiting.record
-        ? <p className="text-xs text-gray-500">IMS record {waiting.record.key} ({waiting.record.doc_type}), now: {waiting.record.action} (SIMULATED)</p>
-        : waiting.missing.length === 0 && <p className="text-xs text-gray-500">No IMS record for this bill: the supplier has not reported it, so there is nothing to accept or reject yet.</p>}
+        ? <p className="text-xs text-gray-700">IMS record {waiting.record.key} ({waiting.record.doc_type}), now: {waiting.record.action} (SIMULATED)</p>
+        : waiting.missing.length === 0 && <p className="text-xs text-gray-700">No IMS record for this bill: the supplier has not reported it, so there is nothing to accept or reject yet.</p>}
       {waiting.missing.length > 0 && (
         <fieldset className="text-sm">
           <legend className="text-xs font-semibold text-gray-600 mb-1">Missing documents. Tick any that do not apply to this purchase:</legend>
           {waiting.missing.map((k) => (
-            <label key={k} className="flex items-center gap-2">
-              <input type="checkbox" checked={na.includes(k)} onChange={() => toggle(k)} />
+            <label key={k} className="flex min-h-6 items-center gap-2">
+              <input type="checkbox" className="h-6 w-6 shrink-0" checked={na.includes(k)} onChange={() => toggle(k)} />
               {DOCUMENT[k] ?? k}: not applicable
             </label>
           ))}
@@ -37,13 +41,10 @@ export default function DecisionPanel({ waiting, busy, onDecide }) {
           <input className="form-input-base mt-1" value={reason} onChange={(e) => setReason(e.target.value)} />
         </label>
       )}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 bg-amber-50 py-1 min-[900px]:sticky min-[900px]:bottom-0 min-[900px]:z-10 print:static">
         {waiting.options.map((c) => (
           <button key={c} type="button" disabled={busy} onClick={() => decide(c)}
-                  className={`rounded-lg px-3 py-2 text-sm font-semibold border disabled:opacity-50 ${
-                    c === 'reject' ? 'border-red-300 text-red-700 bg-white hover:bg-red-50'
-                    : c === 'closed' ? 'border-gray-300 text-gray-700 bg-white hover:bg-gray-50'
-                    : 'border-indigo-300 text-indigo-800 bg-white hover:bg-indigo-50'}`}>
+                  className={c === primary ? BTN.primary : c === 'reject' ? `${BTN.secondary} !border-red-400 !text-red-700` : BTN.secondary}>
             {CHOICE[c] ?? c}
           </button>
         ))}

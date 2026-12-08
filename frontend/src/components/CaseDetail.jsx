@@ -78,7 +78,7 @@ function Approval({ w, busy, onApprove, onAskOwner, channel, caseId, demo }) {
       </p>
       <p className="text-sm text-gray-900 whitespace-pre-line [overflow-wrap:anywhere] bg-white rounded-lg p-3 border border-gray-300 max-h-72 overflow-y-auto print:max-h-none print:overflow-visible"
          tabIndex={0} aria-label="Exact text being approved" lang={w.lang.slice(0, 2)}>{w.text}</p>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 bg-amber-50 py-1 min-[900px]:sticky min-[900px]:bottom-0 min-[900px]:z-10 print:static">
         <button type="button" disabled={busy} onClick={() => onApprove(true, w.sha256)} className={`${BTN.primary} whitespace-nowrap`}>
           {busy ? <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Send className="w-4 h-4" aria-hidden="true" />}{w.approver === 'CA' ? 'Approve as CA' : w.action === 'ca_handoff' ? 'Send to the CA (owner approves)' : demo ? 'Approve as owner (demo)' : 'Approve (the owner agreed)'}
         </button>

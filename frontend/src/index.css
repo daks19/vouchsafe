@@ -505,6 +505,7 @@ button:active:not(:disabled) { transform: scale(0.97); }
 table { font-variant-numeric: tabular-nums; }
 
 /* ─── Demo guide: the button the presenter presses next ───── */
+[data-guide]::before { content: 'Do this: '; font-weight: 700; }
 [data-guide] { outline: 3px solid #f59e0b; outline-offset: 3px; animation: guide-pulse 1.4s ease-in-out infinite; }
 @keyframes guide-pulse { 50% { outline-color: #fcd34d; } }
 @media (prefers-reduced-motion: reduce) { [data-guide] { animation: none; } }

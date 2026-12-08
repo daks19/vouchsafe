@@ -130,6 +130,13 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-08 (Cases page finished) · Shai
+
+- On Dakshan's WIP: one primary button per case (Accept and Reject are never the highlighted one), case note behind a
+  disclosure, action buttons pinned on wide screens, *Check again* on the case itself, demo guide says "Do this" and
+  says when its button is not on screen yet. W1, W2, W3 clicked through offline.
+- **Next:** Owner view.
+
 ### 2026-12-08 (app shell and page registry) · Shai
 
 - `frontend/src/pages.js` (a new page is one line), `components/Shell.jsx` (left menu, Ctrl K page search, tab title and
