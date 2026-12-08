@@ -88,7 +88,7 @@ export default function Today({ demo }) {
         {data && <p className="text-sm text-gray-600">
           {day(data.today)}{demo && ' (demo date)'} · as of {istTime(data.as_of)} IST
         </p>}
-        <a href="#" className={`${button} ml-auto border border-gray-300 bg-white text-gray-700 hover:bg-gray-50`}>{demo ? 'Sample shop’s cases' : 'Client workspace'}</a>
+        <a href={demo ? '#demo' : '#'} className={`${button} ml-auto border border-gray-300 bg-white text-gray-700 hover:bg-gray-50`}>{demo ? 'Sample shop’s cases' : 'Client workspace'}</a>
       </header>
       {error && <p role="alert" className="bg-red-50 px-6 py-2 text-sm text-red-700">{error}</p>}
 
