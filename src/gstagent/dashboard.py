@@ -775,7 +775,8 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
             books, _, matches, _ = snapshot()
             views = [{**(v := view(cid)), "facts": v["facts"] or c["facts"], "workflow": c["workflow"], "case_id": cid}
                      for cid, c in s["cases"].items()]
-            return {"period": shop.period, "rows": recon_rows(), "itc": reconcile_api.itc_table(books, matches, views)}
+            rows = recon_rows()
+            return {"period": shop.period, "rows": rows, "summary": reconcile_api.summary(rows), "itc": reconcile_api.itc_table(books, matches, views)}
 
     @app.get("/api/impact")
     def get_impact():

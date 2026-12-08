@@ -38,6 +38,25 @@ def rows(books: list[BookEntry], portal: list[PortalRecord], matches: list[Match
     return out
 
 
+ORDER = ("matched", "partly", "amount_mismatch", "missing_in_2b", "missing_in_books", "duplicate_in_books")
+
+
+def summary(rows: list[dict]) -> list[dict]:
+    """One line per status, and a total: bills, taxable value and GST in the books, in GSTR-2B, and the difference
+    (books minus 2B). Amounts are exact Decimals sent as text."""
+    def side(rs, k):
+        got = [r[k] for r in rs if r[k]]
+        return {"count": len(got), "taxable": sum((Decimal(x["taxable"]) for x in got), Decimal("0")),
+                "tax": sum((Decimal(x["tax"]) for x in got), Decimal("0"))}
+
+    def line(status, rs):
+        b, g = side(rs, "books"), side(rs, "gstr2b")
+        diff = {f: b[f] - g[f] for f in b}
+        return {"status": status, **{n: {f: v if f == "count" else str(v) for f, v in d.items()} for n, d in (("books", b), ("gstr2b", g), ("diff", diff))}}
+
+    return [line(st, rs) for st in ORDER if (rs := [r for r in rows if r["status"] == st])] + [line("total", rows)]
+
+
 IMS_ACTIONS = ("NO_ACTION", "ACCEPTED", "REJECTED", "PENDING")
 
 

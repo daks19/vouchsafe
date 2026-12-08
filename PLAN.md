@@ -130,6 +130,12 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-08 (reconciliation summary) · Dakshan
+
+- **Reconciliation** now opens with a summary: per status, bills, taxable value and GST in the books, in GSTR-2B
+  and the difference (books minus 2B), with a total line. A status opens its invoices below
+  (`reconcile_api.summary`, in `GET /api/reconcile`). 461 tests.
+
 ### 2026-12-08 (Impact page) · Dakshan
 
 - **Impact** (`#impact`, `GET /api/impact`, `impact.py`): what Vouchsafe did for the month, counted from the cases

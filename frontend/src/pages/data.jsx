@@ -53,6 +53,42 @@ export function Portfolio({ demo }) {
 
 const TABS = [['all', 'All'], ['matched', 'Matched'], ['partly', 'Partly matched'], ['amount_mismatch', 'Mismatch'], ['missing_in_2b', 'Missing in 2B'], ['missing_in_books', 'Missing in books'], ['duplicate_in_books', 'Entered twice']];
 
+const TONE = { matched: 'bg-emerald-50 text-emerald-800', partly: 'bg-emerald-50 text-emerald-800', amount_mismatch: 'bg-amber-50 text-amber-900',
+  missing_in_2b: 'bg-red-50 text-red-800', missing_in_books: 'bg-red-50 text-red-800', duplicate_in_books: 'bg-amber-50 text-amber-900' };
+
+// Books, GSTR-2B and the difference per status; a status opens its invoices below.
+function Summary({ lines, tab, setTab }) {
+  const names = Object.fromEntries(TABS);
+  const th = 'px-2 py-1 font-semibold';
+  const cells = (d) => (<><td className="whitespace-nowrap px-2 py-1 text-right tabular-nums">{d.count}</td>
+    <td className="whitespace-nowrap px-2 py-1 text-right tabular-nums">{money(d.taxable)}</td><td className="whitespace-nowrap px-2 py-1 text-right tabular-nums">{money(d.tax)}</td></>);
+  return (
+    <section className="card overflow-x-auto p-0" aria-labelledby="summary">
+      <h2 id="summary" className="px-4 pt-3 font-bold text-gray-900">Summary</h2>
+      <p className="px-4 text-xs text-gray-600">Difference = books minus GSTR-2B. Pick a status to see its invoices.</p>
+      <table className="mt-2 w-full text-sm">
+        <thead className="text-xs text-gray-700">
+          <tr className="border-b border-gray-200"><th className={`${th} text-left`} rowSpan={2}>Status</th>
+            <th className={th} colSpan={3}>Books</th><th className={th} colSpan={3}>GSTR-2B</th><th className={th} colSpan={3}>Difference</th></tr>
+          <tr className="border-b border-gray-200">{['books', 'gstr2b', 'diff'].map((g) => ['Bills', 'Taxable', 'GST'].map((h) =>
+            <th key={g + h} className={`${th} text-right`}>{h}</th>))}</tr>
+        </thead>
+        <tbody>
+          {lines.map((l) => l.status === 'total' ? (
+            <tr key="total" className="border-t-2 border-gray-300 font-bold"><td className="px-2 py-1">Total</td>{cells(l.books)}{cells(l.gstr2b)}{cells(l.diff)}</tr>
+          ) : (
+            <tr key={l.status} className={`border-t border-gray-100 ${TONE[l.status] ?? ''}`}>
+              <td className="px-2 py-1"><button type="button" aria-pressed={tab === l.status} onClick={() => setTab(tab === l.status ? 'all' : l.status)}
+                className="text-left font-semibold underline">{names[l.status] ?? l.status}</button></td>
+              {cells(l.books)}{cells(l.gstr2b)}{cells(l.diff)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
 export function Reconcile() {
   const { data, error, loading } = useData('/api/reconcile');
   const [tab, setTab] = useState('all');
@@ -63,6 +99,7 @@ export function Reconcile() {
     </span>) });
   return (
     <Page title="Reconciliation" sub="The shop's purchase register beside GSTR-2B. Only what differs is highlighted." error={error}>
+      {data?.summary && <Summary lines={data.summary} tab={tab} setTab={setTab} />}
       <div className="no-print flex flex-wrap gap-2" role="group" aria-label="Show">
         {TABS.map(([k, label]) => (
           <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)}
