@@ -130,6 +130,14 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-09 (Phase G 1: Portfolio priority board) · Dakshan
+
+- **Portfolio** now opens with tiles and two charts: clients by priority (GSTR-3B past due with cases on you, due
+  within 7 days, cases on you, waiting on others, nothing open, not opened yet) and open cases by type (W1, W2, W3)
+  across clients. A priority bar filters the list; each chart has *View data table*. Figures from `portfolio.board()`
+  and each row's `priority`; the fictional clients now carry a type per case. 479 tests.
+- **Not checked:** a CA with many real clients (checked with one sample client in real mode).
+
 ### 2026-12-09 (Ask Vouchsafe) · Dakshan
 
 - **Ask** (button in the menu on every page; `assistant.py`, `POST /api/ask`, `components/Ask.jsx`): the CA's

@@ -57,5 +57,39 @@ def test_real_mode_lists_a_cas_clients_without_opening_them(tmp_path):
     rows = c.get("/api/portfolio").json()["clients"]
     assert len(rows) == 1 and rows[0]["waiting"] is None  # not opened yet: no counts, no workspace built
     c.get(f"/api/w/{sample['id']}/cases")  # the CA opens it
-    rows = c.get("/api/portfolio").json()["clients"]
+    board = c.get("/api/portfolio").json()
+    rows = board["clients"]
     assert rows[0]["client_id"] == sample["id"] and rows[0]["cases"] == 6
+    assert board["tiles"]["open_cases"] == sum(rows[0]["open_by_type"].values()) > 0
+    assert board["tiles"]["not_opened"] == 0
+
+
+def test_priority_follows_who_waits_and_the_due_date():
+    def pri(st, scheme="regular_monthly", today=TODAY):
+        return portfolio.row("A", st, scheme, "29", "102026", today)["priority"]
+    assert pri(["waiting_ca"]) == "overdue"  # October's GSTR-3B was due on 20 Nov
+    assert pri(["waiting_ca"], "regular_qrmp") == "needs_you"  # the quarter's return is due in January
+    assert pri(["waiting_approval"], today=date(2026, 11, 15)) == "this_week"  # 5 days before the 20th
+    assert pri(["waiting_supplier", "resolved"]) == "waiting" and pri(["resolved"]) == "clear"
+    assert pri(None) == "unopened"
+
+
+def test_the_board_counts_open_cases_per_type_and_clients_per_priority():
+    rows = [portfolio.row("A", ["waiting_ca", "resolved", "waiting_supplier"], "regular_monthly", "29", "102026",
+                          TODAY, ["W3", "W1", "W2"]),
+            portfolio.row("B", ["waiting_reply"], "regular_qrmp", "29", "102026", TODAY, ["W1"]),
+            portfolio.row("C", None, "regular_monthly", "29", "102026", TODAY)]
+    b = portfolio.board(rows)
+    assert {x["key"]: x["count"] for x in b["by_type"]} == {"W1": 1, "W2": 1, "W3": 1}  # the resolved W1 isn't open
+    assert {x["key"]: x["count"] for x in b["by_priority"]} == {"overdue": 1, "this_week": 0, "needs_you": 0,
+                                                                  "waiting": 1, "clear": 0, "unopened": 1}
+    assert b["tiles"] == {"clients": 3, "need_you": 1, "overdue": 1, "open_cases": 3, "not_opened": 1}
+
+
+def test_the_demo_board_adds_up_to_its_clients():
+    TestClient(mock_app).post("/mock-gstn/reset")
+    p = TestClient(dashboard.make_app(lang="hi-IN")).get("/api/portfolio").json()
+    assert sum(x["count"] for x in p["by_priority"]) == p["tiles"]["clients"] == len(p["clients"])
+    assert sum(x["count"] for x in p["by_type"]) == p["tiles"]["open_cases"] > 0
+    mine = next(r for r in p["clients"] if not r["sample"])
+    assert sum(mine["open_by_type"].values()) == mine["cases"] - mine["resolved"]

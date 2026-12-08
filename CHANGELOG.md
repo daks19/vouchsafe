@@ -5,6 +5,9 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Added
+- **Portfolio as a priority board**: four tiles (clients, clients needing you, GSTR-3B past due with cases open, open
+  cases) and two bar charts: clients by priority (a bar lists those clients) and open cases by type across clients.
+  Each chart has *View data table*. Every count comes from `portfolio.board()`; the charts are plain SVG, no new library.
 - **Ask Vouchsafe**: a question box on every page. It answers from the client's own figures only (GST in question,
   what can be claimed, what needs you, a supplier's cases, missing bills, due date), links to the page each answer
   comes from, and refuses to file, pay or send. The AI only picks the question; every figure comes from Vouchsafe.
