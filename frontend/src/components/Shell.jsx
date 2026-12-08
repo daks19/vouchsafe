@@ -46,7 +46,7 @@ export default function Shell({ pages, current, children }) {
         ))}
         <button type="button" onClick={open} aria-keyshortcuts="Control+K"
                 className={`${link} ml-auto border border-gray-300 text-gray-600 hover:bg-gray-50 min-[1100px]:ml-0 min-[1100px]:mt-auto`}>
-          <Search aria-hidden="true" className="h-4 w-4" />Search <kbd className="ml-auto hidden text-xs text-gray-500 min-[1100px]:inline">Ctrl K</kbd>
+          <Search aria-hidden="true" className="h-4 w-4" /><span className="sr-only min-[640px]:not-sr-only">Search</span> <kbd className="ml-auto hidden text-xs text-gray-500 min-[1100px]:inline">Ctrl K</kbd>
         </button>
       </nav>
       <dialog ref={dialog} aria-label="Go to a page" className="m-auto mt-24 w-[min(28rem,90vw)] rounded-xl p-3 shadow-xl backdrop:bg-black/30">

@@ -49,6 +49,8 @@ export const getReadback = () => call('/api/readback');
 export const getImsList = () => call('/api/ims-list');
 export const getProof = () => call('/api/proof');
 export const getCosts = () => call('/api/costs');
+export const getOwner = (lang) => call(`/api/owner?lang=${lang}`);
+export const ownerAudio = (card, lang) => route(`/api/owner/speak?card=${id(card)}&lang=${lang}`);
 export const getHistory = (caseId) => call(`/api/cases/${id(caseId)}/history`);
 export const confirmReadback = (sha256) => post('/api/readback/confirm', { sha256 });
 export const sendReadback = (sha256) => post('/api/readback/send', { sha256 });

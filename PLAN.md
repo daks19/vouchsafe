@@ -130,6 +130,13 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-08 (Owner view) · Shai
+
+- `owner.py` + `owner_lines.json`, `GET /api/owner`, `/api/owner/speak` (live only), `pages/OwnerView.jsx` at `#owner`.
+  Recorded lines: Hindi, Tamil, Kannada, **written by an AI: needs native-speaker check**. Other languages show English
+  offline with a note, and are translated live. Live audio not tried (no Sarvam call made).
+- **Next:** foundation (tokens, shared table parts, recorded demo translations).
+
 ### 2026-12-08 (Cases page finished) · Shai
 
 - On Dakshan's WIP: one primary button per case (Accept and Reject are never the highlighted one), case note behind a

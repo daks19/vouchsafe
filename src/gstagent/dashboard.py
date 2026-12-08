@@ -26,17 +26,17 @@ from pathlib import Path
 from typing import Callable
 
 import uvicorn
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
 
-from gstagent import ca_queue, data, extract, language, llm, meter, portfolio, readback
+from gstagent import ca_queue, data, extract, language, llm, meter, owner, portfolio, readback
 from gstagent import today as today_page
 from gstagent.agent import cases as agent_cases, demo, reply
 from gstagent.rules.logic import rupees
 from gstagent.agent.graph import RULES, Agent, _dd, _event, ca_problem, filed_diffs, guard_demo
-from gstagent.channels import live, telegram
+from gstagent.channels import live, telegram, voice
 from gstagent.matcher import AMOUNT_TOLERANCE, norm_inv, reconcile
 from gstagent.mock_gstn.app import app as mock_app
 
@@ -615,6 +615,44 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
             s["confirmed"] = shown_readback(body.sha256)["sha256"]
             s["confirmed_by"] = who(request)
             return readback_view()
+
+    def owner_cards(want: str) -> dict:
+        """The owner's cards in `want`, from the cases as they stand."""
+        if want not in language.LANGUAGES:
+            raise HTTPException(422, f"Unknown language {want}.")
+        with lock:
+            books = shop.books() + s["seen"]
+            matches = reconcile(books, data.portal_records_from_2b(shop.gstr2b()), RULES,
+                                agent_cases.period_start(shop.period))
+            views = [{**(v := view(cid)), "facts": v["facts"] or c["facts"], "workflow": c["workflow"], "case_id": cid}
+                     for cid, c in s["cases"].items()]
+            approvals = [(v["case_id"], v["waiting"]) for v in views
+                         if (w := v["waiting"]) and w["type"] == "approval" and w.get("approver") != "CA"]
+            cards = owner.status(shop.period, matches, {b.id: b for b in books}, views, shop.profile,
+                                 shop.today if mode == "demo" else date.today(), approvals,
+                                 readback_view() if s["readback"] else None)
+        with meter.on_case(f"{client_id}:read-back"):
+            return owner.in_language(cards, want, translate)  # outside the lock: live translation takes seconds
+
+    @app.get("/api/owner")
+    def get_owner(lang: str = lang):
+        """What the shop owner sees on their phone: a few status cards in the language they picked."""
+        return {**owner_cards(lang), "audio": real}
+
+    @app.get("/api/owner/speak")
+    def speak_owner(card: str, lang: str = lang):
+        """One card read aloud (Sarvam). Offline there is no audio: the page shows the words only."""
+        if not real:
+            raise HTTPException(404, "Offline: transcript only.")
+        found = next((c for c in owner_cards(lang)["cards"] if c["id"] == card), None)
+        if not found:
+            raise HTTPException(404, "That card is gone. Reload the page.")
+        try:
+            with meter.on_case(f"{client_id}:read-back"):
+                audio = voice.speak(*owner.spoken(found))
+        except live.ERRORS as e:
+            raise HTTPException(502, f"Could not read it aloud: {e}") from None
+        return Response(audio, media_type="audio/ogg")
 
     app.get("/api/proof")(proof)
 

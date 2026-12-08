@@ -22,7 +22,7 @@ from gstagent.models import TaxpayerProfile
 from gstagent.rules.logic import rupees
 
 # masked English line -> {language: masked translation}; figures are [[N1]], [[N2]]... (language.mask_figures)
-RECORDED: dict[str, dict[str, str]] = json.loads(Path(__file__).with_name("owner_lines.json").read_text())
+RECORDED: dict[str, dict[str, str]] = json.loads(Path(__file__).with_name("owner_lines.json").read_text(encoding="utf-8"))
 
 DUE = "Your next GST return, {}, is due on {}. Days left: {}."
 LATE = "Your GST return {} was due on {}. Days late: {}. Please call your CA today."

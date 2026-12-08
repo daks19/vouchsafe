@@ -5,6 +5,7 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Added
+- **Owner view** (`#owner`): the shop owner's phone screen in the language they pick: next return due, bills held back, credit not claimed, messages waiting for their yes with big Send / Don't send, and the read-back. Every figure is computed; a translation must carry the same numbers or the card stays English.
 - **Cases page** shows the issue in plain words, who acts next and one main button; rules, hashes and long texts sit behind *Details*. Changes are announced to screen readers. The demo guide no longer reads as if a step already happened.
 - **Page menu**: Today and Cases in a left menu (a row on phones) with Ctrl K page search. Pages are listed once in `frontend/src/pages.js`. The case list starts higher on a projector.
 - **Today page** (`#today`, `GET /api/today`, `today.py`): the CA's first screen. Four filter tiles (Needs you, Due this week, Waiting on shop, Waiting on supplier), a work queue with one reason line and an *Open case* button per case, the next 3 GSTR-3B dates from `gst.filing_calendar`, and the latest shop and supplier replies with how each was read. Case links are `#case/<client>/<case>`. Real mode details only clients already opened.
