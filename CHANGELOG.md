@@ -6,6 +6,7 @@ All notable changes to this project. Newest first. Dates are when the work lande
 
 ### Added
 - `GET /api/portfolio`: the CA's clients in one list, needing you first, then by GSTR-3B date (from `gst.filing_calendar`), with how many cases wait on the CA or owner, the shop and the supplier. The demo lists the live sample shop with 14 fictional clients across states and languages (`data/synthetic/portfolio.json`); real mode lists the CA's own clients and counts only those already opened, so listing never sends a real client's text to the AI. No screen yet: the look waits for the redesign brief.
+- Landing page for the public demo: what Vouchsafe does in ten seconds, a phone showing the same question to shop staff in English, Hindi, Tamil and Kannada (the recorded translations), every language by its own name, and the measured accuracy read live from `/api/proof`. **Open the demo** goes to the sample workspace (`#demo`); the back button returns.
 - **Cost meter** (`meter.py`, `GET /api/costs`, a *Costs and jobs* card): tokens per AI call and Sarvam characters and audio, counted per case from each provider's reply; rupees only from the `PRICE_INR_...` settings (no price is guessed). Kept in memory.
 - **JanAI Café helper's work** on the same card: visits asked and answered, and earnings when `CAFE_FEE_PER_VISIT_INR` is set.
 - **Case history with a fingerprint** (`GET /api/cases/<id>/history`, in the audit tab): the events as a hash chain, downloadable; any change to an earlier event changes the fingerprint.

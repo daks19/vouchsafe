@@ -13,7 +13,7 @@ phone with the Telegram demo chat and answers by voice. Everything else is a cli
    Check the names only: `grep -o '^[A-Z_]*=' .env`.
 3. Start the dashboard: `uv run python -m gstagent.dashboard --lang <LANG> --channel telegram`
    (`ta-IN` is rehearsed live; use `hi-IN` or `kn-IN` only after a live run in that language).
-4. Open http://localhost:8000. The banner must say Telegram, not "simulated", and show "Last AI answer: …".
+4. Open http://localhost:8000. It opens on the landing page (a good backdrop while people sit down); click **Open the demo**, or open http://localhost:8000/#demo directly. The banner must say Telegram, not "simulated", and show "Last AI answer: …".
    Start it 2 minutes before going on: start-up takes 15–20 s when Gemini is busy, and the page won't load until
    it's up.
 5. Click **Reset scenario** once (it asks first) and check that 6 cases are listed and the meter shows 0 of 6.
