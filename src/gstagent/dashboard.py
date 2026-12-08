@@ -12,12 +12,14 @@ to TELEGRAM_DEMO_CHAT; messages to suppliers stay simulated (one phone on stage)
 from __future__ import annotations
 
 import argparse
+import json
 from datetime import date
 from decimal import Decimal
 import functools
 import hashlib
 import logging
 import os
+import secrets
 import threading
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -29,7 +31,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
 
-from gstagent import ca_queue, data, extract, language, llm, readback
+from gstagent import ca_queue, data, extract, language, llm, meter, readback
 from gstagent.agent import cases as agent_cases, demo, reply
 from gstagent.rules.logic import rupees
 from gstagent.agent.graph import RULES, Agent, _dd, _event, ca_problem, filed_diffs, guard_demo
@@ -46,6 +48,25 @@ SAMPLES = ["Kaveri Textiles (sample)", "Nandini Medicals (sample)"]  # not click
 # shortcut: offline, only the sample photos can be read (their recorded replies); live reads any photo.
 SAMPLE_BILLS = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "bills"
 MAX_PHOTO = 10_000_000
+USER_HEADER = "x-vouchsafe-user"  # set by the sign-in layer (workspaces.py) only
+ACCURACY = Path(__file__).resolve().parents[2] / "data" / "accuracy"
+PUBLISHED = Path(__file__).resolve().parent / "published" / "accuracy"  # in the package: the public demo image has it
+PUBLISHED_ACCURACY = "40 fictional printed bill photos, 594 of 600 fields read right, no silent errors (5 Dec 2026)."
+# What is real and what is simulated, said plainly for anyone checking the claims.
+REAL_OR_NOT = [
+    ("Bill photo reading", "Real", "An AI vision model reads the photo; Python checks decide whether to trust it."),
+    ("E-invoice QR on a bill", "Real", "Read without any AI and checked against what the AI read; its signature "
+                                       "is not verified yet."),
+    ("Rules (deadlines, IMS, tax split, s.16(4))", "Real", "Rule cards with dates, citations and worked examples."),
+    ("Messages to the shop", "Real on Telegram", "Text and a voice note in the person's language; WhatsApp needs "
+                                                  "Meta business verification first."),
+    ("Voice", "Real", "Sarvam text-to-speech and speech-to-text, in Indian languages."),
+    ("Reading the shop's reply", "Real", "The AI picks one of four answers; it never decides the outcome."),
+    ("GST portal (GSTR-2B, IMS)", "Simulated", "Student teams can't get GSP access. The CA uploads GSTR-2B and "
+                                               "applies IMS actions on the portal from Vouchsafe's list."),
+    ("Messages to suppliers", "Simulated on stage", "In the product they go to each supplier's linked chat."),
+    ("Filing and payments", "Never", "Vouchsafe prepares; a person approves and files. It never moves money."),
+]
 
 
 def replay_sample(image: bytes, media_type: str) -> str:
@@ -65,6 +86,7 @@ def shop_only(send: Callable[[dict], str]) -> Callable[[dict], str]:
 class Approval(BaseModel):
     approve: bool
     sha256: str
+    by_hand: bool = False  # the person sends it themselves (WhatsApp click-to-send); Vouchsafe sends nothing
 
 
 class Decision(BaseModel):
@@ -121,12 +143,36 @@ def deadlines(facts: dict, today, p=None) -> list[dict]:
     return [{"label": label, "date": d.isoformat(), "days_left": (d - today).days, "rule": rule} for label, d, rule in out if d]
 
 
+def proof() -> dict:
+    """What anyone can check: the rule cards and their worked examples, measured accuracy, real vs simulated."""
+    cards = [{"id": rid, "title": vs[-1].title, "versions": len(vs), "examples": sum(len(c.examples) for c in vs),
+              "to_verify": any(c.verify_before_release for c in vs)} for rid, vs in sorted(RULES.cards.items())]
+    runs = {}
+    for name, sub in (("standard", ""), ("hard", "hard")):
+        # the latest local run, else the published one (fictional bills, safe to publish)
+        f = next((p for p in (ACCURACY / sub / "results.json", PUBLISHED / sub / "results.json") if p.exists()),
+                 ACCURACY / sub / "results.json")
+        if f.exists():
+            rs = json.loads(f.read_text())
+            runs[name] = {"bills": len(rs), "silent_errors": sum(r["outcome"] == "slipped through" for r in rs),
+                          "caught": sum(r["outcome"] == "caught" for r in rs),
+                          "fields_right": sum(v == "ok" for r in rs for v in r["fields"].values()),
+                          "fields": sum(len(r["fields"]) for r in rs)}
+            if (bf := f.with_name("baseline.json")).exists():  # a plain one-prompt reader on the same photos
+                runs[name]["baseline_silent_errors"] = sum(r["outcome"] == "slipped through"
+                                                           for r in json.loads(bf.read_text()))
+    return {"cards": cards, "examples": sum(c["examples"] for c in cards), "accuracy": runs,
+            "published": PUBLISHED_ACCURACY,
+            "real_or_not": [{"part": a, "status": b, "how": c} for a, b, c in REAL_OR_NOT]}
+
+
 def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
              classify: Callable[[str, str], str] | None = None,
              read_photo: Callable[[bytes, str], str] | None = None,
              mode: str = "demo", db: str = ":memory:", portal_app: FastAPI | None = None,
              shop: data.Shop = data.SAMPLE, send: Callable[[dict], str] | None = None,
-             translate: Callable[[str, str], str] | None = None) -> FastAPI:
+             translate: Callable[[str, str], str] | None = None,
+             ask_owner: Callable[[str, list[tuple[str, str]]], str] | None = None, client_id: int = 0) -> FastAPI:
     """One client's workspace. `mode="real"` keeps cases in `db` across restarts and turns off the demo-only actions;
     `portal_app` gives the workspace its own simulated portal (each client needs its own); `send` delivers approved
     messages to the right person's linked chat (the product) instead of the demo chat."""
@@ -136,6 +182,9 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
     translate = translate or (functools.cache(language.translate) if real else demo.offline_translate)
     read_photo = read_photo or (extract.call_claude if real else replay_sample)
     deliver = send or (shop_only(live.deliver) if channel == "telegram" else None)
+    # the owner approves on their own phone: a message with Send / Don't send buttons (the demo: the demo chat)
+    ask_owner = ask_owner or ((lambda text, buttons: telegram.send_buttons(text, buttons) and "the demo chat")
+                              if channel == "telegram" and mode == "demo" else None)
     portal = TestClient(portal_app or mock_app)
     lock = threading.Lock()  # one agent call at a time: page clicks and the Telegram thread share it
     s: dict = {"run": 0}
@@ -144,12 +193,25 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         if "agent" in s:
             s["agent"].close()
         s["run"] += 1
-        s["cases"] = {c["case_id"]: c for c in demo.cases_for(portal, lang, shop)}
-        s["agent"] = Agent(portal, db=db, classify=classify, today=shop.today, translate=translate, deliver=deliver,
-                           profile=shop.profile)
+        s["skipped"] = []  # bills not chased yet, with the reason (not late yet, or another month)
+        s["cases"] = {c["case_id"]: c for c in demo.cases_for(portal, lang, shop, skipped=s["skipped"])}
+        s["agent"] = Agent(portal, db=db, classify=classify, today=shop.scenario.get("today") and shop.today,
+                           translate=translate, deliver=deliver,
+                           profile=shop.profile, meter_prefix=f"{client_id}:")
+        if mode == "real" and db != ":memory:":  # new files: earlier cases keep their history; one that is no longer
+            known_f = Path(db).with_suffix(".cases.json")  # a mismatch is settled, not deleted
+            for cid, c in (json.loads(known_f.read_text()) if known_f.exists() else {}).items():
+                if cid not in s["cases"]:
+                    open_now = s["agent"].view(cid)["outcome"] is None
+                    s["cases"][cid] = {**c, "settled": c.get("settled") or (open_now and
+                                       f"No longer a mismatch in the files uploaded on {date.today():%d-%m-%Y}.")}
+                elif c.get("settled"):
+                    s["cases"][cid] = {**s["cases"][cid], "settled": None}
+            known_f.write_text(json.dumps(s["cases"]))
         s["voice"], s["last_error"], s["seen"], s["notes"] = {}, None, [], {}  # notes: dashboard events per case
         s["readback"], s["confirmed"] = None, None  # last read-back shown; the hash the owner said yes to
         s["readback_sent"] = None  # (hash, how) of the read-back last sent to the owner's phone
+        s["asked"] = {}  # token -> (case id, approval hash): a draft sent to the owner's phone for their tap
         for c in s["cases"].values():
             s["agent"].open(c)
 
@@ -157,7 +219,16 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         if cid not in s["cases"]:
             raise HTTPException(404, f"No case {cid}. The scenario may have been reset: reload the page.")
 
+    def view(cid: str) -> dict:
+        """The agent's view of a case; a settled case (the new files match) waits for nothing."""
+        v = s["agent"].view(cid)
+        if s["cases"].get(cid, {}).get("settled"):
+            v = {**v, "waiting": None, "outcome": v["outcome"] or s["cases"][cid]["settled"]}
+        return v
+
     def status(cid: str, v: dict) -> str:
+        if s["cases"].get(cid, {}).get("settled"):
+            return "resolved"
         if v["waiting"]:
             return STATUS[v["waiting"]["type"]]
         if s["agent"].stuck(cid):
@@ -166,7 +237,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
 
     def waiting_for(cid: str, kind: str) -> dict:
         known(cid)
-        w = s["agent"].view(cid)["waiting"]
+        w = view(cid)["waiting"]
         if not w or w["type"] != kind:
             raise HTTPException(409, f"This case is not waiting for {kind.replace('_', ' ')} now.")
         return w
@@ -181,7 +252,13 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         return out
 
     def reply_case() -> str | None:
-        return next((c for c in s["cases"] if (s["agent"].view(c)["waiting"] or {}).get("type") == "reply"), None)
+        return next((c for c in s["cases"] if (view(c)["waiting"] or {}).get("type") == "reply"), None)
+
+    def who(request: Request) -> str:
+        """Who pressed a button on the page: the signed-in CA (the sign-in layer sets this header and strips any the
+        browser sent), or in the demo, the presenter playing the owner."""
+        name = request.headers.get(USER_HEADER)
+        return f"{name} on the dashboard" if name else "the presenter on the demo page"
 
     def demo_only() -> None:
         if mode != "demo":
@@ -191,23 +268,45 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         if run != s["run"]:
             raise HTTPException(409, "The scenario was reset since this page loaded. Reload the page.")
 
+    def on_button(token: str, yes: bool, by: str = "the owner on their phone (Telegram)") -> str:
+        """The owner tapped Send or Don't send under a draft. Counts only if the case still waits for that exact text."""
+        with lock:
+            cid, sha = s["asked"].pop(token, (None, None))
+            w = view(cid)["waiting"] if cid in s["cases"] else None
+            if not w or w["type"] != "approval" or w["sha256"] != sha:
+                return "This message changed or was already decided. Nothing was sent."
+            try:
+                run(lambda: s["agent"].approve(cid, yes, sha256=sha, by=by))
+            except HTTPException as e:
+                return f"Not sent: {e.detail}"
+            return "Sent." if yes else "Not sent."
+
     def on_message(m: dict, case_id: str | None = None) -> None:
         """A Telegram message: the reply to `case_id`, or (the demo) to the one case waiting for one. Anything else is
         logged and ignored."""
+        if m.get("type") == "button":  # the demo: the owner's tap, in the demo chat
+            token, _, yes = m["data"].removeprefix("ap:0:").partition(":")
+            note = on_button(token, yes == "y")
+            try:
+                telegram.answer_button(m["callback_id"], note)
+            except telegram.TelegramError:
+                log.exception("could not answer a button tap")
+            return
         with lock:
-            cid = case_id if case_id and (s["agent"].view(case_id)["waiting"] or {}).get("type") == "reply" \
+            cid = case_id if case_id and (view(case_id)["waiting"] or {}).get("type") == "reply" \
                 else None if case_id else reply_case()
         if cid is None:
             log.info("Telegram message with no case waiting for a reply: ignored")
             return
         try:  # download + speech-to-text outside the lock, so the page keeps refreshing meanwhile
-            text = live.heard(m)
+            with meter.on_case(f"{client_id}:{cid}"):
+                text = live.heard(m)
         except Exception as e:  # noqa: BLE001 - whatever it is, the listener thread must survive
             log.exception("reading a Telegram reply failed")
             s["last_error"] = f"Reply to {cid} not read: {e}"
             return
         with lock:
-            if (s["agent"].view(cid)["waiting"] or {}).get("type") != "reply":  # reset or answered meanwhile
+            if (view(cid)["waiting"] or {}).get("type") != "reply":  # reset, settled or answered meanwhile
                 log.info("case %s no longer waits for a reply: ignored", cid)
                 return
             try:
@@ -232,6 +331,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
             s["notes"].setdefault(case_id, []).append(_event(kind, text))
 
     app.state.on_message = on_message
+    app.state.on_button = on_button
     app.state.note = note
     app.state.lock = lock
     app.state.scenario = s
@@ -256,30 +356,32 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         with lock:
             rows = []
             for cid, c in s["cases"].items():
-                v = s["agent"].view(cid)
+                v = view(cid)
                 f = v["facts"] or c["facts"]
                 rows.append({"case_id": cid, "workflow": c["workflow"], "status": status(cid, v), "outcome": v["outcome"],
                              "title": f"{f.get('supplier', f['ctin'])} {f.get('invoice_no', '')}".strip()})
             return {"cases": rows, "readiness": {"resolved": sum(r["status"] == "resolved" for r in rows),
                                                  "total": len(rows)},
+                    "not_chased": s["skipped"],
                     "channel": channel, "lang": lang, "mode": mode, "last_error": s["last_error"], "run": s["run"],
                     "llm": llm.LAST if real else None}
 
     @app.post("/api/cases/{cid:path}/approve")
-    def approve(cid: str, body: Approval):
+    def approve(cid: str, body: Approval, request: Request):
         with lock:
             w = waiting_for(cid, "approval")
             if body.sha256 != w["sha256"]:
                 raise HTTPException(409, "The text changed since you saw it. Look again before approving.")
-            return run(lambda: s["agent"].approve(cid, body.approve, sha256=body.sha256))
+            return run(lambda: s["agent"].approve(cid, body.approve, sha256=body.sha256, by=who(request),
+                                                     by_hand=body.by_hand and w["action"] == "message"))
 
     @app.post("/api/cases/{cid:path}/decide")
-    def decide(cid: str, body: Decision):
+    def decide(cid: str, body: Decision, request: Request):
         with lock:
             w = waiting_for(cid, "ca_decision")
             if body.sha256 != w["sha256"]:
                 raise HTTPException(409, "The case changed since you saw it. Look again before deciding.")
-            ans = body.model_dump()
+            ans = {**body.model_dump(), "by": who(request)}
             why = ca_problem(w, ans)
             if why:  # the CA's input; a failure inside the agent below is a 502 with "Try again" instead
                 raise HTTPException(422, why)
@@ -305,6 +407,36 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
             waiting_for(cid, "event")
             return run(lambda: demo.day_passes(s["agent"], portal, cid))
 
+    @app.post("/api/cases/{cid:path}/ask-owner")
+    def ask_owner_route(cid: str):
+        """Send the draft waiting for approval to the owner's phone, with Send / Don't send buttons."""
+        if ask_owner is None:
+            raise HTTPException(409, "The owner's phone isn't connected: switch on Telegram and link the owner on "
+                                     "the People page.")
+        with lock:
+            w = waiting_for(cid, "approval")
+            token = secrets.token_urlsafe(6)
+            s["asked"][token] = (cid, w["sha256"])
+            f = view(cid)["facts"] or s["cases"][cid]["facts"]
+        head = f"Vouchsafe has drafted this {'message to ' + w['to'] if w['action'] == 'message' else w['action'].replace('_', ' ')}. Send it?"
+        body = "\n\n".join(x for x in (head, w["text"], w.get("text_en") if w.get("text_en") != w["text"] else None) if x)
+        try:
+            how = ask_owner(body, [("✅ Send", f"ap:{client_id}:{token}:y"), ("❌ Don't send", f"ap:{client_id}:{token}:n")])
+        except live.ERRORS as e:
+            with lock:
+                s["asked"].pop(token, None)
+            raise HTTPException(502, f"Could not reach the owner's phone: {e}. Press it again.") from None
+        note(cid, "owner.asked", f"Sent to the owner's phone for approval ({how})")
+        return {"asked": True, "how": how, "for": f.get("supplier")}
+
+    @app.post("/api/cases/{cid:path}/check")
+    def check_again(cid: str, body: Run):
+        """Look at the portal again for a case waiting on the supplier (each look counts towards the hand-off)."""
+        with lock:
+            same_run(body.run)
+            waiting_for(cid, "event")
+            return run(lambda: s["agent"].answer(cid, {"type": "checked"}))
+
     @app.post("/api/cases/{cid:path}/retry")
     def retry(cid: str):
         with lock:
@@ -325,11 +457,27 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
             raise HTTPException(409, "This message has no amount to change.")
         return out
 
+    @app.get("/api/cases/{cid:path}/history")
+    def history(cid: str):
+        """The case's history as a chain: each event carries the hash of the one before, so changing any earlier event
+        changes the fingerprint at the end. Print or note the fingerprint to prove later the history wasn't edited."""
+        with lock:
+            known(cid)
+            v = view(cid)
+            events = v["timeline"] + s["notes"].get(cid, [])
+        prev, chained = "0" * 64, []
+        for e in sorted(events, key=lambda e: e["at"]):
+            h = hashlib.sha256((prev + json.dumps(e, sort_keys=True, ensure_ascii=False)).encode()).hexdigest()
+            chained.append({**e, "prev": prev, "hash": h})
+            prev = h
+        return {"case_id": cid, "outcome": v["outcome"], "events": chained, "fingerprint": prev,
+                "how": "sha256(previous hash + the event as sorted JSON), starting from 64 zeros"}
+
     @app.get("/api/cases/{cid:path}")
     def one(cid: str):
         with lock:
             known(cid)
-            v = s["agent"].view(cid)
+            v = view(cid)
             rules = [{"id": r, "title": (card := RULES.get(r, shop.today)).title, "citations": card.citations}
                      for r in RULE_IDS[s["cases"][cid]["workflow"]]]
             facts = v["facts"] or s["cases"][cid]["facts"]
@@ -346,19 +494,21 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         """A bill photo: read it, check it, match it. A bill the supplier hasn't reported opens a W2 case."""
         media_type = request.headers.get("content-type", "").split(";")[0]
         if media_type not in extract.MEDIA_TYPES.values():
-            raise HTTPException(415, "Send a PNG, JPEG or WebP photo.")
+            raise HTTPException(415, "Send a PNG, JPEG or WebP photo, or a PDF.")
         image = await request.body()
         if not image or len(image) > MAX_PHOTO:
             raise HTTPException(413, "The photo is empty or over 10 MB.")
         with lock:
             run_now, seen = s["run"], list(s["seen"])
         try:  # the vision call takes seconds: outside the lock, so the page keeps refreshing
-            result = ca_queue.process(image, media_type, call=read_photo, seen=seen, shop=shop)
+            with meter.on_case(f"{client_id}:bill photos"):
+                result = ca_queue.process(image, media_type, call=read_photo, seen=seen, shop=shop)
         except llm.LLMError as e:
             raise HTTPException(502, f"Could not read the photo: {e}") from None
         with lock:
             same_run(run_now)
             opened = matched = None
+            skipped: list[dict] = []
             if result.bill:
                 result.bill.id = f"IMG{len(s['seen']) + 1:03d}"  # another photo may have landed meanwhile
                 for m in result.matches:
@@ -367,10 +517,12 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
                     q.bill_id = result.bill.id
                 s["seen"].append(result.bill)
                 portal_records = data.portal_records_from_2b(shop.gstr2b())
-                for c in agent_cases.from_matches(result.matches, [result.bill], portal_records, shop.period, lang, shop):
+                for c in agent_cases.from_matches(result.matches, [result.bill], portal_records, shop.period, lang, shop,
+                                                  skipped=skipped):
                     s["cases"][c["case_id"]] = c
                     s["agent"].open(c)
                     opened = c["case_id"]
+                s["skipped"] += skipped
                 matched = next((f"W1:{m.portal_key}" for m in result.matches
                                 if m.portal_key and f"W1:{m.portal_key}" in s["cases"]), None)
                 if matched:  # the late bill: the W1 case's own history says it came
@@ -380,6 +532,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
                              for k in extract.FIELDS},
                     "bill_id": result.bill.id if result.bill else None,
                     "rows": [q.model_dump(mode="json") for q in result.queue], "case_id": opened,
+                    "not_chased": skipped[0]["why"] if skipped else None, "einvoice": result.einvoice,
                     "matched_case": matched}
 
     def readback_en() -> str:
@@ -387,7 +540,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         books = shop.books() + s["seen"]
         records = data.portal_records_from_2b(shop.gstr2b())
         matches = reconcile(books, records, RULES, agent_cases.period_start(shop.period))
-        views = [{**(v := s["agent"].view(cid)), "facts": v["facts"] or c["facts"], "workflow": c["workflow"]}
+        views = [{**(v := view(cid)), "facts": v["facts"] or c["facts"], "workflow": c["workflow"]}
                  for cid, c in s["cases"].items()]
         return readback.draft(shop.period, matches, {b.id: b for b in books}, views)[0]
 
@@ -396,7 +549,8 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         """What the CA is preparing to file, in the owner's language, for the owner to confirm."""
         with lock:
             text, run_now = readback_en(), s["run"]
-        rb = readback.in_language(text, lang, translate)  # translation outside the lock: it can take seconds
+        with meter.on_case(f"{client_id}:read-back"):
+            rb = readback.in_language(text, lang, translate)  # translation outside the lock: it can take seconds
         with lock:
             same_run(run_now)
             s["readback"] = rb
@@ -405,6 +559,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
     def readback_view() -> dict:
         rb, sent = s["readback"], s["readback_sent"]
         return {**rb, "confirmed": rb["sha256"] == s["confirmed"],
+                "confirmed_by": s.get("confirmed_by") if rb["sha256"] == s["confirmed"] else None,
                 "sent": sent[1] if sent and sent[0] == rb["sha256"] else None}
 
     def shown_readback(sha256: str) -> dict:
@@ -430,10 +585,59 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
             return readback_view()
 
     @app.post("/api/readback/confirm")
-    def confirm_readback(body: Confirm):
+    def confirm_readback(body: Confirm, request: Request):
+        """The owner's yes, recorded by whoever pressed it on this page (the owner's own phone is the next step)."""
         with lock:
             s["confirmed"] = shown_readback(body.sha256)["sha256"]
+            s["confirmed_by"] = who(request)
             return readback_view()
+
+    app.get("/api/proof")(proof)
+
+    @app.get("/api/costs")
+    def costs():
+        """What the AI and voice cost for this client's cases (measured), and the JanAI Café helper's visits."""
+        prefix = f"{client_id}:"
+        with lock:
+            ids = [prefix + c for c in s["cases"]] + [prefix + "bill photos", prefix + "read-back"]
+            timelines = {cid: view(cid)["timeline"] for cid in s["cases"]}
+        m = meter.summary(ids)
+        m["cases"] = {k.removeprefix(prefix): v for k, v in m["cases"].items()}
+        visits = answered = 0
+        for tl in timelines.values():
+            asked = False
+            for e in tl:
+                if e["kind"] == "cafe.requested":
+                    visits, asked = visits + 1, True
+                elif e["kind"] == "shop.replied" and asked:
+                    answered, asked = answered + 1, False
+        fee = meter._price("CAFE_FEE_PER_VISIT_INR")
+        return {"meter": m, "cafe": {"visits": visits, "answered": answered,
+                                     "fee_per_visit": str(fee) if fee is not None else None,
+                                     "earned": str(fee * answered) if fee is not None else None}}
+
+    @app.get("/api/ims-list")
+    def ims_list():
+        """IMS actions to apply on the real GST portal, from the cases (the portal here is simulated): each invoice
+        kept Pending or decided by the CA, with the last return that can still claim it."""
+        rows = []
+        with lock:
+            for cid, c in s["cases"].items():
+                v = view(cid)
+                f = v["facts"] or c["facts"]
+                for e in v["timeline"]:
+                    if e["kind"] not in ("ims.pending_saved", "ims.ca_saved"):
+                        continue
+                    action = e["summary"].rsplit(" ", 1)[-1].title()  # "CP/7781 PENDING" -> Pending
+                    last = next((d for d in deadlines(f, shop.today, shop.profile) if d["rule"] == "itc.time_limit_16_4"),
+                                None)
+                    rows.append({"case_id": cid, "supplier": f.get("supplier"), "gstin": f.get("ctin"),
+                                 "invoice_no": f.get("invoice_no"), "invoice_date": f.get("invoice_date"),
+                                 "value": rupees(Decimal(f["value"])) if f.get("value") else None, "action": action,
+                                 "decided_at": e["at"], "claim_by": last and last["date"],
+                                 "days_left": last and last["days_left"]})
+        return {"rows": sorted(rows, key=lambda r: (r["action"] != "Pending", r["days_left"] or 0)),
+                "note": "Apply these on the GST portal's IMS page. Vouchsafe never acts on the real portal."}
 
     @app.post("/api/reset")
     def reset_route():

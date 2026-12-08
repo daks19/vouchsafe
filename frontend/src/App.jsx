@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { CheckCircle2, FolderUp, LogOut, Users, Loader2, MousePointerClick, Plus, Presentation, ShieldAlert } from 'lucide-react';
+import { BadgeCheck, CheckCircle2, FolderUp, LogOut, Users, Loader2, MousePointerClick, Plus, Presentation, ShieldAlert } from 'lucide-react';
 import { addSampleClient, caseAction, getCase, getCases, getClients, getMe, getMode, getMyClients, post, setWorkspace, signOut } from './api';
 import SignIn from './components/SignIn';
 import { AddClient, ClientFiles } from './components/ClientSetup';
@@ -12,7 +12,9 @@ import CaseDetail from './components/CaseDetail';
 import DemoControls from './components/DemoControls';
 import BillUpload from './components/BillUpload';
 import ReadBack from './components/ReadBack';
+import { CostsAndJobs, ImsList, NotChased } from './components/Worklists';
 import DemoGuide from './components/DemoGuide';
+import Proof from './components/Proof';
 
 const POLL_MS = 2000;
 
@@ -27,6 +29,7 @@ function Workspace({ account }) {
   const [toast, setToast] = useState(null);
   const [busy, setBusy] = useState(false);
   const [guide, setGuide] = useState(null);  // the demo guide's step, or null when closed
+  const [proof, setProof] = useState(false);
   const [group, setGroup] = useState('all');  // the case list's filter; the tiles set it too
   const [headerH, setHeaderH] = useState(0);  // the sticky header's height: the case panel sticks just below it
   const watching = useRef(null);
@@ -100,6 +103,7 @@ function Workspace({ account }) {
       </div>
       {guide !== null && <DemoGuide step={guide} setStep={setGuide} onClose={() => setGuide(null)}
                                     onSelect={setSelectedId} caseIds={cases.map((c) => c.case_id)} />}
+      {proof && <Proof onClose={() => setProof(false)} />}
       {error && <div role="alert" className="bg-red-50 text-red-700 text-sm px-6 py-2">{error}</div>}
       {busy && (
         <div role="status" className="no-print fixed bottom-6 right-6 z-10 animate-fade-in-up inline-flex items-center gap-2 rounded-full bg-accent-800 px-4 py-2 text-sm font-semibold text-white shadow-lg">
@@ -127,6 +131,10 @@ function Workspace({ account }) {
         <div className="ml-auto flex items-center gap-3">
           {data && <span className="rounded-full border border-gray-200 bg-gray-50 px-2.5 py-1 text-xs font-semibold text-gray-600">
             {account ? 'Real mode' : data.channel === 'telegram' ? 'Live: Telegram demo chat' : 'Offline demo'}</span>}
+          <button type="button" onClick={() => setProof(true)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-semibold text-gray-700 hover:bg-gray-50">
+            <BadgeCheck className="w-4 h-4" />Proof
+          </button>
           {account && <AccountMenu account={account} />}
           {demo && guide === null && (
             <button type="button" onClick={() => setGuide(0)}
@@ -148,22 +156,26 @@ function Workspace({ account }) {
           </div>
           </Readiness>
           <CaseQueue cases={cases} selectedId={selectedId} onSelect={setSelectedId} loading={!data} group={group} onGroup={setGroup} />
+          <NotChased rows={data?.not_chased} />
           <BillUpload busy={busy} act={act} onOpen={setSelectedId} />
           <ReadBack busy={busy} act={act} demo={demo} />
+          <ImsList busy={busy} act={act} />
+          <CostsAndJobs busy={busy} act={act} />
         </section>
         <section style={guide === null ? { '--stick': `${headerH + 16}px` } : undefined}
                  className={`card p-5 space-y-5 self-start min-[900px]:sticky min-[900px]:overflow-y-auto ${guide === null ? 'min-[900px]:top-[var(--stick)] min-[900px]:max-h-[calc(100vh-var(--stick)-1rem)]'
           : 'min-[900px]:top-28 min-[900px]:max-h-[calc(100vh-8rem)]' /* below the demo guide strip */}`} aria-label="Case detail">
           {detail
             ? <CaseDetail key={detail.case_id} detail={detail} busy={busy} channel={data?.channel} demo={demo}
-                          onApprove={(approve, sha256) => on('approve')({ approve, sha256 })}
+                          onApprove={(approve, sha256, more) => on('approve')({ approve, sha256, ...more })}
+                          onAskOwner={() => act(async () => { await caseAction(selectedId, 'ask-owner'); return "Sent to the owner's phone: they tap Send or Don't send."; })}
                           onDecide={on('decide')} onRetry={() => on('retry')()} />
             : <div className="flex flex-col items-center gap-3 py-10 text-center text-gray-500">
                 <span aria-hidden="true" className="grid h-12 w-12 place-items-center rounded-full bg-accent-100 text-accent-700"><MousePointerClick className="w-6 h-6" /></span>
                 <p className="text-base font-medium">Select a case to see what it is waiting for.</p>
               </div>}
           <DemoControls detail={detail} busy={busy} demo={demo}
-                        onDay={() => on('day')({ run: data?.run })} onReply={(text) => on('reply')({ text, run: data?.run })}
+                        onDay={() => on('day')({ run: data?.run })} onCheck={() => on('check')({ run: data?.run })} onReply={(text) => on('reply')({ text, run: data?.run })}
                         onReset={() => window.confirm('Start every case over?') && act(async () => { await post('/api/reset'); setDetail(null); setSelectedId(null); })} />
         </section>
       </main>

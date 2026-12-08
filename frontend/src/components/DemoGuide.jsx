@@ -9,7 +9,7 @@ export const STEPS = [
   { title: 'The problem', say: 'A small shop buys from many suppliers. Each month the GST portal shows what they reported. When that and the shop’s bills disagree, the shop loses credit, or accepts a bill for goods that never came.' },
   { title: 'A bill photo', press: 'Add a bill photo', say: 'The shop sends a photo. The AI only reads it; unclear means blank, never a guess. Python checks the sums, and a tested rule says what is wrong. The model never works out a number.' },
   { title: 'W1: ask the shop', case: W1, press: 'Approve as owner (demo)', say: 'This bill is on the portal, but the shop has no bill for it. The agent asks the person who receives goods, in their own language. The owner approves the exact text.' },
-  { title: 'W1: the answer', case: W1, press: 'Send reply', say: 'Manju just answers out loud: “No, we never ordered this.” (Without the phone, type: never ordered.)' },
+  { title: 'W1: the answer', case: W1, press: 'Never ordered', say: 'Manju just answers out loud: “No, we never ordered this.” (Without the phone, tap Never ordered.)' },
   { title: 'W1: to the CA', case: W1, press: 'Send to the CA (owner approves)', say: 'It never rejects by itself and never calls the supplier a fraud. One staff answer is not proof, so it goes to the accountant.' },
   { title: 'W1: the CA decides', case: W1, press: 'Keep Pending in IMS', say: 'The accountant keeps it Pending while they check. That is saved on the (simulated) portal. One case done.' },
   { title: 'W2: ask the supplier', case: W2, press: 'Approve as owner (demo)', say: 'Here the shop has the bill, but the supplier never reported it. With the owner’s OK, the agent asks the supplier to fix it.' },

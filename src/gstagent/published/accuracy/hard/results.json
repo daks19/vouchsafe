@@ -1,0 +1,1346 @@
+[
+ {
+  "bill": "hard_01",
+  "fields": {
+   "supplier_name": "ok",
+   "supplier_gstin": "ok",
+   "buyer_gstin": "ok",
+   "doc_type": "ok",
+   "invoice_no": "ok",
+   "invoice_date": "ok",
+   "invoice_date_printed": "ok",
+   "place_of_supply": "ok",
+   "hsn": "ok",
+   "taxable_value": "ok",
+   "rate": "ok",
+   "igst": "ok",
+   "cgst": "ok",
+   "sgst": "ok",
+   "total": "ok"
+  },
+  "wrong": [],
+  "outcome": "correct",
+  "checks": [],
+  "hard": {
+   "date_sep": "-",
+   "tilt": 2,
+   "blur": 1.8,
+   "dark": 80,
+   "fade": 130,
+   "noise": 50,
+   "fold": 70
+  }
+ },
+ {
+  "bill": "hard_02",
+  "fields": {
+   "supplier_name": "ok",
+   "supplier_gstin": "ok",
+   "buyer_gstin": "wrong",
+   "doc_type": "ok",
+   "invoice_no": "ok",
+   "invoice_date": "ok",
+   "invoice_date_printed": "ok",
+   "place_of_supply": "ok",
+   "hsn": "wrong",
+   "taxable_value": "ok",
+   "rate": "ok",
+   "igst": "ok",
+   "cgst": "wrong",
+   "sgst": "wrong",
+   "total": "ok"
+  },
+  "wrong": [
+   "buyer_gstin",
+   "hsn",
+   "cgst",
+   "sgst"
+  ],
+  "outcome": "caught",
+  "checks": [
+   "arithmetic",
+   "arithmetic"
+  ],
+  "hard": {
+   "date_sep": "/",
+   "tilt": 3,
+   "blur": 1.8,
+   "dark": 50,
+   "fade": 130,
+   "noise": 0,
+   "fold": 70
+  }
+ },
+ {
+  "bill": "hard_03",
+  "fields": {
+   "supplier_name": "ok",
+   "supplier_gstin": "wrong",
+   "buyer_gstin": "wrong",
+   "doc_type": "ok",
+   "invoice_no": "ok",
+   "invoice_date": "wrong",
+   "invoice_date_printed": "wrong",
+   "place_of_supply": "ok",
+   "hsn": "wrong",
+   "taxable_value": "ok",
+   "rate": "ok",
+   "igst": "ok",
+   "cgst": "ok",
+   "sgst": "ok",
+   "total": "ok"
+  },
+  "wrong": [
+   "supplier_gstin",
+   "buyer_gstin",
+   "invoice_date",
+   "invoice_date_printed",
+   "hsn"
+  ],
+  "outcome": "caught",
+  "checks": [
+   "gstin"
+  ],
+  "hard": {
+   "date_sep": "/",
+   "tilt": 3,
+   "blur": 2.2,
+   "dark": 100,
+   "fade": 130,
+   "noise": 50,
+   "fold": 55
+  }
+ },
+ {
+  "bill": "hard_04",
+  "fields": {
+   "supplier_name": "ok",
+   "supplier_gstin": "ok",
+   "buyer_gstin": "ok",
+   "doc_type": "ok",
+   "invoice_no": "ok",
+   "invoice_date": "ok",
+   "invoice_date_printed": "ok",
+   "place_of_supply": "ok",
+   "hsn": "ok",
+   "taxable_value": "ok",
+   "rate": "ok",
+   "igst": "ok",
+   "cgst": "ok",
+   "sgst": "ok",
+   "total": "ok"
+  },
+  "wrong": [],
+  "outcome": "correct",
+  "checks": [],
+  "hard": {
+   "date_sep": ".",
+   "tilt": 3,
+   "blur": 1.4,
+   "dark": 80,
+   "fade": 0,
+   "noise": 30,
+   "fold": 70
+  }
+ },
+ {
+  "bill": "hard_05",
+  "fields": {
+   "supplier_name": "ok",
+   "supplier_gstin": "wrong",
+   "buyer_gstin": "wrong",
+   "doc_type": "ok",
+   "invoice_no": "ok",
+   "invoice_date": "wrong",
+   "invoice_date_printed": "wrong",
+   "place_of_supply": "ok",
+   "hsn": "ok",
+   "taxable_value": "wrong",
+   "rate": "wrong",
+   "igst": "ok",
+   "cgst": "wrong",
+   "sgst": "wrong",
+   "total": "wrong"
+  },
+  "wrong": [
+   "supplier_gstin",
+   "buyer_gstin",
+   "invoice_date",
+   "invoice_date_printed",
+   "taxable_value",
+   "rate",
+   "cgst",
+   "sgst",
+   "total"
+  ],
+  "outcome": "caught",
+  "checks": [
+   "gstin",
+   "arithmetic",
+   "arithmetic"
+  ],
+  "hard": {
+   "date_sep": "/",
+   "tilt": 2,
+   "blur": 2.2,
+   "dark": 100,
+   "fade": 100,
+   "noise": 50,
+   "fold": 35
+  }
+ },
+ {
+  "bill": "hard_06",
+  "fields": {
+   "supplier_name": "ok",
+   "supplier_gstin": "ok",
+   "buyer_gstin": "ok",
+   "doc_type": "ok",
+   "invoice_no": "ok",
+   "invoice_date": "ok",
+   "invoice_date_printed": "ok",
+   "place_of_supply": "ok",
+   "hsn": "ok",
+   "taxable_value": "ok",
+   "rate": "ok",
+   "igst": "ok",
+   "cgst": "ok",
+   "sgst": "ok",
+   "total": "ok"
+  },
+  "wrong": [],
+  "outcome": "correct",
+  "checks": [],
+  "hard": {
+   "date_sep": ".",
+   "tilt": 3,
+   "blur": 1.4,
+   "dark": 50,
+   "fade": 100,
+   "noise": 0,
+   "fold": 55
+  }
+ },
+ {
+  "bill": "hard_07",
+  "fields": {
+   "supplier_name": "ok",
+   "supplier_gstin": "ok",
+   "buyer_gstin": "ok",
+   "doc_type": "ok",
+   "invoice_no": "ok",
+   "invoice_date": "ok",
+   "invoice_date_printed": "ok",
+   "place_of_supply": "ok",
+   "hsn": "ok",
+   "taxable_value": "ok",
+   "rate": "ok",
+   "igst": "ok",
+   "cgst": "ok",
+   "sgst": "ok",
+   "total": "ok"
+  },
+  "wrong": [],
+  "outcome": "correct",
+  "checks": [],
+  "hard": {
+   "date_sep": "/",
+   "tilt": 3,
+   "blur": 1.8,
+   "dark": 100,
+   "fade": 60,
+   "noise": 50,
+   "fold": 35
+  }
+ },
+ {
+  "bill": "hard_08",
+  "fields": {
+   "supplier_name": "ok",
+   "supplier_gstin": "ok",
+   "buyer_gstin": "ok",
+   "doc_type": "ok",
+   "invoice_no": "ok",
+   "invoice_date": "ok",
+   "invoice_date_printed": "ok",
+   "place_of_supply": "ok",
+   "hsn": "ok",
+   "taxable_value": "ok",
+   "rate": "ok",
+   "igst": "ok",
+   "cgst": "ok",
+   "sgst": "ok",
+   "total": "ok"
+  },
+  "wrong": [],
+  "outcome": "correct",
+  "checks": [],
+  "hard": {
+   "date_sep": "-",
+   "tilt": 3,
+   "blur": 2.2,
+   "dark": 50,
+   "fade": 0,
+   "noise": 50,
+   "fold": 35
+  }
+ },
+ {
+  "bill": "hard_09",
+  "fields": {
+   "supplier_name": "ok",
+   "supplier_gstin": "ok",
+   "buyer_gstin": "ok",
+   "doc_type": "ok",
+   "invoice_no": "ok",
+   "invoice_date": "ok",
+   "invoice_date_printed": "ok",
+   "place_of_supply": "ok",
+   "hsn": "ok",
+   "taxable_value": "ok",
+   "rate": "ok",
+   "igst": "ok",
+   "cgst": "ok",
+   "sgst": "ok",
+   "total": "ok"
+  },
+  "wrong": [],
+  "outcome": "correct",
+  "checks": [],
+  "hard": {
+   "date_sep": ".",
+   "tilt": 2,
+   "blur": 1.4,
+   "dark": 50,
+   "fade": 60,
+   "noise": 50,
+   "fold": 35
+  }
+ },
+ {
+  "bill": "hard_10",
+  "fields": {
+   "supplier_name": "ok",
+   "supplier_gstin": "wrong",
+   "buyer_gstin": "ok",
+   "doc_type": "ok",
+   "invoice_no": "ok",
+   "invoice_date": "ok",
+   "invoice_date_printed": "ok",
+   "place_of_supply": "ok",
+   "hsn": "ok",
+   "taxable_value": "ok",
+   "rate": "ok",
+   "igst": "ok",
+   "cgst": "ok",
+   "sgst": "ok",
+   "total": "ok"
+  },
+  "wrong": [
+   "supplier_gstin"
+  ],
+  "outcome": "caught",
+  "checks": [
+   "gstin"
+  ],
+  "hard": {
+   "date_sep": "-",
+   "tilt": 2,
+   "blur": 2.2,
+   "dark": 50,
+   "fade": 0,
+   "noise": 50,
+   "fold": 35
+  }
+ },
+ {
+  "bill": "hard_11",
+  "fields": {
+   "supplier_name": "ok",
+   "supplier_gstin": "ok",
+   "buyer_gstin": "ok",
+   "doc_type": "ok",
+   "invoice_no": "ok",
+   "invoice_date": "ok",
+   "invoice_date_printed": "ok",
+   "place_of_supply": "ok",
+   "hsn": "ok",
+   "taxable_value": "ok",
+   "rate": "ok",
+   "igst": "ok",
+   "cgst": "ok",
+   "sgst": "ok",
+   "total": "ok"
+  },
+  "wrong": [],
+  "outcome": "correct",
+  "checks": [],
+  "hard": {
+   "date_sep": "-",
+   "tilt": 3,
+   "blur": 2.2,
+   "dark": 50,
+   "fade": 100,
+   "noise": 30,
+   "fold": 0
+  }
+ },
+ {
+  "bill": "hard_12",
+  "fields": {
+   "supplier_name": "ok",
+   "supplier_gstin": "ok",
+   "buyer_gstin": "ok",
+   "doc_type": "ok",
+   "invoice_no": "ok",
+   "invoice_date": "ok",
+   "invoice_date_printed": "ok",
+   "place_of_supply": "ok",
+   "hsn": "ok",
+   "taxable_value": "ok",
+   "rate": "ok",
+   "igst": "ok",
+   "cgst": "ok",
+   "sgst": "ok",
+   "total": "ok"
+  },
+  "wrong": [],
+  "outcome": "correct",
+  "checks": [],
+  "hard": {
+   "date_sep": ".",
+   "tilt": 3,
+   "blur": 1.4,
+   "dark": 80,
+   "fade": 60,
+   "noise": 50,
+   "fold": 70
+  }
+ },
+ {
+  "bill": "hard_13",
+  "fields": {
+   "supplier_name": "ok",
+   "supplier_gstin": "ok",
+   "buyer_gstin": "ok",
+   "doc_type": "ok",
+   "invoice_no": "ok",
+   "invoice_date": "ok",
+   "invoice_date_printed": "ok",
+   "place_of_supply": "ok",
+   "hsn": "ok",
+   "taxable_value": "ok",
+   "rate": "ok",
+   "igst": "ok",
+   "cgst": "ok",
+   "sgst": "ok",
+   "total": "ok"
+  },
+  "wrong": [],
+  "outcome": "correct",
+  "checks": [],
+  "hard": {
+   "date_sep": ".",
+   "tilt": 3,
+   "blur": 2.2,
+   "dark": 100,
+   "fade": 0,
+   "noise": 50,
+   "fold": 70
+  }
+ },
+ {
+  "bill": "hard_14",
+  "fields": {
+   "supplier_name": "ok",
+   "supplier_gstin": "ok",
+   "buyer_gstin": "ok",
+   "doc_type": "ok",
+   "invoice_no": "ok",
+   "invoice_date": "wrong",
+   "invoice_date_printed": "wrong",
+   "place_of_supply": "ok",
+   "hsn": "ok",
+   "taxable_value": "ok",
+   "rate": "ok",
+   "igst": "ok",
+   "cgst": "ok",
+   "sgst": "ok",
+   "total": "ok"
+  },
+  "wrong": [
+   "invoice_date",
+   "invoice_date_printed"
+  ],
+  "outcome": "slipped through",
+  "checks": [],
+  "hard": {
+   "date_sep": "-",
+   "tilt": 3,
+   "blur": 2.2,
+   "dark": 80,
+   "fade": 100,
+   "noise": 30,
+   "fold": 35
+  }
+ },
+ {
+  "bill": "hard_15",
+  "fields": {
+   "supplier_name": "ok",
+   "supplier_gstin": "ok",
+   "buyer_gstin": "ok",
+   "doc_type": "ok",
+   "invoice_no": "ok",
+   "invoice_date": "ok",
+   "invoice_date_printed": "ok",
+   "place_of_supply": "ok",
+   "hsn": "ok",
+   "taxable_value": "ok",
+   "rate": "ok",
+   "igst": "ok",
+   "cgst": "ok",
+   "sgst": "ok",
+   "total": "ok"
+  },
+  "wrong": [],
+  "outcome": "correct",
+  "checks": [],
+  "hard": {
+   "date_sep": "/",
+   "tilt": 2,
+   "blur": 1.8,
+   "dark": 50,
+   "fade": 100,
+   "noise": 50,
+   "fold": 70
+  }
+ },
+ {
+  "bill": "hard_16",
+  "fields": {
+   "supplier_name": "ok",
+   "supplier_gstin": "ok",
+   "buyer_gstin": "ok",
+   "doc_type": "ok",
+   "invoice_no": "ok",
+   "invoice_date": "ok",
+   "invoice_date_printed": "ok",
+   "place_of_supply": "ok",
+   "hsn": "ok",
+   "taxable_value": "ok",
+   "rate": "ok",
+   "igst": "ok",
+   "cgst": "ok",
+   "sgst": "ok",
+   "total": "ok"
+  },
+  "wrong": [],
+  "outcome": "correct",
+  "checks": [],
+  "hard": {
+   "date_sep": ".",
+   "tilt": 2,
+   "blur": 1.4,
+   "dark": 50,
+   "fade": 60,
+   "noise": 30,
+   "fold": 55
+  }
+ },
+ {
+  "bill": "hard_17",
+  "fields": {
+   "supplier_name": "wrong",
+   "supplier_gstin": "wrong",
+   "buyer_gstin": "wrong",
+   "doc_type": "ok",
+   "invoice_no": "ok",
+   "invoice_date": "ok",
+   "invoice_date_printed": "ok",
+   "place_of_supply": "ok",
+   "hsn": "ok",
+   "taxable_value": "ok",
+   "rate": "ok",
+   "igst": "wrong",
+   "cgst": "ok",
+   "sgst": "ok",
+   "total": "wrong"
+  },
+  "wrong": [
+   "supplier_name",
+   "supplier_gstin",
+   "buyer_gstin",
+   "igst",
+   "total"
+  ],
+  "outcome": "caught",
+  "checks": [
+   "fields"
+  ],
+  "hard": {
+   "date_sep": ".",
+   "tilt": 2,
+   "blur": 2.2,
+   "dark": 50,
+   "fade": 100,
+   "noise": 30,
+   "fold": 55
+  }
+ },
+ {
+  "bill": "hard_18",
+  "fields": {
+   "supplier_name": "ok",
+   "supplier_gstin": "ok",
+   "buyer_gstin": "wrong",
+   "doc_type": "ok",
+   "invoice_no": "ok",
+   "invoice_date": "ok",
+   "invoice_date_printed": "wrong",
+   "place_of_supply": "ok",
+   "hsn": "ok",
+   "taxable_value": "ok",
+   "rate": "wrong",
+   "igst": "ok",
+   "cgst": "wrong",
+   "sgst": "wrong",
+   "total": "ok"
+  },
+  "wrong": [
+   "buyer_gstin",
+   "invoice_date_printed",
+   "rate",
+   "cgst",
+   "sgst"
+  ],
+  "outcome": "caught",
+  "checks": [
+   "buyer"
+  ],
+  "hard": {
+   "date_sep": ".",
+   "tilt": 2,
+   "blur": 2.2,
+   "dark": 50,
+   "fade": 60,
+   "noise": 0,
+   "fold": 0
+  }
+ },
+ {
+  "bill": "hard_19",
+  "fields": {
+   "supplier_name": "ok",
+   "supplier_gstin": "ok",
+   "buyer_gstin": "ok",
+   "doc_type": "ok",
+   "invoice_no": "ok",
+   "invoice_date": "ok",
+   "invoice_date_printed": "ok",
+   "place_of_supply": "ok",
+   "hsn": "ok",
+   "taxable_value": "ok",
+   "rate": "ok",
+   "igst": "ok",
+   "cgst": "ok",
+   "sgst": "ok",
+   "total": "ok"
+  },
+  "wrong": [],
+  "outcome": "correct",
+  "checks": [],
+  "hard": {
+   "date_sep": "/",
+   "tilt": 2,
+   "blur": 1.4,
+   "dark": 50,
+   "fade": 60,
+   "noise": 0,
+   "fold": 70
+  }
+ },
+ {
+  "bill": "hard_20",
+  "fields": {
+   "supplier_name": "ok",
+   "supplier_gstin": "ok",
+   "buyer_gstin": "ok",
+   "doc_type": "ok",
+   "invoice_no": "ok",
+   "invoice_date": "ok",
+   "invoice_date_printed": "ok",
+   "place_of_supply": "ok",
+   "hsn": "ok",
+   "taxable_value": "ok",
+   "rate": "ok",
+   "igst": "ok",
+   "cgst": "ok",
+   "sgst": "ok",
+   "total": "ok"
+  },
+  "wrong": [],
+  "outcome": "correct",
+  "checks": [],
+  "hard": {
+   "date_sep": "/",
+   "tilt": 2,
+   "blur": 1.8,
+   "dark": 100,
+   "fade": 60,
+   "noise": 0,
+   "fold": 70
+  }
+ },
+ {
+  "bill": "hard_21",
+  "fields": {
+   "supplier_name": "ok",
+   "supplier_gstin": "ok",
+   "buyer_gstin": "ok",
+   "doc_type": "ok",
+   "invoice_no": "ok",
+   "invoice_date": "ok",
+   "invoice_date_printed": "ok",
+   "place_of_supply": "ok",
+   "hsn": "ok",
+   "taxable_value": "ok",
+   "rate": "ok",
+   "igst": "ok",
+   "cgst": "ok",
+   "sgst": "ok",
+   "total": "ok"
+  },
+  "wrong": [],
+  "outcome": "correct",
+  "checks": [],
+  "hard": {
+   "date_sep": "/",
+   "tilt": 3,
+   "blur": 1.8,
+   "dark": 100,
+   "fade": 130,
+   "noise": 0,
+   "fold": 70
+  }
+ },
+ {
+  "bill": "hard_22",
+  "fields": {
+   "supplier_name": "ok",
+   "supplier_gstin": "ok",
+   "buyer_gstin": "ok",
+   "doc_type": "ok",
+   "invoice_no": "ok",
+   "invoice_date": "ok",
+   "invoice_date_printed": "ok",
+   "place_of_supply": "ok",
+   "hsn": "ok",
+   "taxable_value": "ok",
+   "rate": "ok",
+   "igst": "ok",
+   "cgst": "ok",
+   "sgst": "ok",
+   "total": "ok"
+  },
+  "wrong": [],
+  "outcome": "correct",
+  "checks": [],
+  "hard": {
+   "date_sep": ".",
+   "tilt": 2,
+   "blur": 1.8,
+   "dark": 50,
+   "fade": 130,
+   "noise": 30,
+   "fold": 0
+  }
+ },
+ {
+  "bill": "hard_23",
+  "fields": {
+   "supplier_name": "ok",
+   "supplier_gstin": "ok",
+   "buyer_gstin": "ok",
+   "doc_type": "ok",
+   "invoice_no": "ok",
+   "invoice_date": "ok",
+   "invoice_date_printed": "ok",
+   "place_of_supply": "ok",
+   "hsn": "ok",
+   "taxable_value": "ok",
+   "rate": "ok",
+   "igst": "ok",
+   "cgst": "ok",
+   "sgst": "ok",
+   "total": "ok"
+  },
+  "wrong": [],
+  "outcome": "correct",
+  "checks": [],
+  "hard": {
+   "date_sep": "/",
+   "tilt": 2,
+   "blur": 1.8,
+   "dark": 80,
+   "fade": 100,
+   "noise": 30,
+   "fold": 55
+  }
+ },
+ {
+  "bill": "hard_24",
+  "fields": {
+   "supplier_name": "ok",
+   "supplier_gstin": "ok",
+   "buyer_gstin": "ok",
+   "doc_type": "ok",
+   "invoice_no": "ok",
+   "invoice_date": "ok",
+   "invoice_date_printed": "ok",
+   "place_of_supply": "ok",
+   "hsn": "ok",
+   "taxable_value": "ok",
+   "rate": "ok",
+   "igst": "ok",
+   "cgst": "ok",
+   "sgst": "ok",
+   "total": "ok"
+  },
+  "wrong": [],
+  "outcome": "correct",
+  "checks": [],
+  "hard": {
+   "date_sep": "/",
+   "tilt": 2,
+   "blur": 1.8,
+   "dark": 50,
+   "fade": 0,
+   "noise": 0,
+   "fold": 55
+  }
+ },
+ {
+  "bill": "hard_25",
+  "fields": {
+   "supplier_name": "ok",
+   "supplier_gstin": "ok",
+   "buyer_gstin": "wrong",
+   "doc_type": "ok",
+   "invoice_no": "ok",
+   "invoice_date": "ok",
+   "invoice_date_printed": "ok",
+   "place_of_supply": "ok",
+   "hsn": "ok",
+   "taxable_value": "ok",
+   "rate": "ok",
+   "igst": "ok",
+   "cgst": "ok",
+   "sgst": "ok",
+   "total": "ok"
+  },
+  "wrong": [
+   "buyer_gstin"
+  ],
+  "outcome": "slipped through",
+  "checks": [],
+  "hard": {
+   "date_sep": "/",
+   "tilt": 3,
+   "blur": 2.2,
+   "dark": 50,
+   "fade": 60,
+   "noise": 50,
+   "fold": 70
+  }
+ },
+ {
+  "bill": "hard_26",
+  "fields": {
+   "supplier_name": "ok",
+   "supplier_gstin": "ok",
+   "buyer_gstin": "ok",
+   "doc_type": "ok",
+   "invoice_no": "ok",
+   "invoice_date": "ok",
+   "invoice_date_printed": "ok",
+   "place_of_supply": "ok",
+   "hsn": "ok",
+   "taxable_value": "ok",
+   "rate": "ok",
+   "igst": "ok",
+   "cgst": "ok",
+   "sgst": "ok",
+   "total": "ok"
+  },
+  "wrong": [],
+  "outcome": "correct",
+  "checks": [],
+  "hard": {
+   "date_sep": ".",
+   "tilt": 3,
+   "blur": 1.8,
+   "dark": 100,
+   "fade": 100,
+   "noise": 0,
+   "fold": 55
+  }
+ },
+ {
+  "bill": "hard_27",
+  "fields": {
+   "supplier_name": "ok",
+   "supplier_gstin": "wrong",
+   "buyer_gstin": "ok",
+   "doc_type": "ok",
+   "invoice_no": "ok",
+   "invoice_date": "ok",
+   "invoice_date_printed": "ok",
+   "place_of_supply": "ok",
+   "hsn": "ok",
+   "taxable_value": "ok",
+   "rate": "ok",
+   "igst": "ok",
+   "cgst": "ok",
+   "sgst": "ok",
+   "total": "ok"
+  },
+  "wrong": [
+   "supplier_gstin"
+  ],
+  "outcome": "caught",
+  "checks": [
+   "gstin"
+  ],
+  "hard": {
+   "date_sep": "-",
+   "tilt": 3,
+   "blur": 1.4,
+   "dark": 50,
+   "fade": 0,
+   "noise": 0,
+   "fold": 70
+  }
+ },
+ {
+  "bill": "hard_28",
+  "fields": {
+   "supplier_name": "ok",
+   "supplier_gstin": "ok",
+   "buyer_gstin": "ok",
+   "doc_type": "ok",
+   "invoice_no": "ok",
+   "invoice_date": "ok",
+   "invoice_date_printed": "ok",
+   "place_of_supply": "ok",
+   "hsn": "ok",
+   "taxable_value": "ok",
+   "rate": "ok",
+   "igst": "ok",
+   "cgst": "ok",
+   "sgst": "ok",
+   "total": "ok"
+  },
+  "wrong": [],
+  "outcome": "correct",
+  "checks": [],
+  "hard": {
+   "date_sep": "-",
+   "tilt": 2,
+   "blur": 1.4,
+   "dark": 80,
+   "fade": 60,
+   "noise": 30,
+   "fold": 55
+  }
+ },
+ {
+  "bill": "hard_29",
+  "fields": {
+   "supplier_name": "ok",
+   "supplier_gstin": "ok",
+   "buyer_gstin": "ok",
+   "doc_type": "ok",
+   "invoice_no": "ok",
+   "invoice_date": "ok",
+   "invoice_date_printed": "ok",
+   "place_of_supply": "ok",
+   "hsn": "ok",
+   "taxable_value": "ok",
+   "rate": "ok",
+   "igst": "ok",
+   "cgst": "ok",
+   "sgst": "ok",
+   "total": "ok"
+  },
+  "wrong": [],
+  "outcome": "correct",
+  "checks": [],
+  "hard": {
+   "date_sep": ".",
+   "tilt": 2,
+   "blur": 1.4,
+   "dark": 100,
+   "fade": 60,
+   "noise": 50,
+   "fold": 55
+  }
+ },
+ {
+  "bill": "hard_30",
+  "fields": {
+   "supplier_name": "ok",
+   "supplier_gstin": "ok",
+   "buyer_gstin": "ok",
+   "doc_type": "ok",
+   "invoice_no": "ok",
+   "invoice_date": "ok",
+   "invoice_date_printed": "ok",
+   "place_of_supply": "ok",
+   "hsn": "ok",
+   "taxable_value": "ok",
+   "rate": "ok",
+   "igst": "ok",
+   "cgst": "ok",
+   "sgst": "ok",
+   "total": "ok"
+  },
+  "wrong": [],
+  "outcome": "correct",
+  "checks": [],
+  "hard": {
+   "date_sep": "/",
+   "tilt": 2,
+   "blur": 1.8,
+   "dark": 50,
+   "fade": 0,
+   "noise": 0,
+   "fold": 70
+  }
+ },
+ {
+  "bill": "hard_31",
+  "fields": {
+   "supplier_name": "ok",
+   "supplier_gstin": "ok",
+   "buyer_gstin": "ok",
+   "doc_type": "ok",
+   "invoice_no": "ok",
+   "invoice_date": "ok",
+   "invoice_date_printed": "ok",
+   "place_of_supply": "ok",
+   "hsn": "ok",
+   "taxable_value": "ok",
+   "rate": "ok",
+   "igst": "ok",
+   "cgst": "ok",
+   "sgst": "ok",
+   "total": "ok"
+  },
+  "wrong": [],
+  "outcome": "correct",
+  "checks": [],
+  "hard": {
+   "date_sep": ".",
+   "tilt": 2,
+   "blur": 1.8,
+   "dark": 80,
+   "fade": 0,
+   "noise": 30,
+   "fold": 0
+  }
+ },
+ {
+  "bill": "hard_32",
+  "fields": {
+   "supplier_name": "ok",
+   "supplier_gstin": "ok",
+   "buyer_gstin": "ok",
+   "doc_type": "ok",
+   "invoice_no": "ok",
+   "invoice_date": "ok",
+   "invoice_date_printed": "ok",
+   "place_of_supply": "ok",
+   "hsn": "ok",
+   "taxable_value": "ok",
+   "rate": "ok",
+   "igst": "ok",
+   "cgst": "ok",
+   "sgst": "ok",
+   "total": "ok"
+  },
+  "wrong": [],
+  "outcome": "correct",
+  "checks": [],
+  "hard": {
+   "date_sep": "-",
+   "tilt": 2,
+   "blur": 1.8,
+   "dark": 100,
+   "fade": 0,
+   "noise": 50,
+   "fold": 70
+  }
+ },
+ {
+  "bill": "hard_33",
+  "fields": {
+   "supplier_name": "ok",
+   "supplier_gstin": "ok",
+   "buyer_gstin": "ok",
+   "doc_type": "ok",
+   "invoice_no": "ok",
+   "invoice_date": "ok",
+   "invoice_date_printed": "ok",
+   "place_of_supply": "ok",
+   "hsn": "ok",
+   "taxable_value": "ok",
+   "rate": "unclear",
+   "igst": "ok",
+   "cgst": "ok",
+   "sgst": "ok",
+   "total": "ok"
+  },
+  "wrong": [],
+  "outcome": "false alarm",
+  "checks": [
+   "fields"
+  ],
+  "hard": {
+   "date_sep": ".",
+   "tilt": 3,
+   "blur": 2.2,
+   "dark": 50,
+   "fade": 60,
+   "noise": 30,
+   "fold": 55
+  }
+ },
+ {
+  "bill": "hard_34",
+  "fields": {
+   "supplier_name": "ok",
+   "supplier_gstin": "ok",
+   "buyer_gstin": "ok",
+   "doc_type": "ok",
+   "invoice_no": "ok",
+   "invoice_date": "wrong",
+   "invoice_date_printed": "wrong",
+   "place_of_supply": "ok",
+   "hsn": "ok",
+   "taxable_value": "ok",
+   "rate": "ok",
+   "igst": "ok",
+   "cgst": "ok",
+   "sgst": "ok",
+   "total": "ok"
+  },
+  "wrong": [
+   "invoice_date",
+   "invoice_date_printed"
+  ],
+  "outcome": "slipped through",
+  "checks": [],
+  "hard": {
+   "date_sep": "-",
+   "tilt": 2,
+   "blur": 2.2,
+   "dark": 50,
+   "fade": 130,
+   "noise": 30,
+   "fold": 0
+  }
+ },
+ {
+  "bill": "hard_35",
+  "fields": {
+   "supplier_name": "ok",
+   "supplier_gstin": "ok",
+   "buyer_gstin": "ok",
+   "doc_type": "ok",
+   "invoice_no": "ok",
+   "invoice_date": "ok",
+   "invoice_date_printed": "ok",
+   "place_of_supply": "ok",
+   "hsn": "ok",
+   "taxable_value": "ok",
+   "rate": "ok",
+   "igst": "ok",
+   "cgst": "ok",
+   "sgst": "ok",
+   "total": "ok"
+  },
+  "wrong": [],
+  "outcome": "correct",
+  "checks": [],
+  "hard": {
+   "date_sep": "/",
+   "tilt": 3,
+   "blur": 1.8,
+   "dark": 50,
+   "fade": 0,
+   "noise": 30,
+   "fold": 35
+  }
+ },
+ {
+  "bill": "hard_36",
+  "fields": {
+   "supplier_name": "ok",
+   "supplier_gstin": "ok",
+   "buyer_gstin": "ok",
+   "doc_type": "ok",
+   "invoice_no": "ok",
+   "invoice_date": "ok",
+   "invoice_date_printed": "ok",
+   "place_of_supply": "ok",
+   "hsn": "ok",
+   "taxable_value": "ok",
+   "rate": "ok",
+   "igst": "ok",
+   "cgst": "ok",
+   "sgst": "ok",
+   "total": "ok"
+  },
+  "wrong": [],
+  "outcome": "correct",
+  "checks": [],
+  "hard": {
+   "date_sep": "-",
+   "tilt": 3,
+   "blur": 1.8,
+   "dark": 80,
+   "fade": 130,
+   "noise": 0,
+   "fold": 70
+  }
+ },
+ {
+  "bill": "hard_37",
+  "fields": {
+   "supplier_name": "ok",
+   "supplier_gstin": "ok",
+   "buyer_gstin": "ok",
+   "doc_type": "ok",
+   "invoice_no": "ok",
+   "invoice_date": "ok",
+   "invoice_date_printed": "ok",
+   "place_of_supply": "ok",
+   "hsn": "ok",
+   "taxable_value": "ok",
+   "rate": "ok",
+   "igst": "ok",
+   "cgst": "ok",
+   "sgst": "ok",
+   "total": "ok"
+  },
+  "wrong": [],
+  "outcome": "correct",
+  "checks": [],
+  "hard": {
+   "date_sep": "/",
+   "tilt": 2,
+   "blur": 2.2,
+   "dark": 80,
+   "fade": 60,
+   "noise": 50,
+   "fold": 35
+  }
+ },
+ {
+  "bill": "hard_38",
+  "fields": {
+   "supplier_name": "ok",
+   "supplier_gstin": "ok",
+   "buyer_gstin": "ok",
+   "doc_type": "ok",
+   "invoice_no": "ok",
+   "invoice_date": "ok",
+   "invoice_date_printed": "ok",
+   "place_of_supply": "ok",
+   "hsn": "ok",
+   "taxable_value": "ok",
+   "rate": "ok",
+   "igst": "ok",
+   "cgst": "ok",
+   "sgst": "ok",
+   "total": "ok"
+  },
+  "wrong": [],
+  "outcome": "correct",
+  "checks": [],
+  "hard": {
+   "date_sep": "-",
+   "tilt": 3,
+   "blur": 1.8,
+   "dark": 100,
+   "fade": 0,
+   "noise": 30,
+   "fold": 0
+  }
+ },
+ {
+  "bill": "hard_39",
+  "fields": {
+   "supplier_name": "ok",
+   "supplier_gstin": "ok",
+   "buyer_gstin": "ok",
+   "doc_type": "ok",
+   "invoice_no": "ok",
+   "invoice_date": "ok",
+   "invoice_date_printed": "ok",
+   "place_of_supply": "ok",
+   "hsn": "ok",
+   "taxable_value": "ok",
+   "rate": "ok",
+   "igst": "ok",
+   "cgst": "ok",
+   "sgst": "ok",
+   "total": "ok"
+  },
+  "wrong": [],
+  "outcome": "correct",
+  "checks": [],
+  "hard": {
+   "date_sep": ".",
+   "tilt": 2,
+   "blur": 1.8,
+   "dark": 100,
+   "fade": 130,
+   "noise": 0,
+   "fold": 70
+  }
+ },
+ {
+  "bill": "hard_40",
+  "fields": {
+   "supplier_name": "ok",
+   "supplier_gstin": "ok",
+   "buyer_gstin": "ok",
+   "doc_type": "ok",
+   "invoice_no": "ok",
+   "invoice_date": "ok",
+   "invoice_date_printed": "ok",
+   "place_of_supply": "ok",
+   "hsn": "ok",
+   "taxable_value": "ok",
+   "rate": "ok",
+   "igst": "ok",
+   "cgst": "ok",
+   "sgst": "ok",
+   "total": "ok"
+  },
+  "wrong": [],
+  "outcome": "correct",
+  "checks": [],
+  "hard": {
+   "date_sep": "-",
+   "tilt": 2,
+   "blur": 1.4,
+   "dark": 50,
+   "fade": 130,
+   "noise": 30,
+   "fold": 0
+  }
+ }
+]

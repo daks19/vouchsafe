@@ -424,3 +424,54 @@ def test_w2_amount_mismatch_shows_the_bill_beside_what_the_supplier_filed(client
     assert c["says"] == "The supplier filed taxable value ₹45,000, but the bill says ₹54,000."
     assert case(client, "W2:B029")["compare"] is None  # not reported at all: nothing to put side by side
     assert case(client, W1)["compare"] is None
+
+
+def test_check_again_looks_at_the_portal_and_counts_towards_the_hand_off(client):
+    approve(client, "W2:B031")  # this supplier never files: three looks, then the CA
+    for n in (1, 2, 3):
+        r = client.post("/api/cases/W2:B031/check", json={"run": run_id(client)})
+        assert r.status_code == 200
+    assert statuses(client)["W2:B031"] == "waiting_approval"  # the hand-off to the CA, for the owner's OK
+    assert client.post("/api/cases/W2:B031/check", json={"run": run_id(client)}).status_code == 409
+
+
+def test_the_history_says_who_pressed_approve(client):
+    approve(client, "W2:B029")
+    assert "by the presenter on the demo page" in case(client, "W2:B029")["timeline"][1]["summary"]
+
+
+def test_the_ims_list_shows_what_to_apply_on_the_real_portal(client):
+    assert client.get("/api/ims-list").json()["rows"] == []
+    approve(client, W1)
+    run = run_id(client)
+    client.post(f"/api/cases/{W1}/reply", json={"text": "still coming", "run": run})
+    approve(client, W1)                                       # the IMS Pending draft
+    rows = client.get("/api/ims-list").json()["rows"]
+    assert [(r["invoice_no"], r["action"]) for r in rows] == [("CP/7781", "Pending")]
+    assert rows[0]["value"] == "₹73,160" and rows[0]["claim_by"]
+
+
+def test_the_proof_page_lists_rules_accuracy_and_what_is_simulated(client):
+    p = client.get("/api/proof").json()
+    assert p["examples"] > 20 and any(c["id"] == "ims.treatment" and c["versions"] == 2 for c in p["cards"])
+    assert {r["status"] for r in p["real_or_not"]} >= {"Real", "Simulated", "Never"} and "of 600" in p["published"]
+    assert p["accuracy"]["hard"]["baseline_silent_errors"] >= p["accuracy"]["hard"]["silent_errors"]
+
+
+def test_a_message_sent_by_hand_on_whatsapp_is_recorded_not_sent_again(client):
+    w = case(client, "W2:B029")["waiting"]
+    r = client.post("/api/cases/W2:B029/approve", json={"approve": True, "sha256": w["sha256"], "by_hand": True})
+    assert r.status_code == 200
+    assert "sent by hand on WhatsApp" in case(client, "W2:B029")["timeline"][-1]["summary"]
+    assert statuses(client)["W2:B029"] == "waiting_supplier"
+
+
+def test_asking_the_owner_by_phone_needs_telegram(client):
+    assert client.post(f"/api/cases/{W1}/ask-owner").status_code == 409
+
+
+def test_a_day_passes_still_fixes_it_after_a_check_again(client):
+    approve(client, "W2:B029")
+    client.post("/api/cases/W2:B029/check", json={"run": run_id(client)})
+    r = client.post("/api/cases/W2:B029/day", json={"run": run_id(client)})
+    assert r.json()["outcome"].startswith("Supplier fixed it")

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Camera } from 'lucide-react';
+import { QrCode, Camera } from 'lucide-react';
 import { uploadBill } from '../api';
 
 const LABEL = {
@@ -23,6 +23,7 @@ export default function BillUpload({ busy, act, onOpen }) {
   };
   const verdict = !result ? null
     : result.case_id ? 'The supplier has not reported this bill: a new case is open.'
+    : result.not_chased ? `Not chased: ${result.not_chased}`
     : !result.bill_id ? 'The photo needs a re-snap before it can be matched.'
     : result.rows.length ? 'Read and matched; see below.'
     : result.matched_case ? 'Matches the supplier\'s record on the portal: this is the bill for the case shown on the right. Nothing for the CA.'
@@ -37,12 +38,20 @@ export default function BillUpload({ busy, act, onOpen }) {
         </div>
         <label className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg bg-accent-600 px-3 py-2 text-sm font-semibold text-white ${busy ? 'opacity-50' : 'cursor-pointer hover:bg-accent-700'}`}>
           <Camera className="w-4 h-4" />{busy ? 'Working…' : 'Add a bill photo'}
-          <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" disabled={busy} onChange={send} />
+          <input type="file" accept="image/png,image/jpeg,image/webp,application/pdf" className="sr-only" disabled={busy} onChange={send} />
         </label>
       </div>
       {result && (
         <div className="space-y-2 text-sm">
           <p className="font-medium text-gray-800">{verdict}</p>
+          {result.einvoice && result.einvoice.differs.length === 0 && (
+            <p className="flex items-start gap-1.5 text-xs text-emerald-800">
+              <QrCode aria-hidden="true" className="mt-0.5 w-3.5 h-3.5 shrink-0" />
+              <span>E-invoice QR read without AI: {result.einvoice.confirmed.length} fields agree
+                {result.einvoice.filled.length > 0 && `, ${result.einvoice.filled.length} filled in from the QR`}.
+                Its signature isn't checked here: verify the IRN on the e-invoice portal before relying on it.</span>
+            </p>
+          )}
           <dl className="grid grid-cols-1 gap-y-1 text-xs">
             {Object.entries(LABEL).map(([k, label]) => (
               <div key={k} className="flex justify-between gap-2 border-b border-gray-100 py-0.5">

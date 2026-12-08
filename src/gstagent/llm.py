@@ -9,7 +9,8 @@ Pick the provider in `.env` (git-ignored) or the shell:
                                            # text only: bill photos go to Gemini (GEMINI_API_KEY)
     LLM_MODEL=...                                  # optional: override the provider's default model
 
-When Gemini is busy or out of free quota, Groq is tried (and the other way round) if its key is set too.
+When Gemini is busy or out of free quota, Groq is tried (and the other way round) if its key is set too, except
+with PAID_LLM=yes (real data): then a busy model is an error, never a hand-over to a free tier.
 
 Callers pass Claude-style content blocks (text, base64 image); each provider's adapter converts them.
 Callers never put GSTIN or PAN into the text they send (spec §4 guardrails).
@@ -26,6 +27,8 @@ from pathlib import Path
 
 import anthropic
 import httpx
+
+from gstagent import meter
 
 PROVIDERS = ("gemini", "groq", "claude", "lyzr")
 MODEL = "claude-opus-5-5"
@@ -75,7 +78,7 @@ def provider() -> str:
 def ask_json(content: list[dict], schema: dict, effort: str = "medium") -> str:
     """Send content blocks; return the model's JSON text."""
     p = provider()
-    if p == "lyzr" and any(b["type"] == "image" for b in content):
+    if p == "lyzr" and any(b["type"] in ("image", "document") for b in content):
         p = "gemini"  # Lyzr agents read text; a bill photo goes to a vision model
     if p == "claude":
         return _claude(content, schema, effort)
@@ -83,7 +86,8 @@ def ask_json(content: list[dict], schema: dict, effort: str = "medium") -> str:
     if not key:
         raise NoCredentials(f"no {p} key: put {KEYS[p]}=... in .env (or set LLM_PROVIDER), or use --replay")
     model = os.environ.get("LLM_MODEL") or None
-    backup = FALLBACK.get(p)
+    # with real data (PAID_LLM=yes) never spill over to another company's free tier
+    backup = None if os.environ.get("PAID_LLM") == "yes" else FALLBACK.get(p)
     try:
         return _call(p, content, schema, key, model)
     except Busy:
@@ -116,11 +120,11 @@ def _post(url: str, headers: dict, body: dict, timeout: float = TIMEOUT) -> dict
 def _gemini(content: list[dict], schema: dict, key: str, model: str | None = None) -> str:
     """Interactions API (aistudio.google.com/api-reference, checked 2026-11-26)."""
     parts = [{"type": "text", "text": b["text"]} if b["type"] == "text"
-             else {"type": "image", "data": b["source"]["data"], "mime_type": b["source"]["media_type"]}
-             for b in content]
+             else {"type": b["type"], "data": b["source"]["data"], "mime_type": b["source"]["media_type"]}
+             for b in content]  # an image, or a document (a PDF bill)
     now = time.monotonic()
     models = [model] if model else ([m for m in GEMINI_MODELS if _busy_until.get(m, 0) <= now] or list(GEMINI_MODELS))
-    timeout = TIMEOUT if any(b["type"] == "image" for b in content) else TEXT_TIMEOUT
+    timeout = TIMEOUT if any(b["type"] != "text" for b in content) else TEXT_TIMEOUT
     for i, model in enumerate(models):
         try:
             out = _post("https://generativelanguage.googleapis.com/v1beta/interactions",
@@ -135,6 +139,9 @@ def _gemini(content: list[dict], schema: dict, key: str, model: str | None = Non
                 raise
     global LAST
     LAST = f"gemini {model}"
+    u = out.get("usage") or {}
+    meter.record("vision" if timeout == TIMEOUT else "text", "gemini", model, u.get("total_input_tokens", 0),
+                 u.get("total_output_tokens", 0) + u.get("total_thought_tokens", 0))
     if out.get("status") != "completed":
         raise LLMError(f"Gemini stopped with status {out.get('status')!r}; try again")
     texts = [c["text"] for s in out.get("steps", []) if s.get("type") == "model_output"
@@ -146,6 +153,8 @@ def _gemini(content: list[dict], schema: dict, key: str, model: str | None = Non
 
 def _groq(content: list[dict], schema: dict, key: str, model: str | None = None) -> str:
     """OpenAI-style chat completions with strict JSON schema (console.groq.com/docs, checked 2026-11-26)."""
+    if any(b["type"] == "document" for b in content):
+        raise LLMError("Groq can't read a PDF bill: send a photo, or use Gemini or Claude")
     images = any(b["type"] == "image" for b in content)
     blocks = [{"type": "text", "text": b["text"]} if b["type"] == "text"
               else {"type": "image_url", "image_url": {"url": f"data:{b['source']['media_type']};base64,"
@@ -162,6 +171,8 @@ def _groq(content: list[dict], schema: dict, key: str, model: str | None = None)
         raise LLMError(f"Groq stopped with {choice.get('finish_reason')}; try again")
     global LAST
     LAST = f"groq {model}"
+    u = out.get("usage") or {}
+    meter.record("vision" if images else "text", "groq", model, u.get("prompt_tokens", 0), u.get("completion_tokens", 0))
     return choice["message"]["content"]
 
 
@@ -184,6 +195,7 @@ def _claude(content: list[dict], schema: dict, effort: str) -> str:
         raise LLMError(f"Claude stopped with {msg.stop_reason}; try again")
     global LAST
     LAST = f"claude {msg.model}"
+    meter.record("text", "claude", msg.model, msg.usage.input_tokens, msg.usage.output_tokens)
     return next(b.text for b in msg.content if b.type == "text")
 
 
@@ -208,4 +220,5 @@ def _lyzr(content: list[dict], schema: dict, key: str, model: str | None = None)
         raise LLMError("Lyzr answered with broken JSON; try again") from None
     global LAST
     LAST = f"lyzr {agent}"
+    meter.record("text", "lyzr", agent)  # Lyzr's reply carries no token counts: the call is counted, not its size
     return m.group(0)

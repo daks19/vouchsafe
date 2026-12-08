@@ -47,7 +47,10 @@ REPLIES = {
 SCRIPTED = {r: "never_ordered" for r in REPLIES.values()}  # offline stand-in for Claude reading the reply
 # Offline, a typed reply is read by the three answer words the question itself offers (English), checked in this
 # order so "not yet arrived" is still coming. shortcut: English only; the live LLM reads any language.
-OFFLINE_WORDS = (("never_ordered", ("never", "not ordered", "didn't order", "did not order")),
+OFFLINE_WORDS = (("returned", ("returned", " back", "return")),
+                 ("partly_arrived", ("part ", "partly", "half", "only some", "short")),
+                 ("other_branch", ("branch", "other shop", "another shop")),
+                 ("never_ordered", ("never", "not ordered", "didn't order", "did not order")),
                  ("still_coming", ("still", "not yet", "coming", "on the way")),
                  ("arrived", ("arrived", "received", "came", "got it")))
 
@@ -68,8 +71,8 @@ def offline_translate(text: str, lang: str) -> str:
 
 def day_passes(agent: Agent, portal: httpx.Client, case_id: str) -> dict:
     """W2 waits for the supplier: one day passes. The chased supplier files GSTR-1A on the first day."""
-    if case_id in ("W2:B029", "W2:B030") and agent.view(case_id)["waiting"]["checks_done"] == 0:
-        portal.post("/mock-gstn/events/supplier-files-gstr1a", json={"ctin": FILES_GSTR1A})
+    if case_id in ("W2:B029", "W2:B030"):  # even after a Check again: the chased supplier files on the first day
+        portal.post("/mock-gstn/events/supplier-files-gstr1a", json={"ctin": FILES_GSTR1A})  # 404 once filed: fine
     return agent.answer(case_id, {"type": "day_passed"})
 
 
@@ -90,14 +93,16 @@ def drive(agent: Agent, portal: httpx.Client, case_id: str, shop_lang: str) -> d
     return v
 
 
-def cases_for(portal: httpx.Client, shop_lang: str | None = None, shop: data.Shop = data.SAMPLE) -> list[dict]:
-    """A shop's cases from a fresh portal (for the sample: 5 from reconciliation + the W3 cancellation), by id."""
+def cases_for(portal: httpx.Client, shop_lang: str | None = None, shop: data.Shop = data.SAMPLE,
+              skipped: list[dict] | None = None) -> list[dict]:
+    """A shop's cases from a fresh portal (for the sample: 5 from reconciliation + the W3 cancellation), by id.
+    Bills not chased yet (not late, or from another month) go into `skipped` with the reason."""
     shop_lang = shop_lang or shop.profile.preferred_language
     portal.post("/mock-gstn/reset")
     books = shop.books()
     records = data.portal_records_from_2b(shop.gstr2b())
     todo = cases.from_matches(reconcile(books, records, RULES, cases.period_start(shop.period)), books, records,
-                              shop.period, shop_lang, shop)
+                              shop.period, shop_lang, shop, skipped=skipped)
     if shop.cancelled:
         portal.post("/mock-gstn/events/supplier-cancelled",
                     json={"ctin": shop.cancelled[0], "effective_from": shop.cancelled[1]})

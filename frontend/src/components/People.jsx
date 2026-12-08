@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, Copy, Send } from 'lucide-react';
-import { getPeople } from '../api';
+import { getPeople, unlinkPerson } from '../api';
 
 // Who Vouchsafe may message for this client. Each person taps their own link once; after that, approved
 // questions go to their Telegram and their answers come back to the right case. Nobody else gets anything.
@@ -23,7 +23,7 @@ export default function People({ client }) {
     <main className="px-6 py-8 flex justify-center animate-fade-in-up">
       <div className="card w-full max-w-2xl p-6 space-y-4">
         <h2 className="text-xl font-display font-bold text-gray-900">{client.name}: people to ask</h2>
-        <p className="text-sm text-gray-600">Send each person their link (by SMS or WhatsApp). They tap it and press Start in Telegram, once.
+        <p className="text-sm text-gray-600">Send each person their link (by SMS or WhatsApp). They tap it and press Start in Telegram, once. A link works for 48 hours.
           Questions then reach them in their language, and they answer by typing or by voice. A message to someone who hasn't linked is not sent.</p>
         {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
         {data && !data.telegram && (
@@ -37,7 +37,12 @@ export default function People({ client }) {
                 <p className="text-sm text-gray-600">{p.role}</p>
               </div>
               {p.linked ? (
-                <span className="inline-flex items-center gap-1 text-sm font-semibold text-emerald-700"><CheckCircle2 className="w-4 h-4" />Linked</span>
+                <span className="flex items-center gap-3">
+                  <span className="inline-flex items-center gap-1 text-sm font-semibold text-emerald-700"><CheckCircle2 className="w-4 h-4" />Linked</span>
+                  <button type="button" className="text-sm font-semibold text-gray-600 underline hover:text-gray-900"
+                          onClick={() => window.confirm(`Stop sending ${p.label}'s messages to this chat?`)
+                            && unlinkPerson(client.id, p.person).then(() => getPeople(client.id).then(setData)).catch((e) => setError(e.message))}>Unlink</button>
+                </span>
               ) : p.link ? (
                 <span className="flex items-center gap-2">
                   <button type="button" onClick={() => copy(p)}

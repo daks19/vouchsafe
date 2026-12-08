@@ -102,6 +102,7 @@ def generate(seed: int = 7) -> dict:
             "default_rate": rate,
             "phone": f"+91 90000 000{n:02d}",
             "language": LANGUAGE_CHOICE.get(name) or STATE_LANGUAGE.get(state, "en-IN"),
+            "filing": "monthly",  # how often the supplier reports sales: decides when a missing bill is late
         })
     by_name = {s["name"]: s for s in suppliers}
 

@@ -213,3 +213,22 @@ def test_unreadable_printed_date_adds_no_check():
 
 def test_prompt_asks_for_the_date_exactly_as_printed():
     assert "exactly as printed" in extract.FIELDS["invoice_date_printed"]
+
+
+def test_a_bill_in_another_gstin_is_stopped():
+    c = check(reply("nandi_missing_in_2b", buyer_gstin="29SMBPN4622B1ZW"))  # a valid GSTIN, but not this shop's
+    assert c.bill is None and c.resnap[0].detail["check"] == "buyer"
+
+
+def test_a_bill_with_two_rates_passes_when_the_tax_fits_between_them():
+    r = reply("nandi_missing_in_2b", rate={"value": None, "confidence": 0.3}, rates="5, 18%")
+    c = check(r)  # ₹14,500 at 18% is ₹2,610, within 5%-18%
+    assert c.resnap == [] and c.bill.rate == Decimal("18")
+    c = check({**r, "cgst": {"value": "2000.00", "confidence": 0.95}, "sgst": {"value": "2000.00", "confidence": 0.95}})
+    assert c.bill is None and "between" in c.resnap[0].detail["reason"]
+
+
+def test_freight_or_round_off_after_tax_is_allowed_in_the_total():
+    total = Decimal(reply("nandi_missing_in_2b")["total"]["value"])
+    assert check(reply("nandi_missing_in_2b", total=str(total + 250), other_charges="250")).resnap == []
+    assert check(reply("nandi_missing_in_2b", total=str(total + 250))).bill is None  # unexplained: still stopped

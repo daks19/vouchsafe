@@ -33,6 +33,9 @@ FIELDS = {
     "cgst": "total CGST amount, digits only; 0 if the bill shows none",
     "sgst": "total SGST/UTGST amount, digits only; 0 if the bill shows none",
     "total": "grand total payable, digits only",
+    "rates": "every GST rate in percent that the bill charges, comma-separated, e.g. 5,18 (one value if only one)",
+    "other_charges": "freight, packing, round-off or TCS added after the tax and before the grand total, as one "
+                     "signed number (e.g. -0.40 for a round-off down); 0 if there are none",
 }
 
 PROMPT = (
@@ -78,6 +81,8 @@ class BillRead(BaseModel):
     cgst: Read
     sgst: Read
     total: Read
+    rates: Read | None = None           # absent in replies recorded before 5 Dec
+    other_charges: Read | None = None
 
 
 class ExtractionError(LLMError):
@@ -87,13 +92,14 @@ class ExtractionError(LLMError):
 def call_claude(image: bytes, media_type: str) -> str:
     """One Claude vision call; returns the JSON text."""
     return ask_json([
-        {"type": "image", "source": {"type": "base64", "media_type": media_type,
-                                     "data": base64.standard_b64encode(image).decode()}},
+        {"type": "document" if media_type == "application/pdf" else "image",
+         "source": {"type": "base64", "media_type": media_type, "data": base64.standard_b64encode(image).decode()}},
         {"type": "text", "text": PROMPT},
     ], SCHEMA)
 
 
-MEDIA_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}
+MEDIA_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp",
+               ".pdf": "application/pdf"}  # e-invoices usually arrive as PDFs
 
 
 def read_bill(image: bytes, media_type: str, call: Callable[[bytes, str], str] = call_claude) -> BillRead:
@@ -113,4 +119,4 @@ def media_type_of(path: Path) -> str:
     try:
         return MEDIA_TYPES[path.suffix.lower()]
     except KeyError:
-        raise ExtractionError(f"{path.name}: send a PNG, JPEG or WebP photo") from None
+        raise ExtractionError(f"{path.name}: send a PNG, JPEG or WebP photo, or a PDF") from None

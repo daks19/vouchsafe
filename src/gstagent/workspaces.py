@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import re
 import threading
 from contextlib import asynccontextmanager
@@ -25,6 +26,7 @@ from gstagent import data, gstin, language
 from gstagent.accounts import SESSION_DAYS, AccountError, Store, Throttle
 from gstagent.agent.cases import CAFE_HELPER
 from gstagent.channels import live, telegram
+from gstagent.dashboard import USER_HEADER, proof
 from gstagent.mock_gstn.app import make_portal
 from gstagent.uploads import UploadError, read_gstr2b, read_purchase_register
 
@@ -33,12 +35,15 @@ COOKIE = "vs_session"
 SAMPLE_NAME = "Sri Lakshmi Agro Traders (sample)"
 MAX_UPLOAD = 20_000_000
 SCHEMES = ("regular_monthly", "regular_qrmp")
+NO_PAID_KEY = ("This server has no paid AI key, and a real client's bills never go through a free AI tier. "
+               "Put a paid key in .env with PAID_LLM=yes and restart.")
 
 
 class SignUp(BaseModel):
     email: str
     name: str
     password: str
+    code: str = ""   # invite code, when the server asks for one (SIGNUP_CODES)
 
 
 class SignIn(BaseModel):
@@ -97,22 +102,56 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
             return how
         return send
 
+    def ai_ok(client: dict) -> bool:
+        """A real client's cases go through an AI service only with a paid key; the sample is fictional."""
+        return not ai or paid or client["kind"] == "sample"
+
+    def owner_phone(client: dict):
+        """Ask this client's owner on their own linked chat, with buttons; None without Telegram."""
+        if channel != "telegram":
+            return None
+
+        def ask(text: str, buttons: list[tuple[str, str]]) -> str:
+            chat = store.chat_for(client["id"], "owner")
+            if chat is None:
+                raise tg.TelegramError("The owner hasn't linked Telegram yet. Share their link from the People page.")
+            tg.send_buttons(text, buttons, chat)
+            return "Telegram, the owner's chat"
+        return ask
+
     def space_for(client: dict) -> FastAPI:
+        if not ai_ok(client):  # every way in (pages, People, Telegram) builds the workspace here, and opening it
+            raise HTTPException(403, NO_PAID_KEY)  # translates the first questions
         with spaces_lock:
             if client["id"] not in spaces:
                 shop = shop_of(client)
                 spaces[client["id"]] = workspace(mode="real", db=str(var / f"client-{client['id']}.db"),
                                                  portal_app=make_portal(shop), shop=shop, send=sender(client), channel=channel,
-                                                 lang=shop.profile.preferred_language)
+                                                 lang=shop.profile.preferred_language, ask_owner=owner_phone(client),
+                                                 client_id=client["id"])
             return spaces[client["id"]]
 
-    def start_over(client: dict) -> None:
-        """New files: the client's cases are opened again from them (the old ones are dropped)."""
+    def refresh(client: dict, recheck: bool = False) -> None:
+        """New files: the cases are worked out again from them. Each case keeps its history; a case no longer a
+        mismatch is marked settled. With `recheck` (a GSTR-2B came in), a case waiting on its supplier looks at it at
+        once; a new purchase register is no reason to count a portal check."""
         with spaces_lock:
             old = spaces.pop(client["id"], None)
             if old is not None:
                 old.state.scenario["agent"].close()
-            (var / f"client-{client['id']}.db").unlink(missing_ok=True)
+        if not (recheck and shop_of(client).ready() and ai_ok(client)):
+            if shop_of(client).ready() and ai_ok(client):
+                space_for(client)  # open the cases now, so the next page load is quick
+            return
+        st = space_for(client).state
+        with st.lock:
+            for cid in st.scenario["cases"]:
+                if (st.scenario["agent"].view(cid)["waiting"] or {}).get("type") == "event" \
+                        and not st.scenario["cases"][cid].get("settled"):
+                    try:
+                        st.scenario["agent"].answer(cid, {"type": "files_uploaded"})
+                    except Exception:  # noqa: BLE001 - one case failing must not lose the upload
+                        log.exception("re-checking %s after an upload failed", cid)
 
     def summary(client: dict) -> dict:
         if client["kind"] == "sample":
@@ -149,7 +188,7 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
         rows = [("receiver", shop.receiver, "Answers whether goods arrived"),
                 ("owner", f"Owner of {shop.profile.trade_name}", "Hears the read-back before filing"),
                 ("cafe", CAFE_HELPER, "Checks in person when the shop can't answer")]
-        if shop.ready():
+        if shop.ready() and ai_ok(client):
             seen = set()
             for c in space_for(client).state.scenario["cases"].values():
                 f = c["facts"]
@@ -171,11 +210,13 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
     def waiting_on(client_id: int, person: str) -> list[str]:
         """The cases of this client waiting for a reply from this person."""
         client = store.client_by_id(client_id)
-        if client is None or not shop_of(client).ready():
+        if client is None or not shop_of(client).ready() or not ai_ok(client):
             return []
         st = space_for(client).state.scenario
         out = []
         for cid in st["cases"]:
+            if st["cases"][cid].get("settled"):
+                continue
             v = st["agent"].view(cid)
             if (v["waiting"] or {}).get("type") == "reply" and \
                     person_of(cid, (v["facts"] or {}).get("to", ""), (v["facts"] or {}).get("ctin")) == person:
@@ -185,6 +226,19 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
     def on_message(m: dict) -> None:
         """A Telegram message: a link being used, or a reply to the right case."""
         chat = m["from"]
+        if m["type"] == "button":  # the owner tapped Send / Don't send: only the client's own owner chat counts
+            _, cid_s, rest = (m["data"].split(":", 2) + ["", ""])[:3]
+            token, _, yes = rest.partition(":")
+            client = store.client_by_id(int(cid_s)) if cid_s.isdigit() else None
+            if client is None or store.chat_for(client["id"], "owner") != chat or not ai_ok(client):
+                note = "This button isn't for this chat."
+            else:
+                note = space_for(client).state.on_button(token, yes == "y")
+            try:
+                tg.answer_button(m["callback_id"], note)
+            except tg.TelegramError:
+                log.exception("could not answer a button tap")
+            return None
         if m["type"] == "text" and m["text"].startswith("/start"):
             token = m["text"].partition(" ")[2].strip()
             got = store.link(token, chat) if token else None
@@ -207,7 +261,7 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
             return space_for(store.client_by_id(client_id)).state.on_message(m, case_id)
         for r in roles:  # a supplier writing back: kept on their open case for the CA to read
             c = store.client_by_id(r["client_id"])
-            if not (r["person"].startswith("supplier:") and c and shop_of(c).ready()):
+            if not (r["person"].startswith("supplier:") and c and shop_of(c).ready() and ai_ok(c)):
                 continue
             ws, ctin = space_for(c).state, r["person"].removeprefix("supplier:")
             for cid, case in ws.scenario["cases"].items():
@@ -225,17 +279,20 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
 
     app = FastAPI(title="Vouchsafe", lifespan=lifespan)
 
+
     @app.exception_handler(AccountError)
     async def account_error(request: Request, e: AccountError):
         return JSONResponse({"detail": str(e)}, status_code=400)
 
+    app.get("/api/proof")(proof)  # the same for every client, and public: no sign-in
+
     @app.get("/api/mode")
     def get_mode():
-        return {"mode": "real"}
+        return {"mode": "real", "signup_code": bool(os.environ.get("SIGNUP_CODES", "").strip())}
 
     @app.post("/api/auth/signup")
     def sign_up(body: SignUp, request: Request, response: Response):
-        return start_session(request, response, store.sign_up(body.email, body.name, body.password))
+        return start_session(request, response, store.sign_up(body.email, body.name, body.password, body.code))
 
     @app.post("/api/auth/signin")
     def sign_in(body: SignIn, request: Request, response: Response):
@@ -293,12 +350,13 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
         if len(raw) > MAX_UPLOAD:
             raise HTTPException(413, "That file is over 20 MB.")
         try:
-            doc = read_gstr2b(raw, shop.profile.gstin, shop.period)
+            doc = read_gstr2b(raw, shop.profile.gstin, shop.period, later_ok=shop.gstr2b_file().exists())
         except UploadError as e:
             raise HTTPException(422, str(e)) from None
-        start_over(client)
-        shop.gstr2b_file().write_text(json.dumps(doc))
-        return summary(client)
+        later = doc["data"]["rtnprd"] != shop.period  # a later month: where late-reported bills show up
+        (shop.dir / f"gstr2b_{doc['data']['rtnprd']}.json").write_text(json.dumps(doc))
+        refresh(client, recheck=True)
+        return {**summary(client), "later": doc["data"]["rtnprd"] if later else None}
 
     @app.put("/api/clients/{client_id}/books")
     async def upload_books(client_id: int, request: Request):
@@ -310,8 +368,8 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
             text, n = read_purchase_register(raw)
         except UploadError as e:
             raise HTTPException(422, str(e)) from None
-        start_over(client)
         (shop_of(client).dir / "books.csv").write_text(text)
+        refresh(client)
         return {**summary(client), "bills": n}
 
     @app.get("/api/clients/{client_id}/people")
@@ -320,6 +378,15 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
         if client is None:
             raise HTTPException(404, "No such client.")
         return {"telegram": channel == "telegram", "people": people(client)}
+
+    @app.delete("/api/clients/{client_id}/people/{person}")
+    def unlink_person(client_id: int, person: str, request: Request):
+        """Stop messages to this person's chat for this client; a fresh link can be shared again."""
+        client = store.client_of(signed_in(request)["id"], client_id)
+        if client is None:
+            raise HTTPException(404, "No such client.")
+        store.unlink(client_id, person)
+        return {"ok": True}
 
     @app.post("/api/clients/sample")
     def add_sample(request: Request):
@@ -345,12 +412,12 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
         if not shop_of(client).ready():
             detail = "Upload this client's GSTR-2B and purchase register first."
             return await JSONResponse({"detail": detail}, status_code=409)(scope, receive, send)
-        if ai and not paid and client["kind"] != "sample":
-            detail = ("This server has no paid AI key, and a real client's bills never go through a free AI tier. "
-                      "Put a paid key in .env with PAID_LLM=yes and restart.")
-            return await JSONResponse({"detail": detail}, status_code=403)(scope, receive, send)
+        if not ai_ok(client):
+            return await JSONResponse({"detail": NO_PAID_KEY}, status_code=403)(scope, receive, send)
         raw = scope.get("raw_path") or scope["path"].encode()
-        sub = dict(scope, path="/api/" + (rest[0] if rest else ""),
+        headers = [(k, v) for k, v in scope["headers"] if k.lower() != USER_HEADER.encode()]  # never the browser's
+        headers.append((USER_HEADER.encode(), f"{user['name']} ({user['email']})".encode()))
+        sub = dict(scope, path="/api/" + (rest[0] if rest else ""), headers=headers,
                    raw_path=b"/api/" + (raw.split(b"/", 4)[4] if raw.count(b"/") >= 4 else b""))
         await space_for(client)(sub, receive, send)
 

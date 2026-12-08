@@ -11,6 +11,7 @@ import os
 
 import httpx
 
+from gstagent import meter
 from gstagent.llm import load_dotenv
 
 API = "https://api.sarvam.ai"
@@ -56,6 +57,7 @@ def speak(text: str, lang: str) -> bytes:
         raise VoiceError(f"message too long to speak ({len(text)} > {MAX_CHARS} characters)")
     out = _post("text-to-speech", json={"text": text, "language_code": lang, "model": TTS_MODEL,
                                         "output_audio_codec": "opus", "speech_sample_rate": 16000})  # opus: 8/16/24/48 kHz
+    meter.record("speech", "sarvam", TTS_MODEL, chars=len(text))
     return base64.b64decode(out["audios"][0])
 
 
@@ -63,4 +65,5 @@ def transcribe(audio: bytes, mime: str = "audio/ogg") -> tuple[str, str | None]:
     """A voice reply in any Indian language -> (transcript, detected language code)."""
     out = _post("speech-to-text", files={"file": ("reply.ogg", audio, mime.split(";")[0])},
                 data={"model": STT_MODEL, "mode": "transcribe", "language_code": "unknown"})
+    meter.record("listening", "sarvam", STT_MODEL, audio_bytes=len(audio))
     return out["transcript"], out.get("language_code")

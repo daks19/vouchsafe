@@ -15,3 +15,28 @@ def test_blocks_invented_number():
 
 def test_indian_grouping_is_understood():
     assert check("Penalty ₹1,00,000", [Decimal("100000")]).ok
+
+
+FACTS = ["Chamundi Packaging", "CP/7781", "2026-10-01", Decimal("73160")]
+
+
+def test_a_figure_glued_to_letters_is_still_seen():
+    for text in ("Pay Rs.83160 now", "Pay Rs83160", "INR83160", "ரூ.83160 செலுத்தவும்"):
+        assert not check(text, FACTS).ok, text
+    assert check("invoice CP/7781 for Rs.73,160", FACTS).ok
+
+
+def test_a_scale_word_the_facts_dont_use_is_blocked():
+    # the 1 is allowed (it is in the date), but "₹1 lakh" is a figure nobody computed
+    for text in ("Pay ₹1 lakh", "₹10 thousand", "₹1 करोड़", "₹10 ஆயிரம்", "₹73k"):
+        assert not check(text, FACTS).ok, text
+    assert check("Please replace the bill in your place", FACTS).ok  # "lac" inside a word is not a scale
+
+
+def test_same_figures_catches_a_dropped_added_or_repeated_figure():
+    from gstagent.guard import same_figures
+    en = "CP/7781 dated 01-10-2026 for ₹73,160"
+    assert same_figures(en, "दिनांक 01-10-2026 CP/7781 ₹73,160")          # reordered is fine
+    assert not same_figures(en, "CP/7781 dated 01-10-2026")                  # amount dropped
+    assert not same_figures(en, en + " (₹73,160)")                           # repeated
+    assert not same_figures(en, en + " ₹5 lakh")                             # scale word added

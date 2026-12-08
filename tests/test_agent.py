@@ -445,3 +445,45 @@ def test_observed_dates_are_read_in_indian_time():
     from gstagent.agent.graph import ist_date
     assert ist_date("2026-11-30T20:00:00+00:00") == "01-12-2026"  # 1:30 am next day in India
     assert ist_date("2026-11-30T10:00:00+00:00") == "30-11-2026"
+
+
+def test_translation_never_sees_a_figure(monkeypatch):
+    sent = []
+
+    def fake(content, schema, effort="medium"):
+        sent.append(body := content[0]["text"].split("\n\n", 1)[1])
+        return json.dumps({"text": "हिंदी " + body})
+
+    monkeypatch.setattr(language, "ask_json", fake)
+    en = "Chamundi Packaging invoice CP/7781 dated 01-10-2026 for ₹73,160 (Section 16(4)). Reply in GSTR-2B."
+    assert language.translate(en, "hi-IN") == "हिंदी " + en
+    assert not any(c.isdigit() for c in re.sub(r"\[\[(ID|N)\d+\]\]", "", sent[0]))
+
+
+@pytest.mark.parametrize("bad", ["हिंदी [[N1]] [[N1]] [[N2]] [[N3]]",          # a figure repeated
+                                 "हिंदी [[N2]] [[N3]]",                         # a figure dropped
+                                 "हिंदी [[N1]] [[N2]] [[N3]] ₹5",                # a figure of its own
+                                 "हिंदी [[N1]] [[N2]] [[N3]] पाँच लाख"])          # a scale word of its own
+def test_translation_that_touches_a_figure_is_refused(monkeypatch, bad):
+    monkeypatch.setattr(language, "ask_json", lambda c, s, effort="medium": json.dumps({"text": bad}))
+    with pytest.raises(language.LLMError):
+        language.translate("Invoice CP/7781 dated 01-10-2026 for ₹73,160", "hi-IN")
+
+
+def test_a_translation_that_drops_the_amount_is_not_sent(portal):
+    a, c = agent(portal, translate=lambda t, lang: "हिंदी " + t.replace(" for ₹73,160", "")), w1_case()
+    c["facts"]["lang"] = "hi-IN"
+    w = a.open(c)["waiting"]
+    assert w["lang"] == "en-IN" and "changed a number" in w["note"]
+
+
+@pytest.mark.parametrize("said,hint", [("half came, rest pending", "credit note for the rest"),
+                                       ("we sent it back, damaged", "should issue a credit note"),
+                                       ("that was for our other branch", "another branch")])
+def test_part_returned_or_other_branch_goes_to_the_ca_with_what_it_means(portal, said, hint):
+    a = Agent(portal, classify=demo.offline_classify, today=demo.TODAY, translate=demo.offline_translate)
+    c = w1_case()
+    a.open(c)
+    a.approve(c["case_id"])
+    w = a.answer(c["case_id"], said)["waiting"]
+    assert w["type"] == "approval" and w["action"] == "ca_handoff" and hint in w["text"]

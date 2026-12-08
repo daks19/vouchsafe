@@ -2,7 +2,8 @@ import React from 'react';
 import { Mic, Volume2 } from 'lucide-react';
 import { LANGUAGE, istTime } from '../status';
 
-const READ_AS = { arrived: 'arrived', still_coming: 'still coming', never_ordered: 'never ordered', unclear: 'unclear' };
+const READ_AS = { arrived: 'arrived', still_coming: 'still coming', never_ordered: 'never ordered', partly_arrived: 'only part came',
+                  returned: 'sent back', other_branch: 'another branch', unclear: 'unclear' };
 
 // The case's conversation as the person's phone shows it, so the room sees what happened on the phone.
 // Built from the case's own record: what was sent (outbox) and what came back (audit trail).

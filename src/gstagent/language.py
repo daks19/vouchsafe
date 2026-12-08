@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import re
 
+from gstagent import guard
 from gstagent.llm import LLMError, ask_json
 
 LANGUAGES = {
@@ -62,17 +63,48 @@ def unmask(text: str, ids: dict[str, str]) -> str:
     return text
 
 
+_TOKEN = re.compile(r"\[\[(?:ID|N)\d+\]\]")
+_FIGURE = re.compile(r"(?:\[\[ID\d+\]\])|(\S*\d\S*)")
+
+
+def mask_figures(text: str) -> tuple[str, dict[str, str]]:
+    """Replace every word with a digit in it (amounts, dates, invoice numbers, form names) with [[N..]], so the
+    translation never sees a figure and can't change, drop, swap or spell one out. ID tokens are left as they are."""
+    figs: dict[str, str] = {}
+
+    def sub(m: re.Match) -> str:
+        word = m.group(1)
+        if word is None:
+            return m.group()
+        lead = len(word) - len(word.lstrip("(\"'"))
+        core = word[lead:]
+        tail = ""
+        while core and core[-1] in ".,;:!?\"')" and not core[-1].isdigit():
+            if core[-1] == ")" and core.count("(") >= core.count(")"):
+                break  # "16(4)" keeps its own bracket
+            core, tail = core[:-1], core[-1] + tail
+        if not any(c.isdigit() for c in core):
+            return word
+        token = f"[[N{len(figs) + 1}]]"
+        figs[token] = core
+        return word[:lead] + token + tail
+    return _FIGURE.sub(sub, text), figs
+
+
 def translate(text: str, lang: str) -> str:
-    """English draft -> the recipient's language. The caller re-checks numbers with the guard."""
+    """English draft -> the recipient's language. Figures and IDs go out as tokens and come back in place, so the
+    model never handles a number; anything that looks like a figure outside a token is refused."""
     if lang == "en-IN":
         return text
     masked, ids = mask_ids(text)
+    masked, figs = mask_figures(masked)
     out = ask_json([{"type": "text", "text": (
         f"Translate this message into {LANGUAGES.get(lang, lang)}, written in the {LANGUAGES.get(lang, lang)} script "
         "(not Latin letters), for a small business in India. Use plain, polite, "
         "everyday words a shopkeeper would use; keep English trade words people say anyway (bill, invoice, GST). "
-        "Keep every number, ₹ amount, date, invoice number, form name (GSTR-2B, GSTR-1A, GSTR-1, IFF, IMS) and every "
-        "[[ID..]] token exactly as written, in Western digits. Keep the line breaks.\n\n" + masked)}], SCHEMA, effort="low")
+        "Every [[...]] token stands for an amount, date, invoice number, form name or ID: keep each token exactly as "
+        "written, once, and never write a number or a number word of your own. Keep the line breaks.\n\n" + masked)}],
+        SCHEMA, effort="low")
     try:
         result = json.loads(out)["text"]
     except (json.JSONDecodeError, KeyError) as e:
@@ -81,4 +113,9 @@ def translate(text: str, lang: str) -> str:
         raise LLMError("translation dropped a GSTIN/PAN placeholder")
     if lang in SCRIPTS and not in_script(result, lang):
         raise LLMError(f"translation is not in the {LANGUAGES[lang]} script")
-    return unmask(result, ids)
+    if any(result.count(t) != 1 for t in figs):
+        raise LLMError("translation dropped or repeated a figure")
+    rest = _TOKEN.sub(" ", result)
+    if any(c.isdigit() for c in rest) or guard._scales(rest):
+        raise LLMError("translation wrote a figure of its own")
+    return unmask(unmask(result, figs), ids)

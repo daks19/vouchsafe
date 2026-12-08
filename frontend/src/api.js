@@ -25,12 +25,14 @@ export const post = (path, body) =>
 export const getMode = () => call('/api/mode');
 export const getMe = () => call('/api/me');
 export const signIn = (email, password) => post('/api/auth/signin', { email, password });
-export const signUp = (email, name, password) => post('/api/auth/signup', { email, name, password });
+export const signUp = (email, name, password, code) => post('/api/auth/signup', { email, name, password, code });
 export const signOut = () => post('/api/auth/signout');
 export const getMyClients = () => call('/api/clients');
 export const addSampleClient = () => post('/api/clients/sample');
 export const addClient = (client) => post('/api/clients', client);
 export const getPeople = (clientId) => call(`/api/clients/${clientId}/people`);
+export const unlinkPerson = (clientId, person) =>
+  call(`/api/clients/${clientId}/people/${encodeURIComponent(person)}`, { method: 'DELETE' });
 export const uploadClientFile = (clientId, kind, file) =>
   call(`/api/clients/${clientId}/${kind}`, { method: 'PUT', headers: { 'Content-Type': 'application/octet-stream' }, body: file });
 
@@ -42,5 +44,9 @@ export const guardTest = (caseId) => call(`/api/cases/${id(caseId)}/guard-test`)
 export const caseAction = (caseId, action, body) => post(`/api/cases/${id(caseId)}/${action}`, body);
 export const uploadBill = (file) => call('/api/bills', { method: 'POST', headers: { 'Content-Type': file.type }, body: file });
 export const getReadback = () => call('/api/readback');
+export const getImsList = () => call('/api/ims-list');
+export const getProof = () => call('/api/proof');
+export const getCosts = () => call('/api/costs');
+export const getHistory = (caseId) => call(`/api/cases/${id(caseId)}/history`);
 export const confirmReadback = (sha256) => post('/api/readback/confirm', { sha256 });
 export const sendReadback = (sha256) => post('/api/readback/send', { sha256 });

@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ArrowRight, BadgeCheck, Mic, ScanLine } from 'lucide-react';
-import { signIn, signUp } from '../api';
+import { getMode, signIn, signUp } from '../api';
 
 const DEMO_URL = 'https://vouchsafe-demo.onrender.com';  // the public sample demo (offline, fictional data)
 const POINTS = [
@@ -12,7 +12,9 @@ const POINTS = [
 // The landing page for visitors who aren't signed in, with sign-in and sign-up (real mode only).
 export default function SignIn({ onDone }) {
   const [creating, setCreating] = useState(false);
-  const [form, setForm] = useState({ email: '', name: '', password: '' });
+  const [form, setForm] = useState({ email: '', name: '', password: '', code: '' });
+  const [needCode, setNeedCode] = useState(false);
+  useEffect(() => { getMode().then((m) => setNeedCode(Boolean(m.signup_code))).catch(() => {}); }, []);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
@@ -22,7 +24,7 @@ export default function SignIn({ onDone }) {
     setBusy(true);
     setError(null);
     try {
-      await (creating ? signUp(form.email, form.name, form.password) : signIn(form.email, form.password));
+      await (creating ? signUp(form.email, form.name, form.password, form.code) : signIn(form.email, form.password));
       onDone();
     } catch (err) {
       setError(err.message);
@@ -71,6 +73,7 @@ export default function SignIn({ onDone }) {
           <form className="space-y-4" onSubmit={submit}>
             {field('email', 'Email', 'email', 'email')}
             {creating && field('name', 'Your name', 'text', 'name')}
+            {creating && needCode && field('code', 'Invite code', 'text', 'off')}
             {field('password', creating ? 'Password (at least 8 characters)' : 'Password', 'password',
                    creating ? 'new-password' : 'current-password')}
             {error && <p role="alert" className="text-sm text-red-700">{error}</p>}

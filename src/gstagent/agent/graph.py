@@ -24,7 +24,7 @@ from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 
-from gstagent import data, guard, gstin, language, snapshots
+from gstagent import data, guard, gstin, language, meter, snapshots
 from gstagent.agent import reply as reply_mod
 from gstagent.agent.cases import CAFE_HELPER, period_start
 from gstagent.llm import LLMError
@@ -39,6 +39,11 @@ FORMS = ("GSTR-2B", "GSTR-1A", "GSTR-1", "GSTR-3B", "IFF")  # form names whose d
 MAX_ASKS = 2     # W1: ask the receiver at most twice, then hand to the CA
 MAX_CHECKS = 3   # W2: re-check the portal three times, then hand to the CA
 CA_IMS = {"accept": "ACCEPTED", "pending": "PENDING", "reject": "REJECTED"}  # CA choice -> IMS action
+W1_HINT = {  # what the staff's answer means for the CA (never a decision)
+    "partly_arrived": "Only part of the order came: the supplier should issue a credit note for the rest. ",
+    "returned": "The goods went back: the supplier should issue a credit note. ",
+    "other_branch": "It may belong to another branch or business: check the GSTIN before any IMS action. ",
+}
 CA_OUTCOME = {"accept": "The CA accepted it in IMS (SIMULATED).",
               "pending": "The CA kept it Pending in IMS (SIMULATED).",
               "reject": "The CA rejected it in IMS (SIMULATED).",
@@ -52,6 +57,7 @@ class CaseState(TypedDict, total=False):
     bill: dict                    # W2: the bill being chased (BookEntry as JSON)
     draft: dict                   # the action waiting for approval
     approved: bool
+    by_hand: bool                 # the person sends the approved text themselves (WhatsApp click-to-send)
     reply: str
     answer: str
     asks: int
@@ -138,10 +144,14 @@ def ca_problem(waiting: dict, ans: dict) -> str | None:
     return None
 
 
-def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date, checkpointer,
+def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date | None, checkpointer,
           translate: Callable[[str, str], str] = language.translate,
           deliver: Callable[[dict], str] | None = None, profile: TaxpayerProfile | None = None):
     prof = profile or PROFILE  # the client's own business; the sample shop by default
+    fixed = today  # the sample's demo date; None means each step uses the real date (a server runs for days)
+
+    def now() -> date:
+        return fixed or date.today()
 
     def draft(*a, **k) -> dict:
         return _draft(*a, gstin=prof.gstin, **k)
@@ -158,7 +168,8 @@ def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date
             t = translate(text, lang)
         except LLMError as e:
             return {**d, "note": f"Shown in English: no {name} version yet ({e})."}
-        if not guard.check(t, _allowed(s, gstin=prof.gstin)).ok:  # the translation must not add or change a figure
+        if not (guard.check(t, _allowed(s, gstin=prof.gstin)).ok and guard.same_figures(text, t)):  # none added,
+            # changed or dropped
             return {**d, "note": f"Shown in English: the {name} version changed a number."}
         return {**d, "text": t, "text_en": text, "lang": lang}
 
@@ -180,7 +191,9 @@ def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date
                          "sha256": h})
         ok = bool(ans.get("approve")) and ans.get("sha256") == h
         why = "approved" if ok else ("declined" if not ans.get("approve") else "declined (text changed since shown)")
-        return {"approved": ok, "timeline": [_event(f"{d['approver']}.{why.split()[0]}", f"{d['kind']} {why}")]}
+        by = f" by {ans['by']}" if ans.get("by") else ""  # who actually pressed it, and where
+        return {"approved": ok, "by_hand": ok and bool(ans.get("by_hand")),
+                "timeline": [_event(f"{d['approver']}.{why.split()[0]}", f"{d['kind']} {why}{by}")]}
 
     def declined(s: CaseState):
         return {"outcome": "Owner declined; nothing was sent.", "timeline": [_event("case.closed", "declined")]}
@@ -191,7 +204,8 @@ def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date
         lang = language.LANGUAGES.get(d["lang"], d["lang"])
         item = {"case_id": s["case_id"], "ctin": s["facts"].get("ctin"), "to": d["to"], "lang": d["lang"], "text": d["text"], "text_en": d.get("text_en"),
                 "note": d.get("note"), "sha256": _sha(d), "voice": s["workflow"] == "W1"}  # the shop gets a voice note
-        how = deliver(item) if deliver else "simulated channel"
+        how = ("sent by hand on WhatsApp by the person who approved it" if s.get("by_hand")
+               else deliver(item) if deliver else "simulated channel")
         return {"outbox": [item], "timeline": [_event(kind, f"Sent to {d['to']} in {lang} ({how})")]}
 
     def done(s: CaseState):
@@ -211,8 +225,9 @@ def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date
             text = (f"{f['supplier']} invoice {f['invoice_no']} dated {_dd(f['invoice_date'])} for "
                     f"{rupees(Decimal(f['value']))} is in GSTR-2B with no bill. {heard} "
                     f"(read as: {s.get('answer', 'no answer').replace('_', ' ')}). One staff answer is not proof. "
-                    "The CA decides whether to reject it in IMS.")
+                    f"{W1_HINT.get(s.get('answer'), '')}The CA decides whether to reject it in IMS.")
             return {"draft": draft(s, "ca_handoff", "CA", text, then="handoff", extra=tuple(replies))}
+        today = now()
         tl = RULES.evaluate("itc.time_limit_16_4", today, invoice_date=f["invoice_date"], check_date=today,
                             filing_scheme=prof.scheme.value, state_code=prof.state_code)
         problem = {"missing_in_2b": "not in GSTR-2B", "amount_mismatch": "filed amount differs from the bill"}
@@ -251,7 +266,7 @@ def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date
             return {"decision": None, "timeline": [_event("ca.decision_refused", why)]}
         c, note, na = ans["choice"], str(ans.get("note") or "").strip(), list(ans.get("not_applicable") or [])
         summary = c + (f": {note}" if note else "") + (f"; reason: {ans['reason'].strip()}" if c == "closed" else "") \
-            + (f"; not applicable: {', '.join(na)}" if na else "")
+            + (f"; not applicable: {', '.join(na)}" if na else "") + (f" (by {ans['by']})" if ans.get("by") else "")
         again = c in ("wait_supplier", "follow_up")  # another full round of portal checks
         return {"decision": {**ans, "record": rec}, "checks": 0 if again else s.get("checks", 0),
                 "timeline": [_event("ca.decided", summary)]}
@@ -309,7 +324,7 @@ def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date
         a = s["answer"]
         if a == "unclear":
             return "w1_ask" if s["asks"] < MAX_ASKS else "handoff_draft"
-        return {"arrived": "w1_bill", "still_coming": "w1_ims", "never_ordered": "handoff_draft"}[a]
+        return {"arrived": "w1_bill", "still_coming": "w1_ims"}.get(a, "handoff_draft")  # the rest: the CA decides
 
     def w1_bill(s: CaseState):
         f = s["facts"]
@@ -350,17 +365,32 @@ def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date
         ev = interrupt({"type": "event", "waiting_for": "supplier to file GSTR-1A", "checks_done": s["checks"]})
         return {"timeline": [_event("event.received", (ev or {}).get("type", "tick"))]}
 
+    def later_months(period: str) -> list[dict]:
+        r = portal.get("/mock-gstn/gstr2b/later", params={"gstin": prof.gstin, "rtnprd": period})
+        return r.json()["returns"] if r.status_code == 200 else []
+
     def w2_recheck(s: CaseState):
         f = s["facts"]
         bill = BookEntry.model_validate(s["bill"])
         records = data.portal_records_from_2b(gstr2b(f["period"]))
         m = next(m for m in reconcile([bill], records, RULES, period_start(f["period"])) if m.book_id == bill.id)
         checks = s["checks"] + 1
+        if m.status != MatchStatus.MATCHED and f["problem"] == MatchStatus.MISSING_IN_2B.value:
+            for later in later_months(f["period"]):  # reported late: it shows up in a later month's GSTR-2B
+                recs = data.portal_records_from_2b(later)
+                lm = next(x for x in reconcile([bill], recs, RULES, period_start(f["period"])) if x.book_id == bill.id)
+                if lm.status == MatchStatus.MATCHED:
+                    prd = later["data"]["rtnprd"]
+                    outcome = (f"The supplier reported it late: it is in the GSTR-2B for {prd[:2]}-{prd[2:]} "
+                               f"({lm.tier}). Claim the credit in that month's return.")
+                    return {"checks": checks, "outcome": outcome,
+                            "timeline": [_event("portal.checked", f"check {checks}: in GSTR-2B {prd[:2]}-{prd[2:]}"),
+                                         _event("case.closed", outcome)]}
         if m.status != MatchStatus.MATCHED:
             return {"checks": checks, "timeline": [_event("portal.checked", f"check {checks}: {m.status.value}")]}
         rec = next(p for p in records if f"{p.ctin}|{p.inum}" == m.portal_key)
-        flow = RULES.evaluate("itc.gstr1a_flow", rec.supfildt or today, original_period=f["period"],
-                              gstr1a_filed_on=rec.supfildt or today)
+        flow = RULES.evaluate("itc.gstr1a_flow", rec.supfildt or now(), original_period=f["period"],
+                              gstr1a_filed_on=rec.supfildt or now())
         outcome = f"Supplier fixed it; the bill now matches ({m.tier}). {flow.explanation}"
         return {"checks": checks, "outcome": outcome,
                 "timeline": [_event("portal.checked", f"check {checks}: matched"), _event("case.closed", outcome)]}
@@ -384,6 +414,7 @@ def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date
         bills = sorted(exposed.values(), key=lambda b: b.invoice_date)
         g2b = gstr2b(f["period"])
         snaps = [snapshots.take(b, g2b) for b in bills]
+        today = now()
         packs = [RULES.evaluate("itc.evidence_pack", today, state_code=prof.state_code,
                                 present=["invoice"] + (["bank_payment"] if b.paid_on else [])) for b in bills]
         total = sum((b.tax for b in bills), Decimal("0"))
@@ -445,11 +476,13 @@ class Agent:
     def __init__(self, portal: httpx.Client, db: str = ":memory:",
                  classify: Callable[[str, str], str] = reply_mod.classify, today: date | None = None,
                  translate: Callable[[str, str], str] = language.translate,
-                 deliver: Callable[[dict], str] | None = None, profile: TaxpayerProfile | None = None):
-        """`deliver` sends an approved message on a real channel and says how; None keeps it simulated.
+                 deliver: Callable[[dict], str] | None = None, profile: TaxpayerProfile | None = None,
+                 meter_prefix: str = ""):
+        """`meter_prefix` (e.g. the client id) keeps each client's cases apart in the cost meter. `deliver` sends an approved message on a real channel and says how; None keeps it simulated.
         `profile` is the client's own business (the sample shop if None)."""
         self.conn = sqlite3.connect(db, check_same_thread=False)
-        self.graph = build(portal, classify, today or date.today(), SqliteSaver(self.conn), translate, deliver, profile)
+        self.graph = build(portal, classify, today, SqliteSaver(self.conn), translate, deliver, profile)
+        self.meter_prefix = meter_prefix
 
     @staticmethod
     def _cfg(case_id: str) -> dict:
@@ -457,21 +490,27 @@ class Agent:
 
     def open(self, case: dict) -> dict:
         if not self.graph.get_state(self._cfg(case["case_id"])).values:  # never open the same case twice
-            self.graph.invoke(case, self._cfg(case["case_id"]))
+            with meter.on_case(self.meter_prefix + case["case_id"]):
+                self.graph.invoke(case, self._cfg(case["case_id"]))
         return self.view(case["case_id"])
 
     def answer(self, case_id: str, value) -> dict:
-        self.graph.invoke(Command(resume=value), self._cfg(case_id))
+        with meter.on_case(self.meter_prefix + case_id):
+            self.graph.invoke(Command(resume=value), self._cfg(case_id))
         return self.view(case_id)
 
-    def approve(self, case_id: str, yes: bool = True, sha256: str | None = None) -> dict:
-        """`sha256` is the hash of the text the person saw; a different one means the page is stale."""
+    def approve(self, case_id: str, yes: bool = True, sha256: str | None = None, by: str | None = None,
+                by_hand: bool = False) -> dict:
+        """`sha256` is the hash of the text the person saw; a different one means the page is stale. `by` says who
+        pressed it, and where (kept in the case's history). `by_hand`: they send the text themselves, so Vouchsafe
+        records it as sent and sends nothing."""
         w = self.view(case_id)["waiting"]
         if not w or w["type"] != "approval":
             raise ValueError(f"{case_id} is not waiting for an approval")
         if sha256 is not None and sha256 != w["sha256"]:
             raise ValueError("the text changed since it was shown")
-        return self.answer(case_id, {"approve": yes, "sha256": w["sha256"]})
+        return self.answer(case_id, {"approve": yes, "sha256": w["sha256"], "by_hand": by_hand,
+                                     **({"by": by} if by else {})})
 
     def decide(self, case_id: str, choice: str, note: str = "", reason: str = "", not_applicable=(),
                sha256: str | None = None) -> dict:
@@ -488,7 +527,8 @@ class Agent:
 
     def retry(self, case_id: str) -> dict:
         """Run the step that failed again (e.g. the LLM was busy while reading a reply)."""
-        self.graph.invoke(None, self._cfg(case_id))
+        with meter.on_case(self.meter_prefix + case_id):
+            self.graph.invoke(None, self._cfg(case_id))
         return self.view(case_id)
 
     def stuck(self, case_id: str) -> bool:
