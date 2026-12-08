@@ -638,3 +638,12 @@ def test_a_real_clients_bill_inbox_has_no_demo_samples(tmp_path):
     got = a.get(ws(cid, "bills")).json()
     assert got["bills"] == [] and not got.get("samples")
     assert a.get(ws(cid, "bills/samples/chamundi_matches_2b")).status_code == 404
+
+
+def test_a_real_clients_impact_says_it_is_real(tmp_path):
+    a = signed_up(real(tmp_path))
+    cid = a.post("/api/clients", json=NEW).json()["id"]
+    a.put(f"/api/clients/{cid}/gstr2b", content=data.SAMPLE.gstr2b_file().read_bytes())
+    a.put(f"/api/clients/{cid}/books", content=REGISTER)
+    got = a.get(ws(cid, "impact")).json()
+    assert got["real"] and "real files" in got["source"] and got["rows"][0]["n"] == 39

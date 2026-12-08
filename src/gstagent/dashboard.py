@@ -32,7 +32,7 @@ from fastapi.testclient import TestClient
 from pydantic import BaseModel
 
 from gstagent import audit_api, conversations_api, deadlines_api, reconcile_api, rules_api, suppliers_api
-from gstagent import ca_queue, data, extract, language, llm, meter, owner, portfolio, readback
+from gstagent import ca_queue, data, extract, impact, language, llm, meter, owner, portfolio, readback
 from gstagent import today as today_page
 from gstagent.agent import cases as agent_cases, demo, reply
 from gstagent.rules.logic import rupees
@@ -776,6 +776,16 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
             views = [{**(v := view(cid)), "facts": v["facts"] or c["facts"], "workflow": c["workflow"], "case_id": cid}
                      for cid, c in s["cases"].items()]
             return {"period": shop.period, "rows": recon_rows(), "itc": reconcile_api.itc_table(books, matches, views)}
+
+    @app.get("/api/impact")
+    def get_impact():
+        """What Vouchsafe did for this client's month, counted from the cases (the Impact page)."""
+        with lock:
+            books, _, matches, vs = snapshot()
+            views = [{**v, "facts": v["facts"] or s["cases"][cid]["facts"], "workflow": s["cases"][cid]["workflow"]}
+                     for cid, v in vs.items()]
+            return impact.build(shop.period, mode == "real", books, matches, views,
+                                {cid: status(cid, v) for cid, v in vs.items()}, s["notes"])
 
     def ims_state() -> dict:
         records = data.portal_records_from_2b(shop.gstr2b())

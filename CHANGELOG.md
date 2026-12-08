@@ -5,6 +5,9 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Added
+- **Impact page** (`#impact`): what Vouchsafe did for the month, counted from the cases, each figure with how it was
+  counted, its sample size and whether it comes from the demo or a real client. A time-saved estimate uses numbers the
+  CA can change and says it is an estimate. The real-CA result is marked as not measured yet.
 - **Bill inbox** (`#bills`): every bill photo the shop sent and what came of it, newest first, with *Open case*
   where one exists. A photo that can't be read shows as "Needs a clearer photo". The demo has three fictional samples to try.
 - **Return pack** bill counts open the bills behind them. The matched count now equals the read-back's (31 bills in the demo).
