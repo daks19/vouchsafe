@@ -148,3 +148,20 @@ def test_settings_show_the_business_people_languages_and_ai(monkeypatch):
     assert got["ai"] == {"live": False, "provider": "claude", "model": None, "paid": False}
     monkeypatch.setenv("PAID_LLM", "yes")
     assert TestClient(dashboard.make_app()).get("/api/settings").json()["ai"]["paid"]
+
+
+def test_the_demo_keeps_only_the_latest_bill_photos(monkeypatch):
+    monkeypatch.setattr(dashboard, "DEMO_PHOTOS", 1)
+    with TestClient(dashboard.make_app()) as c:
+        for s in c.get("/api/bills").json()["samples"][:2]:
+            c.post("/api/bills", content=c.get(f"/api/bills/samples/{s['name']}").content, headers={"content-type": "image/png"})
+        first, last = [b["photo_id"] for b in c.get("/api/bills").json()["bills"]][::-1]
+        assert c.get(f"/api/bills/{first}/photo").status_code == 404 and not c.get(f"/api/bills/{first}").json()["photo"]
+        assert c.get(f"/api/bills/{last}/photo").status_code == 200 and c.get(f"/api/bills/{last}").json()["photo"]
+
+
+def test_a_cancelled_suppliers_case_shows_on_their_page():
+    with TestClient(dashboard.make_app()) as c:
+        p = c.get("/api/suppliers/Chamundi Packaging").json()
+        w3 = next(x for x in p["open_cases"] if x["workflow"] == "W3")
+        assert w3["case_id"] == "W3:29CHCFC7955B1Z0" and w3["stake_label"] == "GST on exposed bills"
