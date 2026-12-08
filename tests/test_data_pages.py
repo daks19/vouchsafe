@@ -119,3 +119,13 @@ def test_reconcile_summary_adds_up_per_status():
     assert lines["amount_mismatch"]["diff"]["tax"] == "1620.00"            # books ₹9,720 vs 2B ₹8,100
     assert lines["missing_in_books"]["diff"]["count"] == -1                 # on the portal, not in the books
     assert sum(l["books"]["count"] for s, l in lines.items() if s != "total") == 39
+
+
+def test_the_demo_keeps_only_the_latest_bill_photos(monkeypatch):
+    monkeypatch.setattr(dashboard, "DEMO_PHOTOS", 1)
+    with TestClient(dashboard.make_app()) as c:
+        for s in c.get("/api/bills").json()["samples"][:2]:
+            c.post("/api/bills", content=c.get(f"/api/bills/samples/{s['name']}").content, headers={"content-type": "image/png"})
+        first, last = [b["photo_id"] for b in c.get("/api/bills").json()["bills"]][::-1]
+        assert c.get(f"/api/bills/{first}/photo").status_code == 404 and not c.get(f"/api/bills/{first}").json()["photo"]
+        assert c.get(f"/api/bills/{last}/photo").status_code == 200 and c.get(f"/api/bills/{last}").json()["photo"]
