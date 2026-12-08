@@ -45,6 +45,7 @@ from gstagent.validate import MIN_CONFIDENCE
 
 log = logging.getLogger("gstagent.dashboard")
 DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+DEMO_PHOTOS = 20  # bill photos the demo keeps in memory; older ones keep their review but not the picture
 RULE_IDS = {"W1": ["ims.treatment"], "W2": ["itc.time_limit_16_4", "itc.gstr1a_flow"], "W3": ["itc.evidence_pack"]}
 STATUS = {"approval": "waiting_approval", "reply": "waiting_reply", "event": "waiting_supplier",
           "ca_decision": "waiting_ca"}
@@ -630,8 +631,10 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
             if saved:
                 photos_d.mkdir(exist_ok=True)
                 (photos_d / pid).write_bytes(image)
-            else:
+            else:  # the public demo keeps only the latest photos in memory, so visitors can't fill it up
                 s["photos"][pid] = image
+                while len(s["photos"]) > DEMO_PHOTOS:
+                    s["photos"].pop(next(iter(s["photos"])))
             if not result.bill:
                 s["unread"].append({"at": at, "id": pid,
                                     "issue": result.queue[0].issue if result.queue else "Some fields were unclear"})
@@ -852,7 +855,8 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         raw = (r["read"].get("supplier_gstin") or {}).get("value")
         g = gstin.check(raw) if raw else None
         portal = next((p for p in records if m and f"{p.ctin}|{p.inum}" == m.portal_key), None)
-        return {"photo_id": photo_id, "at": r["at"], "media_type": r["media_type"], "read": bill is not None,
+        kept = photo_id in s["photos"] or (saved and (photos_d / photo_id).is_file())
+        return {"photo_id": photo_id, "at": r["at"], "media_type": r["media_type"], "read": bill is not None, "photo": kept,
                 "fields": [{"key": k, "value": (f := r["read"].get(k) or {}).get("value"),
                             "unclear": f.get("value") is None or f.get("confidence", 0) < MIN_CONFIDENCE}
                            for k in extract.FIELDS if r["read"].get(k) is not None],  # older reads lack newer fields

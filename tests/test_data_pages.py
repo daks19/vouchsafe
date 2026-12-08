@@ -137,3 +137,13 @@ def test_a_supplier_page_has_their_bills_cases_at_stake_and_every_message():
         sent = c.get(f"/api/suppliers/{top['supplier']}").json()["messages"]
         assert sent and {m["case_id"] for m in sent} == {first} and sent[0]["direction"] == "sent"
         assert c.get("/api/suppliers/Nobody%20Traders").status_code == 404
+
+
+def test_the_demo_keeps_only_the_latest_bill_photos(monkeypatch):
+    monkeypatch.setattr(dashboard, "DEMO_PHOTOS", 1)
+    with TestClient(dashboard.make_app()) as c:
+        for s in c.get("/api/bills").json()["samples"][:2]:
+            c.post("/api/bills", content=c.get(f"/api/bills/samples/{s['name']}").content, headers={"content-type": "image/png"})
+        first, last = [b["photo_id"] for b in c.get("/api/bills").json()["bills"]][::-1]
+        assert c.get(f"/api/bills/{first}/photo").status_code == 404 and not c.get(f"/api/bills/{first}").json()["photo"]
+        assert c.get(f"/api/bills/{last}/photo").status_code == 200 and c.get(f"/api/bills/{last}").json()["photo"]

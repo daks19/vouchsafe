@@ -297,7 +297,8 @@ function BillReview({ id }) {
       {data && (
         <div className="grid items-start gap-4 lg:grid-cols-2">
           <figure className="card p-2 lg:sticky lg:top-2">
-            {data.media_type === 'application/pdf'
+            {!data.photo ? <p className="p-4 text-sm text-gray-700">The photo is no longer kept: the demo keeps only the latest photos.</p>
+              : data.media_type === 'application/pdf'
               ? <a className="font-semibold text-accent-700 underline" href={photo} target="_blank" rel="noreferrer">Open the bill (PDF)</a>
               : <img src={photo} alt={`Bill ${id} as the shop sent it`} className="w-full rounded-lg" />}
             <figcaption className="px-1 pt-1 text-xs text-gray-600">Sent {dmy(data.at)}</figcaption>
