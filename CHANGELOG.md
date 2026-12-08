@@ -5,6 +5,7 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Added
+- Landing page for the public demo: what Vouchsafe does in ten seconds, a phone showing the same question to shop staff in English, Hindi, Tamil and Kannada (the recorded translations), every language by its own name, and the measured accuracy read live from `/api/proof`. **Open the demo** goes to the sample workspace (`#demo`); the back button returns.
 - **Cost meter** (`meter.py`, `GET /api/costs`, a *Costs and jobs* card): tokens per AI call and Sarvam characters and audio, counted per case from each provider's reply; rupees only from the `PRICE_INR_...` settings (no price is guessed). Kept in memory.
 - **JanAI Café helper's work** on the same card: visits asked and answered, and earnings when `CAFE_FEE_PER_VISIT_INR` is set.
 - **Case history with a fingerprint** (`GET /api/cases/<id>/history`, in the audit tab): the events as a hash chain, downloadable; any change to an earlier event changes the fingerprint.

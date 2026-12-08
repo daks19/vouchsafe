@@ -130,6 +130,15 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-08 (landing page, redesign step 1) · Dakshan
+
+- `frontend/src/components/Landing.jsx`: the public demo now opens on a landing page (story, phone with the recorded
+  translations, all 11 languages, live accuracy numbers, Proof). `App.jsx` changes by a few lines only (`#demo` opens
+  the workspace), to keep clear of `shai/ledger-demo`. Checked at 1366 px and 375 px, no console errors, 418 tests, smoke OK.
+- Redesign plan (10 sections): landing, CA portfolio, cases, conversations, bill inbox, owner page, read-back + IMS
+  list, people, proof, history + costs. Our look is built on the conversation (phone thread, own language, voice),
+  not paper and stamps. Next: the app shell from #53, then the portfolio view.
+
 ### 2026-12-08 (keep the public demo awake) · Dakshan
 
 - `.github/workflows/keep-demo-awake.yml` opens https://vouchsafe-demo.onrender.com every 10 minutes (a first visit
