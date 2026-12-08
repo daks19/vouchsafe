@@ -6,6 +6,7 @@ const id = (caseId) => encodeURIComponent(caseId);
 let workspace = null;
 let client = 0;  // the demo's only client is 0
 export const setWorkspace = (clientId) => { workspace = clientId == null ? null : `/api/w/${clientId}`; client = clientId ?? 0; };
+export const tabsKey = () => `vs-tabs-${workspace ?? 'demo'}`;  // each client keeps its own open tabs
 export const caseHref = (caseId) => `#case/${client}/${id(caseId)}`;  // a case of the client on screen
 export const route = (path) => (workspace && !/^\/api\/(auth|me|mode|clients|portfolio|today)\b/.test(path) ? workspace + path.slice(4) : path);
 

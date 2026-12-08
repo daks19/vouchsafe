@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Search } from 'lucide-react';
+import { tabsKey } from '../api';
+import Tabs from './Tabs';
 
 const link = 'flex min-h-9 items-center gap-2 whitespace-nowrap rounded-lg px-3 text-sm font-semibold';
 
@@ -59,7 +61,7 @@ export default function Shell({ pages, current, children }) {
           {!found.length && <p className="px-3 py-2 text-sm text-gray-600">No page matches.</p>}
         </div>
       </dialog>
-      <div ref={main} className="min-w-0">{children}</div>
+      <div ref={main} className="min-w-0"><Tabs key={tabsKey()} storeKey={tabsKey()} pages={pages} />{children}</div>
     </div>
   );
 }

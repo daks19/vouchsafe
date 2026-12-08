@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { BadgeCheck, CheckCircle2, FolderUp, LogOut, Users, Loader2, MousePointerClick, Plus, Presentation, ShieldAlert } from 'lucide-react';
-import { addSampleClient, caseAction, getCase, getCases, getClients, getMe, getMode, getMyClients, post, setWorkspace, signOut } from './api';
+import { addSampleClient, caseAction, caseHref, getCase, getCases, getClients, getMe, getMode, getMyClients, post, setWorkspace, signOut } from './api';
 import SignIn from './components/SignIn';
 import Landing from './components/Landing';
 import { AddClient, ClientFiles } from './components/ClientSetup';
@@ -46,6 +46,10 @@ function Workspace({ account }) {
     watching.current = new ResizeObserver(() => setHeaderH(el.offsetHeight));
     watching.current.observe(el);
   }, []);
+  // a chosen case gets its own address, so it opens as a tab and Back returns to the last one
+  const select = (id) => { if (id) window.location.hash = caseHref(id); else setSelectedId(null); };
+  const hash = useHash();
+  useEffect(() => { const c = caseFromHash()?.case; if (c) setSelectedId(c); }, [hash]);
   const tile = (g) => ({ pressed: group === g, onClick: () => setGroup(group === g ? 'all' : g) });
 
   const refresh = useCallback(async () => {
@@ -109,7 +113,7 @@ function Workspace({ account }) {
         </span>
       </div>
       {guide !== null && <DemoGuide step={guide} setStep={setGuide} onClose={() => setGuide(null)}
-                                    onSelect={setSelectedId} caseIds={cases.map((c) => c.case_id)} />}
+                                    onSelect={select} caseIds={cases.map((c) => c.case_id)} />}
       {proof && <Proof onClose={() => setProof(false)} />}
       {error && <div role="alert" className="bg-red-50 text-red-700 text-sm px-6 py-2">{error}</div>}
       {busy && (
@@ -163,9 +167,9 @@ function Workspace({ account }) {
             <StatTile value={count('resolved', 'declined')} label="Resolved" tone="success" {...tile('done')} />
           </div>
           </Readiness>
-          <CaseQueue cases={cases} selectedId={selectedId} onSelect={setSelectedId} loading={!data} group={group} onGroup={setGroup} />
+          <CaseQueue cases={cases} selectedId={selectedId} onSelect={select} loading={!data} group={group} onGroup={setGroup} />
           <NotChased rows={data?.not_chased} />
-          <BillUpload busy={busy} act={act} onOpen={setSelectedId} />
+          <BillUpload busy={busy} act={act} onOpen={select} />
           <ReadBack busy={busy} act={act} demo={demo} />
           <ImsList busy={busy} act={act} />
           <CostsAndJobs busy={busy} act={act} />
