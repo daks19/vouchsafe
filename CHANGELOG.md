@@ -5,6 +5,8 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Added
+- **Tabs of open pages**: each page or case you open gets a tab above the page; close it with × or Delete, move
+  with the arrow keys. Each client keeps its own tabs, and they survive a reload. Not shown on phones.
 - **Reconciliation summary**: one line per status with bills, taxable value and GST in the books, in GSTR-2B and the
   difference, plus a total. Pick a status to see its invoices.
 - **Impact page** (`#impact`): what Vouchsafe did for the month, counted from the cases, each figure with how it was
