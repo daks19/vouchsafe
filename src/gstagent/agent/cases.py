@@ -100,6 +100,7 @@ def from_matches(matches: list[Match], books: list[BookEntry], portal: list[Port
                 facts["filed_date"] = by_key[m.portal_key].dt.isoformat()
                 facts["filed_tax"] = str(by_key[m.portal_key].tax)  # as filed in GSTR-2B, never rate x taxable
                 facts["filed_invoice_no"] = by_key[m.portal_key].inum
+                facts["filed_value"] = str(by_key[m.portal_key].val)  # the invoice value IMS shows for this record
             cases.append({"case_id": f"W2:{b.id}", "workflow": "W2", "facts": facts,
                           "bill": b.model_dump(mode="json")})
     return cases

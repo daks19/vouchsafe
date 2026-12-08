@@ -111,10 +111,9 @@ def cases_for(portal: httpx.Client, shop_lang: str | None = None, shop: data.Sho
     records = data.portal_records_from_2b(shop.gstr2b())
     todo = cases.from_matches(reconcile(books, records, RULES, cases.period_start(shop.period)), books, records,
                               shop.period, shop_lang, shop, skipped=skipped)
-    if shop.cancelled:
-        portal.post("/mock-gstn/events/supplier-cancelled",
-                    json={"ctin": shop.cancelled[0], "effective_from": shop.cancelled[1]})
-        todo.append(cases.cancellation(shop.cancelled[0], shop.period))
+    for ctin, since in shop.cancellations:
+        portal.post("/mock-gstn/events/supplier-cancelled", json={"ctin": ctin, "effective_from": since})
+        todo.append(cases.cancellation(ctin, shop.period))
     return sorted((c for c in todo if c["workflow"] in shop.scenario["workflows"]), key=lambda c: c["case_id"])
 
 

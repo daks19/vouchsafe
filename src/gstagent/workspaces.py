@@ -62,6 +62,11 @@ class NewClient(BaseModel):
     scheme: str = "regular_monthly"
 
 
+class Cancelled(BaseModel):
+    gstin: str
+    effective_from: date  # the date the cancellation counts from, as the GST portal shows it
+
+
 def person_of(case_id: str, to: str, ctin: str | None) -> str:
     """Who a case's message is for: the shop's goods receiver (or the café helper), a supplier, or the owner."""
     if to == "owner":
@@ -160,7 +165,8 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
             return {**client, "ready": True, "period": data.SAMPLE.period, "files": {"gstr2b": True, "books": True}}
         shop = shop_of(client)
         return {**client, "ready": shop.ready(), "period": shop.period,
-                "files": {"gstr2b": shop.gstr2b_file().exists(), "books": (shop.dir / "books.csv").exists()}}
+                "files": {"gstr2b": shop.gstr2b_file().exists(), "books": (shop.dir / "books.csv").exists()},
+                "cancelled": [{"gstin": g, "effective_from": d} for g, d in shop.cancellations]}
 
     def own_client(request: Request, client_id: int) -> dict:
         client = store.client_of(signed_in(request)["id"], client_id)
@@ -319,7 +325,7 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
     def my_clients(request: Request) -> tuple[list[dict], list]:
         """This CA's portfolio rows, and the cases of each client already opened since the server started. Never
         opens a workspace: that would send a real client's text to the AI just to list it."""
-        rows, opened = [], []
+        rows, opened, today = [], [], date.today()  # one today for every row
         for c in store.clients_of(signed_in(request)["id"]):
             shop = shop_of(c)
             with spaces_lock:
@@ -328,9 +334,8 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
             if ws is not None:
                 with ws.state.lock:
                     cases = ws.state.today()
-            rows.append(portfolio.row(shop.profile.trade_name or shop.profile.legal_name,
-                                      None if cases is None else [st for _, st, _ in cases],
-                                      shop.profile.scheme.value, shop.profile.state_code, shop.period, shop.today,
+            rows.append(portfolio.row(c["name"], None if cases is None else [st for _, st, _ in cases],
+                                      shop.profile.scheme.value, shop.profile.state_code, shop.period, today,
                                       client_id=c["id"], ready=shop.ready()))
             if cases is not None:
                 opened.append((rows[-1], cases))
@@ -404,6 +409,35 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
         (shop_of(client).dir / "books.csv").write_text(text)
         refresh(client)
         return {**summary(client), "bills": n}
+
+    @app.post("/api/clients/{client_id}/cancelled")
+    def report_cancelled(client_id: int, body: Cancelled, request: Request):
+        """The CA saw on the GST portal that a supplier's registration was cancelled from a past date: a W3 case opens
+        to keep the evidence for that supplier's bills. A report can't be taken back; the CA closes the case instead."""
+        client = own_client(request, client_id)
+        shop, g = shop_of(client), gstin.check(body.gstin)
+        if not shop.ready():
+            raise AccountError("Upload this client's GSTR-2B and purchase register first.")
+        if not (g.valid and not g.repaired):
+            raise AccountError("That GSTIN isn't valid. Copy it from the supplier's bill or the GST portal.")
+        if g.gstin == shop.profile.gstin:
+            raise AccountError("That is this client's own GSTIN. Enter the supplier's.")
+        if body.effective_from > date.today():
+            raise AccountError("The cancellation date can't be in the future.")
+        if any(c == g.gstin for c, _ in shop.cancellations):
+            raise AccountError("This supplier is already reported. Its case is in the list.")
+        f = shop.dir / "scenario.json"
+        scenario = json.loads(f.read_text())
+        scenario["cancelled_suppliers"] = [*scenario.get("cancelled_suppliers", []),
+                                           [g.gstin, body.effective_from.isoformat()]]
+        f.write_text(json.dumps(scenario))
+        refresh(client)  # the W3 case opens with the client's files
+        if ai_ok(client):
+            who = signed_in(request)
+            space_for(client).state.note(f"W3:{g.gstin}", "ca.reported",
+                                         f"Reported by {who['name']} ({who['email']}) from the GST portal: "
+                                         f"registration cancelled from {body.effective_from:%d-%m-%Y}")
+        return summary(client)
 
     @app.get("/api/clients/{client_id}/people")
     def client_people(client_id: int, request: Request):

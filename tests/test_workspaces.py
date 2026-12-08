@@ -478,3 +478,153 @@ def test_a_tap_on_an_old_draft_does_nothing(bot):
     approve(a, cid, W1)                                                          # the CA approved it meanwhile
     app.on_message(tap("owner-chat", yes))
     assert "already decided" in tg.answered
+
+
+# --- Real-mode month dry run (8 Dec): what a restart or a second look used to lose ---------------------------------
+PHOTOS = Path(__file__).parent / "fixtures" / "bills"
+
+
+def real_client_files(a, cid: int) -> int:
+    a.put(f"/api/clients/{cid}/gstr2b", content=data.SAMPLE.gstr2b_file().read_bytes())
+    a.put(f"/api/clients/{cid}/books", content=REGISTER)
+    return cid
+
+
+def real_client(a) -> int:
+    return real_client_files(a, a.post("/api/clients", json=NEW).json()["id"])
+
+
+def photo(a, cid: int, name: str) -> dict:
+    return a.post(ws(cid, "bills"), content=(PHOTOS / f"{name}.png").read_bytes(),
+                  headers={"content-type": "image/png"}).json()
+
+
+def test_bill_photos_case_notes_and_the_owners_yes_survive_a_restart(tmp_path):
+    a = signed_up(real(tmp_path))
+    cid = real_client(a)
+    assert photo(a, cid, "nandi_missing_in_2b")["case_id"] == "W2:IMG001"  # a bill only the photo knows about
+    assert approve(a, cid, "W2:IMG001").json()["waiting"]["type"] == "event"         # already asked the supplier
+    assert photo(a, cid, "chamundi_matches_2b")["matched_case"] == W1        # its history says the bill came
+    rb = a.get(ws(cid, "readback")).json()
+    a.post(ws(cid, "readback/confirm"), json={"sha256": rb["sha256"]})
+    before = a.get(ws(cid, f"cases/{W1}/history")).json()["fingerprint"]
+
+    b = TestClient(real(tmp_path))  # a fresh server over the same folder
+    b.post("/api/auth/signin", json={"email": "a@ca.in", "password": "longpass1"})
+    assert {"W2:IMG001", W1} <= {c["case_id"] for c in b.get(ws(cid, "cases")).json()["cases"]}
+    assert b.get(ws(cid, "cases/W2:IMG001")).json()["waiting"]["type"] == "event"
+    assert b.get(ws(cid, f"cases/{W1}/history")).json()["fingerprint"] == before  # nothing dropped from history
+    again = b.get(ws(cid, "readback")).json()
+    assert again["sha256"] == rb["sha256"] and again["confirmed"] and "a@ca.in" in again["confirmed_by"]
+    again = photo(b, cid, "nandi_missing_in_2b")  # sent twice: still known after the restart, so no second case
+    assert again["bill_id"] == "IMG003" and again["case_id"] is None
+
+
+def test_a_reply_typed_on_the_dashboard_names_who_typed_it(tmp_path):
+    a = signed_up(real(tmp_path))
+    cid = a.post("/api/clients/sample").json()["id"]
+    approve(a, cid, W1)
+    a.post(ws(cid, f"cases/{W1}/reply"), json={"run": 1, "text": "never ordered"})
+    kinds = {e["kind"]: e["summary"] for e in a.get(ws(cid, f"cases/{W1}")).json()["timeline"]}
+    assert kinds["shop.replied"] == "never ordered" and "CA (a@ca.in)" in kinds["reply.typed"]
+
+
+def test_a_rejected_invoice_is_never_counted_even_if_its_bill_turns_up(tmp_path):
+    a = signed_up(real(tmp_path))
+    cid = real_client(a)
+    approve(a, cid, W1)
+    a.post(ws(cid, f"cases/{W1}/reply"), json={"run": 1, "text": "never ordered"})
+    approve(a, cid, W1)  # hand-off to the CA
+    w = a.get(ws(cid, f"cases/{W1}")).json()["waiting"]
+    assert a.post(ws(cid, f"cases/{W1}/decide"), json={"choice": "reject", "sha256": w["sha256"]}).status_code == 200
+    counted = a.get(ws(cid, "readback")).json()["text"].splitlines()[1]
+    photo(a, cid, "chamundi_matches_2b")  # the bill for CP/7781 arrives after the CA rejected it
+    text = a.get(ws(cid, "readback")).json()["text"]
+    assert text.splitlines()[1] == counted  # same bills, same GST
+    assert "Chamundi Packaging invoice CP/7781, ₹73,160: Not claimed; your CA rejected it in IMS." in text
+
+
+def test_the_portfolio_names_each_client_as_the_ca_does_and_counts_days_from_today(tmp_path):
+    from datetime import date
+    a = signed_up(real(tmp_path))
+    real_client(a)
+    a.post("/api/clients/sample")
+    p = a.get("/api/portfolio").json()
+    assert sorted(r["name"] for r in p["clients"]) == ["Kaveri Textiles", "Sri Lakshmi Agro Traders (sample)"]
+    for r in p["clients"]:
+        assert r["days_left"] == (date.fromisoformat(r["gstr3b_due"]) - date.fromisoformat(p["today"])).days
+
+
+def test_a_ca_reports_a_cancelled_supplier_and_a_w3_case_keeps_that_clients_bills(tmp_path):
+    a = signed_up(real(tmp_path))
+    cid = a.post("/api/clients", json=NEW).json()["id"]
+    tumkur = {"gstin": "29VFDCT4078L1ZW", "effective_from": "2026-10-01"}
+    assert a.post(f"/api/clients/{cid}/cancelled", json=tumkur).status_code == 400  # no files yet
+    real_client_files(a, cid)
+    for bad in ({**tumkur, "gstin": "29VFDCT4078L1ZX"}, {**tumkur, "gstin": NEW["gstin"]},
+                {**tumkur, "effective_from": "2999-01-01"}):
+        assert a.post(f"/api/clients/{cid}/cancelled", json=bad).status_code == 400, bad
+    assert signed_up(a.app, "b@ca.in").post(f"/api/clients/{cid}/cancelled", json=tumkur).status_code == 404
+    sample = a.post("/api/clients/sample").json()["id"]
+    assert a.post(f"/api/clients/{sample}/cancelled", json=tumkur).status_code == 409
+
+    got = a.post(f"/api/clients/{cid}/cancelled", json=tumkur).json()
+    assert got["cancelled"] == [tumkur]
+    assert a.post(f"/api/clients/{cid}/cancelled", json=tumkur).status_code == 400  # reported once only
+    case = a.get(ws(cid, "cases/W3:29VFDCT4078L1ZW")).json()
+    text = case["waiting"]["text"]
+    assert "2 bills dated on or after that are exposed" in text and "TSW/517" in text and "TSW/1489" in text
+    assert "Chamundi" not in text  # the client's own bills, never the sample's
+    said = {e["kind"]: e["summary"] for e in case["timeline"]}
+    assert "CA (a@ca.in)" in said["ca.reported"] and "01-10-2026" in said["ca.reported"]
+
+    b = TestClient(real(tmp_path))  # still there after a restart
+    b.post("/api/auth/signin", json={"email": "a@ca.in", "password": "longpass1"})
+    assert b.get(ws(cid, "cases/W3:29VFDCT4078L1ZW")).json()["waiting"]["action"] == "ca_handoff"
+
+
+@pytest.mark.parametrize("section", ["b2b", "b2ba"])
+def test_an_amount_the_supplier_corrects_closes_the_case_from_a_later_gstr2b(tmp_path, section):
+    import json as _json
+    a = signed_up(real(tmp_path))
+    cid = real_client(a)
+    case = f"W2:{bid('TSW/1489')}"  # the supplier filed taxable ₹45,000; the bill says ₹54,000
+    w = a.get(ws(cid, f"cases/{case}")).json()["waiting"]
+    a.post(ws(cid, f"cases/{case}/approve"), json={"approve": True, "sha256": w["sha256"]})
+    fixed = {"inum": "TSW/1489", "typ": "R", "dt": "26-10-2026", "val": "63720.00", "pos": "29", "rev": "N",
+             "itcavl": "Y", "rsn": "", "txval": "54000", "igst": "0", "cgst": "4860.00", "sgst": "4860.00", "cess": "0"}
+    if section == "b2ba":  # an amendment row names the invoice it corrects
+        fixed = {**fixed, "oinum": "TSW/1489", "oidt": "26-10-2026"}
+    dec = _json.loads(data.SAMPLE.gstr2b_file().read_text())
+    dec["data"]["rtnprd"] = "122026"
+    dec["data"]["docdata"] = {section: [{"ctin": "29VFDCT4078L1ZW", "trdnm": "Tumkur Steel Works",
+                                         "supfildt": "20-12-2026", "supprd": "102026", "inv": [fixed]}]}
+    r = a.put(f"/api/clients/{cid}/gstr2b", content=_json.dumps(dec).encode())
+    assert r.status_code == 200 and r.json()["later"] == "122026"
+    v = a.get(ws(cid, f"cases/{case}")).json()
+    assert v["status"] == "resolved" and v["outcome"].startswith("Supplier fixed it") and "12-2026" in v["outcome"]
+    assert "Tumkur Steel Works invoice TSW/1489: GST ₹9,720. The supplier corrected it" in \
+        a.get(ws(cid, "readback")).json()["text"]
+
+
+def test_the_read_back_tells_the_owner_about_bills_nobody_is_chasing_yet(tmp_path):
+    a = signed_up(real(tmp_path))
+    cid = real_client(a)
+    assert len(a.get(ws(cid, "cases")).json()["not_chased"]) == 3  # BE/6074, BE/5633, UL/131: not late yet
+    text = a.get(ws(cid, "readback")).json()["text"]
+    assert "- 3 other bills, GST ₹9,810: their suppliers haven't reported them for this month" in text
+
+
+def test_an_amount_case_in_the_ims_list_shows_the_value_the_supplier_filed(tmp_path):
+    a = signed_up(real(tmp_path))
+    cid = real_client(a)
+    case = f"W2:{bid('TSW/1489')}"
+    approve(a, cid, case)
+    run_id = a.get(ws(cid, "cases")).json()["run"]
+    for _ in range(3):  # three portal checks, then the hand-off to the CA
+        a.post(ws(cid, f"cases/{case}/check"), json={"run": run_id})
+    approve(a, cid, case)
+    w = a.get(ws(cid, f"cases/{case}")).json()["waiting"]
+    assert a.post(ws(cid, f"cases/{case}/decide"), json={"choice": "pending", "sha256": w["sha256"]}).status_code == 200
+    row = a.get(ws(cid, "ims-list")).json()["rows"][0]
+    assert (row["invoice_no"], row["action"], row["value"]) == ("TSW/1489", "Pending", "₹53,100")  # as in GSTR-2B

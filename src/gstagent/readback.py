@@ -45,14 +45,20 @@ def items(matches: list[Match], bills: dict[str, BookEntry], cases: list[dict]) 
             exposed[c["case_id"]] = sorted(ids - dup)
     held = {i for ids in exposed.values() for i in ids}
     matched = {m.portal_key: m.book_id for m in matches if m.status == MatchStatus.MATCHED}
-    ok = [bills[m.book_id] for m in matches if m.status == MatchStatus.MATCHED and m.book_id not in held]
+    # rejected in IMS by the CA: never claimed, even if its bill turns up afterwards
+    rejected = {f"{c['facts']['ctin']}|{c['facts']['invoice_no']}" for c in cases
+                if c["workflow"] == "W1" and (c["outcome"] or "").startswith("The CA rejected")}
+    ok = [bills[m.book_id] for m in matches if m.status == MatchStatus.MATCHED and m.book_id not in held
+          and m.portal_key not in rejected]
     out = []
     for c in cases:
         f = c["facts"]
-        if c["workflow"] == "W1" and f"{f['ctin']}|{f['invoice_no']}" in matched:
+        k = f"{f['ctin']}|{f['invoice_no']}" if c["workflow"] == "W1" else None
+        if k in matched and k not in rejected:
             continue  # its bill came in later: counted with the bills that match, or with the cancelled supplier's
         if c["workflow"] == "W1":
-            out.append({"kind": "no_bill", "case": c, "bills": 1, "amount": Decimal(f["value"])})  # invoice value
+            out.append({"kind": "no_bill", "case": c, "bills": 1, "amount": Decimal(f["value"]),  # invoice value
+                        "has_bill": k in matched})  # the bill came later, but the CA had already rejected it
         elif c["workflow"] == "W2" and (c["outcome"] or "").startswith("Supplier fixed"):
             out.append({"kind": "later", "case": c, "bills": 1, "amount": Decimal(f["tax"])})
         elif c["workflow"] == "W2":
@@ -60,13 +66,15 @@ def items(matches: list[Match], bills: dict[str, BookEntry], cases: list[dict]) 
                         "bills": 1, "amount": Decimal(f["at_risk"])})
         elif c["workflow"] == "W3" and c["snapshots"]:
             ids = exposed[c["case_id"]]
-            out.append({"kind": "cancelled", "case": c, "bills": len(ids),
+            out.append({"kind": "cancelled", "case": c, "bills": len(ids), "ids": ids,
                         "amount": sum((bills[i].tax for i in ids), Decimal("0"))})
     return ok, out
 
 
-def draft(period: str, matches: list[Match], bills: dict[str, BookEntry], cases: list[dict]) -> tuple[str, list]:
-    """English read-back and the facts its numbers come from. `cases`: each case's view plus its waiting state."""
+def draft(period: str, matches: list[Match], bills: dict[str, BookEntry], cases: list[dict],
+          skipped: list[dict] = ()) -> tuple[str, list]:
+    """English read-back and the facts its numbers come from. `cases`: each case's view plus its waiting state.
+    `skipped`: bills missing from this GSTR-2B that nobody is chasing yet (not late yet, or another month's)."""
     ok, lines_of = items(matches, bills, cases)
     gst = sum((b.tax for b in ok), Decimal("0"))
     month = date(int(period[2:]), int(period[:2]), 1)
@@ -78,8 +86,9 @@ def draft(period: str, matches: list[Match], bills: dict[str, BookEntry], cases:
     for it in lines_of:
         f, out, amt = it["case"]["facts"], it["case"]["outcome"], it["amount"]
         if it["kind"] == "no_bill":
-            held_lines.append(f"- {f['supplier']} invoice {f['invoice_no']}, {rupees(amt)}: on the GST "
-                              f"portal, but you have no bill. Not claimed; {_state(out, 'still being checked')}.")
+            why = "" if it["has_bill"] else "on the GST portal, but you have no bill. "
+            held_lines.append(f"- {f['supplier']} invoice {f['invoice_no']}, {rupees(amt)}: {why}"
+                              f"Not claimed; {_state(out, 'still being checked')}.")
             facts += [f["invoice_no"], amt]
         elif it["kind"] == "later":
             later.append(f"- {f['supplier']} invoice {f['invoice_no']}: GST {rupees(amt)}. The supplier "
@@ -96,6 +105,14 @@ def draft(period: str, matches: list[Match], bills: dict[str, BookEntry], cases:
             held_lines.append(f"- {f['supplier']}: {it['bills']} bills, GST {rupees(amt)}. The supplier's "
                               f"registration was cancelled from an earlier date; {_state(out, 'your CA decides, using the evidence pack')}.")
             facts += [it["bills"], amt]
+    dup = {m.book_id for m in matches if m.status == MatchStatus.DUPLICATE_IN_BOOKS}
+    held = {i for it in lines_of if it["kind"] == "cancelled" for i in it["ids"]}
+    waiting = {s["bill_id"] for s in skipped} & bills.keys() - dup - held  # not in this GSTR-2B, not chased yet
+    if waiting:
+        tax = sum((bills[i].tax for i in waiting), Decimal("0"))
+        held_lines.append(f"- {len(waiting)} other bill{'s' if len(waiting) > 1 else ''}, GST {rupees(tax)}: their "
+                          "suppliers haven't reported them for this month, so they aren't claimed now. Your CA has the list.")
+        facts += [len(waiting), tax]
     if held_lines:
         lines += ["Not claimed for now:", *held_lines]
     if later:

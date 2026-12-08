@@ -146,8 +146,10 @@ def ca_problem(waiting: dict, ans: dict) -> str | None:
 
 def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date | None, checkpointer,
           translate: Callable[[str, str], str] = language.translate,
-          deliver: Callable[[dict], str] | None = None, profile: TaxpayerProfile | None = None):
+          deliver: Callable[[dict], str] | None = None, profile: TaxpayerProfile | None = None,
+          books: Callable[[], list[BookEntry]] | None = None):
     prof = profile or PROFILE  # the client's own business; the sample shop by default
+    books = books or data.load_books  # the client's own bills (register and photos); the sample's by default
     fixed = today  # the sample's demo date; None means each step uses the real date (a server runs for days)
 
     def now() -> date:
@@ -375,14 +377,18 @@ def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date
         records = data.portal_records_from_2b(gstr2b(f["period"]))
         m = next(m for m in reconcile([bill], records, RULES, period_start(f["period"])) if m.book_id == bill.id)
         checks = s["checks"] + 1
-        if m.status != MatchStatus.MATCHED and f["problem"] == MatchStatus.MISSING_IN_2B.value:
-            for later in later_months(f["period"]):  # reported late: it shows up in a later month's GSTR-2B
-                recs = data.portal_records_from_2b(later)
+        if m.status != MatchStatus.MATCHED:
+            # reported late, or the amount corrected through GSTR-1A: either shows up in a later month's GSTR-2B
+            for later in later_months(f["period"]):
+                recs = data.portal_records_from_2b(later, amended=True)
                 lm = next(x for x in reconcile([bill], recs, RULES, period_start(f["period"])) if x.book_id == bill.id)
                 if lm.status == MatchStatus.MATCHED:
                     prd = later["data"]["rtnprd"]
                     outcome = (f"The supplier reported it late: it is in the GSTR-2B for {prd[:2]}-{prd[2:]} "
-                               f"({lm.tier}). Claim the credit in that month's return.")
+                               f"({lm.tier}). Claim the credit in that month's return."
+                               if f["problem"] == MatchStatus.MISSING_IN_2B.value else
+                               f"Supplier fixed it: the corrected invoice is in the GSTR-2B for {prd[:2]}-{prd[2:]} "
+                               f"({lm.tier}), so the credit comes in that month's return.")
                     return {"checks": checks, "outcome": outcome,
                             "timeline": [_event("portal.checked", f"check {checks}: in GSTR-2B {prd[:2]}-{prd[2:]}"),
                                          _event("case.closed", outcome)]}
@@ -408,8 +414,7 @@ def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date
             return {"outcome": "Supplier is active; no purchases exposed.",
                     "timeline": [_event("portal.checked", "supplier active"), _event("case.closed", "nothing exposed")]}
         eff = date.fromisoformat(st["effective_from"])
-        # shortcut: bills come from the synthetic books; read them from the case store once it exists.
-        exposed = {norm_inv(b.invoice_no): b for b in data.load_books()
+        exposed = {norm_inv(b.invoice_no): b for b in books()
                    if gstin.check(b.supplier_gstin_raw).gstin == f["ctin"] and b.invoice_date >= eff}
         bills = sorted(exposed.values(), key=lambda b: b.invoice_date)
         g2b = gstr2b(f["period"])
@@ -477,11 +482,11 @@ class Agent:
                  classify: Callable[[str, str], str] = reply_mod.classify, today: date | None = None,
                  translate: Callable[[str, str], str] = language.translate,
                  deliver: Callable[[dict], str] | None = None, profile: TaxpayerProfile | None = None,
-                 meter_prefix: str = ""):
+                 meter_prefix: str = "", books: Callable[[], list[BookEntry]] | None = None):
         """`meter_prefix` (e.g. the client id) keeps each client's cases apart in the cost meter. `deliver` sends an approved message on a real channel and says how; None keeps it simulated.
-        `profile` is the client's own business (the sample shop if None)."""
+        `profile` is the client's own business (the sample shop if None); `books` gives its bills."""
         self.conn = sqlite3.connect(db, check_same_thread=False)
-        self.graph = build(portal, classify, today, SqliteSaver(self.conn), translate, deliver, profile)
+        self.graph = build(portal, classify, today, SqliteSaver(self.conn), translate, deliver, profile, books)
         self.meter_prefix = meter_prefix
 
     @staticmethod

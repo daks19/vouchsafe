@@ -33,6 +33,7 @@ export const addClient = (client) => post('/api/clients', client);
 export const getPeople = (clientId) => call(`/api/clients/${clientId}/people`);
 export const unlinkPerson = (clientId, person) =>
   call(`/api/clients/${clientId}/people/${encodeURIComponent(person)}`, { method: 'DELETE' });
+export const reportCancelled = (clientId, body) => post(`/api/clients/${clientId}/cancelled`, body);
 export const uploadClientFile = (clientId, kind, file) =>
   call(`/api/clients/${clientId}/${kind}`, { method: 'PUT', headers: { 'Content-Type': 'application/octet-stream' }, body: file });
 
