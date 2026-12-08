@@ -80,3 +80,13 @@ def test_bill_inbox_lists_each_photo_with_its_outcome():
         assert bills[0]["outcome"].startswith("Needs a clearer photo")  # a photo that failed its checks still shows
         assert any(b["case_id"] == f"W2:{b['bill_id']}" for b in bills)  # the bill the supplier hasn't reported
         assert c.get("/api/bills/samples/..%2Fpyproject").status_code == 404
+
+
+def test_impact_counts_from_the_cases_and_says_how():
+    c = TestClient(dashboard.make_app())
+    got = c.get("/api/impact").json()
+    assert not got["real"] and "fictional" in got["source"]
+    rows = {r["label"]: r for r in got["rows"]}
+    assert rows["Credit ready to claim"]["value"] == "₹1,61,970.50 on 31 bills"  # same as the read-back
+    assert rows["Bills checked against GSTR-2B"]["n"] == 39 and rows["Follow-ups opened"]["value"] == f"{got['cases']} cases"
+    assert all(r["method"] and isinstance(r["n"], int) for r in got["rows"])

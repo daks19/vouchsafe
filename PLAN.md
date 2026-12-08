@@ -130,6 +130,14 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-08 (Impact page) · Dakshan
+
+- **Impact** (`#impact`, `GET /api/impact`, `impact.py`): what Vouchsafe did for the month, counted from the cases
+  (bills checked, credit ready to claim, follow-ups, credit at risk, messages approved and sent, replies, cases
+  settled). Each figure gives its method and sample size, and the page says whether it is the demo or a real client.
+- "With a real CA" says *not measured yet*; put the field-run minutes there once the run is done.
+- The time-saved estimate is worked out on screen from three numbers the CA can change, and is labelled as an estimate. 460 tests.
+
 ### 2026-12-08 (bill inbox, return pack bills, W3 checklist) · Dakshan
 
 - **Bill inbox** (`#bills`, `GET /api/bills`): every bill photo with what came of it (matches GSTR-2B, case open,
