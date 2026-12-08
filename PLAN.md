@@ -130,6 +130,14 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-09 (review fixes for the Phase G stack) · Dakshan
+
+- A review of #72 to #79 found three bugs, each fixed on its own branch and merged forward (no force-push):
+  the public demo kept every uploaded photo in memory (now the latest 20, `DEMO_PHOTOS`; the review says when a
+  photo is gone); a cancelled supplier's W3 case (GSTIN only) never showed on their supplier page (now matched by
+  GSTIN); replies in Conversations and on the supplier page named the supplier even when the shop answered (now
+  the person asked, in their language). 487 tests.
+
 ### 2026-12-09 (UI pass 4: loading placeholders) · Dakshan
 
 - `DataTable.jsx`: four `.skeleton` rows while loading, in a `role="status"` with a hidden "Loading…". Checked with a
