@@ -174,6 +174,8 @@ All notable changes to this project. Newest first. Dates are when the work lande
   another month's): one line with how many and their GST, under "Not claimed for now". Before, they weren't mentioned.
 - IMS list: a W2 amount case now shows the invoice value the supplier filed (as GSTR-2B and IMS show it), not "—".
   Cases opened before this change still show "—".
+- On your own machine, *Try the demo* on the product's sign-in page opens the local demo (port 8000) instead of the
+  public one, so you try the code you're running. A server keeps the public demo link.
 - W3 read the sample shop's bills for every client; it now reads the client's own register and bill photos.
 - Add a client: no language is picked in advance (it was Hindi); the CA picks the shop's own.
 - A broken invoice in an uploaded GSTR-2B gets a plain message, not Python's error text, and never crashes the upload.
