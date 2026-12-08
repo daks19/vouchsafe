@@ -581,3 +581,27 @@ def test_a_ca_reports_a_cancelled_supplier_and_a_w3_case_keeps_that_clients_bill
     b = TestClient(real(tmp_path))  # still there after a restart
     b.post("/api/auth/signin", json={"email": "a@ca.in", "password": "longpass1"})
     assert b.get(ws(cid, "cases/W3:29VFDCT4078L1ZW")).json()["waiting"]["action"] == "ca_handoff"
+
+
+@pytest.mark.parametrize("section", ["b2b", "b2ba"])
+def test_an_amount_the_supplier_corrects_closes_the_case_from_a_later_gstr2b(tmp_path, section):
+    import json as _json
+    a = signed_up(real(tmp_path))
+    cid = real_client(a)
+    case = f"W2:{bid('TSW/1489')}"  # the supplier filed taxable ₹45,000; the bill says ₹54,000
+    w = a.get(ws(cid, f"cases/{case}")).json()["waiting"]
+    a.post(ws(cid, f"cases/{case}/approve"), json={"approve": True, "sha256": w["sha256"]})
+    fixed = {"inum": "TSW/1489", "typ": "R", "dt": "26-10-2026", "val": "63720.00", "pos": "29", "rev": "N",
+             "itcavl": "Y", "rsn": "", "txval": "54000", "igst": "0", "cgst": "4860.00", "sgst": "4860.00", "cess": "0"}
+    if section == "b2ba":  # an amendment row names the invoice it corrects
+        fixed = {**fixed, "oinum": "TSW/1489", "oidt": "26-10-2026"}
+    dec = _json.loads(data.SAMPLE.gstr2b_file().read_text())
+    dec["data"]["rtnprd"] = "122026"
+    dec["data"]["docdata"] = {section: [{"ctin": "29VFDCT4078L1ZW", "trdnm": "Tumkur Steel Works",
+                                         "supfildt": "20-12-2026", "supprd": "102026", "inv": [fixed]}]}
+    r = a.put(f"/api/clients/{cid}/gstr2b", content=_json.dumps(dec).encode())
+    assert r.status_code == 200 and r.json()["later"] == "122026"
+    v = a.get(ws(cid, f"cases/{case}")).json()
+    assert v["status"] == "resolved" and v["outcome"].startswith("Supplier fixed it") and "12-2026" in v["outcome"]
+    assert "Tumkur Steel Works invoice TSW/1489: GST ₹9,720. The supplier corrected it" in \
+        a.get(ws(cid, "readback")).json()["text"]

@@ -166,6 +166,10 @@ All notable changes to this project. Newest first. Dates are when the work lande
   client's days left from the same today.
 - Real mode: the banner no longer says "fictional data" for a real client; it says the portal is a mock and IMS
   actions go on the real portal by hand. The demo and the sample client still say fictional data.
+- W2 amount mismatch: when the supplier corrects the amount through GSTR-1A, the corrected invoice in a later
+  month's GSTR-2B now closes the case ("Supplier fixed it", the credit in that month). Later months were only
+  checked for missing bills. Amended invoices (the `b2ba` section) are read in later months' GSTR-2B, and a later
+  GSTR-2B with only amendments is accepted on upload.
 - W3 read the sample shop's bills for every client; it now reads the client's own register and bill photos.
 - Add a client: no language is picked in advance (it was Hindi); the CA picks the shop's own.
 - A broken invoice in an uploaded GSTR-2B gets a plain message, not Python's error text, and never crashes the upload.

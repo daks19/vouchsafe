@@ -142,9 +142,9 @@ left, and what the next person should do first. Keep each entry to a few lines; 
   /api/clients/<id>/cancelled`); a W3 case opens over that client's own bills (W3 used to read the sample's books).
   The report is in the case history with the CA's name. It can't be taken back; the CA closes the case. 435 tests.
 - Banner: a real client's no longer says "fictional data" (one line in `App.jsx`, Shai's shell).
-- **Not fixed, needs a decision:** an amount fix the supplier makes via GSTR-1A only closes the case if the CA uploads
-  the same month's GSTR-2B again; a later month's GSTR-2B is checked only for missing bills, and amendment sections
-  (`b2ba`) aren't read. The read-back doesn't list the "not chased yet" bills under "Not claimed for now".
+- GSTR-1A amount fixes: a later month's GSTR-2B now closes a W2 amount case too, from `b2b` or `b2ba` rows.
+  **Unverified:** which section a real GSTR-2B download uses for a GSTR-1A correction; check one real download.
+- **Not fixed:** the read-back doesn't list the "not chased yet" bills under "Not claimed for now".
 - Unverified: Telegram and live AI in real mode (no keys in this run); printing the W3 pack on paper.
 
 ### 2026-12-08 (Phase 4 go live: deploy files) · Dakshan
