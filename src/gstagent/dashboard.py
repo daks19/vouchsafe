@@ -676,7 +676,8 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
                                 None)
                     rows.append({"case_id": cid, "supplier": f.get("supplier"), "gstin": f.get("ctin"),
                                  "invoice_no": f.get("invoice_no"), "invoice_date": f.get("invoice_date"),
-                                 "value": rupees(Decimal(f["value"])) if f.get("value") else None, "action": action,
+                                 "value": rupees(Decimal(v)) if (v := f.get("value") or f.get("filed_value")) else None,
+                                 "action": action,
                                  "decided_at": e["at"], "claim_by": last and last["date"],
                                  "days_left": last and last["days_left"]})
         return {"rows": sorted(rows, key=lambda r: (r["action"] != "Pending", r["days_left"] or 0)),

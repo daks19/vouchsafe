@@ -613,3 +613,18 @@ def test_the_read_back_tells_the_owner_about_bills_nobody_is_chasing_yet(tmp_pat
     assert len(a.get(ws(cid, "cases")).json()["not_chased"]) == 3  # BE/6074, BE/5633, UL/131: not late yet
     text = a.get(ws(cid, "readback")).json()["text"]
     assert "- 3 other bills, GST ₹9,810: their suppliers haven't reported them for this month" in text
+
+
+def test_an_amount_case_in_the_ims_list_shows_the_value_the_supplier_filed(tmp_path):
+    a = signed_up(real(tmp_path))
+    cid = real_client(a)
+    case = f"W2:{bid('TSW/1489')}"
+    approve(a, cid, case)
+    run_id = a.get(ws(cid, "cases")).json()["run"]
+    for _ in range(3):  # three portal checks, then the hand-off to the CA
+        a.post(ws(cid, f"cases/{case}/check"), json={"run": run_id})
+    approve(a, cid, case)
+    w = a.get(ws(cid, f"cases/{case}")).json()["waiting"]
+    assert a.post(ws(cid, f"cases/{case}/decide"), json={"choice": "pending", "sha256": w["sha256"]}).status_code == 200
+    row = a.get(ws(cid, "ims-list")).json()["rows"][0]
+    assert (row["invoice_no"], row["action"], row["value"]) == ("TSW/1489", "Pending", "₹53,100")  # as in GSTR-2B
