@@ -130,6 +130,12 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-08 (every language in the demo) · Shai
+
+- Bengali, Telugu, Marathi, Gujarati, Malayalam, Odia and Punjabi showed English in the offline demo; recorded with
+  `language.translate` and its checks (free tier, fictional data). Odia is tagged `or` on the pages. **All recorded
+  translations need a native-speaker check.** Later drafts (after replies) can still show English offline.
+
 ### 2026-12-08 (foundation, backend modules, data pages) · Shai
 
 - Shared `DataTable` (search, sort, CSV, Print), `SidePanel`, `RuleForm`; Noto Sans per script; recorded translations

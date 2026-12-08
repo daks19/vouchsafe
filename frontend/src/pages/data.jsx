@@ -5,7 +5,7 @@ import DataTable from '../components/table/DataTable';
 import SidePanel from '../components/SidePanel';
 import RuleForm from '../components/RuleForm';
 import PageHeader from '../components/ui/PageHeader';
-import { istDate, istTime } from '../status';
+import { istDate, istTime, htmlLang } from '../status';
 
 const INR = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0, maximumFractionDigits: 2 });
 const money = (v) => (v == null ? '' : INR.format(v));
@@ -181,7 +181,7 @@ export function ReturnPack() {
       {back && (
         <section className="card p-4">
           <h2 className="mb-2 font-bold text-gray-900">In the owner's words</h2>
-          <p lang={back.lang.slice(0, 2)} className="whitespace-pre-line text-sm text-gray-900">{back.text}</p>
+          <p lang={htmlLang(back.lang)} className="whitespace-pre-line text-sm text-gray-900">{back.text}</p>
         </section>
       )}
     </Page>

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Play } from 'lucide-react';
 import { caseAction, confirmReadback, getOwner, ownerAudio } from '../api';
 import LiveRegion from '../components/LiveRegion';
+import { htmlLang } from '../status';
 
 // The shop owner's screen, phone first: pick a language, one card per status, big Send / Don't send.
 const OWN = { 'en-IN': 'English', 'hi-IN': 'हिन्दी', 'bn-IN': 'বাংলা', 'te-IN': 'తెలుగు', 'mr-IN': 'मराठी', 'ta-IN': 'தமிழ்',
@@ -27,7 +28,7 @@ export default function OwnerView() {
   useEffect(() => { load(); }, [load]);
 
   const pick = (l) => { setLang(l); try { localStorage.setItem('vs-owner-lang', l); } catch { /* private window */ } };
-  const label = (k) => { const x = data.labels[k]; return <span lang={x.lang.slice(0, 2)}>{x.text}</span>; };
+  const label = (k) => { const x = data.labels[k]; return <span lang={htmlLang(x.lang)}>{x.text}</span>; };
   const act = async (fn, done) => {
     setBusy(true);
     try { await fn(); setSaid(data.labels[done].text); } catch (e) { setError(e.message); }
@@ -45,7 +46,7 @@ export default function OwnerView() {
       <h1 className="text-2xl font-bold text-gray-900 focus:outline-none">Owner view</h1>
       <div role="group" aria-label="Language" className="grid grid-cols-3 gap-2">
         {Object.entries(OWN).map(([code, name]) => (
-          <button key={code} type="button" lang={code.slice(0, 2)} aria-pressed={lang === code} onClick={() => pick(code)}
+          <button key={code} type="button" lang={htmlLang(code)} aria-pressed={lang === code} onClick={() => pick(code)}
                   className={`min-h-11 rounded-lg border px-2 py-2 text-base font-semibold ${lang === code ? 'border-accent-600 bg-accent-600 text-white' : 'border-gray-400 bg-white text-gray-900'}`}>
             {name}
           </button>
@@ -57,11 +58,11 @@ export default function OwnerView() {
       {data?.cards.map((c) => (
         <section key={c.id} className="card space-y-3 p-4">
           {c.figure != null && <p className="text-4xl font-bold tabular-nums text-gray-900">{c.money ? RUPEES.format(c.figure) : c.figure}</p>}
-          <div lang={c.lang.slice(0, 2)} className={`space-y-1 text-lg text-gray-900 ${leading(c.lang)}`}>
+          <div lang={htmlLang(c.lang)} className={`space-y-1 text-lg text-gray-900 ${leading(c.lang)}`}>
             {c.lines.map((line) => <p key={line}>{line}</p>)}
           </div>
           {c.note && <p className="text-sm text-gray-600">{c.note}</p>}
-          {c.message && <p lang={c.message.lang.slice(0, 2)} className={`max-h-60 overflow-y-auto whitespace-pre-line rounded-lg border border-gray-300 bg-white p-3 [overflow-wrap:anywhere] ${leading(c.message.lang)}`} tabIndex={0}>{c.message.text}</p>}
+          {c.message && <p lang={htmlLang(c.message.lang)} className={`max-h-60 overflow-y-auto whitespace-pre-line rounded-lg border border-gray-300 bg-white p-3 [overflow-wrap:anywhere] ${leading(c.message.lang)}`} tabIndex={0}>{c.message.text}</p>}
           {data.audio
             ? <button type="button" onClick={() => listen(c.id)} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-gray-400 px-4 font-semibold text-gray-900"><Play aria-hidden="true" className="h-4 w-4" />{label('listen')}</button>
             : <p className="text-sm text-gray-600">{label('transcript_only')}</p>}

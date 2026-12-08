@@ -36,3 +36,6 @@ export const DOCUMENT = {
 const IST = { timeZone: 'Asia/Kolkata' };
 export const istTime = (iso) => new Date(iso).toLocaleTimeString('en-GB', { ...IST, hour12: false });
 export const istDate = (iso) => new Date(iso).toLocaleDateString('en-GB', IST).replaceAll('/', '-');
+
+// the code the browser knows for a language of ours: Odia is 'or' there, 'od' to the voice service
+export const htmlLang = (code) => (code === 'od-IN' ? 'or' : code.slice(0, 2));

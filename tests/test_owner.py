@@ -9,21 +9,26 @@ def client() -> TestClient:
     return TestClient(dashboard.make_app())
 
 
-def test_recorded_lines_cover_every_line_and_keep_the_figures():
+def test_every_language_has_every_line_and_keeps_the_figures():
     for line in owner.LINES:
         n = line.count("{}")
         filled = line.format(*[f"{i + 1}7" for i in range(n)])
-        for lang in ("hi-IN", "ta-IN", "kn-IN"):
+        for lang in [x for x in language.LANGUAGES if x != "en-IN"]:
             out = owner.say(filled, lang, translate=None)  # None: any live call would blow up
             assert out != filled and guard.same_figures(filled, out), (lang, line)
             assert language.in_script(out, lang), (lang, out)
 
 
-def test_cards_in_a_recorded_language_and_english_note_otherwise():
+def test_cards_in_every_language_and_english_note_when_one_is_missing(monkeypatch):
     with client() as c:
         ta = c.get("/api/owner?lang=ta-IN").json()
         assert {"due", "held", "money", "waiting"} <= {x["id"] for x in ta["cards"]}
         assert all(x["lang"] == "ta-IN" for x in ta["cards"]) and ta["audio"] is False
+        for lang in language.LANGUAGES:
+            got = c.get(f"/api/owner?lang={lang}").json()
+            assert all(x["lang"] == lang for x in got["cards"]), lang
+            assert all(x["lang"] == lang for x in got["labels"].values()), lang
+        monkeypatch.setattr(owner, "RECORDED", {})  # no record: offline shows English and says so
         bn = c.get("/api/owner?lang=bn-IN").json()["cards"]
         assert bn[0]["lang"] == "en-IN" and "Shown in English" in bn[0]["note"]
         assert c.get("/api/owner?lang=xx-IN").status_code == 422

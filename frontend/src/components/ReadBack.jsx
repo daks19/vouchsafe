@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { CheckCircle2, FileCheck2, Smartphone } from 'lucide-react';
 import { confirmReadback, getReadback, sendReadback } from '../api';
-import { LANGUAGE } from '../status';
+import { LANGUAGE, htmlLang } from '../status';
 
 // Before the CA files: the owner reads, in their own language, what is being prepared in their name.
 export default function ReadBack({ busy, act, demo = true }) {
@@ -23,7 +23,7 @@ export default function ReadBack({ busy, act, demo = true }) {
       {rb && (
         <div className="space-y-2">
           <p className="text-xs text-gray-500">To the owner · {LANGUAGE[rb.lang] ?? rb.lang}</p>
-          <p className="rounded-lg border bg-white p-3 text-sm text-gray-900 whitespace-pre-line" lang={rb.lang.slice(0, 2)}>{rb.text}</p>
+          <p className="rounded-lg border bg-white p-3 text-sm text-gray-900 whitespace-pre-line" lang={htmlLang(rb.lang)}>{rb.text}</p>
           {rb.text_en && (
             <details className="text-xs text-gray-600">
               <summary className="cursor-pointer">English</summary>
