@@ -9,6 +9,7 @@ Requests to /api/w/<client id>/... go to that client's workspace, only for the C
 from __future__ import annotations
 
 import json
+from datetime import date
 import logging
 import os
 import re
@@ -22,7 +23,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from gstagent import data, gstin, language
+from gstagent import data, gstin, language, portfolio
 from gstagent.accounts import SESSION_DAYS, AccountError, Store, Throttle
 from gstagent.agent.cases import CAFE_HELPER
 from gstagent.channels import live, telegram
@@ -313,6 +314,26 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
     @app.get("/api/me")
     def me(request: Request):
         return signed_in(request)
+
+    @app.get("/api/portfolio")
+    def my_portfolio(request: Request):
+        """This CA's clients, needing you first, then by GSTR-3B date. Counts come only from a client already
+        opened since the server started: listing never opens a workspace (that would send a real client's text
+        to the AI)."""
+        rows = []
+        for c in store.clients_of(signed_in(request)["id"]):
+            shop = shop_of(c)
+            with spaces_lock:
+                ws = spaces.get(c["id"])
+            if ws is not None:
+                with ws.state.lock:
+                    statuses = ws.state.statuses()
+            else:
+                statuses = None
+            rows.append(portfolio.row(shop.profile.trade_name or shop.profile.legal_name, statuses,
+                                      shop.profile.scheme.value, shop.profile.state_code, shop.period, shop.today,
+                                      client_id=c["id"], ready=shop.ready()))
+        return {"today": date.today().isoformat(), "clients": portfolio.ranked(rows)}
 
     @app.get("/api/clients")
     def clients(request: Request):

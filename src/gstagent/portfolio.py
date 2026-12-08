@@ -1,0 +1,55 @@
+"""The CA's clients in one list: who each client's cases wait on, and the next GSTR-3B date from the rule card.
+
+Statuses are the dashboard's case statuses (`/api/cases`). "You" is the CA or owner pressing a button; the shop and
+the supplier are people outside. Sorting puts clients that need you first, then the nearest deadline.
+"""
+
+from __future__ import annotations
+
+import json
+from collections import Counter
+from datetime import date
+from pathlib import Path
+
+from gstagent.agent.graph import RULES
+
+SAMPLE_CLIENTS = Path(__file__).resolve().parents[2] / "data" / "synthetic" / "portfolio.json"
+WAITING_ON = {"waiting_approval": "you", "waiting_ca": "you", "needs_retry": "you",
+              "waiting_reply": "shop", "waiting_supplier": "supplier"}
+DONE = ("resolved", "declined")
+
+
+def gstr3b_due(scheme: str, state_code: str, period: str) -> date | None:
+    """The GSTR-3B that covers `period` (MMYYYY): the month's own, or the quarter's for QRMP (gst.filing_calendar)."""
+    mm, yyyy = int(period[:2]), int(period[2:])
+    if scheme == "regular_qrmp":
+        mm = -(-mm // 3) * 3  # the quarter's last month: its GSTR-3B covers the whole quarter
+    return RULES.evaluate("gst.filing_calendar", date(yyyy, mm, 1), scheme=scheme, state_code=state_code,
+                          period=f"{mm:02d}{yyyy}").value.get("gstr3b")
+
+
+def row(name: str, statuses: list[str] | None, scheme: str, state_code: str, period: str, today: date,
+        **extra) -> dict:
+    """One client's line. `statuses` None means its cases aren't loaded yet (nothing is counted, nothing is guessed)."""
+    due = gstr3b_due(scheme, state_code, period)
+    out = {"name": name, "period": period, "scheme": scheme, "state_code": state_code,
+           "gstr3b_due": due.isoformat() if due else None, "days_left": (due - today).days if due else None, **extra}
+    if statuses is None:
+        return {**out, "cases": None, "waiting": None, "resolved": None}
+    c = Counter(WAITING_ON.get(s, "done" if s in DONE else "you") for s in statuses)
+    return {**out, "cases": len(statuses), "resolved": c["done"],
+            "waiting": {"you": c["you"], "shop": c["shop"], "supplier": c["supplier"]}}
+
+
+def ranked(rows: list[dict]) -> list[dict]:
+    """Clients needing you first (most cases first), then the nearest GSTR-3B; unloaded clients after those."""
+    def key(r):
+        you = (r["waiting"] or {}).get("you", 0)
+        return (r["waiting"] is None, you == 0, r["days_left"] if r["days_left"] is not None else 10**6, -you, r["name"])
+    return sorted(rows, key=key)
+
+
+def sample_clients(period: str, today: date) -> list[dict]:
+    """The demo's other clients: fictional shops with fixed case statuses, so the CA's view isn't a list of one."""
+    return [row(c["name"], c["statuses"], c["scheme"], c["state_code"], period, today, city=c["city"],
+                lang=c["lang"], sample=True) for c in json.loads(SAMPLE_CLIENTS.read_text())]

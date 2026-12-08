@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { BadgeCheck, CheckCircle2, FolderUp, LogOut, Users, Loader2, MousePointerClick, Plus, Presentation, ShieldAlert } from 'lucide-react';
 import { addSampleClient, caseAction, getCase, getCases, getClients, getMe, getMode, getMyClients, post, setWorkspace, signOut } from './api';
 import SignIn from './components/SignIn';
+import Landing from './components/Landing';
 import { AddClient, ClientFiles } from './components/ClientSetup';
 import People from './components/People';
 import ClientList from './components/ClientList';
@@ -259,6 +260,13 @@ export default function App() {
     }
   };
   useEffect(() => { load(); }, []);  // eslint-disable-line react-hooks/exhaustive-deps
+  // the public demo opens on the landing page; #demo is the sample workspace (the back button returns to the landing)
+  const [demoOpen, setDemoOpen] = useState(() => window.location.hash === '#demo');
+  useEffect(() => {
+    const on = () => setDemoOpen(window.location.hash === '#demo');
+    window.addEventListener('hashchange', on);
+    return () => window.removeEventListener('hashchange', on);
+  }, []);
 
   const signedOut = () => { setWorkspace(null); setClientId(null); setClients([]); setView(null); setMe(null); };
   const added = (c) => { const list = [...clients.filter((x) => x.id !== c.id), c]; setClients(list); choose(c.id, list); };
@@ -274,7 +282,7 @@ export default function App() {
 
   if (error) return <p role="alert" className="p-6 text-red-700">{error}</p>;
   if (mode === null || (mode === 'real' && me === undefined)) return <p className="p-6 text-gray-500">Loading…</p>;
-  if (mode !== 'real') return <Workspace />;
+  if (mode !== 'real') return demoOpen ? <Workspace /> : <Landing onOpen={() => { window.location.hash = 'demo'; window.scrollTo(0, 0); }} />;
   if (!me) return <SignIn onDone={load} />;
   if (view === 'add') return (
     <><Bar account={account} /><AddClient onAdded={added} onCancel={() => (clientId == null ? setView(null) : choose(clientId))} /></>
