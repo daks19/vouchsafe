@@ -41,6 +41,9 @@ All notable changes to this project. Newest first. Dates are when the work lande
 
 
 ### Fixed
+- "Open case" on Reconciliation, Still missing, IMS board, Conversations and the audit trail opens the right client
+  in real mode (it always opened the first one).
+- Conversations shows a supplier's reply, not only the shop's.
 - Conversations: the person a message went to and the message itself (was the supplier's name and a log line).
 - Deadlines: a late return reads "N days late", not a minus number.
 - E-way, notice and late-fee forms: plain field names and Yes/No answers; dates as dd-mm-yyyy.
