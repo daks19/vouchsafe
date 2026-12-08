@@ -16,7 +16,11 @@ import ReadBack from './components/ReadBack';
 import { CostsAndJobs, ImsList, NotChased } from './components/Worklists';
 import DemoGuide from './components/DemoGuide';
 import Proof from './components/Proof';
-import Today, { caseFromHash, useHash } from './pages/Today';
+import { caseFromHash, useHash } from './pages/Today';
+import Shell from './components/Shell';
+import PageHeader from './components/ui/PageHeader';
+import { PAGES } from './pages';
+import { routeFor } from './route';
 
 const POLL_MS = 2000;
 
@@ -126,7 +130,7 @@ function Workspace({ account }) {
       <header ref={header} className={`no-print border-b border-gray-200 bg-white/90 backdrop-blur px-6 py-3 flex flex-wrap items-center gap-x-4 gap-y-2 ${guide === null ? 'min-[900px]:sticky min-[900px]:top-0 z-30' : ''}`}>
         <div className="flex items-center gap-2.5">
           <span aria-hidden="true" className="grid h-8 w-8 place-items-center rounded-lg bg-accent-600 font-display text-lg font-bold text-white">V</span>
-          <h1 className="text-xl font-display font-bold text-gray-900">Vouchsafe <span className="font-medium text-gray-400">CA workspace</span></h1>
+          <h1 className="text-xl font-display font-bold text-gray-900 focus:outline-none">Vouchsafe <span className="font-medium text-gray-400">CA workspace</span></h1>
         </div>
         {demo && client && <p className="text-sm text-gray-600 border-l border-gray-200 pl-4">Client: <span className="font-semibold text-gray-900">{client.name}</span></p>}
         {account && <ClientSwitcher account={account} />}
@@ -146,6 +150,7 @@ function Workspace({ account }) {
           )}
         </div>
       </header>
+      <div className="px-6 pt-5"><PageHeader title="Cases" sub="Each case is a bill where the shop's books and the GST portal don't agree." /></div>
       <main className={`p-6 grid gap-5 grid-cols-1 animate-fade-in-up min-[900px]:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] ${demo ? 'min-[1440px]:grid-cols-[224px_minmax(0,1.2fr)_minmax(0,1fr)]' : ''}`}>
         {demo && <div className="hidden min-[1440px]:block"><ClientList clients={clients} /></div>}
         <section className="space-y-5" aria-label="Cases">
@@ -263,13 +268,9 @@ export default function App() {
     }
   };
   useEffect(() => { load(); }, []);  // eslint-disable-line react-hooks/exhaustive-deps
-  // the public demo opens on the landing page; #demo is the sample workspace (the back button returns to the landing)
-  const [demoOpen, setDemoOpen] = useState(() => window.location.hash === '#demo');
-  useEffect(() => {
-    const on = () => setDemoOpen(window.location.hash === '#demo');
-    window.addEventListener('hashchange', on);
-    return () => window.removeEventListener('hashchange', on);
-  }, []);
+  // choosing a page in the menu leaves the add-client, files and people screens
+  const shown = useRef(hash);
+  useEffect(() => { if (shown.current !== hash) { shown.current = hash; setView(null); } }, [hash]);
   useEffect(() => { const c = caseFromHash(); if (c && clients.some((x) => x.id === c.client) && c.client !== clientId) choose(c.client); }, [hash]);  // eslint-disable-line react-hooks/exhaustive-deps
 
   const signedOut = () => { setWorkspace(null); setClientId(null); setClients([]); setView(null); setMe(null); };
@@ -286,14 +287,19 @@ export default function App() {
 
   if (error) return <p role="alert" className="p-6 text-red-700">{error}</p>;
   if (mode === null || (mode === 'real' && me === undefined)) return <p className="p-6 text-gray-500">Loading…</p>;
-  if (hash === '#today' && (mode !== 'real' || me)) return <Today demo={mode !== 'real'} />;
-  // a case link from Today opens the sample workspace too, not the landing page
-  if (mode !== 'real') return demoOpen || caseFromHash() ? <Workspace /> : <Landing onOpen={() => { window.location.hash = 'demo'; window.scrollTo(0, 0); }} />;
-  if (!me) return <SignIn onDone={load} />;
-  if (view === 'add') return (
+  const real = mode === 'real';
+  if (real && !me) return <SignIn onDone={load} />;
+  const pages = PAGES.filter((p) => p.mode === 'both' || p.mode === (real ? 'real' : 'demo'));
+  const page = pages.find((p) => p.path === routeFor(hash, real));
+  // the public demo opens on the landing page (the back button returns to it)
+  if (!real && !page) return <Landing onOpen={() => { window.location.hash = 'demo'; window.scrollTo(0, 0); }} />;
+  const shell = (children, current = page?.path ?? 'cases') => <Shell pages={pages} current={current}>{children}</Shell>;
+  if (page?.component) return shell(<page.component demo={!real} />);
+  if (!real) return shell(<Workspace />);
+  if (view === 'add') return shell(
     <><Bar account={account} /><AddClient onAdded={added} onCancel={() => (clientId == null ? setView(null) : choose(clientId))} /></>
   );
-  if (clientId == null) return (
+  if (clientId == null) return shell(
     <><Bar account={account} />
       <main className="px-6 py-16 flex justify-center">
         <div className="card max-w-md p-6 space-y-4 text-center">
@@ -308,18 +314,18 @@ export default function App() {
       </main>
     </>
   );
-  if (view === 'people') return (
+  if (view === 'people') return shell(
     <><Bar account={account} />
       <People client={account.client} />
       <p className="text-center"><button type="button" className={pill} onClick={() => setView(null)}>Back to the cases</button></p>
     </>
   );
-  if (view === 'files') return (
+  if (view === 'files') return shell(
     <><Bar account={account} />
       <ClientFiles client={account.client}
                    onChanged={(c) => { setClients(clients.map((x) => (x.id === c.id ? { ...x, ...c } : x))); setVersion(version + 1); }}
                    onOpen={() => setView(null)} />
     </>
   );
-  return <Workspace key={`${clientId}-${version}`} account={account} />;
+  return shell(<Workspace key={`${clientId}-${version}`} account={account} />);
 }

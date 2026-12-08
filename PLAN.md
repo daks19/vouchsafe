@@ -130,6 +130,13 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-08 (app shell and page registry) · Shai
+
+- `frontend/src/pages.js` (a new page is one line), `components/Shell.jsx` (left menu, Ctrl K page search, tab title and
+  heading focus on page change), `route.js` (`node src/route.test.mjs`), `ui/PageHeader.jsx`. Projector fixes from #53
+  carried over without its paper look; the pinned action buttons are left to the Cases page work.
+- Stacked on #58 (Today). **Next:** Cases page (`dakshan/cases-page`); design tokens and shared table parts after.
+
 ### 2026-12-08 (Today page: rebased onto main) · Shai
 
 - Rebased onto main after #54–#56. In the demo, Today's case links and *Sample shop's cases* now open the sample
