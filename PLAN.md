@@ -130,6 +130,16 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-08 (foundation, backend modules, data pages) · Shai
+
+- Shared `DataTable` (search, sort, CSV, Print), `SidePanel`, `RuleForm`; Noto Sans per script; recorded translations
+  in the offline demo. Backend: `rules_api`, `reconcile_api` (with IMS board), `suppliers_api`, `deadlines_api`,
+  `audit_api`, `conversations_api`; new card `gst.late_fee`. Pages for each in the menu.
+- **Needs CA check:** `gst.late_fee`, what "partly matched" means, IMS board, return pack, 37A and notices.
+  **Needs native-speaker check:** recorded Tamil, Hindi, Kannada. **Tone check:** vendor chase page.
+- **Not built:** row selection and bulk actions, server pagination, Impact and Settings pages, People and Proof as
+  pages, messaging a vendor from the chase list (messages stay on the case), axe scan.
+
 ### 2026-12-08 (Owner view) · Shai
 
 - `owner.py` + `owner_lines.json`, `GET /api/owner`, `/api/owner/speak` (live only), `pages/OwnerView.jsx` at `#owner`.

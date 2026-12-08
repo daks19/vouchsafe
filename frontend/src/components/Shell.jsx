@@ -37,7 +37,7 @@ export default function Shell({ pages, current, children }) {
 
   return (
     <div className="min-[1100px]:grid min-[1100px]:grid-cols-[12rem_minmax(0,1fr)]">
-      <nav aria-label="Pages" className="no-print flex items-center gap-1 overflow-x-auto border-b border-gray-200 bg-white p-2 min-[1100px]:sticky min-[1100px]:top-0 min-[1100px]:h-screen min-[1100px]:flex-col min-[1100px]:items-stretch min-[1100px]:border-b-0 min-[1100px]:border-r min-[1100px]:p-3">
+      <nav aria-label="Pages" className="no-print relative flex items-center gap-1 overflow-x-auto border-b border-gray-200 bg-white p-2 min-[1100px]:sticky min-[1100px]:top-0 min-[1100px]:h-screen min-[1100px]:overflow-y-auto min-[1100px]:flex-col min-[1100px]:items-stretch min-[1100px]:border-b-0 min-[1100px]:border-r min-[1100px]:p-3">
         {groups.map((g) => (
           <React.Fragment key={g}>
             <p className="hidden px-3 pb-1 pt-3 text-xs font-semibold text-gray-500 min-[1100px]:block">{g}</p>
@@ -45,7 +45,7 @@ export default function Shell({ pages, current, children }) {
           </React.Fragment>
         ))}
         <button type="button" onClick={open} aria-keyshortcuts="Control+K"
-                className={`${link} ml-auto border border-gray-300 text-gray-600 hover:bg-gray-50 min-[1100px]:ml-0 min-[1100px]:mt-auto`}>
+                className={`${link} order-first border border-gray-300 text-gray-600 hover:bg-gray-50 min-[1100px]:order-none min-[1100px]:mt-auto`}>
           <Search aria-hidden="true" className="h-4 w-4" /><span className="sr-only min-[640px]:not-sr-only">Search</span> <kbd className="ml-auto hidden text-xs text-gray-500 min-[1100px]:inline">Ctrl K</kbd>
         </button>
       </nav>

@@ -12,8 +12,10 @@ Every portal call, message and reply here is SIMULATED; the data is fictional.
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from datetime import date
+from pathlib import Path
 
 import httpx
 from fastapi.testclient import TestClient
@@ -65,7 +67,13 @@ DEMO_CHOICE = ("pending", "collect_proof", "closed")  # the CA's pick in a scrip
 DEMO_REASON = "Demo: closed by the CA."
 
 
+# English message -> recorded live translations (docs/native-check-texts.md); needs a native-speaker check
+RECORDED = json.loads(Path(__file__).with_name("demo_translations.json").read_text(encoding="utf-8"))
+
+
 def offline_translate(text: str, lang: str) -> str:
+    if found := RECORDED.get(text, {}).get(lang):
+        return found
     raise LLMError("offline run; --live sends it translated")
 
 

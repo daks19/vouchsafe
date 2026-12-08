@@ -5,6 +5,7 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Added
+- **Data pages**: Portfolio, Reconciliation, Still missing, IMS board (push is simulated), Vendor chase, Return pack, Deadlines with calendar file and late-fee calculator, 37A and notice checks, E-way bill checks, Conversations, Audit trail with Verify. Lists have search, sorting, CSV and Print. The offline demo shows the recorded Tamil, Hindi and Kannada.
 - **Owner view** (`#owner`): the shop owner's phone screen in the language they pick: next return due, bills held back, credit not claimed, messages waiting for their yes with big Send / Don't send, and the read-back. Every figure is computed; a translation must carry the same numbers or the card stays English.
 - **Cases page** shows the issue in plain words, who acts next and one main button; rules, hashes and long texts sit behind *Details*. Changes are announced to screen readers. The demo guide no longer reads as if a step already happened.
 - **Page menu**: Today and Cases in a left menu (a row on phones) with Ctrl K page search. Pages are listed once in `frontend/src/pages.js`. The case list starts higher on a projector.

@@ -1,0 +1,44 @@
+"""The data pages' backend: figures from the files and rule cards; IMS needs a reason and a push."""
+
+from fastapi.testclient import TestClient
+
+from gstagent import audit_api, dashboard
+
+
+def test_reconcile_suppliers_deadlines_rules():
+    with TestClient(dashboard.make_app()) as c:
+        rows = c.get("/api/reconcile").json()["rows"]
+        assert {"matched", "missing_in_2b", "missing_in_books"} <= {r["status"] for r in rows}
+        assert any(r["case_id"] for r in rows)
+        top = c.get("/api/suppliers").json()["suppliers"][0]
+        assert float(top["at_risk"]) > 0
+        due = c.get("/api/deadlines").json()["rows"]
+        assert due == sorted(due, key=lambda r: r["due"]) and due
+        assert c.get("/api/deadlines.ics").text.startswith("BEGIN:VCALENDAR")
+        assert "gst.late_fee" in {r["id"] for r in c.get("/api/rules").json()["rules"]}
+        fee = c.post("/api/rules/gst.late_fee", json={"inputs": {"days_late": "10", "nil_return": False,
+                     "turnover": "9000000", "cash_tax": "10000"}}).json()
+        assert fee["value"] == {"late_fee": "500", "interest": "49.32"}
+        assert c.post("/api/rules/gst.late_fee", json={"inputs": {}}).status_code == 422
+        assert c.post("/api/rules/no.such", json={}).status_code == 404
+
+
+def test_ims_needs_a_reason_and_only_push_changes_the_portal():
+    with TestClient(dashboard.make_app()) as c:
+        row = c.get("/api/ims").json()["rows"][0]
+        assert c.post("/api/ims", json={"key": row["key"], "action": "REJECTED"}).status_code == 422
+        queued = c.post("/api/ims", json={"key": row["key"], "action": "PENDING", "reason": "goods not seen"}).json()
+        first = next(r for r in queued["rows"] if r["key"] == row["key"])
+        assert first["queue"] == "ready" and first["action"] == row["action"]
+        pushed = c.post("/api/ims/push").json()
+        first = next(r for r in pushed["rows"] if r["key"] == row["key"])
+        assert first["queue"] == "pushed" and first["action"] == "PENDING"
+
+
+def test_audit_chain_notices_an_edit_and_conversations_record_sends():
+    with TestClient(dashboard.make_app()) as c:
+        a = c.get("/api/audit").json()
+        assert audit_api.verify(a["events"], a["fingerprint"])["ok"]
+        a["events"][0]["summary"] = "edited"
+        assert c.post("/api/audit/verify", json=a).json() == {"ok": False, "first_bad": 0}
+        assert c.get("/api/conversations").json()["messages"] == []  # nothing is sent before an approval

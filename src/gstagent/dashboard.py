@@ -31,6 +31,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
 
+from gstagent import audit_api, conversations_api, deadlines_api, reconcile_api, rules_api, suppliers_api
 from gstagent import ca_queue, data, extract, language, llm, meter, owner, portfolio, readback
 from gstagent import today as today_page
 from gstagent.agent import cases as agent_cases, demo, reply
@@ -82,6 +83,22 @@ def replay_sample(image: bytes, media_type: str) -> str:
 def shop_only(send: Callable[[dict], str]) -> Callable[[dict], str]:
     """Only the shop's messages (W1, sent with a voice note) go out for real; supplier messages stay simulated."""
     return lambda item: send(item) if item.get("voice") else "simulated channel (one phone on stage)"
+
+
+class RuleInputs(BaseModel):
+    inputs: dict = {}
+    on: date | None = None
+
+
+class ImsDecision(BaseModel):
+    key: str
+    action: str
+    reason: str = ""
+
+
+class AuditCopy(BaseModel):
+    events: list[dict]
+    fingerprint: str
 
 
 class Approval(BaseModel):
@@ -208,6 +225,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         s["voice"], s["last_error"], s["seen"], s["notes"] = {}, None, [], {}  # notes: dashboard events per case
         s["readback"], s["confirmed"] = None, None  # last read-back shown; the hash the owner said yes to
         s["readback_sent"] = None  # (hash, how) of the read-back last sent to the owner's phone
+        s["ims_queue"] = {}  # key -> the CA's IMS choice, waiting to be pushed
         s["asked"] = {}  # token -> (case id, approval hash): a draft sent to the owner's phone for their tap
         for c in s["cases"].values():
             s["agent"].open(c)
@@ -653,6 +671,108 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         except live.ERRORS as e:
             raise HTTPException(502, f"Could not read it aloud: {e}") from None
         return Response(audio, media_type="audio/ogg")
+
+    def snapshot():
+        """The files and cases as they stand now, for the data pages (call under the lock)."""
+        books = shop.books() + s["seen"]
+        records = data.portal_records_from_2b(shop.gstr2b())
+        matches = reconcile(books, records, RULES, agent_cases.period_start(shop.period))
+        views = {cid: view(cid) for cid in s["cases"]}
+        return books, records, matches, views
+
+    def today_here() -> date:
+        return shop.today if mode == "demo" else date.today()
+
+    def recon_rows() -> list[dict]:
+        books, records, matches, _ = snapshot()
+        return reconcile_api.rows(books, records, matches, s["cases"])
+
+    @app.get("/api/rules")
+    def get_rules():
+        return {"rules": rules_api.listing(today_here())}
+
+    @app.post("/api/rules/{rule_id}")
+    def run_rule(rule_id: str, body: RuleInputs):
+        return rules_api.evaluate(rule_id, body.on or today_here(), body.inputs)
+
+    @app.get("/api/reconcile")
+    def get_reconcile():
+        with lock:
+            books, _, matches, _ = snapshot()
+            return {"period": shop.period, "rows": recon_rows(), "itc": reconcile_api.itc_table(books, matches)}
+
+    def ims_state() -> dict:
+        records = data.portal_records_from_2b(shop.gstr2b())
+        r = portal.get("/mock-gstn/ims", params={"gstin": shop.profile.gstin, "rtnprd": shop.period})
+        r.raise_for_status()
+        return {"_simulated": True, "rows": reconcile_api.ims_rows(r.json()["records"], records, s["ims_queue"])}
+
+    @app.get("/api/ims")
+    def get_ims():
+        with lock:
+            return ims_state()
+
+    @app.post("/api/ims")
+    def decide_ims(body: ImsDecision):
+        """The CA's choice, queued. Nothing reaches the (simulated) portal until Push."""
+        with lock:
+            p = next((p for p in data.portal_records_from_2b(shop.gstr2b()) if f"{p.ctin}|{p.inum}" == body.key), None)
+            if not p:
+                raise HTTPException(404, "That record is not in IMS for this period.")
+            if why := reconcile_api.check_decision(p, body.action, body.reason, agent_cases.period_start(shop.period)):
+                raise HTTPException(422, why)
+            s["ims_queue"][body.key] = {"action": body.action, "reason": body.reason.strip(), "state": "ready"}
+            return ims_state()
+
+    @app.post("/api/ims/push")
+    def push_ims():
+        with lock:
+            for k, q in s["ims_queue"].items():
+                if q["state"] == "pushed":
+                    continue
+                ctin, inum = k.split("|", 1)
+                r = portal.post("/mock-gstn/ims/save", json={"gstin": shop.profile.gstin, "rtnprd": shop.period,
+                                "actions": [{"ctin": ctin, "inum": inum, "action": q["action"]}]})
+                q.update({"state": "pushed", "error": None} if r.is_success
+                         else {"state": "failed", "error": f"The portal refused it ({r.status_code})."})
+            return ims_state()
+
+    @app.get("/api/suppliers")
+    def get_suppliers():
+        with lock:
+            rows = recon_rows()
+            names = {cid: c["facts"].get("supplier", "") for cid, c in s["cases"].items()}
+            return {"suppliers": suppliers_api.vendors(rows, names, s["cases"], {c: view(c) for c in s["cases"]})}
+
+    def due_rows() -> list[dict]:
+        p = shop.profile
+        return deadlines_api.upcoming(shop.period, p.scheme.value, p.state_code, today_here())
+
+    @app.get("/api/deadlines")
+    def get_deadlines():
+        return {"today": today_here().isoformat(), "rows": due_rows()}
+
+    @app.get("/api/deadlines.ics")
+    def get_ics():
+        text = deadlines_api.ics(due_rows(), shop.profile.trade_name or shop.profile.legal_name)
+        return Response(text, media_type="text/calendar",
+                        headers={"Content-Disposition": 'attachment; filename="gst-deadlines.ics"'})
+
+    @app.get("/api/audit")
+    def get_audit():
+        with lock:
+            return audit_api.chain({c: view(c)["timeline"] + s["notes"].get(c, []) for c in s["cases"]})
+
+    @app.post("/api/audit/verify")
+    def verify_audit(body: AuditCopy):
+        return audit_api.verify(body.events, body.fingerprint)
+
+    @app.get("/api/conversations")
+    def get_conversations():
+        with lock:
+            people = {cid: (c["facts"].get("receiver") or c["facts"].get("supplier") or "",
+                            c.get("lang") or lang) for cid, c in s["cases"].items()}
+            return {"messages": conversations_api.messages({c: view(c) for c in s["cases"]}, people)}
 
     app.get("/api/proof")(proof)
 
