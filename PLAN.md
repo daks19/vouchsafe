@@ -130,6 +130,13 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-08 (CA portfolio data, redesign step 2) · Dakshan
+
+- `portfolio.py` + `GET /api/portfolio` (demo and real mode) and `data/synthetic/portfolio.json` (14 fictional
+  clients). `deadlines()` now uses `portfolio.gstr3b_due`, so the GSTR-3B date logic lives once. 423 tests.
+- No screen yet: the portfolio page waits for Dakshan's design brief (a ChatGPT description of recorded UI clips).
+  Shai is building an assistant bot; this change keeps to its own module to stay clear of it.
+
 ### 2026-12-08 (keep the public demo awake) · Dakshan
 
 - `.github/workflows/keep-demo-awake.yml` opens https://vouchsafe-demo.onrender.com every 10 minutes (a first visit

@@ -31,7 +31,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
 
-from gstagent import ca_queue, data, extract, language, llm, meter, readback
+from gstagent import ca_queue, data, extract, language, llm, meter, portfolio, readback
 from gstagent.agent import cases as agent_cases, demo, reply
 from gstagent.rules.logic import rupees
 from gstagent.agent.graph import RULES, Agent, _dd, _event, ca_problem, filed_diffs, guard_demo
@@ -131,14 +131,10 @@ def deadlines(facts: dict, today, p=None) -> list[dict]:
     if not facts.get("invoice_date") or not facts.get("period"):
         return []
     p = p or data.load_profile()
-    mm, yyyy = int(facts["period"][:2]), int(facts["period"][2:])
-    if p.scheme.value == "regular_qrmp":
-        mm = -(-mm // 3) * 3  # the quarter's last month: its GSTR-3B covers the whole quarter
-    cal = RULES.evaluate("gst.filing_calendar", date(yyyy, mm, 1), scheme=p.scheme.value, state_code=p.state_code,
-                         period=f"{mm:02d}{yyyy}").value
     tl = RULES.evaluate("itc.time_limit_16_4", today, invoice_date=facts["invoice_date"], check_date=today,
                         filing_scheme=p.scheme.value, state_code=p.state_code).value
-    out = [("GSTR-3B for this period due", cal.get("gstr3b"), "gst.filing_calendar"),
+    out = [("GSTR-3B for this period due", portfolio.gstr3b_due(p.scheme.value, p.state_code, facts["period"]),
+            "gst.filing_calendar"),
            ("Last return that can claim this credit (s.16(4))", tl.get("claim_by") or tl["deadline"], "itc.time_limit_16_4")]
     return [{"label": label, "date": d.isoformat(), "days_left": (d - today).days, "rule": rule} for label, d, rule in out if d]
 
@@ -335,6 +331,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
     app.state.note = note
     app.state.lock = lock
     app.state.scenario = s
+    app.state.statuses = lambda: [status(cid, view(cid)) for cid in s["cases"]]  # for the CA's client list
     reset()
 
     @app.middleware("http")
@@ -350,6 +347,17 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
     @app.get("/api/clients")
     def clients():
         return [{"name": shop.profile.trade_name, "active": True}, *({"name": n, "active": False} for n in SAMPLES)]
+
+    @app.get("/api/portfolio")
+    def demo_portfolio():
+        """The demo CA's clients: the sample shop, live, and fictional others with fixed statuses."""
+        demo_only()
+        with lock:
+            mine = portfolio.row(shop.profile.trade_name or shop.profile.legal_name, app.state.statuses(),
+                                 shop.profile.scheme.value, shop.profile.state_code, shop.period, shop.today,
+                                 lang=lang, sample=False, open=True)
+        return {"today": shop.today.isoformat(),
+                "clients": portfolio.ranked([mine] + portfolio.sample_clients(shop.period, shop.today))}
 
     @app.get("/api/cases")
     def cases():
