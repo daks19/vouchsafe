@@ -130,9 +130,16 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-08 (keep the public demo awake) · Dakshan
+
+- `.github/workflows/keep-demo-awake.yml` opens https://vouchsafe-demo.onrender.com every 10 minutes (a first visit
+  took 53 s on 8 Dec). Runs only once merged to `main`; can also be started by hand from the Actions tab.
+- Unverified: that Render never sleeps between visits. A free Render workspace gets 750 hours a month, so keep the
+  demo as its only free always-on service.
+
 ### 2026-12-05 (a real month, done right) · Shai (with Claude)
 
-- Branch `shai/real-month` (not pushed). Fixes for what would break on a CA's real month, found by a code review:
+- Branch `shai/real-month` (draft PR #52). Fixes for what would break on a CA's real month, found by a code review:
   the number guard (translations never see figures; `Rs.83160`, `₹1 lakh` and a dropped amount are now caught);
   a real client's text reached the free AI tier through the People page (fixed: the paid-key check sits where a
   workspace is built); suppliers were chased before they were late and about other months' bills (now: only after
