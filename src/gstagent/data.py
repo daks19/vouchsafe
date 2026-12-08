@@ -73,12 +73,13 @@ def load_books(directory: Path = DEFAULT_DIR) -> list[BookEntry]:
                       source="tally_import") for i, r in enumerate(rows, 1)]
 
 
-def portal_records_from_2b(gstr2b: dict) -> list[PortalRecord]:
-    """Flatten GSP-shaped GSTR-2B JSON into PortalRecord rows."""
+def portal_records_from_2b(gstr2b: dict, amended: bool = False) -> list[PortalRecord]:
+    """Flatten GSP-shaped GSTR-2B JSON into PortalRecord rows. With `amended`, invoices a supplier corrected
+    (the b2ba section, as the corrected invoice) count too: a later month's GSTR-2B is where a fix shows up."""
     out = []
     docdata = gstr2b["data"]["docdata"]
-    for section, items_key, num_key, doc_type in (("b2b", "inv", "inum", DocType.INVOICE),
-                                                  ("cdnr", "nt", "ntnum", DocType.CREDIT_NOTE)):
+    sections = [("b2b", "inv", "inum", DocType.INVOICE), ("cdnr", "nt", "ntnum", DocType.CREDIT_NOTE)]
+    for section, items_key, num_key, doc_type in sections + ([("b2ba", "inv", "inum", DocType.INVOICE)] if amended else []):
         for sup in docdata.get(section, []):
             for d in sup[items_key]:
                 if "txval" not in d:  # the portal's own download puts the amounts in per-rate items
@@ -108,6 +109,12 @@ class Shop:
         self.period: str = self.scenario["period"]
         self.receiver: str = self.scenario["receiver"]
         self.cancelled = tuple(self.scenario.get("cancelled") or ())
+
+    @property
+    def cancellations(self) -> list[tuple[str, str]]:
+        """Suppliers whose registration was cancelled from a past date, (GSTIN, yyyy-mm-dd): the sample's scripted
+        one, and each one the CA reported from the GST portal (`cancelled_suppliers` in scenario.json)."""
+        return ([self.cancelled] if self.cancelled else []) + [tuple(c) for c in self.scenario.get("cancelled_suppliers", [])]
 
     @property
     def today(self):

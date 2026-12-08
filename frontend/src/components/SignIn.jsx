@@ -2,7 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { ArrowRight, BadgeCheck, Mic, ScanLine } from 'lucide-react';
 import { getMode, signIn, signUp } from '../api';
 
-const DEMO_URL = 'https://vouchsafe-demo.onrender.com';  // the public sample demo (offline, fictional data)
+// the sample demo (offline, fictional data): on your own machine, the local one at the demo's default port, so you
+// try this code, not the public demo's (main); run the product (--real) on another port then
+const LOCAL = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+const DEMO_URL = LOCAL ? `http://${window.location.hostname}:8000/#demo` : 'https://vouchsafe-demo.onrender.com';
 const POINTS = [
   [ScanLine, 'Bills checked against GSTR-2B', 'Bill photos and your purchase register are matched to the portal by tested rules. The AI reads; it never works out a number.'],
   [Mic, 'Asks the right person, in their language', 'Shop staff and suppliers get a voice note in their own language and simply answer out loud.'],

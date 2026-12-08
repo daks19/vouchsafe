@@ -30,8 +30,10 @@ def _state(outcome: str | None, default: str) -> str:
     return "your CA " + o.removeprefix("The CA ") if o.startswith("The CA ") else default
 
 
-def draft(period: str, matches: list[Match], bills: dict[str, BookEntry], cases: list[dict]) -> tuple[str, list]:
-    """English read-back and the facts its numbers come from. `cases`: each case's view plus its waiting state."""
+def draft(period: str, matches: list[Match], bills: dict[str, BookEntry], cases: list[dict],
+          skipped: list[dict] = ()) -> tuple[str, list]:
+    """English read-back and the facts its numbers come from. `cases`: each case's view plus its waiting state.
+    `skipped`: bills missing from this GSTR-2B that nobody is chasing yet (not late yet, or another month's)."""
     dup = {m.book_id for m in matches if m.status == MatchStatus.DUPLICATE_IN_BOOKS}
     exposed = {}  # W3 case -> bills of a cancelled supplier dated on or after the cancellation (photos included)
     for c in cases:
@@ -44,7 +46,11 @@ def draft(period: str, matches: list[Match], bills: dict[str, BookEntry], cases:
             exposed[c["case_id"]] = sorted(ids - dup)
     held = {i for ids in exposed.values() for i in ids}
     matched = {m.portal_key: m.book_id for m in matches if m.status == MatchStatus.MATCHED}
-    ok = [bills[m.book_id] for m in matches if m.status == MatchStatus.MATCHED and m.book_id not in held]
+    # rejected in IMS by the CA: never claimed, even if its bill turns up afterwards
+    rejected = {f"{c['facts']['ctin']}|{c['facts']['invoice_no']}" for c in cases
+                if c["workflow"] == "W1" and (c["outcome"] or "").startswith("The CA rejected")}
+    ok = [bills[m.book_id] for m in matches if m.status == MatchStatus.MATCHED and m.book_id not in held
+          and m.portal_key not in rejected]
     gst = sum((b.tax for b in ok), Decimal("0"))
     month = date(int(period[2:]), int(period[:2]), 1)
     facts: list = [len(ok), gst, month.year]
@@ -54,11 +60,13 @@ def draft(period: str, matches: list[Match], bills: dict[str, BookEntry], cases:
     later, held_lines = [], []
     for c in cases:
         f, out = c["facts"], c["outcome"]
-        if c["workflow"] == "W1" and f"{f['ctin']}|{f['invoice_no']}" in matched:
+        k = f"{f['ctin']}|{f['invoice_no']}" if c["workflow"] == "W1" else None
+        if k in matched and k not in rejected:
             continue  # its bill came in later: counted with the bills that match, or with the cancelled supplier's
         if c["workflow"] == "W1":
-            held_lines.append(f"- {f['supplier']} invoice {f['invoice_no']}, {rupees(Decimal(f['value']))}: on the GST "
-                              f"portal, but you have no bill. Not claimed; {_state(out, 'still being checked')}.")
+            why = "" if k in matched else "on the GST portal, but you have no bill. "
+            held_lines.append(f"- {f['supplier']} invoice {f['invoice_no']}, {rupees(Decimal(f['value']))}: {why}"
+                              f"Not claimed; {_state(out, 'still being checked')}.")
             facts += [f["invoice_no"], Decimal(f["value"])]
         elif c["workflow"] == "W2" and (out or "").startswith("Supplier fixed"):
             later.append(f"- {f['supplier']} invoice {f['invoice_no']}: GST {rupees(Decimal(f['tax']))}. The supplier "
@@ -78,6 +86,12 @@ def draft(period: str, matches: list[Match], bills: dict[str, BookEntry], cases:
             held_lines.append(f"- {f['supplier']}: {len(ids)} bills, GST {rupees(tax)}. The supplier's "
                               f"registration was cancelled from an earlier date; {_state(out, 'your CA decides, using the evidence pack')}.")
             facts += [len(ids), tax]
+    waiting = {s["bill_id"] for s in skipped} & bills.keys() - dup - held  # not in this GSTR-2B, not chased yet
+    if waiting:
+        tax = sum((bills[i].tax for i in waiting), Decimal("0"))
+        held_lines.append(f"- {len(waiting)} other bill{'s' if len(waiting) > 1 else ''}, GST {rupees(tax)}: their "
+                          "suppliers haven't reported them for this month, so they aren't claimed now. Your CA has the list.")
+        facts += [len(waiting), tax]
     if held_lines:
         lines += ["Not claimed for now:", *held_lines]
     if later:

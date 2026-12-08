@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { CheckCircle2, FileUp } from 'lucide-react';
-import { addClient, uploadClientFile } from '../api';
+import { addClient, reportCancelled, uploadClientFile } from '../api';
 import { LANGUAGE } from '../status';
 
 const button = 'inline-flex items-center gap-1.5 rounded-lg bg-accent-600 px-4 py-2 text-sm font-semibold text-white hover:bg-accent-700 disabled:opacity-50';
@@ -8,7 +8,7 @@ const SCHEMES = { regular_monthly: 'Regular, monthly returns', regular_qrmp: 'Re
 
 // A new client: their business details. Their files are uploaded on the next screen.
 export function AddClient({ onAdded, onCancel }) {
-  const [f, setF] = useState({ trade_name: '', gstin: '', month: '', language: 'hi-IN', receiver: '', scheme: 'regular_monthly' });
+  const [f, setF] = useState({ trade_name: '', gstin: '', month: '', language: '', receiver: '', scheme: 'regular_monthly' });
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
@@ -53,7 +53,8 @@ export function AddClient({ onAdded, onCancel }) {
           <input className="form-input-base mt-1 w-full" required placeholder="e.g. Ravi (store keeper)" value={f.receiver} onChange={set('receiver')} />
         </label>
         <label className={label}>Language they speak
-          <select className="form-input-base mt-1 w-full" value={f.language} onChange={set('language')}>
+          <select className="form-input-base mt-1 w-full" required value={f.language} onChange={set('language')}>
+            <option value="" disabled>Pick their language</option>
             {Object.entries(LANGUAGE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
         </label>
@@ -102,6 +103,50 @@ function Upload({ client, kind, title, hint, accept, done, onUploaded }) {
   );
 }
 
+// A supplier the GST portal shows as cancelled from a past date: Vouchsafe opens a W3 case to keep the evidence.
+function CancelledSupplier({ client, onChanged }) {
+  const [f, setF] = useState({ gstin: '', effective_from: '' });
+  const [error, setError] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const submit = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      onChanged(await reportCancelled(client.id, { gstin: f.gstin.trim().toUpperCase(), effective_from: f.effective_from }));
+      setF({ gstin: '', effective_from: '' });
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const dd = (iso) => iso.split('-').reverse().join('-');
+  return (
+    <form className="rounded-xl border border-gray-200 p-4 space-y-2" onSubmit={submit}>
+      <p className="font-semibold text-gray-900">A supplier's registration was cancelled</p>
+      <p className="text-sm text-gray-600">If the GST portal shows a supplier's registration cancelled from a past date, enter it here. Vouchsafe opens a case for that supplier's bills from that date and lists the proof to keep.</p>
+      {client.cancelled?.length > 0 && (
+        <ul className="text-sm text-gray-700 list-disc pl-5">
+          {client.cancelled.map((c) => <li key={c.gstin}><span className="font-mono">{c.gstin}</span>, cancelled from {dd(c.effective_from)}</li>)}
+        </ul>
+      )}
+      <div className="grid gap-2 sm:grid-cols-2">
+        <label className="block text-sm font-semibold text-gray-700">Supplier's GSTIN
+          <input className="form-input-base mt-1 w-full font-mono uppercase" required maxLength={15} value={f.gstin}
+                 onChange={(e) => setF({ ...f, gstin: e.target.value })} />
+        </label>
+        <label className="block text-sm font-semibold text-gray-700">Cancelled from
+          <input className="form-input-base mt-1 w-full" type="date" required value={f.effective_from}
+                 onChange={(e) => setF({ ...f, effective_from: e.target.value })} />
+        </label>
+      </div>
+      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+      <button type="submit" className={button} disabled={busy}>{busy ? 'Working…' : 'Report it'}</button>
+    </form>
+  );
+}
+
 // A client's two files. Once both are in, Vouchsafe matches them and opens the cases.
 export function ClientFiles({ client, onChanged, onOpen }) {
   const mm = client.period ? `${client.period.slice(0, 2)}-${client.period.slice(2)}` : '';
@@ -115,6 +160,7 @@ export function ClientFiles({ client, onChanged, onOpen }) {
         <Upload client={client} kind="books" title="Purchase register (CSV)" accept=".csv,text/csv" done={client.files.books}
                 hint="Columns: supplier_gstin, supplier_name, invoice_no, invoice_date (dd-mm-yyyy), taxable_value, rate, igst, cgst, sgst, and optionally doc_type (INV, CRN, DBN) and supplier_filing (monthly or quarterly). A bill on several rows, one per rate, is read as one bill."
                 onUploaded={onChanged} />
+        {client.ready && <CancelledSupplier client={client} onChanged={onChanged} />}
         {client.ready && <button type="button" className={button} onClick={onOpen}>Open the cases</button>}
       </div>
     </main>

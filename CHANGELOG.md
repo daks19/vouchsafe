@@ -5,6 +5,9 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Added
+- **Report a cancelled supplier** (real mode, the client's Files screen): when the GST portal shows a supplier's
+  registration cancelled from a past date, the CA enters the GSTIN and the date; a W3 case opens for that client's
+  bills from that date, with the evidence pack. The history says who reported it. Several suppliers per client.
 - Going live: `deploy/compose.yml` runs the product on one server (app in real mode, Caddy for HTTPS, a daily backup keeping 14), with a step-by-step guide for an Oracle Cloud free VM in `docs/deploy.md`. `python -m gstagent.backup` archives the data folder (SQLite copied consistently while the server runs). The product may now run on a public address, but only with `SIGNUP_CODES` set (invite-only) and, with real AI or messages, `PAID_LLM=yes`; the public demo keeps refusing keys. Behind the proxy, sign-in cookies are marked Secure.
 - `GET /api/portfolio`: the CA's clients in one list, needing you first, then by GSTR-3B date (from `gst.filing_calendar`), with how many cases wait on the CA or owner, the shop and the supplier. The demo lists the live sample shop with 14 fictional clients across states and languages (`data/synthetic/portfolio.json`); real mode lists the CA's own clients and counts only those already opened, so listing never sends a real client's text to the AI. No screen yet: the look waits for the redesign brief.
 - Landing page for the public demo: what Vouchsafe does in ten seconds, a phone showing the same question to shop staff in English, Hindi, Tamil and Kannada (the recorded translations), every language by its own name, and the measured accuracy read live from `/api/proof`. **Open the demo** goes to the sample workspace (`#demo`); the back button returns.
@@ -152,6 +155,29 @@ All notable changes to this project. Newest first. Dates are when the work lande
   (`gemini-3.8-flash` → `gemini-3.6-flash` → `gemini-3.5-flash-lite`).
 
 ### Fixed
+- Real mode (found in a full month run on 8 Dec): a restart no longer loses bill photos (and the cases they opened,
+  even ones already messaged), case notes (a bill arriving, a supplier writing back, the owner asked on their phone)
+  or the owner's read-back confirmation; they are kept in `client-<id>.saved.json` next to the cases and go into the
+  backup. Before, a restart also changed a case's history fingerprint.
+- A reply the CA types in for the shop is marked in the case history with who typed it, so it never reads as the
+  shop's own words.
+- The read-back never counts an invoice the CA rejected in IMS, even when its bill photo turns up afterwards.
+- `/api/portfolio` (real mode) names each client as the CA added it (the sample says "(sample)") and counts every
+  client's days left from the same today.
+- Real mode: the banner no longer says "fictional data" for a real client; it says the portal is a mock and IMS
+  actions go on the real portal by hand. The demo and the sample client still say fictional data.
+- W2 amount mismatch: when the supplier corrects the amount through GSTR-1A, the corrected invoice in a later
+  month's GSTR-2B now closes the case ("Supplier fixed it", the credit in that month). Later months were only
+  checked for missing bills. Amended invoices (the `b2ba` section) are read in later months' GSTR-2B, and a later
+  GSTR-2B with only amendments is accepted on upload.
+- The read-back now tells the owner about bills nobody is chasing yet (missing from this GSTR-2B but not late, or
+  another month's): one line with how many and their GST, under "Not claimed for now". Before, they weren't mentioned.
+- IMS list: a W2 amount case now shows the invoice value the supplier filed (as GSTR-2B and IMS show it), not "—".
+  Cases opened before this change still show "—".
+- On your own machine, *Try the demo* on the product's sign-in page opens the local demo (port 8000) instead of the
+  public one, so you try the code you're running. A server keeps the public demo link.
+- W3 read the sample shop's bills for every client; it now reads the client's own register and bill photos.
+- Add a client: no language is picked in advance (it was Hindi); the CA picks the shop's own.
 - A broken invoice in an uploaded GSTR-2B gets a plain message, not Python's error text, and never crashes the upload.
 - The test suite passes on a machine with no `.env` (`test_a_public_host_refuses_live_mode` sets placeholder Telegram settings).
 - In product mode the phone panel and banner now say Telegram messages go to linked people, not "simulated" or "the demo chat".
