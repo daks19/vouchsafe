@@ -147,3 +147,10 @@ def test_the_demo_keeps_only_the_latest_bill_photos(monkeypatch):
         first, last = [b["photo_id"] for b in c.get("/api/bills").json()["bills"]][::-1]
         assert c.get(f"/api/bills/{first}/photo").status_code == 404 and not c.get(f"/api/bills/{first}").json()["photo"]
         assert c.get(f"/api/bills/{last}/photo").status_code == 200 and c.get(f"/api/bills/{last}").json()["photo"]
+
+
+def test_a_cancelled_suppliers_case_shows_on_their_page():
+    with TestClient(dashboard.make_app()) as c:
+        p = c.get("/api/suppliers/Chamundi Packaging").json()
+        w3 = next(x for x in p["open_cases"] if x["workflow"] == "W3")
+        assert w3["case_id"] == "W3:29CHCFC7955B1Z0" and w3["stake_label"] == "GST on exposed bills"
