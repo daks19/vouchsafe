@@ -63,11 +63,27 @@ def test_conversations_show_a_suppliers_reply():
 
 def test_return_pack_counts_the_same_bills_as_the_read_back():
     with TestClient(dashboard.make_app()) as c:
-        claimed, held = c.get("/api/reconcile").json()["itc"]
+        itc = {x["kind"]: x for x in c.get("/api/reconcile").json()["itc"]}
         text = c.get("/api/readback").json()["text_en"] or c.get("/api/readback").json()["text"]
-        assert f"{claimed['bills']} bills match" in text  # the cancelled supplier's bills are held in both
-        assert len(claimed["list"]) == claimed["bills"] and len(held["list"]) == held["bills"]
-        assert any(b["case_id"] and b["case_id"].startswith("W3:") for b in held["list"])  # each held bill opens its case
+        ready = itc["ready"]
+        assert f"{ready['bills']} bills match" in text  # the cancelled supplier's bills are held in both
+        assert sum(Decimal(ready[h]) for h in ("igst", "cgst", "sgst")) == Decimal("161970.50")
+        assert all(len(x["list"]) == x["bills"] for x in itc.values())
+        assert any(b["case_id"].startswith("W3:") for b in itc["cancelled"]["list"])  # each held bill opens its case
+
+
+def test_return_pack_shows_book_and_gstr2b_gst_and_what_is_held():
+    with TestClient(dashboard.make_app()) as c:
+        itc = c.get("/api/reconcile").json()["itc"]
+        assert [x["kind"] for x in itc] == ["ready", "as_filed", "not_reported", "amount_differs", "cancelled",
+                                           "duplicates", "portal_only"]
+        k = {x["kind"]: x for x in itc}
+        tsw = k["amount_differs"]["list"][0]
+        assert (tsw["invoice_no"], tsw["book_gst"], tsw["gstr2b_gst"], tsw["held"]) == ("TSW/1489", "9720.00", "8100.00", "1620.00")
+        assert (k["as_filed"]["gstr2b_gst"], k["as_filed"]["held"]) == ("8100.00", None)
+        assert (k["duplicates"]["list"][0]["invoice_no"], k["duplicates"]["held"]) == ("SGT/1088", None)
+        assert (k["portal_only"]["list"][0]["invoice_no"], k["portal_only"]["book_gst"]) == ("CP/7781", None)
+        assert sum(Decimal(k[x]["held"]) for x in ("not_reported", "amount_differs", "cancelled")) == Decimal("27477.00")
 
 
 def test_bill_inbox_lists_each_photo_with_its_outcome():
@@ -109,7 +125,9 @@ def test_impact_counts_from_the_cases_and_says_how():
     got = c.get("/api/impact").json()
     assert not got["real"] and "fictional" in got["source"]
     rows = {r["label"]: r for r in got["rows"]}
-    assert rows["Credit ready to claim"]["value"] == "₹1,61,970.50 on 31 bills"  # same as the read-back
+    assert rows["Ready to claim"]["value"] == "₹1,61,970.50 on 31 bills"  # same as the read-back
+    assert rows["GST at stake on open cases"]["value"] == f"{c.get('/api/cases').json()['at_stake']} on 6 cases"
+    assert "₹27,477 on 7 bills" in rows["GST at stake on open cases"]["method"]
     assert rows["Bills checked against GSTR-2B"]["n"] == 39 and rows["Follow-ups opened"]["value"] == f"{got['cases']} cases"
     assert all(r["method"] and isinstance(r["n"], int) for r in got["rows"])
 

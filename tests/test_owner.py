@@ -48,3 +48,14 @@ def test_owner_view_opens_in_the_owners_own_language():
     with TestClient(dashboard.make_app(lang="mr-IN")) as c:
         assert c.get("/api/owner").json()["lang"] == "mr-IN"  # not English: the page shows what the server sends
         assert c.get("/api/owner?lang=hi-IN").json()["lang"] == "hi-IN"
+
+
+def test_held_back_counts_book_bills_only_and_the_portal_invoice_stands_apart():
+    c = TestClient(dashboard.make_app(lang="ta-IN"))
+    en = {x["id"]: x for x in c.get("/api/owner?lang=en-IN").json()["cards"]}
+    assert en["held"]["lines"][0] == "Bills held back, not claimed for now: 7."
+    assert not any("GST portal" in line for line in en["held"]["lines"])
+    assert en["no_bill"]["lines"] == ["On the GST portal, but you have no bill: 1."]
+    assert en["money"]["lines"][0].startswith("GST credit not claimed for now: ₹27,477.")
+    ta = {x["id"]: x for x in c.get("/api/owner?lang=ta-IN").json()["cards"]}
+    assert ta["held"]["lang"] == ta["no_bill"]["lang"] == "ta-IN"  # recorded lines: no English fallback

@@ -5,7 +5,6 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 
-from gstagent import readback
 from gstagent.agent.graph import RULES
 from gstagent.matcher import AMOUNT_TOLERANCE, key, norm_inv
 from gstagent.models import BookEntry, Match, MatchStatus, PortalRecord
@@ -84,22 +83,35 @@ def check_decision(p: PortalRecord, action: str, reason: str, on: date) -> str |
     return None if r.value["allowed"] else r.explanation
 
 
-def itc_table(books: list[BookEntry], matches: list[Match], views: list[dict]) -> list[dict]:
-    """The books' GST by tax head: the bills the read-back counts as matching, and the rest, each with its bills.
-    `views`: each case's view, as for the read-back, so the two never disagree."""
-    by_id = {b.id: b for b in books}
-    ok, held = readback.items(matches, by_id, views)
-    ok_ids = {b.id for b in ok}
-    rest = [by_id[m.book_id] for m in matches if m.book_id and m.book_id not in ok_ids]
-    w3 = {i: it["case"]["case_id"] for it in held if it["kind"] == "cancelled" for i in it["ids"]}
-    cases = {v["case_id"] for v in views}
+# The Return pack's lines: what goes into GSTR-3B, then everything not in that figure and why (gstagent.credit).
+ITC_LINES = {
+    "ready": ("Ready to claim", "Matches GSTR-2B and no open case holds it back. Your CA checks before claiming."),
+    "as_filed": ("Claimable as filed", "The supplier reported a different amount. The GST in GSTR-2B can be claimed "
+                 "(rule itc.amount_mismatch); your CA decides."),
+    "not_reported": ("Held back: not reported yet", "The supplier has not reported the bill in GSTR-2B. "
+                     "It can be claimed once they do."),
+    "amount_differs": ("Held back: a different amount", "The difference waits for the supplier's correction."),
+    "cancelled": ("Held back: registration cancelled", "The supplier's registration was cancelled from an earlier "
+                  "date. Your CA decides, using the evidence pack."),
+    "duplicates": ("Duplicate entry", "The same bill is in the books twice. The copy is never claimed."),
+    "portal_only": ("On the portal, no bill", "In GSTR-2B, but the shop has no bill, so it is not in the books. "
+                    "Not claimed."),
+    "later": ("Comes in a later month", "The supplier corrected it; the credit lands in a later month."),
+}
 
-    def bill(b: BookEntry) -> dict:
-        case = f"W2:{b.id}" if f"W2:{b.id}" in cases else w3.get(b.id)
-        return {"supplier": b.supplier_name, "invoice_no": b.invoice_no, "date": b.invoice_date.isoformat(),
-                "tax": str(b.tax), "case_id": case}
-    return [{"line": line, "bills": len(bills), **{h: str(sum((getattr(b, h) for b in bills), Decimal("0")))
-                                                   for h in ("igst", "cgst", "sgst")},
-             "list": [bill(b) for b in bills]}
-            for line, bills in (("Bills matched with GSTR-2B (CA checks before claiming)", ok),
-                                ("Bills not claimed for now (see Still missing)", rest))]
+
+def itc_table(b: dict) -> list[dict]:
+    """`b`: `credit.breakdown(...)`. One line per kind that has bills; money as Decimal (the API sends text)."""
+    def line(kind: str, bucket: dict, held: bool = True) -> dict:
+        lst = bucket["list"]
+        title, why = ITC_LINES[kind]
+        total = lambda k: sum((x[k] for x in lst if x[k] is not None), Decimal("0")) if any(x[k] is not None for x in lst) else None
+        return {"kind": kind, "line": title, "why": why, "bills": len(lst), "igst": None, "cgst": None, "sgst": None,
+                "book_gst": total("book_gst"), "gstr2b_gst": total("gstr2b_gst"),
+                "held": total("held") if held else None, "list": lst}
+    out = [{**line("ready", b["ready"], held=False), **{h: b["ready"][h] for h in ("igst", "cgst", "sgst")}}]
+    if b["as_filed"]["bills"]:
+        out.append({**line("as_filed", b["as_filed"], held=False), "gstr2b_gst": b["as_filed"]["gst"]})
+    out += [line(k["kind"], k) for k in b["held"]["by_kind"]]
+    out += [line(k, b[k], held=k != "duplicates") for k in ("duplicates", "portal_only", "later") if b[k]["bills"]]
+    return out

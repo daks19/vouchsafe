@@ -4,6 +4,16 @@ All notable changes to this project. Newest first. Dates are when the work lande
 
 ## [Unreleased]
 
+### Changed
+- **One name and one figure for each money total** (`gstagent/credit.py`, `GET /api/money`). Before, "8 bills held"
+  meant different bills on the Owner view and the Return pack, and Cases and Impact gave different "at risk" totals.
+  Now: *Ready to claim* ₹1,61,970.50 on 31 bills; *Claimable as filed* ₹8,100 (TSW/1489, GSTR-2B's figure on a bill
+  with a different amount; the CA decides, new rule card `itc.amount_mismatch@1`); *Held back* ₹27,477 on 7 bills;
+  *On the portal, no bill* ₹11,160; *Duplicate entry* ₹3,285; *GST at stake on open cases* ₹38,637 (held back plus
+  portal invoices with no bill). The Return pack lists each with book GST, GSTR-2B GST and held amount side by side;
+  Reconciliation adds a Held back column; the owner's held card counts 7 book bills, with the portal invoice on its own
+  card; Cases, Impact and Ask name the same totals. Amounts on the data pages show two paise digits (₹41,439.50).
+
 ### Added
 - **Loading lists**: a list that is still loading shows four placeholder rows with a slow sheen instead of the word
   *Loading…* (screen readers still hear "Loading…").

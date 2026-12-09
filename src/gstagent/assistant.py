@@ -104,6 +104,8 @@ def _figures(ctx: dict) -> list:
     out += [x for m in ctx["missing"] for x in (m["invoice_no"], m["tax"])]
     mine = sum(1 for c in ctx["cases"] if c["status"] in YOU)
     out += [mine, max(mine - 5, 0), sum(1 for c in ctx["cases"] if c["stake"] is not None)]
+    for part in (ctx.get("parts") or {}).values():
+        out += [part["gst"], part["bills"]]
     out += ["GSTR-2B", "GSTR-3B", "CMP-08"]  # form names the answers use
     if ctx["due"]:
         out += [ctx["due"][0], _dmy(ctx["due"][1]), abs((ctx["due"][1] - ctx["today"]).days)]
@@ -122,8 +124,14 @@ def _open_total(ctx, _):
     open_ = [c for c in ctx["cases"] if c["stake"] is not None]
     if not open_:
         return "No open case has GST at stake right now.", [{"label": "Cases", "href": "#cases"}]
-    return (f"{rupees(ctx['at_stake'])} of GST credit is in question on {_n(len(open_), 'open case')}.",
-            [{"label": "Cases", "href": "#cases"}])
+    text = f"{rupees(ctx['at_stake'])} of GST is at stake on {_n(len(open_), 'open case')}"
+    held, portal = (ctx["parts"] or {}).get("held"), (ctx["parts"] or {}).get("portal_only")
+    said = [f"{rupees(held['gst'])} held back on {_n(held['bills'], 'bill')}" if held and held["bills"] else None,
+            f"{rupees(portal['gst'])} on {_n(portal['bills'], 'invoice')} on the portal with no shop bill"
+            if portal and portal["bills"] else None]
+    said = [x for x in said if x]
+    text += (": " + " and ".join(said) + "." if said else ".")
+    return text, [{"label": "Cases", "href": "#cases"}, {"label": "What these mean (Return pack)", "href": "#return-pack"}]
 
 
 def _claim(ctx, _):
@@ -186,11 +194,11 @@ WRITE = {"open_total": _open_total, "claim": _claim, "needs_me": _needs_me, "cas
 
 
 def context(period: str, today: date, cases: list[dict], claim: tuple[Decimal, int], missing: list[dict],
-            due: tuple[str, date] | None) -> dict:
+            due: tuple[str, date] | None, at_stake_parts: dict | None = None) -> dict:
     """What answers may use. `cases`: case_id, title, supplier, invoice_no, status, reason, href, and stake as
-    (label, Decimal) or None."""
+    (label, Decimal) or None. `at_stake_parts`: `credit.breakdown(...)["at_stake_parts"]`, what the total is made of."""
     rows = [{**c, "reason": re.sub(r" \(\+?\d[\d ]+\)", "", c["reason"]), "stake_label": c["stake"][0] if c["stake"] else None,
              "stake": c["stake"][1] if c["stake"] else None} for c in cases]
     return {"period": period, "today": today, "cases": rows, "claim_tax": claim[0], "claim_bills": claim[1],
             "at_stake": sum((c["stake"] for c in rows if c["stake"] is not None), Decimal("0")),
-            "missing": missing, "due": due}
+            "parts": at_stake_parts, "missing": missing, "due": due}

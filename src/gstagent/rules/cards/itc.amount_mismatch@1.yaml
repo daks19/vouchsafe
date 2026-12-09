@@ -1,0 +1,20 @@
+id: itc.amount_mismatch
+version: 1
+title: When the supplier reported a different amount, the credit GSTR-2B shows can be claimed; the rest waits
+effective_from: 2022-01-01
+selects_on: the first day of the tax period
+params: {}
+citations:
+  - "CGST Act s.16(2)(aa) (w.e.f. 01-01-2022): ITC only on invoice details furnished by the supplier and communicated in GSTR-2B"
+notes: >-
+  Claimable as filed is the lower of the bill's GST and the GST in GSTR-2B. The difference waits for the supplier's
+  correction (GSTR-1A, or an amendment in a later GSTR-1). Vouchsafe shows both figures; the CA decides what to claim
+  and nothing is claimed by this card.
+verify_before_release: true
+examples:
+  - {name: supplier reported less, as_of: 2026-10-01, inputs: {book_tax: "9720", gstr2b_tax: "8100"},
+     expect: {claim_as_filed: "8100", held: "1620"}}
+  - {name: supplier reported more, as_of: 2026-10-01, inputs: {book_tax: "8100", gstr2b_tax: "9720"},
+     expect: {claim_as_filed: "8100", held: "0"}}
+  - {name: same amount, as_of: 2026-10-01, inputs: {book_tax: "4320", gstr2b_tax: "4320"},
+     expect: {claim_as_filed: "4320", held: "0"}}

@@ -32,13 +32,13 @@ from fastapi.testclient import TestClient
 from pydantic import BaseModel, Field
 
 from gstagent import audit_api, conversations_api, deadlines_api, reconcile_api, rules_api, suppliers_api
-from gstagent import assistant, ca_queue, data, extract, gstin, guard, impact, language, llm, meter, owner, portfolio, readback
+from gstagent import assistant, ca_queue, credit, data, extract, gstin, guard, impact, language, llm, meter, owner, portfolio, readback
 from gstagent import today as today_page
 from gstagent.agent import cases as agent_cases, demo, reply
 from gstagent.rules.logic import rupees
 from gstagent.agent.graph import RULES, Agent, _dd, _event, ca_problem, filed_diffs, guard_demo
 from gstagent.channels import live, telegram, voice
-from gstagent.matcher import AMOUNT_TOLERANCE, norm_inv, reconcile
+from gstagent.matcher import AMOUNT_TOLERANCE, key, norm_inv, reconcile
 from gstagent.models import BookEntry, MatchStatus
 from gstagent.mock_gstn.app import app as mock_app
 from gstagent.validate import MIN_CONFIDENCE
@@ -461,19 +461,24 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
     @app.get("/api/cases")
     def cases():
         with lock:
-            rows, waiting = [], Decimal("0")
+            m, rows = money(), []
             for cid, c in s["cases"].items():
                 v = view(cid)
                 f = v["facts"] or c["facts"]
                 st = status(cid, v)
                 sk = None if st in ("resolved", "declined") else stake(c["workflow"], f)  # a closed case risks nothing
-                waiting += sk[1] if sk else 0
+                if sk and cid in m["stake_by_case"]:
+                    sk = (sk[0], m["stake_by_case"][cid])  # the same figure the totals add up (credit.py)
                 rows.append({"case_id": cid, "workflow": c["workflow"], "status": st, "outcome": v["outcome"],
                              "title": f"{f.get('supplier', f['ctin'])} {f.get('invoice_no', '')}".strip(),
                              "stake": {"label": sk[0], "amount": rupees(sk[1])} if sk else None})
             return {"cases": rows, "readiness": {"resolved": sum(r["status"] == "resolved" for r in rows),
                                                  "total": len(rows)},
-                    "at_stake": rupees(waiting) if waiting else None,
+                    "at_stake": rupees(m["at_stake"]) if m["at_stake"] else None,
+                    "at_stake_parts": {"held": rupees(p["held"]["gst"]), "held_bills": p["held"]["bills"],
+                                       "portal_only": rupees(p["portal_only"]["gst"]),
+                                       "portal_bills": p["portal_only"]["bills"], "cases": len(m["stake_by_case"])}
+                    if (p := m["at_stake_parts"]) and m["at_stake"] else None,
                     "not_chased": s["skipped"],
                     "channel": channel, "lang": lang, "mode": mode, "last_error": s["last_error"], "run": s["run"],
                     "llm": llm.LAST if real else None}
@@ -775,25 +780,35 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
     def today_here() -> date:
         return shop.today if mode == "demo" else date.today()
 
+    def money() -> dict:
+        """Every money total for the cases as they stand now: `credit.breakdown` (call under the lock)."""
+        books, records, matches, vs = snapshot()
+        views = [{**v, "facts": v["facts"] or s["cases"][cid]["facts"], "workflow": s["cases"][cid]["workflow"]}
+                 for cid, v in vs.items()]
+        open_ids = {cid for cid, v in vs.items() if status(cid, v) not in ("resolved", "declined")}
+        return credit.breakdown(matches, {b.id: b for b in books}, {key(p): p for p in records}, views,
+                                agent_cases.period_start(shop.period), open_ids)
+
     def ask_context() -> dict:
         """What Ask may answer from: this client's cases, claimable credit, missing bills and due date (under the lock)."""
         books, records, matches, vs = snapshot()
         views = [{**v, "facts": v["facts"] or s["cases"][cid]["facts"], "workflow": s["cases"][cid]["workflow"]}
                  for cid, v in vs.items()]
-        ok, _ = readback.items(matches, {b.id: b for b in books}, views)
-        rows = []
+        m, rows = money(), []
         for v in views:
             cid, f, st = v["case_id"], v["facts"], status(v["case_id"], v)
             closed = st in ("resolved", "declined")
             rows.append({"case_id": cid, "title": f"{f.get('supplier', f['ctin'])} {f.get('invoice_no', '')}".strip(),
                          "supplier": f.get("supplier"), "invoice_no": f.get("invoice_no"), "status": st,
                          "reason": (v["outcome"] or "Closed.") if closed else today_page.reason(v, st),
-                         "href": today_page.link(client_id, cid), "stake": None if closed else stake(v["workflow"], f)})
+                         "href": today_page.link(client_id, cid),
+                         "stake": None if closed or not (sk := stake(v["workflow"], f))
+                         else (sk[0], m["stake_by_case"].get(cid, sk[1]))})
         missing = [{"supplier": r["supplier"], "invoice_no": r["books"]["invoice_no"], "tax": Decimal(r["books"]["tax"]),
                     "case_id": r["case_id"]} for r in reconcile_api.rows(books, records, matches, s["cases"])
                    if r["status"] == MatchStatus.MISSING_IN_2B.value]
-        return assistant.context(shop.period, today_here(), rows, (sum((b.tax for b in ok), Decimal("0")), len(ok)),
-                                 missing, owner.return_due(shop.period, shop.profile))
+        return assistant.context(shop.period, today_here(), rows, (m["ready"]["gst"], m["ready"]["bills"]),
+                                 missing, owner.return_due(shop.period, shop.profile), m["at_stake_parts"])
 
     @app.post("/api/ask")
     def ask(body: Ask):
@@ -911,20 +926,24 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
     @app.get("/api/reconcile")
     def get_reconcile():
         with lock:
-            books, _, matches, _ = snapshot()
-            views = [{**(v := view(cid)), "facts": v["facts"] or c["facts"], "workflow": c["workflow"], "case_id": cid}
-                     for cid, c in s["cases"].items()]
             rows = recon_rows()
-            return {"period": shop.period, "rows": rows, "summary": reconcile_api.summary(rows), "itc": reconcile_api.itc_table(books, matches, views)}
+            return {"period": shop.period, "rows": rows, "summary": reconcile_api.summary(rows),
+                    "itc": credit.jsonable(reconcile_api.itc_table(money()))}
+
+    @app.get("/api/money")
+    def get_money():
+        """Every money total and the bills behind it (see `credit`): one name and one figure for each."""
+        with lock:
+            return credit.jsonable(money())
 
     @app.get("/api/impact")
     def get_impact():
         """What Vouchsafe did for this client's month, counted from the cases (the Impact page)."""
         with lock:
-            books, _, matches, vs = snapshot()
+            books, _, _, vs = snapshot()
             views = [{**v, "facts": v["facts"] or s["cases"][cid]["facts"], "workflow": s["cases"][cid]["workflow"]}
                      for cid, v in vs.items()]
-            return impact.build(shop.period, mode == "real", books, matches, views,
+            return impact.build(shop.period, mode == "real", books, money(), views,
                                 {cid: status(cid, v) for cid, v in vs.items()}, s["notes"])
 
     def ims_state() -> dict:

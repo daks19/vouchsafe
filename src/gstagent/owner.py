@@ -74,12 +74,16 @@ def status(period: str, matches: list, bills: dict, cases: list[dict], profile: 
         line = DUE.format(form, when, left) if left >= 0 else LATE.format(form, when, -left)
         cards.append(_card("due", [line], [form, when, abs(left)], figure=str(abs(left)), date=d.isoformat(),
                            late=left < 0))
-    held = [i for i in readback.items(matches, bills, cases)[1] if i["kind"] != "later"]
+    # held back: bills in the books a case holds; a portal invoice with no bill is not in the books (credit.py)
+    items = readback.items(matches, bills, cases)[1]
+    held = [i for i in items if i["kind"] not in ("later", "no_bill")]
     n = sum(i["bills"] for i in held)
-    why = {k: sum(i["bills"] for i in held if i["kind"] == k) for k in WHY}
+    why = {k: sum(i["bills"] for i in held if i["kind"] == k) for k in WHY if k != "no_bill"}
     cards.append(_card("held", [HELD.format(n), *(WHY[k].format(c) for k, c in why.items() if c)] if n else [NONE_HELD],
                        [n, *why.values()], figure=str(n)))
-    at_risk = sum((i["amount"] for i in held if i["kind"] != "no_bill"), Decimal("0"))  # W1: no bill, no claim
+    if no_bill := sum(i["bills"] for i in items if i["kind"] == "no_bill"):
+        cards.append(_card("no_bill", [WHY["no_bill"].format(no_bill)], [no_bill], figure=str(no_bill)))
+    at_risk = sum((i["amount"] for i in held), Decimal("0"))
     cards.append(_card("money", [MONEY.format(rupees(at_risk))] if at_risk else [NO_MONEY], [at_risk],
                        figure=str(at_risk), money=True))
     cards.append(_card("waiting", [WAITING.format(len(approvals))] if approvals else [NONE_WAITING], [len(approvals)],
