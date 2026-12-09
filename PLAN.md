@@ -130,6 +130,14 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-10 (fast first load) · Dakshan
+
+- The demo server keeps one practice copy built ahead (`make_spare` in `workspaces.py`, started from the lifespan
+  when `warm=True`); `/api/demo/start` hands it over and builds the next one `SPARE_AFTER` (90 s) later. Locally the
+  first visitor's Today: 0.02 s with the spare, 4.2 s without. New test counts builds to prove the spare is used.
+- **Unverified:** Render timings and memory with the extra copy (one more of about 17 MB). A visitor in the first
+  ~30 s after a deploy still waits while the spare finishes building.
+
 ### 2026-12-09 (fixes from ChatGPT's re-review) · Dakshan
 
 - ChatGPT re-reviewed the old single-shop build; its Portfolio crash and "14 vs 6" were already gone on main. Fixed

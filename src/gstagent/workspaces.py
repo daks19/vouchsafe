@@ -47,6 +47,7 @@ SCHEMES = ("regular_monthly", "regular_qrmp")
 MAX_PRACTICES = 12     # live copies at once, within the demo host's memory; when full, the least recently clicked goes
 IDLE = 2 * 3600        # a copy idle this long is dropped
 PER_IP = 10            # new copies one address may start in a day
+SPARE_AFTER = 90       # seconds after a visitor takes the spare copy before the next one is built
 FIXED = "The sample practice can't be changed."
 clock = time.time
 NO_PAID_KEY = ("This server has no paid AI key, and a real client's bills never go through a free AI tier. "
@@ -400,6 +401,8 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
+        if practice is not None and warm:  # the first visitor after a restart gets a copy already built
+            threading.Thread(target=make_spare, daemon=True).start()
         if channel == "telegram" and practice is not None:
             threading.Thread(target=tg.poll, args=(on_stage,), daemon=True).start()  # the demo chat only
         elif channel == "telegram":
@@ -439,15 +442,36 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
             # never "busy": when full, the copy clicked least recently makes room (its visitor gets a fresh one)
             by_click = sorted((u for u in visits if u not in old), key=lambda u: visits[u]["seen"])
             old += by_click[:max(0, len(by_click) - MAX_PRACTICES + 1)]
-            uid = store.add_visitor("Demo CA practice")
+            uid, spare["uid"] = spare["uid"], None  # the spare copy: built (or being built) before anyone asked
+            took_spare = uid is not None
+            uid = uid if took_spare else new_copy()
             visits[uid] = {"seen": now}
         for u in old:
             drop(u)
-        for spec in practice:
-            store.add_client(uid, spec["trade_name"], "sample" if "folder" in spec else f"practice:{spec['slug']}")
-        if warm:  # the first page then opens at once
+        if took_spare:
+            spare_ready.clear()
+            later = threading.Timer(SPARE_AFTER, make_spare)  # not at once: this visitor's first clicks come first
+            later.daemon = True
+            later.start()
+        elif warm:  # the first page then opens at once
             threading.Thread(target=warm_up, args=(uid,), daemon=True).start()
         return start_session(request, response, uid)
+
+    spare: dict = {"uid": None}  # a practice copy no visitor has yet
+    spare_ready = threading.Event()  # set once the spare's 15 clients are built
+
+    def new_copy() -> int:
+        uid = store.add_visitor("Demo CA practice")
+        for spec in practice:
+            store.add_client(uid, spec["trade_name"], "sample" if "folder" in spec else f"practice:{spec['slug']}")
+        return uid
+
+    def make_spare() -> None:
+        uid = new_copy()
+        with practice_lock:
+            spare["uid"] = uid
+        warm_up(uid)
+        spare_ready.set()
 
     def warm_up(uid: int) -> None:
         for c in store.clients_of(uid):
@@ -699,5 +723,6 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
 
     router.app = app  # for tests and the launcher
     router.store = store
+    router.spare_ready = spare_ready
     router.on_message = on_stage if practice is not None else on_message
     return router
