@@ -93,14 +93,14 @@ export default function Today({ demo }) {
       {error && <p role="alert" className="bg-red-50 px-6 py-2 text-sm text-red-700">{error}</p>}
 
       <main className="space-y-5 px-4 py-5 sm:px-6" aria-busy={!data}>
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <div className="stagger grid grid-cols-2 gap-3 md:grid-cols-4">
           <StatTile value={t?.needs_you ?? '–'} label="Needs you" tone="warning" strong {...tile('you')} />
           <StatTile value={t?.due_this_week ?? '–'} label="Due this week" tone="danger" {...tile('week')} />
           <StatTile value={t?.waiting_shop ?? '–'} label="Waiting on shop" tone="accent" {...tile('shop')} />
           <StatTile value={t?.waiting_supplier ?? '–'} label="Waiting on supplier" tone="neutral" {...tile('supplier')} />
         </div>
 
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="stagger grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
           <section className="card self-start overflow-hidden" aria-labelledby="queue-h">
             <h2 id="queue-h" className="border-b border-gray-100 px-5 py-3 text-base font-bold text-gray-900">
               {f.title} <span className="font-normal text-gray-600">({items.length + counted.reduce((n, c) => n + c.waiting[f.key], 0)})</span>
@@ -108,7 +108,7 @@ export default function Today({ demo }) {
             {!data ? <p className="px-5 py-6 text-sm text-gray-600">Loading…</p>
               : items.length + counted.length === 0
                 ? <p className="px-5 py-6 text-sm text-gray-700">{f.empty}{filter === 'week' && next && ` The next one is ${day(next.date)}, ${inDays(next.days_left)}.`}</p>
-                : <ul className="divide-y divide-gray-100">
+                : <ul className="stagger divide-y divide-gray-100">
                     {items.map((x) => (
                       <Row key={`${x.client_id}:${x.case_id}`} href={x.link} action="Open case"
                            title={`${x.client} · ${x.supplier ?? ''}${x.invoice_no ? ` ${x.invoice_no}` : ''}`}

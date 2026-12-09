@@ -18,7 +18,7 @@ export default function BarChart({ title, sub, rows, group, unit, onPick, picked
           {table ? 'Hide data table' : 'View data table'}
         </button>
       </div>
-      <ul className="space-y-2">
+      <ul className="stagger space-y-2">
         {rows.map((r) => {
           const bar = (
             <>
@@ -27,7 +27,7 @@ export default function BarChart({ title, sub, rows, group, unit, onPick, picked
               </span>
               <svg aria-hidden="true" className="mt-1 block h-3 w-full" preserveAspectRatio="none" viewBox="0 0 100 10">
                 <rect width="100" height="10" rx="2" className="fill-gray-100" />
-                <rect width={(100 * r.value) / max} height="10" rx="2" className={r.fill ?? 'fill-accent-600'} />
+                <rect width={(100 * r.value) / max} height="10" rx="2" className={`bar-grow ${r.fill ?? 'fill-accent-600'}`} />
               </svg>
             </>
           );

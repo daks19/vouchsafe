@@ -298,8 +298,21 @@ select.form-input-base {
   animation: sheen 1.4s linear infinite;
 }
 @keyframes sheen { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+/* a group (tiles, cards, chart rows) arrives one after another, 40ms apart: the eye reads it in order */
+.stagger > * { animation: fade-in-up 0.32s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.stagger > :nth-child(2) { animation-delay: 40ms; }
+.stagger > :nth-child(3) { animation-delay: 80ms; }
+.stagger > :nth-child(4) { animation-delay: 120ms; }
+.stagger > :nth-child(5) { animation-delay: 160ms; }
+.stagger > :nth-child(6) { animation-delay: 200ms; }
+.stagger > :nth-child(n+7) { animation-delay: 240ms; }
+/* a chart bar grows from zero to its count, so the size reads as an amount */
+.bar-grow { transform-box: fill-box; transform-origin: left center; animation: score-bar-in 0.7s cubic-bezier(0.16, 1, 0.3, 1) both; }
+/* table rows: a quiet tint under the pointer, so the eye keeps its line across wide tables */
+tbody tr { transition: background-color 120ms ease-out; }
+tbody tr:hover { background-color: rgba(47, 102, 144, 0.045); }
 @media (prefers-reduced-motion: reduce) {
-  .animate-fade-in-up, .animate-pop, .skeleton { animation: none; }
+  .animate-fade-in-up, .animate-pop, .skeleton, .stagger > *, .bar-grow { animation: none; }
 }
 
 @keyframes float-slow {

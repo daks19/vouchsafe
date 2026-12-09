@@ -33,7 +33,7 @@ function useData(path) {
 
 function Page({ title, sub, error, actions, children }) {
   return (
-    <main className="space-y-4 p-4 sm:p-6">
+    <main className="animate-fade-in-up space-y-4 p-4 sm:p-6">
       <h1 className="sr-only">{title}</h1>
       <PageHeader title={title} sub={sub}>{actions}</PageHeader>
       {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}
@@ -60,7 +60,7 @@ export function Portfolio({ demo }) {
   return (
     <Page title="Portfolio" sub={`Every client, who its cases wait on, and the GSTR-3B date.${demo ? ' Fictional clients.' : ''}`} error={error}>
       {t && (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="stagger grid grid-cols-2 gap-3 sm:grid-cols-4">
           <StatTile value={t.clients} label="Clients" />
           <StatTile value={t.need_you} label="Clients needing you" tone={t.need_you ? 'warning' : 'success'} />
           <StatTile value={t.overdue} label="GSTR-3B past due, cases open" tone={t.overdue ? 'danger' : 'success'} />
@@ -69,7 +69,7 @@ export function Portfolio({ demo }) {
       )}
       {t?.not_opened > 0 && <p className="text-sm text-gray-700">{t.not_opened} client{t.not_opened === 1 ? '' : 's'} not opened since the server started: open one to count its cases.</p>}
       {data && (
-        <div className="grid gap-3 lg:grid-cols-2">
+        <div className="stagger grid gap-3 lg:grid-cols-2">
           <BarChart title="Clients by priority" sub="Pick a bar to list those clients." group="Priority" unit="clients"
                     rows={data.by_priority.map((b) => ({ key: b.key, label: PRIORITY[b.key][0], value: b.count, fill: PRIORITY[b.key][1] }))}
                     picked={pick} onPick={setPick} />
@@ -213,7 +213,7 @@ function Supplier({ name }) {
           actions={<a className={`${btn} inline-flex items-center`} href="#suppliers">Back to vendor chase</a>}>
       {data && (
         <>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="stagger grid grid-cols-2 gap-3 sm:grid-cols-4">
             <StatTile value={data.in_books} label="Bills in the books" />
             <StatTile value={`${data.in_books_and_2b} of ${data.in_books}`} label="Also in GSTR-2B" tone={data.in_books_and_2b < data.in_books ? 'warning' : 'success'} />
             <StatTile value={data.open_cases.length} label="Open cases" tone="accent" />
@@ -222,7 +222,7 @@ function Supplier({ name }) {
           <section aria-labelledby="sup-cases" className="space-y-2">
             <h2 id="sup-cases" className="font-bold text-gray-900">Open cases</h2>
             {data.open_cases.length === 0 ? <p className="text-sm text-gray-700">No open case.{data.closed_cases > 0 && ` ${data.closed_cases} closed.`}</p> : (
-              <ul className="grid gap-2 sm:grid-cols-2">
+              <ul className="stagger grid gap-2 sm:grid-cols-2">
                 {data.open_cases.map((c) => (
                   <li key={c.case_id} className="card p-3 text-sm">
                     <p className="font-semibold text-gray-900">{WORKFLOW[c.workflow]?.label ?? c.workflow}</p>
@@ -296,7 +296,7 @@ function BillReview({ id }) {
     <Page title={`Bill ${id}`} sub="The photo beside what was read from it. Unclear fields stay blank: ask the shop for a clearer photo." error={error}
           actions={<a className={`${btn} inline-flex items-center`} href="#bills">Back to the bill inbox</a>}>
       {data && (
-        <div className="grid items-start gap-4 lg:grid-cols-2">
+        <div className="stagger grid items-start gap-4 lg:grid-cols-2">
           <figure className="card p-2 lg:sticky lg:top-2">
             {!data.photo ? <p className="p-4 text-sm text-gray-700">The photo is no longer kept: the demo keeps only the latest photos.</p>
               : data.media_type === 'application/pdf'
@@ -499,7 +499,7 @@ export function Impact() {
           </p>
           <section aria-labelledby="measured">
             <h2 id="measured" className="mb-2 font-bold text-gray-900">Counted</h2>
-            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="stagger grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {data.rows.map((r) => (
                 <li key={r.label} className="card p-4">
                   <p className="text-xs font-semibold text-gray-600">{r.label}</p>
@@ -553,7 +553,7 @@ export function Settings({ demo }) {
   return (
     <Page title="Settings" sub={`This client's details, who Vouchsafe asks and in which language, and the AI in use.${demo ? ' Fictional client.' : ''}`} error={error}>
       {data && (
-        <div className="grid items-start gap-4 lg:grid-cols-2">
+        <div className="stagger grid items-start gap-4 lg:grid-cols-2">
           <section className="card p-4" aria-labelledby="set-biz">
             <h2 id="set-biz" className="mb-2 font-bold text-gray-900">Business</h2>
             <Facts rows={[['Trade name', b.trade_name], ['Legal name', b.legal_name], ['GSTIN', <span className="font-mono">{b.gstin}</span>],
