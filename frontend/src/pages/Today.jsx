@@ -152,7 +152,7 @@ export default function Today({ demo }) {
             <h2 id="queue-h" className="border-b border-gray-100 px-5 py-3 text-base font-bold text-gray-900">
               {f.title} <span className="font-normal text-gray-600">({items.length})</span>
             </h2>
-            {!data ? <p className="px-5 py-6 text-sm text-gray-600">Loading…</p>
+            {!data ? <p role="status" className="px-5 py-6 text-sm text-gray-600">Loading every client's cases… The first visit takes a few seconds while each client's month is set up.</p>
               : items.length === 0
                 ? <p className="px-5 py-6 text-sm text-gray-700">{f.empty}{filter === 'week' && next && ` The next one is ${day(next.date)}, ${inDays(next.days_left)}.`}</p>
                 : <ul className="stagger divide-y divide-gray-100">

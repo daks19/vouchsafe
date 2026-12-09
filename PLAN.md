@@ -130,6 +130,13 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-09 (first-load messages) · Dakshan
+
+- #92 and #93 merged and live. On Render, Today's first load took about 7 s and a client's first case about 10 s
+  (about 0.2 s after). Today and the case panel now say they're loading instead of showing an empty panel.
+- **Not checked:** the timings again on Render after this deploy. Opening the demo once before a jury session still
+  avoids the wait.
+
 ### 2026-12-09 (whole practice, phase 3: languages, landing, guide) · Dakshan
 
 - Branch `dakshan/practice-languages`, stacked on `dakshan/practice-server` (#92). Merge #92, then this, back to back.
