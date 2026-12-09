@@ -144,6 +144,7 @@ export default function CaseDetail({ detail: d, busy, onApprove, onAskOwner, onD
         </p>
         {amount && <p className="text-base font-semibold tabular-nums text-gray-900">{amount}</p>}
         <p className="text-xs text-gray-600">{WORKFLOW[d.workflow]?.label ?? d.workflow} · {d.workflow}{f.assisted && ` · assisted by ${f.assisted}`}</p>
+        {f.ctin && f.tax && <p className="text-sm"><a className="font-semibold text-accent-700 underline" href={`#notices?case=${encodeURIComponent(d.case_id)}`}>Check 37A for this bill</a></p>}
       </div>
 
       <Journey detail={d} />

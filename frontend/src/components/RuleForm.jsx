@@ -27,9 +27,9 @@ const shown = (v) => (typeof v === 'boolean' ? (v ? 'Yes' : 'No') : Array.isArra
   : String(v).replace(/^(\d{4})-(\d\d)-(\d\d)/, '$3-$2-$1'));  // dates as dd-mm-yyyy
 const kind = (v) => (typeof v === 'boolean' ? 'checkbox' : /^\d{4}-\d\d-\d\d$/.test(v) ? 'date' : /^\d{4}-\d\d-\d\dT/.test(v) ? 'datetime-local' : 'text');
 
-export default function RuleForm({ rule }) {
+export default function RuleForm({ rule, prefill = null, checks = null }) {
   const shape = Object.assign({}, ...[...rule.examples].reverse().map((e) => e.inputs));  // every input any example uses
-  const [values, setValues] = useState({});
+  const [values, setValues] = useState(prefill ?? {});  // a case can fill some fields; they stay visible and editable
   const [on, setOn] = useState(null);
   const [out, setOut] = useState(null);
   const [error, setError] = useState(null);
@@ -49,6 +49,8 @@ export default function RuleForm({ rule }) {
                   onClick={() => { setValues(x.inputs); setOn(x.as_of); setOut(null); }}>Try: {x.name}</button>
         ))}
       </div>
+      {prefill && <p className="text-sm text-gray-700">Filled in from the case. Change anything that is wrong.</p>}
+      {checks && <div className="text-sm text-gray-800"><p className="font-semibold">Your CA still checks</p><ul className="list-disc pl-5">{checks.map((c) => <li key={c}>{c}</li>)}</ul></div>}
       <div className="grid gap-3 sm:grid-cols-2">
         {Object.entries(shape).map(([k, sample]) => (kind(sample) === 'checkbox'
           ? <label key={k} className="flex min-h-8 items-center gap-2 text-sm text-gray-800"><input type="checkbox" className="h-6 w-6" checked={values[k] === true} onChange={(e) => set(k, e.target.checked)} />{words(k)}</label>

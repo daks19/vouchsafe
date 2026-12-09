@@ -5,6 +5,12 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Changed
+- **Tool pages.** A supplier's page lists its problem bills side by side (invoice, book GST, GSTR-2B GST, held back)
+  and the latest contact; one message per case, so one approval per text. *Deadlines* rows name the client and the rule
+  card version, and a past date says Vouchsafe does not know if it was filed. A case with a supplier GSTIN and tax shows
+  "Check 37A for this bill", which opens the 37A form filled from that case (editable) with what the CA still checks.
+  *E-way bill* leads with one form, "Is this e-way bill valid for this trip?", that runs number format, validity and
+  invoice age together; the single rule cards sit under "Other e-way checks".
 - **Records pages.** *Still missing* shows who acts on each row (shop, supplier or CA) and the duplicate links to
   Reconciliation with both entries marked ("The copy is never claimed"). The *IMS board* Decide panel shows the shop's
   latest reply and the matcher's advice for that invoice, with a link to the case; saved IMS events say "(simulated

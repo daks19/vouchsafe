@@ -1004,7 +1004,8 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
 
     @app.get("/api/deadlines")
     def get_deadlines():
-        return {"today": today_here().isoformat(), "rows": due_rows()}
+        return {"today": today_here().isoformat(), "client": shop.profile.trade_name or shop.profile.legal_name,
+                "rows": due_rows()}
 
     @app.get("/api/deadlines.ics")
     def get_ics():

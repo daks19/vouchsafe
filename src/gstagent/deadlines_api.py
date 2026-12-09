@@ -21,7 +21,7 @@ def upcoming(period: str, scheme: str, state_code: str, today: date, months: int
             d = r.value.get(k)
             if d and not (k == "gstr1_or_iff" and r.value.get("gstr1_optional")):
                 out.append({"form": label, "period": f"{m:02d}-{y}", "due": d.isoformat(),
-                            "days_left": (d - today).days})
+                            "days_left": (d - today).days, "rule": f"{r.rule_id}@{r.version}"})
     return sorted(out, key=lambda x: x["due"])
 
 

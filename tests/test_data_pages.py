@@ -183,3 +183,19 @@ def test_a_cancelled_suppliers_case_shows_on_their_page():
         p = c.get("/api/suppliers/Chamundi Packaging").json()
         w3 = next(x for x in p["open_cases"] if x["workflow"] == "W3")
         assert w3["case_id"] == "W3:29CHCFC7955B1Z0" and w3["stake_label"] == "GST on exposed bills"
+
+
+def test_supplier_page_lists_problem_bills_side_by_side_and_the_latest_contact():
+    from urllib.parse import quote
+    with TestClient(dashboard.make_app()) as c:
+        got = c.get(f"/api/suppliers/{quote('Tumkur Steel Works')}").json()
+        assert got["problems"] == [{"invoice_no": "TSW/1489", "status": "amount_mismatch", "case_id": "W2:B032",
+                                    "book_gst": "9720.00", "gstr2b_gst": "8100.00", "held": "1620.00"}]
+        assert got["latest"] is None  # nothing sent yet
+        ok = c.get(f"/api/suppliers/{quote('Sri Ganesh Traders')}").json()
+        assert ok["problems"] == [] and ok["latest"] is None
+
+
+def test_deadline_rows_name_their_rule_card_and_client():
+    got = TestClient(dashboard.make_app()).get("/api/deadlines").json()
+    assert got["client"] and all(r["rule"] == "gst.filing_calendar@1" for r in got["rows"])
