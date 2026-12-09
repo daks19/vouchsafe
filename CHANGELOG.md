@@ -10,6 +10,9 @@ All notable changes to this project. Newest first. Dates are when the work lande
   (who, language, time), the reply and how it was read (W1) or the supplier's correction on each portal check (W2),
   the CA's decision, the Return pack line it sits in now, and the audit trail. Each step shows its source and time,
   and says "Not yet" until it happens. Built only from what is recorded (`trace.py`, `/api/cases/{id}/trace`).
+- **Vendor chase: credit at risk by age.** Three columns per supplier, 0–30, 31–60 and 61+ days since the invoice
+  date, adding up to the supplier's credit at risk. A bucket opens that supplier's bills of that age; the supplier's
+  problem bills show how many days old each is.
 
 ### Changed
 - **The demo date is 19 Nov 2026, the day before October's GSTR-3B is due** (was 26 Nov, when most clients read

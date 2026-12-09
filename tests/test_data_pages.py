@@ -194,7 +194,7 @@ def test_supplier_page_lists_problem_bills_side_by_side_and_the_latest_contact()
     with TestClient(dashboard.make_app()) as c:
         got = c.get(f"/api/suppliers/{quote('Tumkur Steel Works')}").json()
         assert got["problems"] == [{"invoice_no": "TSW/1489", "status": "amount_mismatch", "case_id": "W2:B032",
-                                    "book_gst": "9720.00", "gstr2b_gst": "8100.00", "held": "1620.00"}]
+                                    "book_gst": "9720.00", "gstr2b_gst": "8100.00", "held": "1620.00", "age_days": 24, "age": "0-30"}]
         assert got["latest"] is None  # nothing sent yet
         ok = c.get(f"/api/suppliers/{quote('Sri Ganesh Traders')}").json()
         assert ok["problems"] == [] and ok["latest"] is None
@@ -203,3 +203,18 @@ def test_supplier_page_lists_problem_bills_side_by_side_and_the_latest_contact()
 def test_deadline_rows_name_their_rule_card_and_client():
     got = TestClient(dashboard.make_app()).get("/api/deadlines").json()
     assert got["client"] and all(r["rule"] == "gst.filing_calendar@1" for r in got["rows"])
+
+
+def test_credit_at_risk_by_age_adds_up_and_each_bucket_lists_its_bills():
+    with TestClient(dashboard.make_app()) as c:
+        for v in c.get("/api/suppliers").json()["suppliers"]:
+            ages = v["by_age"]
+            assert list(ages) == ["0-30", "31-60", "61+"]
+            assert sum(Decimal(b["gst"]) for b in ages.values()) == Decimal(v["at_risk"]), v["supplier"]
+            page = c.get(f"/api/suppliers/{v['supplier']}").json()
+            for k, b in ages.items():  # the bucket opens exactly the problem bills of that age
+                assert sorted(b["bills"]) == sorted(p["invoice_no"] for p in page["problems"]
+                                                    if p["age"] == k and Decimal(p["held"])), (v["supplier"], k)
+        # 19 Nov: a bill dated 27 Oct is 23 days old
+        ul = c.get("/api/suppliers/Udupi Logistics").json()["problems"][0]
+        assert (ul["invoice_no"], ul["age_days"], ul["age"]) == ("UL/131", 23, "0-30")

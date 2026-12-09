@@ -2,15 +2,30 @@
 
 from __future__ import annotations
 
+from datetime import date
 from decimal import Decimal
 
+AGES = (("0-30", 30), ("31-60", 60), ("61+", None))  # days since the invoice date, upper bound included
 
-def vendors(rows: list[dict], names: dict[str, str], cases: dict, views: dict) -> list[dict]:
-    """`rows`: reconcile_api rows; `cases`: id -> case; `views`: id -> view; `names`: case id -> supplier."""
+
+def age(r: dict, today: date) -> tuple[int, str]:
+    """A reconcile row's age in days since its invoice date, and its bucket."""
+    days = (today - date.fromisoformat((r["books"] or r["gstr2b"])["date"])).days
+    return days, next(k for k, top in AGES if top is None or days <= top)
+
+
+def vendors(rows: list[dict], names: dict[str, str], cases: dict, views: dict, today: date) -> list[dict]:
+    """`rows`: reconcile_api rows; `cases`: id -> case; `views`: id -> view; `names`: case id -> supplier.
+    `by_age`: the credit at risk by the invoice's age, each bucket with its invoices (they add up to `at_risk`)."""
     out: dict[str, dict] = {}
     for r in rows:
         v = out.setdefault(r["supplier"], {"supplier": r["supplier"], "bills": 0, "problems": 0,
-                                           "at_risk": Decimal("0"), "not_filed": 0, "history": []})
+                                           "at_risk": Decimal("0"), "not_filed": 0, "history": [],
+                                           "by_age": {k: {"gst": Decimal("0"), "bills": []} for k, _ in AGES}})
+        if Decimal(r["at_risk"]):
+            b = v["by_age"][age(r, today)[1]]
+            b["gst"] += Decimal(r["at_risk"])
+            b["bills"].append((r["books"] or r["gstr2b"])["invoice_no"])
         v["bills"] += 1
         v["problems"] += r["status"] in ("amount_mismatch", "missing_in_2b", "missing_in_books")
         v["not_filed"] += r["status"] == "missing_in_2b"
@@ -23,10 +38,12 @@ def vendors(rows: list[dict], names: dict[str, str], cases: dict, views: dict) -
         v["history"].sort(key=lambda e: e["at"])
         v["status"] = "not filed" if v["not_filed"] else "differs" if v["problems"] else "filed"
         v["at_risk"] = str(v["at_risk"])
+        v["by_age"] = {k: {**b, "gst": str(b["gst"])} for k, b in v["by_age"].items()}
     return sorted(out.values(), key=lambda v: (-Decimal(v["at_risk"]), v["supplier"]))
 
 
-def page(name: str, rows: list[dict], names: dict[str, str], cases: dict[str, dict], messages: list[dict]) -> dict | None:
+def page(name: str, rows: list[dict], names: dict[str, str], cases: dict[str, dict], messages: list[dict],
+         today: date) -> dict | None:
     """One supplier: their bills, how many of them GSTR-2B shows, their cases with the GST at stake, and every
     message and reply on those cases. `cases`: case id -> {"workflow", "status", "stake"} (stake: (label, amount) or
     None); `messages`: conversations_api.messages. None when nothing names this supplier."""
@@ -41,7 +58,7 @@ def page(name: str, rows: list[dict], names: dict[str, str], cases: dict[str, di
     ours = [m for m in messages if m["case_id"] in mine]  # newest first
     problems = [{"invoice_no": (r["books"] or r["gstr2b"])["invoice_no"], "status": r["status"], "case_id": r["case_id"],
                  "book_gst": r["books"]["tax"] if r["books"] else None, "gstr2b_gst": r["gstr2b"]["tax"] if r["gstr2b"] else None,
-                 "held": r["at_risk"]} for r in bills if r["status"] in ("amount_mismatch", "missing_in_2b", "missing_in_books")]
+                 "held": r["at_risk"], "age_days": age(r, today)[0], "age": age(r, today)[1]} for r in bills if r["status"] in ("amount_mismatch", "missing_in_2b", "missing_in_books")]
     return {"supplier": name, "problems": problems, "latest": ours[0] if ours else None,
             "bills": [{"status": r["status"], "reason": r["reason"], "case_id": r["case_id"],
                        **(r["books"] or r["gstr2b"]), "in_books": r["books"] is not None,

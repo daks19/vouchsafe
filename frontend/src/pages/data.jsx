@@ -222,11 +222,18 @@ export function Ims() {
 
 export function Suppliers() {
   const hash = useHash();
-  const open = hash.match(/^#supplier\/(.+)$/)?.[1];
-  return open ? <Supplier key={open} name={safeDecode(open) ?? open} /> : <VendorChase />;
+  const { path, params } = splitHash(hash);
+  const open = path.match(/^supplier\/(.+)$/)?.[1];
+  return open ? <Supplier key={hash} name={safeDecode(open) ?? open} age={params.get('age')} /> : <VendorChase />;
 }
 
-const supplierHref = (name) => `#supplier/${encodeURIComponent(name)}`;
+const supplierHref = (name, age) => `#supplier/${encodeURIComponent(name)}${age ? `?age=${age}` : ''}`;
+const AGES = [['0-30', '0–30 days'], ['31-60', '31–60 days'], ['61+', '61+ days']];
+// One age bucket of a supplier's credit at risk; a bucket with bills opens them on the supplier's page.
+const ageCol = ([k, label]) => col(`age-${k}`, label, (r) => Number(r.by_age[k].gst), { right: true, render: (r) => {
+  const b = r.by_age[k];
+  return b.bills.length ? <a className="font-semibold tabular-nums text-accent-700 underline" href={supplierHref(r.supplier, k)}
+    aria-label={`${money(b.gst)} on ${b.bills.length} bill${b.bills.length === 1 ? '' : 's'} ${label} old`}>{money(b.gst)}</a> : <span className="text-gray-500">–</span>; } });
 
 function VendorChase() {
   const { data, error, loading, load } = useData('/api/suppliers');
@@ -235,13 +242,13 @@ function VendorChase() {
       <DataTable name="suppliers" loading={loading} rows={data?.suppliers ?? []} empty="No supplier has a problem bill this month." emptyAction={{ label: 'See Reconciliation', href: '#reconcile' }} onOpen={(r) => { window.location.hash = supplierHref(r.supplier); }} openLabel="Open" columns={[
         col('supplier', 'Supplier', undefined, { render: (r) => <a className="font-semibold text-accent-700 underline" href={supplierHref(r.supplier)}>{r.supplier}</a> }),
         col('status', 'Filing'), col('bills', 'Bills', undefined, { right: true }),
-        col('problems', 'With a problem', undefined, { right: true }), amount('at_risk', 'Credit at risk')]} />
+        col('problems', 'With a problem', undefined, { right: true }), amount('at_risk', 'Credit at risk'), ...AGES.map(ageCol)]} />
     </Page>
   );
 }
 
 // One supplier: their bills, how many GSTR-2B shows, their open cases with the GST at stake, every message.
-function Supplier({ name }) {
+function Supplier({ name, age }) {
   const { data, error, load } = useData(`/api/suppliers/${encodeURIComponent(name)}`);
   const names = Object.fromEntries(TABS);
   return (
@@ -258,7 +265,9 @@ function Supplier({ name }) {
           {data.problems.length > 0 && (
             <section aria-labelledby="sup-problems" className="space-y-2">
               <h2 id="sup-problems" className="font-bold text-gray-900">Bills with a problem</h2>
-              <DataTable name="supplier-problems" rows={data.problems} columns={[col('invoice_no', 'Invoice'),
+              {age && <p className="text-sm text-gray-800">Showing the bills {AGES.find(([k]) => k === age)?.[1] ?? age} old with credit at risk. <a className="font-semibold text-accent-700 underline" href={supplierHref(name)}>Show every problem bill</a></p>}
+              <DataTable name="supplier-problems" rows={age ? data.problems.filter((p) => p.age === age && Number(p.held)) : data.problems} columns={[col('invoice_no', 'Invoice'),
+                col('age_days', 'Days old', undefined, { right: true }),
                 col('status', 'Problem', (r) => names[r.status] ?? r.status), col('book_gst', 'Book GST', (r) => r.book_gst, { right: true, render: (r) => (r.book_gst == null ? '–' : money(r.book_gst)) }),
                 col('gstr2b_gst', 'GSTR-2B GST', (r) => r.gstr2b_gst, { right: true, render: (r) => (r.gstr2b_gst == null ? '–' : money(r.gstr2b_gst)) }),
                 amount('held', 'Held back'), col('case_id', 'Case', (r) => r.case_id ?? '', { render: caseLink })]} />

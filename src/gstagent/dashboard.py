@@ -1023,7 +1023,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         with lock:
             rows = recon_rows()
             names = {cid: c["facts"].get("supplier", "") for cid, c in s["cases"].items()}
-            return {"suppliers": suppliers_api.vendors(rows, names, s["cases"], {c: view(c) for c in s["cases"]})}
+            return {"suppliers": suppliers_api.vendors(rows, names, s["cases"], {c: view(c) for c in s["cases"]}, today_here())}
 
     def due_rows() -> list[dict]:
         p = shop.profile
@@ -1095,7 +1095,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
                 st = status(cid, v)
                 cases[cid] = {"workflow": c["workflow"], "status": st,
                               "stake": stake(c["workflow"], v["facts"] or c["facts"])}
-            got = suppliers_api.page(name, recon_rows(), names, cases, all_messages())
+            got = suppliers_api.page(name, recon_rows(), names, cases, all_messages(), today_here())
         if got is None:
             raise HTTPException(404, "No bills or cases for that supplier.")
         return got
