@@ -74,3 +74,12 @@ def test_committed_folder_matches_the_generator(spec, tmp_path):
     for f in fresh.iterdir():
         assert f.read_text() == (ROOT / "clients" / spec["slug"] / f.name).read_text(), \
             f"{spec['slug']}/{f.name}: run uv run python -m gstagent.synth.practice"
+
+
+def test_a_cancelled_supplier_is_cancelled_in_every_client_that_buys_from_it():
+    folders = [ROOT] + [ROOT / "clients" / s["slug"] for s in CLIENTS]
+    shops = [data.Shop(d) for d in folders]
+    cancelled = {g for s in shops for g, _ in s.cancellations}
+    for s in shops:
+        sellers = {b.supplier_gstin_raw for b in s.books()}
+        assert sellers & cancelled <= {g for g, _ in s.cancellations}, s.dir.name

@@ -70,5 +70,14 @@
     "phone": "+91 90000 20045",
     "language": "bn-IN",
     "filing": "monthly"
+  },
+  {
+    "gstin": "19ALSFB2906M1ZB",
+    "name": "Belur Fuse Agency",
+    "state_code": "19",
+    "default_rate": 18,
+    "phone": "+91 90000 20082",
+    "language": "bn-IN",
+    "filing": "monthly"
   }
 ]

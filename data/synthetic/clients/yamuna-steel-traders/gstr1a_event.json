@@ -1,24 +1,24 @@
 {
-  "ctin": "07PCHCW6638P1ZX",
-  "trdnm": "Wazirpur Steel Rolling",
+  "ctin": "07VWAPB6712Q1ZU",
+  "trdnm": "Bawana Angles",
   "records": [
     {
-      "ctin": "07PCHCW6638P1ZX",
-      "trdnm": "Wazirpur Steel Rolling",
+      "ctin": "07VWAPB6712Q1ZU",
+      "trdnm": "Bawana Angles",
       "doc_type": "INV",
-      "inum": "WSR/4011",
+      "inum": "BA/2111",
       "dt": "2026-10-07",
-      "txval": "24350",
+      "txval": "36800",
       "igst": "0",
-      "cgst": "2191.50",
-      "sgst": "2191.50",
+      "cgst": "3312.00",
+      "sgst": "3312.00",
       "pos": "07",
       "rev": "N",
       "itcavl": "Y",
       "rsn": "",
       "supfildt": "2026-11-18",
       "supprd": "102026",
-      "val": "28733.00"
+      "val": "43424.00"
     }
   ]
 }

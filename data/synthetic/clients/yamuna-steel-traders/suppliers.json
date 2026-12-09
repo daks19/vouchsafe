@@ -70,5 +70,14 @@
     "phone": "+91 90000 20078",
     "language": "hi-IN",
     "filing": "monthly"
+  },
+  {
+    "gstin": "07TVPFJ5836W1ZD",
+    "name": "Jhilmil Iron Merchants",
+    "state_code": "07",
+    "default_rate": 18,
+    "phone": "+91 90000 20080",
+    "language": "hi-IN",
+    "filing": "monthly"
   }
 ]

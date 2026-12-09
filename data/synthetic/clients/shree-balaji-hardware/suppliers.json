@@ -70,5 +70,14 @@
     "phone": "+91 90000 20054",
     "language": "od-IN",
     "filing": "monthly"
+  },
+  {
+    "gstin": "23VIUPS5563G1Z5",
+    "name": "Sanwer Bolt Traders",
+    "state_code": "23",
+    "default_rate": 18,
+    "phone": "+91 90000 20081",
+    "language": "hi-IN",
+    "filing": "monthly"
   }
 ]

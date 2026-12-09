@@ -55,7 +55,18 @@ REGION_SUPPLIERS: dict[str, list[tuple[str, str, int]]] = {
     "07": [("Wazirpur Steel Rolling", "C", 18), ("Mundka Pipes", "F", 18), ("Narela Wire Products", "F", 18),
            ("Okhla Scrap Traders", "P", 18), ("Bawana Angles", "P", 18), ("Lohe Wali Gali Carriers", "F", 18)],
 }
-_ALL = [n for pool in REGION_SUPPLIERS.values() for n, _, _ in pool]
+# A cancelled registration is cancelled for every buyer: these suppliers are only ever a client's cancelled one, so no
+# other client buys from them as a healthy supplier.
+CANCELLED_SUPPLIERS: dict[str, tuple[str, str, int]] = {
+    "07": ("Jhilmil Iron Merchants", "F", 18), "23": ("Sanwer Bolt Traders", "P", 18),
+    "19": ("Belur Fuse Agency", "F", 18), "33": ("Perundurai Cone Winders", "F", 5),
+    "29": ("Saundatti Vial Suppliers", "P", 18), "37": ("Draksharamam Sacks", "P", 5),
+    "27": ("Hatkanangle Spring Works", "F", 18), "24": ("Dholka Strapping Rolls", "P", 18),
+    "32": ("Perumbavoor Sorting Shed", "F", 18), "21": ("Athagarh Pesticides", "P", 18),
+    "03": ("Samrala Clutch Plates", "F", 18), "36": ("Charkaman Foil Traders", "P", 18),
+    "09": ("Ramnagar Binding Works", "F", 18),
+}
+_ALL = [n for pool in REGION_SUPPLIERS.values() for n, _, _ in pool] + [n for n, _, _ in CANCELLED_SUPPLIERS.values()]
 
 
 def _supplier(name: str, state: str, holder: str, rate: int) -> dict:
@@ -90,8 +101,13 @@ def generate_client(spec: dict) -> dict[str, object]:
     # Suppliers with a story of their own get no other bills: the cancelled one, the one who files late when chased,
     # the one who stays silent. The rest carry the clean bills, the wrong amounts and the bills the shop never got.
     pool = [s for s in suppliers if s["state_code"] == state]
-    own = {k: pool.pop() for k in ("cancelled", "not_filed_will_file", "not_filed_silent") if k in problems}
+    own = {k: pool.pop() for k in ("not_filed_will_file", "not_filed_silent") if k in problems}
     rest = [s for s in suppliers if s not in own.values()]
+    if "cancelled" in problems:
+        assert state in CANCELLED_SUPPLIERS, f"{spec['slug']}: add a cancelled supplier for state {state}"
+        name, holder, rate = CANCELLED_SUPPLIERS[state]
+        own["cancelled"] = _supplier(name, state, holder, rate)
+        suppliers.append(own["cancelled"])
 
     books, portal, expected, portal_only, event = [], [], {}, [], []
     seq = iter(range(1, 1000))
