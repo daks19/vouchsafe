@@ -45,7 +45,7 @@ and a better first look. Every phase ends in a merged PR, a browser click-throug
 | | **GSTR-1**: only once a sales register exists (none in the sample data); until then the page says so | — | Later | | The GSTR-3B draft names the sales register as what tables 3.1–3.2 and 6.1 need |
 | | **Draft e-way bill from a bill**: prefilled from the bill, vehicle / PIN / HSN / distance checked with the `ewb.*` rule cards, validity worked out, a SIMULATED number and portal-format JSON | A bill over ₹50,000 gives a draft that passes the checks; a wrong vehicle number or PIN is caught; the number is marked SIMULATED. This covers the problem statement's "held consignments" | Medium | Dakshan | Done 10 Dec (`dakshan/g2-returns`) |
 | **G3** | **Team and roles**: Settings → Team, invite an article assistant; roles CA / assistant / owner; only the CA approves outward actions | An assistant can work cases but their Approve is refused (tested); the audit trail names who did what | Medium | Dakshan | Done 10 Dec (`dakshan/g3-team`) |
-| | **Bring your books**: upload the purchase register and GSTR-2B with a preview of accepted and skipped rows, the first error per file and the fix, before anything replaces the month | A bad period or a malformed row is explained and nothing changes until the CA confirms; a clean file opens cases | Medium | | Not started |
+| | **Bring your books**: upload the purchase register and GSTR-2B with a preview of accepted and skipped rows, the first error per file and the fix, before anything replaces the month | A bad period or a malformed row is explained and nothing changes until the CA confirms; a clean file opens cases | Medium | Dakshan | Done 10 Dec (`dakshan/g3-team`) |
 | **G4** | **Landing redesign** with original motion: the phone's question becomes a case card, the card becomes the CA's decision, an audit stamp lands on it; GSAP ScrollTrigger + Lenis on the landing only, plainer motion inside the app; a static frame and reading order with reduced motion | Lighthouse performance ≥ 90 on mobile; reduced motion shows the static frame; the story reads with JavaScript off | Medium–large | | Not started |
 | | **App UI pass**: tables, empty states, sidebar and Today | Each page checked at 1914 px and 375 px; no squeezed columns; contrast AA | Medium | | Not started |
 
@@ -155,6 +155,15 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
+
+### 2026-12-10 (G3) · Dakshan
+
+- Branch `dakshan/g3-team` (on top of `dakshan/g2-returns`): team and roles (members table by email; assistant works
+  every client, outward actions refused; owner one client, read-only; practice demo can be tried as an assistant);
+  file preview before an upload replaces anything.
+- **Not checked:** an invited person signing up on the hosted product; the owner's view across every page (Ask,
+  calculations and reading work; the router refuses every other change).
+- **Next:** landing page and UI polish before recording; G4 per PLAN.md.
 
 ### 2026-12-10 (G2) · Dakshan
 

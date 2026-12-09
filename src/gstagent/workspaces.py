@@ -36,7 +36,7 @@ from gstagent.channels import live, telegram
 from gstagent.dashboard import ROLE_HEADER, USER_HEADER, proof, shop_only
 from gstagent.mock_gstn.app import make_portal
 from gstagent.practice import samples, start_up
-from gstagent.uploads import UploadError, read_gstr2b, read_purchase_register
+from gstagent.uploads import UploadError, preview_gstr2b, preview_register, read_gstr2b, read_purchase_register
 
 log = logging.getLogger("gstagent.workspaces")
 COOKIE = "vs_session"
@@ -247,11 +247,12 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
                 "files": {"gstr2b": shop.gstr2b_file().exists(), "books": (shop.dir / "books.csv").exists()},
                 "cancelled": [{"gstin": g, "effective_from": d} for g, d in shop.cancellations]}
 
-    def own_client(request: Request, client_id: int) -> dict:
+    def own_client(request: Request, client_id: int, looking: bool = False) -> dict:
+        """A client this person may change (`looking`: only check a file against it, which even the sample allows)."""
         client = store.client_of(signed_in(request)["id"], client_id)
         if client is None:
             raise HTTPException(404, "No such client.")
-        if client["kind"] == "sample":
+        if client["kind"] == "sample" and not looking:
             raise HTTPException(409, "The sample client's files can't be changed. Add your own client.")
         if client["role"] == "owner":
             raise HTTPException(403, OWNER_READ_ONLY)
@@ -612,12 +613,19 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
         return summary(store.client_of(user["id"], cid))
 
     @app.put("/api/clients/{client_id}/gstr2b")
-    async def upload_gstr2b(client_id: int, request: Request):
-        fixed()
-        client = own_client(request, client_id)
+    async def upload_gstr2b(client_id: int, request: Request, preview: bool = False):
+        """With `preview`, what the file would load and nothing written; without, the file replaces the month's."""
+        if not preview:
+            fixed()
+        client = own_client(request, client_id, preview)
         shop, raw = shop_of(client), await request.body()
         if len(raw) > MAX_UPLOAD:
             raise HTTPException(413, "That file is over 20 MB.")
+        if preview:
+            later_ok = shop.gstr2b_file().exists()
+            out = preview_gstr2b(raw, shop.profile.gstin, shop.period, later_ok)
+            replaces = out["ok"] and (shop.dir / f"gstr2b_{out['period']}.json").exists()
+            return {**out, "replaces": replaces}
         try:
             doc = read_gstr2b(raw, shop.profile.gstin, shop.period, later_ok=shop.gstr2b_file().exists())
         except UploadError as e:
@@ -628,12 +636,16 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
         return {**summary(client), "later": doc["data"]["rtnprd"] if later else None}
 
     @app.put("/api/clients/{client_id}/books")
-    async def upload_books(client_id: int, request: Request):
-        fixed()
-        client = own_client(request, client_id)
+    async def upload_books(client_id: int, request: Request, preview: bool = False):
+        """With `preview`, the bills accepted and the rows skipped, nothing written; without, the register is loaded."""
+        if not preview:
+            fixed()
+        client = own_client(request, client_id, preview)
         raw = await request.body()
         if len(raw) > MAX_UPLOAD:
             raise HTTPException(413, "That file is over 20 MB.")
+        if preview:
+            return {**preview_register(raw), "replaces": (shop_of(client).dir / "books.csv").exists()}
         try:
             text, n = read_purchase_register(raw)
         except UploadError as e:

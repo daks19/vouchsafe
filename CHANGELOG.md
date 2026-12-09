@@ -46,6 +46,11 @@ All notable changes to this project. Newest first. Dates are when the work lande
   names who did each step, with the role. The top bar says when you work as an assistant or in an owner's view. The
   practice demo can be tried as an assistant and back (`accounts.py` members table, `workspaces.py` router,
   `dashboard.ca_only`).
+- **Bring your books: see a file before it replaces anything.** Choosing a GSTR-2B or purchase register now shows a
+  preview first: the GSTR-2B's month, invoices, suppliers and GST, or the bills read cleanly, every row with a problem,
+  the first problem and its fix, and the first bills. A wrong month or a bad row is explained and nothing changes;
+  "Use this file" appears only for a clean file and says when it replaces the last one (`?preview=1` on the upload
+  endpoints; `uploads.preview_register`, `uploads.preview_gstr2b`).
 
 ### Changed
 - **The demo date is 19 Nov 2026, the day before October's GSTR-3B is due** (was 26 Nov, when most clients read

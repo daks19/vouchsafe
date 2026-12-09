@@ -152,9 +152,9 @@ def xlsx_rows(raw: bytes) -> list[list[str]]:
         raise UploadError("This Excel file couldn't be read. Save it as CSV and upload that.") from None
 
 
-def read_purchase_register(raw: bytes) -> tuple[str, int]:
-    """The purchase register CSV, checked, as the CSV `data.load_books` reads (dates dd-mm-yyyy, plain numbers).
-    Returns (that CSV, number of bills)."""
+def register_rows(raw: bytes) -> tuple[list[dict], list[str]]:
+    """The purchase register's bills that read cleanly, and one sentence per row that did not. A file Vouchsafe
+    can't read at all (not CSV or Excel, columns missing) raises UploadError."""
     if raw[:4] == b"PK\x03\x04":  # an Excel .xlsx (a zip), not a CSV
         buf = io.StringIO()
         csv.writer(buf, lineterminator="\n").writerows(xlsx_rows(raw))
@@ -194,7 +194,13 @@ def read_purchase_register(raw: bytes) -> tuple[str, int]:
             errors.append(f"Row {n}: {e}.")
             continue
         out.append({**r, "doc_type": kind.value, "invoice_date": day.strftime("%d-%m-%Y"), **{k: str(v) for k, v in amounts.items()}})
-    out = _one_row_per_invoice(out, errors)
+    return _one_row_per_invoice(out, errors), errors
+
+
+def read_purchase_register(raw: bytes) -> tuple[str, int]:
+    """The purchase register CSV, checked, as the CSV `data.load_books` reads (dates dd-mm-yyyy, plain numbers).
+    Returns (that CSV, number of bills). Any row with a problem refuses the whole file: nothing half-loaded."""
+    out, errors = register_rows(raw)
     if errors:
         more = f" (and {len(errors) - MAX_ERRORS} more)" if len(errors) > MAX_ERRORS else ""
         raise UploadError(" ".join(errors[:MAX_ERRORS]) + more)
@@ -205,3 +211,30 @@ def read_purchase_register(raw: bytes) -> tuple[str, int]:
     w.writeheader()
     w.writerows(out)
     return buf.getvalue(), len(out)
+
+
+def preview_register(raw: bytes) -> dict:
+    """What a purchase register upload would load, before anything changes: bills accepted, rows skipped and why,
+    the first problem with its fix, and the first few bills."""
+    try:
+        out, errors = register_rows(raw)
+    except UploadError as e:
+        return {"ok": False, "error": str(e), "fix": "Fix the file and choose it again. Nothing has changed."}
+    error = errors[0] if errors else None if out else "The purchase register has no bills in it."
+    return {"ok": error is None, "accepted": len(out), "skipped": errors[:MAX_ERRORS],
+            "more": max(0, len(errors) - MAX_ERRORS), "error": error,
+            "fix": "Correct these rows in your books' export and choose the file again. Nothing has changed."
+            if error else None, "sample": out[:5]}
+
+
+def preview_gstr2b(raw: bytes, gstin: str, period: str, later_ok: bool = False) -> dict:
+    """What a GSTR-2B upload would load, before anything changes: its month, invoices, suppliers and GST."""
+    try:
+        doc = read_gstr2b(raw, gstin, period, later_ok)
+    except UploadError as e:
+        return {"ok": False, "error": str(e), "fix": "Download the right GSTR-2B and choose it again. Nothing has changed."}
+    month = doc["data"]["rtnprd"]
+    records = data.portal_records_from_2b(doc, amended=month != period)
+    return {"ok": True, "error": None, "fix": None, "period": month, "later": month != period,
+            "invoices": len(records), "suppliers": len({r.ctin for r in records}),
+            "gst": str(sum((r.tax for r in records), Decimal(0)))}
