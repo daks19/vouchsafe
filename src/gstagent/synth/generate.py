@@ -50,8 +50,8 @@ def _pan(rng: random.Random, holder: str, name: str) -> str:
     return f"{letters}{holder}{name[0].upper()}{rng.randint(1000, 9999)}{rng.choice(string.ascii_uppercase)}"
 
 
-def _taxes(txval: Decimal, rate: Decimal, supplier_state: str) -> dict:
-    if supplier_state == BUYER_STATE:
+def _taxes(txval: Decimal, rate: Decimal, supplier_state: str, buyer_state: str = BUYER_STATE) -> dict:
+    if supplier_state == buyer_state:
         half = (txval * rate / 200).quantize(TWO, ROUND_HALF_UP)
         return {"igst": Decimal("0"), "cgst": half, "sgst": half}
     return {"igst": (txval * rate / 100).quantize(TWO, ROUND_HALF_UP), "cgst": Decimal("0"), "sgst": Decimal("0")}
@@ -244,7 +244,7 @@ def generate(seed: int = 7) -> dict:
     }
 
 
-def _gstr2b_json(buyer_gstin: str, records: list[dict]) -> dict:
+def _gstr2b_json(buyer_gstin: str, records: list[dict], period: str = PERIOD) -> dict:
     """GSTR-2B in the GSP-documented shape (docdata.b2b[].inv[], cdnr[].nt[])."""
     b2b: dict[str, dict] = {}
     cdnr: dict[str, dict] = {}
@@ -266,7 +266,7 @@ def _gstr2b_json(buyer_gstin: str, records: list[dict]) -> dict:
     return {
         "_simulated": "SIMULATED GSTR-2B for a fictional taxpayer. Not from the GST portal.",
         "data": {
-            "gstin": buyer_gstin, "rtnprd": PERIOD, "version": "1.0", "gendt": "14-11-2026",
+            "gstin": buyer_gstin, "rtnprd": period, "version": "1.0", "gendt": "14-11-2026",
             "docdata": {"b2b": list(b2b.values()), "cdnr": list(cdnr.values())},
         },
     }
