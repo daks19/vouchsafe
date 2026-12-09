@@ -4,6 +4,12 @@ is the agent's own."""
 
 from __future__ import annotations
 
+import argparse
+import functools
+import json
+from collections.abc import Callable, Iterable
+from pathlib import Path
+
 from fastapi.testclient import TestClient
 
 from gstagent.agent import demo
@@ -59,3 +65,94 @@ def start_up(ws: TestClient, spec: dict, lang: str) -> None:
                 w = ws.get(f"/api/cases/{cid}").json()["waiting"]
                 if (start == "with_ca" and w and w["type"] == "ca_decision") or not _step(ws, cid, run, lang):
                     break
+
+
+PATHS = (None, "arrived", "still coming")  # the shop's answer to W1: the scripted "never ordered", or these
+
+
+def walk(translate: Callable[[str, str], str], sample_langs: Iterable[str]) -> None:
+    """Every message the practice can send: each client's every case driven to its end, once per answer the shop
+    can give. The sample shop is walked in each of `sample_langs` (the demo's --lang picks one)."""
+    from gstagent import data
+    from gstagent.dashboard import make_app
+    from gstagent.mock_gstn.app import make_portal
+
+    root = data.DEFAULT_DIR
+    for spec in json.loads((root / "practice.json").read_text()):
+        shop = data.SAMPLE if "folder" in spec else data.Shop(root / "clients" / spec["slug"])
+        for lang in sample_langs if "folder" in spec else [shop.profile.preferred_language]:
+            for answer in PATHS:
+                ws = TestClient(make_app(lang=lang, shop=shop, portal_app=make_portal(shop), translate=translate))
+                cases = ws.get("/api/cases").json()
+                for c in cases["cases"]:
+                    for _ in range(12):
+                        w = ws.get(f"/api/cases/{c['case_id']}").json()["waiting"]
+                        if w and w["type"] == "reply" and answer:
+                            ws.post(f"/api/cases/{c['case_id']}/reply", json={"run": cases["run"], "text": answer})
+                        elif not _step(ws, c["case_id"], cases["run"], lang):
+                            break
+
+
+@functools.cache
+def samples() -> list[dict]:
+    """For the landing page's phone: in each language, the first question a client served in it asks its shop (a
+    different client per language; English from the first). Recorded translations only, so it works offline."""
+    from gstagent import data
+    from gstagent.dashboard import make_app
+    from gstagent.language import LANGUAGES
+    from gstagent.mock_gstn.app import make_portal
+
+    specs = [s for s in json.loads((data.DEFAULT_DIR / "practice.json").read_text()) if "folder" not in s]
+    out = []
+    for lang in LANGUAGES:
+        spec = next((s for s in specs if s["language"] == lang), specs[0])
+        shop = data.Shop(data.DEFAULT_DIR / "clients" / spec["slug"])
+        ws = TestClient(make_app(lang=lang, shop=shop, portal_app=make_portal(shop)))
+        first = next(c["case_id"] for c in ws.get("/api/cases").json()["cases"] if c["case_id"].startswith("W1"))
+        w = ws.get(f"/api/cases/{first}").json()["waiting"]
+        out.append({"lang": lang, "client": spec["trade_name"], "to": w["to"], "text": w["text"],
+                    "reply": demo.REPLIES[lang]})
+    return out
+
+
+def record() -> None:
+    """Translate, live, every practice text that has no recording, and keep each that passes the number guard.
+    Fictional data only, so any AI tier may see it; figures and IDs never reach the AI (language.translate)."""
+    from gstagent import guard, language, llm
+    from gstagent.agent import demo
+    from gstagent.language import LANGUAGES
+
+    llm.load_dotenv()
+    misses: dict[tuple[str, str], None] = {}
+
+    def note(text: str, lang: str) -> str:
+        if found := demo.RECORDED.get(text, {}).get(lang):
+            return found
+        misses[(text, lang)] = None
+        raise llm.LLMError("not recorded yet")
+
+    walk(note, [code for code in LANGUAGES if code != "en-IN"])
+    path = Path(demo.__file__).with_name("demo_translations.json")
+    book = json.loads(path.read_text(encoding="utf-8"))
+    failed = []
+    for text, lang in misses:
+        try:
+            out = language.translate(text, lang)
+        except llm.LLMError as e:
+            failed.append((lang, text, str(e)))
+            continue
+        if not guard.check(out, [text]).ok:
+            failed.append((lang, text, "the number guard refused it"))
+            continue
+        book.setdefault(text, {})[lang] = out
+        path.write_text(json.dumps(book, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")  # kept as it goes
+    print(f"{len(misses) - len(failed)} recorded, {len(failed)} not:")
+    for lang, text, why in failed:
+        print(f"  {lang}: {why}: {text[:90]}")
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser(description="The sample practice")
+    ap.add_argument("--record", action="store_true", help="record, live, every practice text not yet translated")
+    if ap.parse_args().record:
+        record()

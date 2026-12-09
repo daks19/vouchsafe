@@ -35,7 +35,7 @@ from gstagent.agent.cases import CAFE_HELPER
 from gstagent.channels import live, telegram
 from gstagent.dashboard import USER_HEADER, proof, shop_only
 from gstagent.mock_gstn.app import make_portal
-from gstagent.practice import start_up
+from gstagent.practice import samples, start_up
 from gstagent.uploads import UploadError, read_gstr2b, read_purchase_register
 
 log = logging.getLogger("gstagent.workspaces")
@@ -455,6 +455,13 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
                 space_for(c)
             except HTTPException:  # the copy was dropped meanwhile
                 return
+
+    @app.get("/api/demo/samples")
+    def demo_samples():
+        """The landing page's phone: a real first question in each language, from a client served in it."""
+        if practice is None:
+            raise HTTPException(404, "Not found")
+        return samples()
 
     @app.post("/api/demo/reset")
     def demo_reset(request: Request):

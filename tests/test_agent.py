@@ -114,7 +114,7 @@ def test_w1_arrived_asks_for_the_bill(portal):
     to_reply(a, c)
     a.answer(c["case_id"], "bantu")
     v = a.approve(c["case_id"])
-    assert "bill photo requested" in v["outcome"] and "photo of the bill" in v["outbox"][-1]["text"]
+    assert "bill photo requested" in v["outcome"] and "photo of the bill" in v["outbox"][-1]["text_en"]
 
 
 def test_w1_unclear_twice_goes_to_the_ca(portal):
