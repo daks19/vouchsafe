@@ -130,6 +130,20 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-09 (whole practice, phase 2: practice server) · Dakshan
+
+- Branch `dakshan/practice-server`. The public demo is now a sample CA practice: no sign-in, each visitor gets a
+  private copy of 15 clients (`/api/demo/start`), every client and case opens, Today and Portfolio span the practice on
+  the demo date (26 Nov 2026). Built on real mode (`make_real_app(..., practice=...)`), workspaces in demo mode.
+- Each client starts mid-month: `practice.json` `start` says how far each case is moved, through the workspace's own
+  buttons (`practice.start_up`). Reset puts the whole practice back. A day passing works for any shop's supplier.
+- Limits: 12 live copies (the idlest over 15 min makes room, else "busy"), 10 a day per address, dropped after 2 h
+  idle. Measured: a copy is about 17 MB and 1 s to build; `main()` warms a new copy in the background.
+- Stage (`--channel telegram`): the start-up never messages the phone; a reply goes to the case asked last.
+- **Hold the merge for phase 3:** the landing page, demo guide and Conversations still link to the sample's fixed
+  case ids. New clients' messages are in English until phase 3 records their translations.
+- **Not checked:** the Docker image's memory on Render; the stage flow with the real phone.
+
 ### 2026-12-09 (whole practice, phase 1: client data) · Dakshan
 
 - Branch `dakshan/whole-practice`. The demo stops being one shop and one invoice: design in
