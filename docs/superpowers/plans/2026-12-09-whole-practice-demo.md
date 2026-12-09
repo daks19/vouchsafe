@@ -222,28 +222,96 @@ Expected: all pass.
 
 ---
 
-## Phase 2: The practice server (branch `dakshan/practice-server`) — tasks detailed after phase 1 merges
+## Phase 2: The practice server (branch `dakshan/practice-server`)
 
-Outline, so phase 1's shapes fit what comes next:
+**Probe result (9 Dec, local):** 15 demo workspaces with every case opened: 1.0 s, about 17 MB on top of a 127 MB
+process. A private practice per visitor is affordable; the shared fallback is not needed.
 
-1. **Memory and start-time probe (first, decides the rest):** build 15 workspaces (`make_app(mode="demo")` per client
-   folder) in one process on the Docker image; record RSS and seconds. Sets the per-visitor cap, or picks the shared
-   fallback (spec, "Calls made").
-2. **`practice.make_practice_app(var: Path, workspace) -> FastAPI`** in `src/gstagent/practice.py`: wraps
-   `workspaces.make_real_app` with a sample CA and the 15 clients (`kind: "practice"`, `shop_of` → its folder), every
-   workspace `mode="demo"`, sign-up/sign-in/upload/add-client/People refused; `/api/mode` → `{"mode": "real",
-   "sample": true}`. `main()` uses it in the `else:` branch only.
-3. **Per-visitor copies:** cookie `vs_demo`; copies expire after 2 h idle; caps from the probe; "busy" page past them.
-4. **Mid-month start:** `practice.json` gains `start` per problem (approve / reply word / days / CA decision) to reach
-   the spread of `portfolio.json`'s `statuses`; `agent/demo.py`'s `day_passes` reads each shop's `gstr1a_event.json`
-   instead of the hard-coded `W2:B029`/`W2:B030` and `FILES_GSTR1A`. Reset restores the start state for all clients.
-5. **Frontend:** `getMode().sample` shows the multi-client shell plus demo controls, guide and landing; hides account
-   actions. Today and Portfolio lose "counted but not opened"; `portfolio.json` and `sample_clients` are removed.
-6. **Stage mode:** with `--live --channel telegram`, one shared practice; any client's approved message goes to the
-   demo chat, translated live.
+**State paths, measured** (default answers: approve, the scripted "never ordered" reply, a day passes, the CA's
+`DEMO_CHOICE`): W1 approval > reply > approval > ca > resolved; W2 approval > supplier (3 days) > approval > ca >
+resolved (a will-file supplier resolves on the first day once day_passes is per shop); W3 approval > ca > resolved.
+Declining the first draft gives "declined" on every workflow. W1 never waits on a supplier and W3 never waits on a
+reply, so `portfolio.json`'s made-up statuses map to how far a case is moved, not to a status.
 
-Done when: every Today and Portfolio row opens offline; two browsers don't see each other's clicks; Reset works; the
-deploy image runs within the host's memory.
+**Merge order:** this PR changes the public demo; the landing page, demo guide and Conversations still link to the
+sample's fixed case ids, which phase 3 removes. Phase 2's PR is opened for review but merged together with phase 3.
+
+### Task 5: Start-up targets and a per-shop day
+
+**Files:** Modify `data/synthetic/practice.json`, `src/gstagent/agent/demo.py` (`day_passes`).
+Create `src/gstagent/practice.py`. Test `tests/test_practice_server.py` (new).
+
+**Interfaces:**
+- Produces: each client spec in `practice.json` gains `"start": [..]`, same length as `problems`, values from
+  `START = ("new", "asked", "with_ca", "resolved", "declined")`, mapped from `portfolio.json` statuses:
+  waiting_approval → new, waiting_reply / waiting_supplier → asked, waiting_ca → with_ca, resolved → resolved,
+  declined → declined. Sri Lakshmi has no `start`: its cases begin fresh.
+- Produces: `practice.start_up(ws: TestClient, spec: dict, lang: str) -> None` in `src/gstagent/practice.py`: matches
+  problems to cases per workflow (W1 by sorted case id, W2 by bill id, W3 the one cancellation), then moves each case
+  through the workspace's own endpoints (approve with the shown hash, reply, day, decide), stopping when the case ends.
+- `demo.day_passes`: for any `W2:` case, posts `supplier-files-gstr1a` with the case's own `ctin` (the shop's portal
+  answers 404 unless that supplier has a pending filing). Drops the `W2:B029/B030` and `FILES_GSTR1A` hard-code.
+
+- [ ] Tests: `test_start_up_reaches_each_target[slug]` for all 14 clients: after `start_up`, each case's status is in
+  `{new: {waiting_approval}, asked: {waiting_reply, waiting_supplier, waiting_ca}, with_ca: {waiting_ca, resolved},
+  resolved: {resolved}, declined: {declined}}[start]`; `test_will_file_supplier_files_on_day_one` (a will-file case,
+  approve, one day → resolved or waiting approval for the CA hand-off, not still waiting on the supplier).
+- [ ] RED, implement, GREEN; full suite (the sample's existing W2 day tests must stay green). Commit.
+
+### Task 6: The practice app
+
+**Files:** Modify `src/gstagent/workspaces.py`, `src/gstagent/accounts.py`. Test `tests/test_practice_server.py`.
+
+**Interfaces:**
+- `make_real_app(..., practice: list[dict] | None = None, sample_lang: str | None = None)`. With `practice`:
+  - client kinds: `"sample"` (Sri Lakshmi, `data.SAMPLE`) and `"practice:<slug>"` (`data.DEFAULT_DIR/clients/<slug>`);
+    both are fictional, so `ai_ok` is true for them.
+  - `space_for` builds `workspace(mode="demo", db=":memory:", lang=<sample_lang for the sample, else the profile's>,
+    ...)`, then runs `practice.start_up` for practice clients.
+  - `POST /api/demo/start`: makes a visitor (`Store.add_visitor() -> int`: a user with a random `@demo.invalid`
+    email and no usable password) with the 15 clients in `practice.json` order, starts its session. Limits:
+    `MAX_PRACTICES = 12` live; when full, the practice idle longest is dropped if idle over 15 min, else 503 "The demo
+    is busy. Try again in a few minutes."; `PER_IP = 10` new practices per IP per day (429).
+  - Idle practices (no request for `IDLE = 2 h`) are dropped when a new one starts: their workspaces closed and
+    removed, then `Store.drop_user(user_id)` deletes the user, sessions and clients.
+  - `POST /api/demo/reset`: drops this visitor's workspaces; each rebuilds with its start-up on next use.
+  - `my_clients` opens every client's workspace (all fictional, offline), and Today/Portfolio use the demo date
+    `2026-11-26`.
+  - `/api/mode` → `{"mode": "real", "sample": true, "signup_code": false}`.
+  - Refused with 403 "The sample practice can't be changed.": sign-up, sign-in, add client, uploads, reporting a
+    cancellation, People unlink, add sample.
+- `dashboard.main()`: the not-`--real` branch builds `make_real_app(<temp dir>, functools.partial(make_app,
+  live_llm=a.live), practice=<practice.json>, sample_lang=a.lang)`. The public-host checks are not touched.
+
+- [ ] Tests: `test_start_gives_a_practice_of_15`, `test_two_visitors_never_share_clicks`,
+  `test_every_client_opens`, `test_today_spans_the_practice_on_the_demo_date`, `test_account_actions_refused`,
+  `test_reset_restores_start_up`, `test_full_demo_drops_the_idlest_or_says_busy`, `test_idle_practice_is_dropped`.
+- [ ] RED, implement, GREEN; full suite. Commit.
+
+### Task 7: Frontend for the sample practice
+
+**Files:** Modify `frontend/src/App.jsx`, `frontend/src/api.js`, the account menu component.
+
+- `load()`: `getMode()`; with `sample`, a 401 from `getMe()` calls `POST /api/demo/start`, then `getMe()` again.
+- `account.sample = true`: Workspace keeps the demo extras (demo controls, guard test, guide button) as when
+  `!account`; the account menu shows "Sample practice (fictional)" and "Reset the practice" instead of sign out, add
+  client, files and People; no "Welcome, add a client" screen. Pages get `demo={!real || sample}`. No page → Landing.
+- [ ] `npm test` and `npm run build`; click through in the browser: Today lists several clients' cases, open a case
+  in three different clients, approve one, Reset the practice, Portfolio rows all open, a second browser tab in a
+  private window sees its own practice. No console errors. Commit.
+
+### Task 8: The stage demo on the practice
+
+`--channel telegram` (presenter's laptop): one shared practice (no per-visitor copies; `/api/demo/start` returns the
+one practice). Workspaces deliver W1 voice messages to the demo chat as today (`shop_only`). The practice app polls
+Telegram once; a reply from the demo chat goes to the case waiting for a reply whose draft was approved most
+recently (each workspace's `on_message`). Test with the fake Telegram module the workspaces tests use:
+`test_stage_reply_reaches_the_latest_asked_case`.
+
+### Task 9: Phase 2 review and PR
+
+Whole-branch review (fresh reviewer), fixes with failing tests first, PLAN.md and CHANGELOG.md, PR opened and held
+for phase 3.
 
 ## Phase 3: Languages and presentation (branch `dakshan/practice-languages`) — detailed after phase 2
 
