@@ -246,6 +246,15 @@ def itc_supplier_reported(card: RuleCard, i: dict) -> tuple[dict, str]:
             f"{rupees(tax)} of ITC is at risk: {why}.")
 
 
+@rule("itc.amount_mismatch")
+def itc_amount_mismatch(card: RuleCard, i: dict) -> tuple[dict, str]:
+    book, filed = D(i["book_tax"]), D(i["gstr2b_tax"])
+    claim, held = min(book, filed), max(book - filed, Decimal("0"))
+    return ({"claim_as_filed": claim, "held": held},
+            f"GSTR-2B shows {rupees(filed)} against {rupees(book)} on the bill: {rupees(claim)} can be claimed as filed"
+            + (f", {rupees(held)} waits for the supplier's correction." if held else "."))
+
+
 @rule("itc.gstr1a_flow")
 def itc_gstr1a_flow(card: RuleCard, i: dict) -> tuple[dict, str]:
     filed = as_date(i["gstr1a_filed_on"])

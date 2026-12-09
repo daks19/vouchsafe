@@ -20,7 +20,9 @@ def ask(c, q, **more):
 
 
 def test_common_questions_are_answered_from_the_figures(client):
-    assert ask(client, "How much GST is in question?")["text"].startswith("₹38,637 of GST credit is in question on 6 open cases")
+    assert ask(client, "How much GST is in question?")["text"] == (
+        "₹38,637 of GST is at stake on 6 open cases: ₹27,477 held back on 7 bills and ₹11,160 on 1 invoice on the "
+        "portal with no shop bill.")  # the same figures as the Cases page, the Return pack and the owner's card
     a = ask(client, "How much can we claim this month?")
     assert "₹1,61,970.50 on 31 bills" in a["text"] and a["links"] == [{"label": "Return pack", "href": "#return-pack"}]
     a = ask(client, "Which bills are missing in GSTR-2B?")

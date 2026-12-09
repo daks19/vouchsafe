@@ -19,7 +19,9 @@ const SORTS = {
 };
 
 // `group` is the filter in use; the summary tiles above set it too.
-export default function CaseQueue({ cases, atStake, selectedId, onSelect, group, onGroup, loading = false }) {
+const n = (k, word) => `${k} ${word}${k === 1 ? '' : 's'}`;
+
+export default function CaseQueue({ cases, atStake, parts, selectedId, onSelect, group, onGroup, loading = false }) {
   const [query, setQuery] = useState('');
   const setGroup = onGroup;
   const [sort, setSort] = useState('needs');
@@ -38,7 +40,11 @@ export default function CaseQueue({ cases, atStake, selectedId, onSelect, group,
       <div className="px-5 pt-4 pb-3 space-y-3">
         <div className="flex flex-wrap items-center gap-3">
           <h2 className="text-sm font-bold text-gray-900">Cases this month <span className="font-normal text-gray-500">({cases.length})</span>
-            {atStake && <span className="block font-normal text-gray-700"><span className="font-display text-lg font-bold tabular-nums text-gray-900">{atStake}</span> of GST credit in question on open cases</span>}
+            {atStake && <span className="block font-normal text-gray-700"><span className="font-display text-lg font-bold tabular-nums text-gray-900">{atStake}</span> GST at stake on {n(parts?.cases ?? 0, 'open case')}</span>}
+            {parts && <span className="block text-xs font-normal text-gray-600">
+              {[parts.held_bills > 0 && `${parts.held} held back on ${n(parts.held_bills, 'bill')}`,
+                parts.portal_bills > 0 && `${parts.portal_only} on ${n(parts.portal_bills, 'portal invoice')} with no bill`].filter(Boolean).join(', ')}
+              {' · '}<a href="#return-pack" className="font-semibold text-accent-700 underline">What these mean</a></span>}
           </h2>
           <label className="relative ml-auto min-w-[8rem] flex-1 max-w-xs">
             <span className="sr-only">Search cases</span>

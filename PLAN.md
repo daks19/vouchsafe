@@ -130,6 +130,16 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-09 (Phase H1: one set of money words) · Dakshan
+
+- New plan for the UI and workflow upgrades: `docs/superpowers/plans/2026-12-09-ui-upgrades.md` (phases H1 to H7,
+  one PR each, written so a second agent can follow it). H1 done here: `credit.breakdown()` names every money total
+  once and every page reads it (Return pack, Owner view, Reconciliation, Cases, Impact, Ask). TSW/1489's ₹8,100 is
+  *claimable as filed* and shown, not added to the claim total: the read-back's recorded translations depend on its
+  exact text. 497 tests. Stacked on #79.
+- **Not checked:** real mode in the browser (same code path, tested through the API only).
+- **Next:** H2 (work queue and navigation), from the plan.
+
 ### 2026-12-09 (review fixes for the Phase G stack) · Dakshan
 
 - A review of #72 to #79 found three bugs, each fixed on its own branch and merged forward (no force-push):
