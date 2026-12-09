@@ -6,8 +6,10 @@ import DataTable from '../components/table/DataTable';
 import SidePanel from '../components/SidePanel';
 import RuleForm from '../components/RuleForm';
 import { historyLine } from '../components/caseWords';
+import BarChart from '../components/ui/BarChart';
 import PageHeader from '../components/ui/PageHeader';
-import { istDate, istTime, htmlLang } from '../status';
+import StatTile from '../components/ui/StatTile';
+import { istDate, istTime, htmlLang, WORKFLOW } from '../status';
 
 const INR = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0, maximumFractionDigits: 2 });
 const money = (v) => (v == null ? '' : INR.format(v));
@@ -38,15 +40,44 @@ function Page({ title, sub, error, actions, children }) {
   );
 }
 
+const PRIORITY = {
+  overdue: ['GSTR-3B past due, cases need you', 'fill-red-600'], this_week: ['Due within 7 days, cases need you', 'fill-amber-500'],
+  needs_you: ['Cases need you', 'fill-amber-300'], waiting: ['Waiting on the shop or suppliers', 'fill-accent-400'],
+  clear: ['Nothing open', 'fill-emerald-500'], unopened: ['Not opened yet', 'fill-gray-300'],
+};
+
+// A priority board: tiles, open cases per type, clients per priority (a bar filters the list). Every count is the server's.
 export function Portfolio({ demo }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
+  const [pick, setPick] = useState(null);
   useEffect(() => { getPortfolio().then(setData).catch((e) => setError(e.message)); }, []);
   const w = (k, label) => col(k, label, (r) => r.waiting?.[k], { right: true });
+  const t = data?.tiles;
+  const rows = (data?.clients ?? []).filter((r) => !pick || r.priority === pick);
   return (
     <Page title="Portfolio" sub={`Every client, who its cases wait on, and the GSTR-3B date.${demo ? ' Fictional clients.' : ''}`} error={error}>
-      <DataTable name="portfolio" loading={!data && !error} rows={data?.clients ?? []} columns={[col('name', 'Client'), w('you', 'On you'), w('shop', 'On the shop'),
-        w('supplier', 'On suppliers'), date('gstr3b_due', 'GSTR-3B due'), col('days_left', 'Days left', undefined, { right: true })]} />
+      {t && (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <StatTile value={t.clients} label="Clients" />
+          <StatTile value={t.need_you} label="Clients needing you" tone={t.need_you ? 'warning' : 'success'} />
+          <StatTile value={t.overdue} label="GSTR-3B past due, cases open" tone={t.overdue ? 'danger' : 'success'} />
+          <StatTile value={t.open_cases} label="Open cases" tone="accent" />
+        </div>
+      )}
+      {t?.not_opened > 0 && <p className="text-sm text-gray-700">{t.not_opened} client{t.not_opened === 1 ? '' : 's'} not opened since the server started: open one to count its cases.</p>}
+      {data && (
+        <div className="grid gap-3 lg:grid-cols-2">
+          <BarChart title="Clients by priority" sub="Pick a bar to list those clients." group="Priority" unit="clients"
+                    rows={data.by_priority.map((b) => ({ key: b.key, label: PRIORITY[b.key][0], value: b.count, fill: PRIORITY[b.key][1] }))}
+                    picked={pick} onPick={setPick} />
+          <BarChart title="Open cases by type, all clients" sub="Cases not yet resolved or declined." group="Case type" unit="cases"
+                    rows={data.by_type.map((b) => ({ key: b.key, label: WORKFLOW[b.key].label, value: b.count }))} />
+        </div>
+      )}
+      {pick && <p className="text-sm text-gray-800">Showing: {PRIORITY[pick][0]}. <button type="button" className="font-semibold text-accent-700 underline" onClick={() => setPick(null)}>Show all clients</button></p>}
+      <DataTable name="portfolio" loading={!data && !error} rows={rows} columns={[col('name', 'Client'), col('priority', 'Priority', (r) => PRIORITY[r.priority][0]),
+        w('you', 'On you'), w('shop', 'On the shop'), w('supplier', 'On suppliers'), date('gstr3b_due', 'GSTR-3B due'), col('days_left', 'Days left', undefined, { right: true })]} />
     </Page>
   );
 }

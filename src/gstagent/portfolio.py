@@ -17,6 +17,9 @@ SAMPLE_CLIENTS = Path(__file__).resolve().parents[2] / "data" / "synthetic" / "p
 WAITING_ON = {"waiting_approval": "you", "waiting_ca": "you", "needs_retry": "you",
               "waiting_reply": "shop", "waiting_supplier": "supplier"}
 DONE = ("resolved", "declined")
+TYPES = ("W1", "W2", "W3")
+PRIORITIES = ("overdue", "this_week", "needs_you", "waiting", "clear", "unopened")  # most urgent first
+SOON = 7  # days: "due this week"
 
 
 def gstr3b_due(scheme: str, state_code: str, period: str) -> date | None:
@@ -29,16 +32,46 @@ def gstr3b_due(scheme: str, state_code: str, period: str) -> date | None:
 
 
 def row(name: str, statuses: list[str] | None, scheme: str, state_code: str, period: str, today: date,
-        **extra) -> dict:
-    """One client's line. `statuses` None means its cases aren't loaded yet (nothing is counted, nothing is guessed)."""
+        workflows: list[str] | None = None, **extra) -> dict:
+    """One client's line. `statuses` None means its cases aren't loaded yet (nothing is counted, nothing is guessed).
+    `workflows` (same order as `statuses`) gives each case's type; open cases are counted per type."""
     due = gstr3b_due(scheme, state_code, period)
     out = {"name": name, "period": period, "scheme": scheme, "state_code": state_code,
            "gstr3b_due": due.isoformat() if due else None, "days_left": (due - today).days if due else None, **extra}
     if statuses is None:
-        return {**out, "cases": None, "waiting": None, "resolved": None}
+        return {**out, "cases": None, "waiting": None, "resolved": None, "open_by_type": None, "priority": "unopened"}
     c = Counter(WAITING_ON.get(s, "done" if s in DONE else "you") for s in statuses)
-    return {**out, "cases": len(statuses), "resolved": c["done"],
-            "waiting": {"you": c["you"], "shop": c["shop"], "supplier": c["supplier"]}}
+    types = Counter(w for w, s in zip(workflows or [], statuses) if s not in DONE)
+    out = {**out, "cases": len(statuses), "resolved": c["done"], "open_by_type": {w: types[w] for w in TYPES},
+           "waiting": {"you": c["you"], "shop": c["shop"], "supplier": c["supplier"]}}
+    return {**out, "priority": priority(out)}
+
+
+def priority(r: dict) -> str:
+    """How soon the CA should look: their cases with the GSTR-3B past due, due within a week, or not yet; else
+    the cases wait on others, or nothing is open."""
+    you, days = r["waiting"]["you"], r["days_left"]
+    if you and days is not None and days < 0:
+        return "overdue"
+    if you and days is not None and days <= SOON:
+        return "this_week"
+    if you:
+        return "needs_you"
+    return "waiting" if r["waiting"]["shop"] + r["waiting"]["supplier"] else "clear"
+
+
+def board(rows: list[dict]) -> dict:
+    """The figures above the portfolio list: the tiles, open cases per type across clients, clients per priority."""
+    opened = [r for r in rows if r["waiting"] is not None]
+    by_type = Counter()
+    for r in opened:
+        by_type.update(r["open_by_type"])
+    pri = Counter(r["priority"] for r in rows)
+    return {"tiles": {"clients": len(rows), "need_you": sum(r["waiting"]["you"] > 0 for r in opened),
+                      "overdue": pri["overdue"], "open_cases": sum(by_type.values()),
+                      "not_opened": len(rows) - len(opened)},
+            "by_type": [{"key": w, "count": by_type[w]} for w in TYPES],
+            "by_priority": [{"key": p, "count": pri[p]} for p in PRIORITIES if p != "unopened" or pri[p]]}
 
 
 def ranked(rows: list[dict]) -> list[dict]:
@@ -51,5 +84,5 @@ def ranked(rows: list[dict]) -> list[dict]:
 
 def sample_clients(period: str, today: date) -> list[dict]:
     """The demo's other clients: fictional shops with fixed case statuses, so the CA's view isn't a list of one."""
-    return [row(c["name"], c["statuses"], c["scheme"], c["state_code"], period, today, city=c["city"],
+    return [row(c["name"], c["statuses"], c["scheme"], c["state_code"], period, today, c["workflows"], city=c["city"],
                 lang=c["lang"], sample=True) for c in json.loads(SAMPLE_CLIENTS.read_text())]

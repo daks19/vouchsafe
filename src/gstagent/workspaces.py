@@ -337,6 +337,7 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
                     cases = ws.state.today()
             rows.append(portfolio.row(c["name"], None if cases is None else [st for _, st, _ in cases],
                                       shop.profile.scheme.value, shop.profile.state_code, shop.period, today,
+                                      None if cases is None else [v["workflow"] for v, _, _ in cases],
                                       client_id=c["id"], ready=shop.ready()))
             if cases is not None:
                 opened.append((rows[-1], cases))
@@ -345,7 +346,8 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
     @app.get("/api/portfolio")
     def my_portfolio(request: Request):
         """This CA's clients, needing you first, then by GSTR-3B date. Counts only clients already opened."""
-        return {"today": date.today().isoformat(), "clients": portfolio.ranked(my_clients(request)[0])}
+        rows = portfolio.ranked(my_clients(request)[0])
+        return {"today": date.today().isoformat(), "clients": rows, **portfolio.board(rows)}
 
     @app.get("/api/today")
     def my_today(request: Request):
