@@ -35,17 +35,17 @@ export function amountOf(f) {
 // Who moves next. tone: you (the CA or owner on this page), others, problem, done.
 export function nextStep(d) {
   const w = d.waiting;
-  if (d.status === 'needs_retry') return { who: 'A step failed', why: 'Nothing was sent. Try the step again.', tone: 'problem' };
+  if (d.status === 'needs_retry') return { who: 'A step failed', why: 'Nothing was sent. Try the step again.', tone: 'problem', turn: 'problem', blocked: 'Nothing was sent. Try the step again.' };
   if (w?.type === 'approval') {
-    if (w.approver === 'CA') return { who: 'Your decision', why: 'Read the text below, then approve or decline it.', tone: 'you' };
-    return { who: "Waiting for the owner's approval",
+    if (w.approver === 'CA') return { who: 'Your decision', why: 'Read the text below, then approve or decline it.', tone: 'you', turn: 'you' };
+    return { who: "Waiting for the owner's approval", turn: 'owner',
              why: w.action === 'ca_handoff' ? 'The owner approves handing this case to you.'
                : `The owner approves this exact message to ${nameOf(w.to)} before it is sent.`, tone: 'you' };
   }
-  if (w?.type === 'ca_decision') return { who: 'Your decision', why: 'Choose what to do in IMS. Nothing is saved on the portal until you click.', tone: 'you' };
-  if (w?.type === 'reply') return { who: `Waiting for ${nameOf(w.from)}'s reply`, why: 'Nothing for you to do until they answer.', tone: 'others' };
-  if (w?.type === 'event') return { who: 'Waiting for the supplier to file', why: `Portal checks so far: ${w.checks_done}.`, tone: 'others' };
-  return { who: d.status === 'declined' ? 'Closed: declined' : 'Closed', why: d.outcome, tone: 'done' };
+  if (w?.type === 'ca_decision') return { who: 'Your decision', why: 'Choose what to do in IMS. Nothing is saved on the portal until you click.', tone: 'you', turn: 'you' };
+  if (w?.type === 'reply') return { who: `Waiting for ${nameOf(w.from)}'s reply`, why: 'Nothing for you to do until they answer.', tone: 'others', turn: d.workflow === 'W1' ? 'shop' : 'supplier' };
+  if (w?.type === 'event') return { who: 'Waiting for the supplier to file', why: `Portal checks so far: ${w.checks_done}.`, tone: 'others', turn: 'portal' };
+  return { who: d.status === 'declined' ? 'Closed: declined' : 'Closed', why: d.outcome, tone: 'done', turn: 'done' };
 }
 
 const PORTAL = { matched: 'the bill now matches', amount_mismatch: 'the amounts still differ', missing_in_2b: 'still not reported' };

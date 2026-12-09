@@ -17,7 +17,7 @@ Everything else extends existing components.
 `/home/dakshan/Projects/GAVS/gpt/Vouchsafe-live-UI-review-2026-12-09.md` (both outside the repo; the review names
 other teams' products: **never copy those names into the repo, commits or PRs**).
 
-**Phases left: 5** (H3 to H7; H1 and H2 are done). Each is one branch and one PR. Do them in order.
+**Phases left: 4** (H4 to H7; H1 to H3 are done). Each is one branch and one PR. Do them in order.
 
 ## Before H2 (Dakshan)
 
@@ -126,98 +126,12 @@ The Ask suggestions in H5 can also use `rank()`.
 
 ---
 
-## Phase H3: The case first, on every screen (branch `dakshan/case-first`)
+## Phase H3: The case first, on every screen (done: branch `dakshan/case-first`, stacked on H2)
 
-Done when: at 390x844 a case link shows the case before any scroll and Back restores the queue filter; the case says
-whose turn it is and why it waits; a closed case ends with what happened and the next case; Owner view leads with
-the next draft and its recipient in the saved language.
-
-### Task H3.1: Phone opens the case, Back returns to the queue
-
-**Files:** `frontend/src/App.jsx` (`Workspace`), `frontend/src/components/CaseQueue.jsx`
-
-- Queue filter `group` reads `?show=` on load and on every hash change (`all|open|you|others|done`, default `all`)
-  and writes it with `setHashParam`. A hash that is the cases page without a case clears the selection.
-- Under 900 px: with a case selected and the demo guide closed, the queue column gets `max-[899px]:hidden` and the
-  detail column shows first, starting with a link "← Back to cases" to `#cases` plus `?show=` when not `all`. With no
-  case selected, the detail placeholder is hidden under 900 px. On selecting a case under 900 px, `window.scrollTo(0, 0)`.
-  While the demo guide is open, keep today's layout (its steps press buttons in both columns).
-- The PageHeader subtitle is hidden under 900 px when a case is selected.
-- [ ] **Step 1:** Implement. **Step 2:** Browser at 390x844, from `#today` → Open case: run
-  `[...document.querySelectorAll('[aria-label="Case detail"] h2, [aria-label="Where this case is"] [aria-current="step"]')].every((e) => e.getBoundingClientRect().bottom < 844)`
-  → `true`. Back → Today with its filter. At 1366 both columns show as before.
-- [ ] **Step 3:** Commit: `git commit -m "Phones open the case first; Back returns to the filtered queue"`.
-
-### Task H3.2: Tools out of the decision's way
-
-**Files:** `frontend/src/App.jsx`
-
-- Under the queue keep `BillUpload` and `ReadBack` visible. Put `NotChased`, `ImsList` and `CostsAndJobs` in a
-  `<details>` "More for this client: bills not chased, IMS list, costs". When the demo guide opens, set the
-  details element's `open = true` (ref), so every guide step still finds its button.
-- [ ] **Step 1:** Implement. **Step 2:** Run the demo guide through all 14 steps at 1366: each step finds its button.
-- [ ] **Step 3:** Commit: `git commit -m "Cases: less around the decision"`.
-
-### Task H3.3: Whose turn, and why it waits
-
-**Files:** `frontend/src/components/caseWords.js` (`nextStep`), `frontend/src/components/CaseDetail.jsx`,
-`frontend/src/components/Journey.jsx`, `frontend/src/status.js`
-
-**Interfaces:**
-- `nextStep(d)` also returns `turn: 'you' | 'shop' | 'supplier' | 'portal' | 'ca' | 'done'` and
-  `blocked: string | null` (from `d.status === 'needs_retry'` or `d.last_error`: the server's own words).
-- `STATUS[...]` gains `icon` (lucide): waiting_approval `UserRound`, waiting_reply `Store`, waiting_supplier `Truck`,
-  waiting_ca `Scale`, needs_retry `AlertTriangle`, resolved `CheckCircle2`, declined `MinusCircle`. `Badge` shows
-  the icon instead of the dot wherever `STATUS` is used.
-
-- CaseDetail head: drop the eyebrow line above the heading; the heading is the issue, then supplier · invoice · date,
-  then a meta line "{workflow label} · {W1|W2|W3}". Next-step card starts with the turn icon and `step.who`; a
-  `blocked` reason shows as a red line with `AlertTriangle` and the Try again button.
-- The approval button bar is `sticky bottom-0` at every width (add `pb-[env(safe-area-inset-bottom)]`).
-- Journey: the current step shows the turn icon. Keep the step numbers (they are the real workflow steps).
-- [ ] **Step 1:** Implement. **Step 2:** Browser: each of the six demo cases shows a turn line with icon and text;
-  force `needs_retry` with the demo's failing path if one exists, else check the code path by reading it.
-- [ ] **Step 3:** Commit: `git commit -m "Case: whose turn it is, and why it waits"`.
-
-### Task H3.4: A closed case ends with what happened and what is next
-
-**Files:** `frontend/src/components/CaseDetail.jsx`, `frontend/src/App.jsx`
-
-**Interfaces:** CaseDetail gains `nextHref: string | null` (Workspace: the first case in the queue's "Waiting on you"
-order other than this one, via `caseHref`).
-
-- When `d.status` is `resolved` or `declined`, the next-step card becomes "Case closed" (`CheckCircle2`) or
-  "Declined" (`MinusCircle`) with `d.outcome` (the server's text), then: "See it in the audit trail" (`#audit?case=` +
-  encoded id), for W3 "Print the evidence pack", and "Next case that needs you" (`nextHref`) or "Nothing else needs
-  you. Back to Today". The card plays `animate-pop` once; the text stays.
-- [ ] **Step 1:** Implement. **Step 2:** Browser: approve CP/7781, reply "Never ordered", send to the CA, press "Keep
-  Pending in IMS": the closed card shows the outcome and the next case link works.
-- [ ] **Step 3:** Commit: `git commit -m "A closed case says what happened and opens the next one"`.
-
-### Task H3.5: Owner view leads with the next draft, in the saved language
-
-**Files:** `src/gstagent/dashboard.py` (`/api/owner`, `/api/settings`), `frontend/src/pages/OwnerView.jsx`,
-`tests/test_owner.py`, `tests/test_data_pages.py`
-
-**Interfaces:**
-- `/api/owner` adds `"saved_lang": <the app's lang>` (the language the owner's messages use; in real mode the
-  client's language). `/api/settings` `business.language` = that same language (today it shows the sample profile's
-  Kannada while the demo runs in another language).
-
-- [ ] **Step 1:** Tests: `GET /api/owner?lang=hi-IN` on a `make_app(lang="ta-IN")` app → `lang == "hi-IN"`,
-  `saved_lang == "ta-IN"`; `/api/settings` `business.language == "Tamil"` for that app.
-- [ ] **Step 2:** FAIL. **Step 3:** Implement backend.
-- [ ] **Step 4:** Frontend:
-  - One language control: "Language: தமிழ்" with a native `<select>` (min-h-12) listing the 11 languages by their own
-    names. An override is kept in `sessionStorage` (`vs-owner-lang`); when it differs from `saved_lang`, a button
-    "Back to தமிழ்" (the saved language's own name) clears it.
-  - Card order: approval cards first, then the read-back, then due date, held, no bill, money, waiting.
-  - Each approval card shows its recipient above the draft: `Send` icon, `nameOf(message.to)` and the message's
-    language by its own name (no new sentence, so no new translation is needed). The owner's explanation lines stay
-    above, in the owner's language; the draft stays in the recipient's language.
-- [ ] **Step 5:** Browser at 390x844 in Tamil, Hindi, Bengali and Malayalam: the first approval card's recipient and
-  draft start above 844 px, Send and Don't send fit, reload keeps the override. Commit, then
-  PLAN/CHANGELOG/AGENTS, push, PR "The case first on a phone; owner view leads with the next draft".
+Built as written, with these differences: the audit link is plain `#audit` (the audit page has no per-case filter
+yet); the guide's details section is `open` while the demo guide runs; `nextStep().turn` is one of
+`you|owner|shop|supplier|portal|problem|done`; the sorted Owner cards are ordered in the frontend (`rank`). The
+14-step guide was not clicked through at 1366: check it first in H4.
 
 ---
 

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { MessageCircle, Send, Loader2, RefreshCw, RotateCw, ShieldAlert, Smartphone, Printer, CheckCircle2, Circle } from 'lucide-react';
+import { AlertTriangle, MessageCircle, Send, Loader2, RefreshCw, RotateCw, ShieldAlert, Smartphone, Printer, CheckCircle2, Circle } from 'lucide-react';
 import { getHistory, guardTest } from '../api';
 import Timeline from './Timeline';
 import DecisionPanel from './DecisionPanel';
@@ -7,7 +7,7 @@ import PhoneChat from './PhoneChat';
 import LiveRegion from './LiveRegion';
 import Journey from './Journey';
 import { BTN, amountOf, dmy, historyLine, issueOf, nameOf, nextStep } from './caseWords';
-import { DOCUMENT, LANGUAGE, WORKFLOW, istDate, istTime, htmlLang } from '../status';
+import { DOCUMENT, LANGUAGE, STATUS, TURN, WORKFLOW, istDate, istTime, htmlLang } from '../status';
 
 const H = ({ children, id }) => <h3 id={id} className="text-xs font-bold uppercase tracking-[0.15em] text-gray-600 mb-2">{children}</h3>;
 
@@ -79,7 +79,7 @@ function Approval({ w, busy, onApprove, onAskOwner, channel, caseId, demo }) {
       </p>
       <p className="text-sm text-gray-900 whitespace-pre-line [overflow-wrap:anywhere] bg-white rounded-lg p-3 border border-gray-300 max-h-72 overflow-y-auto print:max-h-none print:overflow-visible"
          tabIndex={0} aria-label="Exact text being approved" lang={htmlLang(w.lang)}>{w.text}</p>
-      <div className="flex flex-wrap gap-2 bg-amber-50 py-1 min-[900px]:sticky min-[900px]:bottom-0 min-[900px]:z-10 print:static">
+      <div className="sticky bottom-0 z-10 flex flex-wrap gap-2 bg-amber-50 py-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] print:static">
         <button type="button" disabled={busy} onClick={() => onApprove(true, w.sha256)} className={`${BTN.primary} whitespace-nowrap`}>
           {busy ? <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Send className="w-4 h-4" aria-hidden="true" />}{w.approver === 'CA' ? 'Approve as CA' : w.action === 'ca_handoff' ? 'Send to the CA (owner approves)' : demo ? 'Approve as owner (demo)' : 'Approve (the owner agreed)'}
         </button>
@@ -100,7 +100,7 @@ function Approval({ w, busy, onApprove, onAskOwner, channel, caseId, demo }) {
   );
 }
 
-export default function CaseDetail({ detail: d, busy, onApprove, onAskOwner, onDecide, onRetry, onCheck, channel, demo = true }) {
+export default function CaseDetail({ detail: d, busy, onApprove, onAskOwner, onDecide, onRetry, onCheck, channel, demo = true, nextHref = null }) {
   const f = d.facts, w = d.waiting, step = nextStep(d), amount = amountOf(f);
   const history = d.timeline.map((e) => ({ at: e.at, text: historyLine(e, f) })).filter((x) => x.text);
 
@@ -137,23 +137,34 @@ export default function CaseDetail({ detail: d, busy, onApprove, onAskOwner, onD
       )}
 
       <div className="space-y-1">
-        <p className="text-sm font-semibold text-accent-700">
-          {WORKFLOW[d.workflow]?.label ?? d.workflow} <span className="font-mono text-xs font-normal text-gray-600">{d.workflow}</span>
-          {f.assisted && <span className="font-normal text-gray-700"> · assisted by {f.assisted}</span>}
-        </p>
         <h2 className="text-xl font-display font-bold text-gray-900">{issueOf(d)}</h2>
         <p className="text-base text-gray-900">
           <span className="font-semibold">{f.supplier ?? f.ctin}</span>{f.invoice_no ? ` · invoice ${f.invoice_no}` : ''}
           {f.invoice_date ? ` · dated ${dmy(f.invoice_date)}` : ''}
         </p>
         {amount && <p className="text-base font-semibold tabular-nums text-gray-900">{amount}</p>}
+        <p className="text-xs text-gray-600">{WORKFLOW[d.workflow]?.label ?? d.workflow} · {d.workflow}{f.assisted && ` · assisted by ${f.assisted}`}</p>
       </div>
 
       <Journey detail={d} />
 
       <section aria-labelledby="next-step" className={`rounded-xl border p-4 space-y-3 ${TONE[step.tone]}`}>
-        <h3 id="next-step" ref={nextRef} tabIndex={-1} className="text-lg font-bold focus:outline-none focus-visible:outline-2 focus-visible:outline-accent-600">{step.who}</h3>
-        {step.why && <p className="text-sm">{step.why}</p>}
+        <h3 id="next-step" ref={nextRef} tabIndex={-1} className="flex items-center gap-2 text-lg font-bold focus:outline-none focus-visible:outline-2 focus-visible:outline-accent-600">
+          {TURN[step.turn] && React.createElement(TURN[step.turn].icon, { className: 'h-5 w-5 shrink-0', 'aria-hidden': 'true' })}{step.who}
+        </h3>
+        {step.blocked && <p className="flex items-center gap-1.5 text-sm font-semibold text-red-800"><AlertTriangle aria-hidden="true" className="h-4 w-4" />Blocked: {step.blocked}</p>}
+        {step.why && !step.blocked && <p className="text-sm">{step.why}</p>}
+        {step.tone === 'done' && (
+          <div className="animate-pop space-y-2 text-sm">
+            <p className="flex items-center gap-1.5 font-semibold">{React.createElement(STATUS[d.status]?.icon ?? CheckCircle2, { className: 'h-4 w-4', 'aria-hidden': 'true' })}{d.status === 'declined' ? 'Declined: nothing was sent.' : 'Case closed.'}</p>
+            <p className="flex flex-wrap gap-x-4 gap-y-1">
+              <a className="font-semibold text-accent-700 underline" href="#audit">See it in the audit trail</a>
+              {d.workflow === 'W3' && <button type="button" className="font-semibold text-accent-700 underline" onClick={() => window.print()}>Print the evidence pack</button>}
+              {nextHref ? <a className={`${BTN.primary} no-underline`} href={nextHref}>Next case that needs you</a>
+                : <span>Nothing else needs you. <a className="font-semibold text-accent-700 underline" href="#today">Back to Today</a></span>}
+            </p>
+          </div>
+        )}
         {w?.type === 'approval' && <Approval w={w} busy={busy} onApprove={onApprove} onAskOwner={onAskOwner} channel={channel} caseId={d.case_id} demo={demo} />}
         {w?.type === 'ca_decision' && <DecisionPanel key={w.sha256} waiting={w} busy={busy} onDecide={onDecide} />}
         {w?.type === 'event' && onCheck && (
