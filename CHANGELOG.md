@@ -4,6 +4,12 @@ All notable changes to this project. Newest first. Dates are when the work lande
 
 ## [Unreleased]
 
+### Changed
+- **The public demo's first visitor no longer waits 20–30 seconds.** The server builds one practice copy at start-up,
+  before anyone asks, and hands it to the next visitor (Today opens in about 0.02 s instead of about 4 s locally).
+  The next spare is built 90 seconds later, so that visitor's first clicks don't compete with it. A visitor who
+  arrives when no spare is ready gets a copy built as before.
+
 ### Fixed
 - **On a wide screen (1440px and up) the practice's Cases page squeezed the case list into a 224px column** and left
   the right third empty: the three-column layout was meant for the demo's client list, which the practice doesn't

@@ -293,3 +293,20 @@ def test_landing_phone_shows_a_client_per_language(tmp_path):
         if s["lang"] != "en-IN":
             assert s["text"] != english and "Did this order arrive" not in s["text"], s["lang"]
     assert len({s["client"] for s in got}) == len(got)  # a different client for each language, English too
+
+
+def test_the_first_visitor_gets_a_copy_already_built(tmp_path, monkeypatch):
+    monkeypatch.setattr(workspaces, "SPARE_AFTER", 3600)  # the next spare waits; this test doesn't
+    app = make_real_app(tmp_path, functools.partial(make_app), practice=PRACTICE, warm=True)
+    with TestClient(app) as first:
+        assert app.spare_ready.wait(120)  # built at start-up, before anyone asked
+        built = []
+        monkeypatch.setattr(workspaces, "start_up", lambda *a: built.append(a))  # counts the builds from now on
+        assert first.post("/api/demo/start").status_code == 200
+        t = first.get("/api/today").json()
+        assert t["scope"]["clients"] == 15 and t["scope"]["counted_only"] == 0
+        assert built == [] and not app.spare_ready.is_set()  # nothing left to build for the first visitor
+        second = TestClient(app)
+        second.post("/api/demo/start")  # no spare left: a copy of their own, built as before
+        second.get("/api/today")
+        assert set(ids(second).values()).isdisjoint(ids(first).values()) and len(ids(second)) == 15 and built
