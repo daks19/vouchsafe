@@ -1,5 +1,7 @@
 """The data pages' backend: figures from the files and rule cards; IMS needs a reason and a push."""
 
+from decimal import Decimal
+
 from fastapi.testclient import TestClient
 
 from gstagent import audit_api, dashboard
@@ -121,6 +123,22 @@ def test_reconcile_summary_adds_up_per_status():
     assert sum(l["books"]["count"] for s, l in lines.items() if s != "total") == 39
 
 
+def test_a_supplier_page_has_their_bills_cases_at_stake_and_every_message():
+    with TestClient(dashboard.make_app()) as c:
+        top = c.get("/api/suppliers").json()["suppliers"][0]
+        p = c.get(f"/api/suppliers/{top['supplier']}").json()
+        assert len(p["bills"]) == top["bills"] and p["in_books"] >= p["in_books_and_2b"]
+        assert sum(Decimal(x["stake"]) for x in p["open_cases"]) == Decimal(p["open_stake"]) > 0
+        assert all(b["case_id"] in {x["case_id"] for x in p["open_cases"]} for b in p["bills"] if b["case_id"])
+        assert p["messages"] == []
+        first = p["open_cases"][0]["case_id"]
+        w = c.get(f"/api/cases/{first}").json()["waiting"]
+        c.post(f"/api/cases/{first}/approve", json={"approve": True, "sha256": w["sha256"]})
+        sent = c.get(f"/api/suppliers/{top['supplier']}").json()["messages"]
+        assert sent and {m["case_id"] for m in sent} == {first} and sent[0]["direction"] == "sent"
+        assert c.get("/api/suppliers/Nobody%20Traders").status_code == 404
+
+
 def test_the_demo_keeps_only_the_latest_bill_photos(monkeypatch):
     monkeypatch.setattr(dashboard, "DEMO_PHOTOS", 1)
     with TestClient(dashboard.make_app()) as c:
@@ -129,3 +147,10 @@ def test_the_demo_keeps_only_the_latest_bill_photos(monkeypatch):
         first, last = [b["photo_id"] for b in c.get("/api/bills").json()["bills"]][::-1]
         assert c.get(f"/api/bills/{first}/photo").status_code == 404 and not c.get(f"/api/bills/{first}").json()["photo"]
         assert c.get(f"/api/bills/{last}/photo").status_code == 200 and c.get(f"/api/bills/{last}").json()["photo"]
+
+
+def test_a_cancelled_suppliers_case_shows_on_their_page():
+    with TestClient(dashboard.make_app()) as c:
+        p = c.get("/api/suppliers/Chamundi Packaging").json()
+        w3 = next(x for x in p["open_cases"] if x["workflow"] == "W3")
+        assert w3["case_id"] == "W3:29CHCFC7955B1Z0" and w3["stake_label"] == "GST on exposed bills"

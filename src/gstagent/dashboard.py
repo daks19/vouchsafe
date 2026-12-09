@@ -993,13 +993,36 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
     def verify_audit(body: AuditCopy):
         return audit_api.verify(body.events, body.fingerprint)
 
+    def all_messages() -> list[dict]:
+        """Every message sent and reply heard, newest first (call under the lock)."""
+        people = {cid: (c["facts"].get("to") or c["facts"].get("supplier") or "",  # who was asked: their replies
+                        c["facts"].get("lang") or lang) for cid, c in s["cases"].items()}
+        views = {c: (v := view(c)) | {"timeline": v["timeline"] + s["notes"].get(c, [])} for c in s["cases"]}
+        return conversations_api.messages(views, people)
+
     @app.get("/api/conversations")
     def get_conversations():
         with lock:
-            people = {cid: (c["facts"].get("receiver") or c["facts"].get("supplier") or "",
-                            c.get("lang") or lang) for cid, c in s["cases"].items()}
-            views = {c: (v := view(c)) | {"timeline": v["timeline"] + s["notes"].get(c, [])} for c in s["cases"]}
-            return {"messages": conversations_api.messages(views, people)}
+            return {"messages": all_messages()}
+
+    @app.get("/api/suppliers/{name}")
+    def get_supplier(name: str):
+        """One supplier's page: bills, GSTR-2B presence, open cases with the GST at stake, every message."""
+        with lock:
+            by_gstin = {p.ctin: p.trdnm for p in data.portal_records_from_2b(shop.gstr2b())}
+            by_gstin.update({gstin.check(b.supplier_gstin_raw).gstin: b.supplier_name for b in shop.books() + s["seen"]})
+            names = {cid: c["facts"].get("supplier") or by_gstin.get(c["facts"].get("ctin"), "")  # W3 has only the GSTIN
+                     for cid, c in s["cases"].items()}
+            cases = {}
+            for cid, c in s["cases"].items():
+                v = view(cid)
+                st = status(cid, v)
+                cases[cid] = {"workflow": c["workflow"], "status": st,
+                              "stake": stake(c["workflow"], v["facts"] or c["facts"])}
+            got = suppliers_api.page(name, recon_rows(), names, cases, all_messages())
+        if got is None:
+            raise HTTPException(404, "No bills or cases for that supplier.")
+        return got
 
     app.get("/api/proof")(proof)
 
