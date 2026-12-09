@@ -109,7 +109,7 @@ export default function CaseQueue({ cases, atStake, parts, selectedId, onSelect,
                 <td className="px-5 py-3 w-0">
                   <div className="flex flex-col items-start gap-1 whitespace-nowrap">
                     <Badge variant="accent" size="xs">{WORKFLOW[c.workflow]?.label ?? c.workflow}</Badge>
-                    <Badge variant={st.variant} size="xs" dot>{st.label}</Badge>
+                    <Badge variant={st.variant} size="xs" icon={st.icon}>{st.label}</Badge>
                   </div>
                 </td>
               </tr>

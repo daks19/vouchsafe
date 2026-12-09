@@ -1,12 +1,14 @@
+import { AlertTriangle, CheckCircle2, Clock, MinusCircle, Scale, Store, Truck, UserCheck, UserRound } from 'lucide-react';
+
 // Plain labels for case statuses and workflows, shared by the queue and the detail panel.
 export const STATUS = {
-  waiting_approval: { label: 'Waiting for approval', variant: 'warning' },
-  waiting_reply:    { label: 'Waiting for reply',    variant: 'info' },
-  waiting_supplier: { label: 'Waiting for supplier', variant: 'info' },
-  waiting_ca:       { label: 'Waiting for the CA',   variant: 'indigo' },
-  needs_retry:      { label: 'Needs a retry',        variant: 'danger' },
-  resolved:         { label: 'Resolved',             variant: 'success' },
-  declined:         { label: 'Declined',             variant: 'neutral' },
+  waiting_approval: { label: 'Waiting for approval', variant: 'warning', icon: UserCheck },
+  waiting_reply:    { label: 'Waiting for reply',    variant: 'info', icon: Store },
+  waiting_supplier: { label: 'Waiting for supplier', variant: 'info', icon: Truck },
+  waiting_ca:       { label: 'Waiting for the CA',   variant: 'indigo', icon: Scale },
+  needs_retry:      { label: 'Needs a retry',        variant: 'danger', icon: AlertTriangle },
+  resolved:         { label: 'Resolved',             variant: 'success', icon: CheckCircle2 },
+  declined:         { label: 'Declined',             variant: 'neutral', icon: MinusCircle },
 };
 
 export const WORKFLOW = {
@@ -39,3 +41,11 @@ export const istDate = (iso) => new Date(iso).toLocaleDateString('en-GB', IST).r
 
 // the code the browser knows for a language of ours: Odia is 'or' there, 'od' to the voice service
 export const htmlLang = (code) => (code === 'od-IN' ? 'or' : code.slice(0, 2));
+
+// Whose move it is on a case, as an icon and words: never colour alone.
+export const TURN = {
+  you: { icon: UserRound, label: 'Your move' }, owner: { icon: UserCheck, label: "The owner's move" },
+  shop: { icon: Store, label: "The shop's move" }, supplier: { icon: Truck, label: "The supplier's move" },
+  portal: { icon: Clock, label: 'Vouchsafe is checking the portal' }, problem: { icon: AlertTriangle, label: 'Blocked' },
+  done: { icon: CheckCircle2, label: 'Closed' },
+};
