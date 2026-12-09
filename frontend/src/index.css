@@ -311,34 +311,8 @@ select.form-input-base {
 /* table rows: a quiet tint under the pointer, so the eye keeps its line across wide tables */
 tbody tr { transition: background-color 120ms ease-out; }
 tbody tr:hover { background-color: rgba(47, 102, 144, 0.045); }
-/* landing: what is below the first screen rises into place as it scrolls in (Landing.jsx adds .is-in) */
-[data-reveal], .reveal-group > * {
-  opacity: 0; transform: translateY(16px);
-  transition: opacity 0.5s ease-out, transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
-}
-[data-reveal].is-in, .reveal-group.is-in > * { opacity: 1; transform: none; }
-.reveal-group > :nth-child(2) { transition-delay: 70ms; }
-.reveal-group > :nth-child(3) { transition-delay: 140ms; }
-.reveal-group > :nth-child(n+4) { transition-delay: 210ms; }
-/* landing hero: a soft light behind the phone and a faint dot grid, so the first screen has depth */
-.hero-glow {
-  background:
-    radial-gradient(38rem 26rem at 78% 40%, rgba(129, 195, 215, 0.28), transparent 65%),
-    radial-gradient(30rem 20rem at 8% 0%, rgba(47, 102, 144, 0.10), transparent 60%),
-    radial-gradient(rgba(15, 23, 42, 0.07) 1px, transparent 1px) 0 0 / 22px 22px;
-}
 @media (prefers-reduced-motion: reduce) {
-  .animate-fade-in-up, .animate-pop, .skeleton, .stagger > *, .bar-grow, .animate-float { animation: none; }
-  [data-reveal], .reveal-group > * { opacity: 1; transform: none; transition: none; }
-}
-@media print { [data-reveal], .reveal-group > * { opacity: 1; transform: none; } }
-
-@keyframes float-slow {
-  0%, 100% { transform: translateY(0px); }
-  50%      { transform: translateY(-5px); }
-}
-.animate-float {
-  animation: float-slow 4s ease-in-out infinite;
+  .animate-fade-in-up, .animate-pop, .skeleton, .stagger > *, .bar-grow { animation: none; }
 }
 
 @keyframes soft-pulse {

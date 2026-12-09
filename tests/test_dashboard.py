@@ -493,3 +493,10 @@ def test_queue_shows_gst_at_stake_and_open_total(client):
 def test_stake_is_none_without_a_figure():
     assert dashboard.stake("W1", {}) is None
     assert dashboard.stake("W2", {"at_risk": "0"}) is None
+
+
+def test_the_landing_page_links_a_case_that_exists():
+    from fastapi.testclient import TestClient
+    from gstagent import dashboard
+    ids = [c["case_id"] for c in TestClient(dashboard.make_app()).get("/api/cases").json()["cases"]]
+    assert "W1:29CHCFC7955B1Z0|CP/7781" in ids  # FIRST_CASE in frontend/src/components/Landing.jsx
