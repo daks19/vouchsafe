@@ -1,22 +1,38 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { flushSync } from 'react-dom';
 import { ArrowRight, CalendarClock, MessageSquareText, ShieldAlert, Store, Truck, UserRound } from 'lucide-react';
 import { getToday } from '../api';
 import StatTile from '../components/ui/StatTile';
 import { istDate, istTime } from '../status';
-import { safeDecode, setHashParam, splitHash } from '../route';
+import { routeFor, safeDecode, setHashParam, splitHash } from '../route';
 import { getMe } from '../api';
 
 const POLL_MS = 10000;
 
+// Run a screen update as a view transition, where the browser has them and the person hasn't asked for less motion.
+export function transition(update) {
+  if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return update();
+  // a newer transition cuts this one short (a page change, then its case loads): the screen is still right
+  document.startViewTransition(() => flushSync(update)).ready.catch(() => {});
+}
+// One hashchange listener for the whole app, so a page change is one transition, not one per component.
+const listeners = new Set();
+let current = window.location.hash;
+const pageOf = (h) => routeFor(h, false) ?? 'landing';
+window.addEventListener('hashchange', () => {
+  const before = current;
+  current = window.location.hash;
+  const notify = () => listeners.forEach((f) => f());
+  // A new page slides in. Opening a case doesn't move the page: its panel slides once the case has loaded (App).
+  const path = (h) => splitHash(h).path;
+  const moved = pageOf(before) !== pageOf(current) || (path(before) !== path(current) && !current.startsWith('#case/'));
+  if (moved) transition(notify); else notify();
+});
+const subscribe = (f) => { listeners.add(f); return () => listeners.delete(f); };
+
 // The page address: '#today', or '#case/<client id>/<case id>' to open one case (client 0 in the demo).
 export function useHash() {
-  const [hash, setHash] = useState(window.location.hash);
-  useEffect(() => {
-    const on = () => setHash(window.location.hash);
-    window.addEventListener('hashchange', on);
-    return () => window.removeEventListener('hashchange', on);
-  }, []);
-  return hash;
+  return useSyncExternalStore(subscribe, () => current);
 }
 export function caseFromHash() {
   const m = window.location.hash.match(/^#case\/(\d+)\/([^?]*)/);

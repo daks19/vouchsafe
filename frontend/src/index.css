@@ -524,6 +524,21 @@ dialog[aria-labelledby="ask-title"]:not([open]) { transform: translateX(16px); }
 @starting-style { dialog[aria-labelledby="ask-title"][open] { transform: translateX(16px); } }
 dialog::backdrop { transition: opacity var(--dur-base) var(--ease-out); }
 
+/* ─── Page and case changes: view transitions (Today.jsx transition()) ───── */
+.vt-page { view-transition-name: page; }   /* the page moves; the sidebar, tabs and header stay put */
+.vt-case { view-transition-name: case-panel; }
+::view-transition-group(page), ::view-transition-group(case-panel) { animation-duration: var(--dur-slow); animation-timing-function: var(--ease-in-out); }
+::view-transition-old(page), ::view-transition-old(case-panel) { animation: vt-out var(--dur-exit) var(--ease-in-out) both; }
+::view-transition-new(page) { animation: vt-up var(--dur-slow) var(--ease-out) both; }
+::view-transition-new(case-panel) { animation: vt-side var(--dur-slow) var(--ease-out) both; }
+@keyframes vt-out { to { opacity: 0; } }
+@keyframes vt-up { from { opacity: 0; transform: translateY(8px); } }
+@keyframes vt-side { from { opacity: 0; transform: translateX(12px); } }
+/* where the transition runs, the old entrance animation would play twice */
+@supports (view-transition-name: none) {
+  .vt-page main.animate-fade-in-up, .vt-case .animate-fade-in-up { animation: none; }
+}
+
 /* ─── Reduced motion: last in the file, so nothing above can override it ───── */
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after {
@@ -533,4 +548,5 @@ dialog::backdrop { transition: opacity var(--dur-base) var(--ease-out); }
   button:active:not(:disabled) { transform: none; }
   .animate-fade-in-up, .animate-pop, .skeleton, .stagger > *, .bar-grow { animation: none; }
   dialog:not([open]), [popover]:not(:popover-open) { transform: none; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }

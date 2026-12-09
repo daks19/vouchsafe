@@ -130,6 +130,15 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-09 (view transitions) · Dakshan
+
+- Branch `dakshan/view-transitions`. Page changes and case opens use view transitions: one shared hashchange listener
+  in `pages/Today.jsx` (`useHash`, `transition()`), the case panel slides when a different case loads (`App.jsx`),
+  CSS in `index.css` before the reduced-motion block. Clicked through Today → case, case → case, Back, a filter and
+  Portfolio at 1440 px and a narrow pane: no console errors.
+- Rebased on main after #89 (Portfolio fix); Portfolio clicked through again on the rebased build.
+- **Not checked:** reduced motion in a real browser (the code skips transitions when it's set); Safari and Firefox.
+
 ### 2026-12-09 (Portfolio crash) · Dakshan
 
 - Branch `dakshan/portfolio-fix`. Portfolio crashed on every open (`retry={load}` with no `load` in `pages/data.jsx`),

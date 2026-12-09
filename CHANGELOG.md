@@ -9,6 +9,10 @@ All notable changes to this project. Newest first. Dates are when the work lande
   state's Retry works.
 
 ### Changed
+- **Pages and cases move instead of jumping.** A new page slides up into place and an opened case slides in from the
+  right (about a quarter of a second), using the browser's view transitions; the menu, tabs and header stay still. A
+  filter change or a refresh of the same case doesn't move anything. Off for anyone who asks for reduced motion, and
+  browsers without view transitions keep the old fade-in.
 - **Client context and Reconciliation.** Every client page shows one line under the menu: client · period (`MM-YYYY`) ·
   the language messages go out in, linking to Settings (Today and Portfolio span clients, so they have none).
   *Reconciliation* has a bar chart of invoices by result with a data-table toggle; a bar filters the table and the

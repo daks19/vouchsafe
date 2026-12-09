@@ -16,7 +16,7 @@ import ReadBack from './components/ReadBack';
 import { CostsAndJobs, ImsList, NotChased } from './components/Worklists';
 import DemoGuide from './components/DemoGuide';
 import Proof from './components/Proof';
-import { caseFromHash, useHash } from './pages/Today';
+import { caseFromHash, transition, useHash } from './pages/Today';
 import Shell from './components/Shell';
 import PageHeader from './components/ui/PageHeader';
 import { PAGES } from './pages';
@@ -61,11 +61,16 @@ function Workspace({ account }) {
   }, [hash]);  // eslint-disable-line react-hooks/exhaustive-deps
   const tile = (g) => ({ pressed: group === g, onClick: () => setGroup(group === g ? 'all' : g) });
 
+  const shown = useRef(null);  // the case the panel last showed: a different one slides in
   const refresh = useCallback(async () => {
     try {
       const d = await getCases();
       setData(d);
-      if (selectedId) setDetail(await getCase(selectedId));
+      if (selectedId) {
+        const d = await getCase(selectedId);
+        if (shown.current === selectedId) setDetail(d);  // a poll of the same case: no motion
+        else { shown.current = selectedId; transition(() => setDetail(d)); }
+      } else shown.current = null;
       setError(null);
     } catch (e) {
       if (e.status === 401 && account) account.onSignedOut();
@@ -190,7 +195,7 @@ function Workspace({ account }) {
           </details>
         </section>
         <section style={guide === null ? { '--stick': `${headerH + 16}px` } : undefined}
-                 className={`card p-5 space-y-5 self-start min-[900px]:sticky min-[900px]:overflow-y-auto ${!selectedId && guide === null ? 'max-[899px]:hidden' : ''} ${guide === null ? 'min-[900px]:top-[var(--stick)] min-[900px]:max-h-[calc(100vh-var(--stick)-1rem)]'
+                 className={`vt-case card p-5 space-y-5 self-start min-[900px]:sticky min-[900px]:overflow-y-auto ${!selectedId && guide === null ? 'max-[899px]:hidden' : ''} ${guide === null ? 'min-[900px]:top-[var(--stick)] min-[900px]:max-h-[calc(100vh-var(--stick)-1rem)]'
           : 'min-[900px]:top-28 min-[900px]:max-h-[calc(100vh-8rem)]' /* below the demo guide strip */}`} aria-label="Case detail">
           {selectedId && guide === null && (
             <a href={`#cases${group === 'all' ? '' : `?show=${group}`}`} className="no-print -mb-2 inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-accent-700 underline min-[900px]:hidden">← Back to the cases</a>
