@@ -130,6 +130,14 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-09 (Phase H7b: tool pages) · Dakshan
+
+- Supplier problems and latest contact (`suppliers_api.page`), deadline rule card and client (`deadlines_api`), 37A
+  from a case, e-way trip form. 506 tests. Stacked on #86.
+- **Not checked:** real mode. The e-way trip form skips the vehicle-number fields the plan listed: none of the three
+  rule cards it runs uses them (the vehicle check stays under "Other e-way checks").
+- **Next:** H7c (`dakshan/page-fixes-settings`).
+
 ### 2026-12-09 (Phase H7a: records pages) · Dakshan
 
 - Who acts, IMS panel context (`/api/ims` rows carry `case_id`, `recommendation`, `last_reply` for W1 cases), audit

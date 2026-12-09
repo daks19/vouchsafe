@@ -29,7 +29,7 @@ const caseLink = (r) => r.case_id && <a className="font-semibold text-accent-700
 function useData(path) {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
-  const load = useCallback(() => call(path).then((d) => { setData(d); setError(null); }).catch((e) => setError(e.message)), [path]);
+  const load = useCallback(() => (path ? call(path) : Promise.resolve(null)).then((d) => { setData(d); setError(null); }).catch((e) => setError(e.message)), [path]);
   useEffect(() => { load(); }, [load]);
   return { data, error, setData, setError, load, loading: !data && !error };
 }
@@ -246,6 +246,17 @@ function Supplier({ name }) {
             <StatTile value={data.open_cases.length} label="Open cases" tone="accent" />
             <StatTile value={money(data.open_stake)} label="GST at stake, open cases" tone={Number(data.open_stake) ? 'danger' : 'success'} />
           </div>
+          {data.problems.length > 0 && (
+            <section aria-labelledby="sup-problems" className="space-y-2">
+              <h2 id="sup-problems" className="font-bold text-gray-900">Bills with a problem</h2>
+              <DataTable name="supplier-problems" rows={data.problems} columns={[col('invoice_no', 'Invoice'),
+                col('status', 'Problem', (r) => names[r.status] ?? r.status), col('book_gst', 'Book GST', (r) => r.book_gst, { right: true, render: (r) => (r.book_gst == null ? '–' : money(r.book_gst)) }),
+                col('gstr2b_gst', 'GSTR-2B GST', (r) => r.gstr2b_gst, { right: true, render: (r) => (r.gstr2b_gst == null ? '–' : money(r.gstr2b_gst)) }),
+                amount('held', 'Held back'), col('case_id', 'Case', (r) => r.case_id ?? '', { render: caseLink })]} />
+              <p className="text-sm text-gray-700">Each bill has its own case and its own message, so each message gets one approval.
+                {data.latest ? <> Latest contact: {when(data.latest.at)}, {data.latest.direction === 'reply' ? 'a reply from' : 'a message to'} {data.latest.person} in {data.latest.language}: “{data.latest.text}”</> : ' No message has been sent to this supplier yet.'}</p>
+            </section>
+          )}
           <section aria-labelledby="sup-cases" className="space-y-2">
             <h2 id="sup-cases" className="font-bold text-gray-900">Open cases</h2>
             {data.open_cases.length === 0 ? <p className="text-sm text-gray-700">No open case.{data.closed_cases > 0 && ` ${data.closed_cases} closed.`}</p> : (
@@ -286,10 +297,16 @@ export function Deadlines() {
   return (
     <Page title="Deadlines" sub="From the filing-calendar rule card. Check the portal for any extension." error={error} retry={load}
           actions={<button type="button" className={btn} onClick={calendar}>Add to calendar (.ics)</button>}>
-      <DataTable name="deadlines" loading={loading} rows={data?.rows ?? []} columns={[col('form', 'Return'), col('period', 'For'), date('due', 'Due'),
+      <DataTable name="deadlines" loading={loading} rows={data?.rows ?? []} columns={[col('client', 'Client', () => data.client), col('form', 'Return'), col('period', 'For'), date('due', 'Due'),
         col('days_left', 'Days left', undefined, { right: true, render: (r) => r.days_left < 0
-          ? <strong className="text-red-700">{-r.days_left} day{r.days_left === -1 ? '' : 's'} late</strong>
-          : r.days_left === 0 ? 'Due today' : r.days_left })]} />
+          ? <strong className="text-red-700">{-r.days_left} day{r.days_left === -1 ? '' : 's'} past</strong>
+          : r.days_left === 0 ? 'Due today' : r.days_left }),
+        col('rule', 'Rule card', (r) => r.rule, { render: (r) => <span className="font-mono text-xs">{r.rule}</span> }),
+        col('action', 'What to do', (r) => (r.days_left < 0 ? 'Due date has passed. Vouchsafe does not know if it was filed.'
+          : 'Prepare the return pack; you file on the portal'), { render: (r) => (r.days_left < 0
+          ? <span>Due date has passed. Vouchsafe does not know if it was filed.</span>
+          : <a className="font-semibold text-accent-700 underline" href="#return-pack">Prepare the return pack</a>) })]} />
+      <p className="text-sm text-gray-600">You file on the GST portal; Vouchsafe prepares the figures.</p>
       {fee && <RuleForm rule={fee} />}
     </Page>
   );
@@ -303,8 +320,69 @@ function Rules({ title, sub, pick }) {
     </Page>
   );
 }
-export const Eway = () => <Rules key="eway" title="E-way bill checks" sub="The five e-way bill rule cards." pick={(id) => id.startsWith('ewb.')} />;
-export const Notices = () => <Rules key="notices" title="Rule 37A and notices" sub="Reversal dates, the DRC-01C check and which section applies. For the CA to read, not advice." pick={(id) => ['itc.rule_37a', 'gst.drc01c_trigger', 'demand.section'].includes(id)} />;
+// One question for the trip, answered by three rule cards together: number format, validity and invoice age.
+function TripCheck() {
+  const [v, setV] = useState({ ewb_no: '', doc_date: '', generate_on: '', distance_km: '' });
+  const [out, setOut] = useState(null);
+  const [error, setError] = useState(null);
+  const set = (k) => (e) => { setV((x) => ({ ...x, [k]: e.target.value })); setOut(null); };
+  const run = async (e) => {
+    e.preventDefault();
+    try {
+      const day = v.generate_on.slice(0, 10);
+      const [n, a, t] = await Promise.all([
+        post('/api/rules/ewb.number_format', { inputs: { ewb_no: v.ewb_no }, on: day }),
+        post('/api/rules/ewb.doc_age', { inputs: { doc_date: v.doc_date, generate_on: day }, on: day }),
+        post('/api/rules/ewb.validity', { inputs: { validity_start_at: v.generate_on, distance_km: Number(v.distance_km) }, on: day })]);
+      setOut([['Number', n], ['Invoice age', a], ['Valid for', t]]); setError(null);
+    } catch (x) { setError(x.message); setOut(null); }
+  };
+  const field = (k, label, type = 'text') => <label className="block text-sm font-semibold text-gray-800">{label}<input required type={type} inputMode={k === 'distance_km' ? 'numeric' : undefined} className="form-input-base mt-1 w-full" value={v[k]} onChange={set(k)} /></label>;
+  return (
+    <form onSubmit={run} className="card space-y-3 p-4">
+      <h2 className="text-lg font-bold text-gray-900">Is this e-way bill valid for this trip?</h2>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {field('ewb_no', 'E-way bill number')}{field('doc_date', 'Invoice date', 'date')}
+        {field('generate_on', 'E-way bill made on', 'datetime-local')}{field('distance_km', 'Distance (km)')}
+      </div>
+      <button type="submit" className="min-h-10 rounded-lg bg-accent-600 px-4 text-sm font-semibold text-white hover:bg-accent-700">Check all three</button>
+      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+      <div role="status">{out && <ul className="space-y-1 rounded-lg border border-gray-300 p-3 text-sm text-gray-900">
+        {out.map(([name, r]) => <li key={name}><b>{name}:</b> {r.explanation} <span className="text-gray-600">({r.citations.join(' · ')})</span></li>)}</ul>}</div>
+      <p className="text-xs text-gray-600">A calculation from rule cards, not legal advice. The vehicle-number check is under Other e-way checks.</p>
+    </form>
+  );
+}
+
+export function Eway() {
+  const rules = useData('/api/rules');
+  return (
+    <Page title="E-way bill checks" sub="Check one trip, or open a single rule card." error={rules.error} retry={rules.load}>
+      <TripCheck />
+      <details className="card p-4"><summary className="min-h-8 cursor-pointer font-semibold text-gray-900">Other e-way checks</summary>
+        <div className="mt-3 space-y-4">{(rules.data?.rules ?? []).filter((r) => r.id.startsWith('ewb.')).map((r) => <RuleForm key={r.id} rule={r} />)}</div></details>
+    </Page>
+  );
+}
+
+const CHECK_37A = ['Whether the supplier filed GSTR-3B by the cut-off (look at the portal)', 'That this is the same invoice number and date as in the books'];
+
+// Rule 37A, filled in from a case when one is named (#notices?case=...). The rest stays as rule cards.
+export function Notices() {
+  useHash();
+  const id = splitHash(window.location.hash).params.get('case');
+  const c = useData(id ? `/api/cases/${encodeURIComponent(id)}` : null);
+  const f = c.data?.facts;
+  const rules = useData('/api/rules');
+  const list = ['itc.rule_37a', 'gst.drc01c_trigger', 'demand.section'].map((i) => rules.data?.rules.find((r) => r.id === i)).filter(Boolean);
+  const prefill = f?.invoice_date ? { invoice_date: f.invoice_date } : null;
+  return (
+    <Page title="Rule 37A and notices" sub="Reversal dates, the DRC-01C check and which section applies. For the CA to read, not advice." error={rules.error || c.error} retry={rules.load}>
+      {id && f && <p className="text-sm text-gray-800">For {f.supplier}, invoice {f.invoice_no}. <a className="font-semibold text-accent-700 underline" href={caseHref(id)}>Back to the case</a></p>}
+      {list.map((r) => (r.id === 'itc.rule_37a' ? <RuleForm key={`${r.id}-${id}-${!!f}`} rule={r} prefill={prefill} checks={id ? CHECK_37A : null} /> : <RuleForm key={r.id} rule={r} />))}
+    </Page>
+  );
+}
 
 const WHO = { missing_in_books: [Store, 'Shop'], missing_in_2b: [Truck, 'Supplier'], amount_mismatch: [Truck, 'Supplier'], duplicate_in_books: [Scale, 'CA'] };
 const TODO = { missing_in_books: 'Get the bill from the shop', missing_in_2b: 'Supplier has to report it', amount_mismatch: 'Supplier or shop has to correct it', duplicate_in_books: 'Remove the second entry' };
