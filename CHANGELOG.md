@@ -5,6 +5,10 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Added
+- **Bill review** (`#bill/<id>`, from *Review* in the Bill inbox): the bill photo beside each field read from it,
+  unclear fields left blank and marked, the GSTIN check, the checks that failed, how it matched GSTR-2B (with the
+  GSTR-2B line when there is one) and a link to its case. Each photo and its read result are now kept (real mode:
+  in the client's data folder, so they survive a restart). Photos sent before this have no review.
 - **Portfolio as a priority board**: four tiles (clients, clients needing you, GSTR-3B past due with cases open, open
   cases) and two bar charts: clients by priority (a bar lists those clients) and open cases by type across clients.
   Each chart has *View data table*. Every count comes from `portfolio.board()`; the charts are plain SVG, no new library.

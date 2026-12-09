@@ -520,6 +520,20 @@ def test_bill_photos_case_notes_and_the_owners_yes_survive_a_restart(tmp_path):
     assert again["bill_id"] == "IMG003" and again["case_id"] is None
 
 
+def test_a_bill_photo_and_its_review_survive_a_restart_and_stay_with_their_client(tmp_path):
+    a = signed_up(real(tmp_path))
+    cid, other = real_client(a), real_client(a)
+    sent = (PHOTOS / "nandi_missing_in_2b.png").read_bytes()
+    assert photo(a, cid, "nandi_missing_in_2b")["photo_id"] == "IMG001"
+    b = TestClient(real(tmp_path))  # a fresh server over the same folder
+    b.post("/api/auth/signin", json={"email": "a@ca.in", "password": "longpass1"})
+    r = b.get(ws(cid, "bills/IMG001")).json()
+    assert r["case_id"] == "W2:IMG001" and r["gstin"]["valid"] and r["match"]["status"] == "missing_in_2b"
+    assert b.get(ws(cid, "bills/IMG001/photo")).content == sent
+    assert b.get(ws(cid, "bills")).json()["bills"][0]["photo_id"] == "IMG001"
+    assert b.get(ws(other, "bills/IMG001/photo")).status_code == 404  # another client's inbox has no such bill
+
+
 def test_a_reply_typed_on_the_dashboard_names_who_typed_it(tmp_path):
     a = signed_up(real(tmp_path))
     cid = a.post("/api/clients/sample").json()["id"]

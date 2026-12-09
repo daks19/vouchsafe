@@ -130,6 +130,15 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-09 (Phase G 2: bill review) · Dakshan
+
+- **Bill review** (`#bill/<id>`; `GET /api/bills/<id>` and `/api/bills/<id>/photo` in `dashboard.py`): the photo
+  beside the fields read from it (unclear ones blank and marked: null or under the validator's `MIN_CONFIDENCE`), the
+  GSTIN check, failed checks, the GSTR-2B match and the case link. The server now keeps each photo (`s["photos"]` in
+  the demo; `<db>.photos/<id>` in real mode) and its read in `s["reads"]` (saved with the other photo data). A photo
+  that needs a re-snap gets an id too (`U001`), so it can be reviewed. 481 tests.
+- **Not checked:** a PDF bill (it shows a link instead of the picture); a real phone photo.
+
 ### 2026-12-09 (Phase G 1: Portfolio priority board) · Dakshan
 
 - **Portfolio** now opens with tiles and two charts: clients by priority (GSTR-3B past due with cases on you, due

@@ -12,6 +12,7 @@ const save = (key, tabs) => { try { localStorage.setItem(key, JSON.stringify(tab
 export const tabFor = (hash) => {
   const path = hash.slice(1);
   if (path === '' || path === 'demo' || /^case\/\d+\/$/.test(path)) return 'cases';
+  if (path.startsWith('bill/')) return 'bills';
   return path;
 };
 

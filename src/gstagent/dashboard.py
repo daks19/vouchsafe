@@ -41,9 +41,11 @@ from gstagent.channels import live, telegram, voice
 from gstagent.matcher import AMOUNT_TOLERANCE, norm_inv, reconcile
 from gstagent.models import BookEntry, MatchStatus
 from gstagent.mock_gstn.app import app as mock_app
+from gstagent.validate import MIN_CONFIDENCE
 
 log = logging.getLogger("gstagent.dashboard")
 DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+DEMO_PHOTOS = 20  # bill photos the demo keeps in memory; older ones keep their review but not the picture
 RULE_IDS = {"W1": ["ims.treatment"], "W2": ["itc.time_limit_16_4", "itc.gstr1a_flow"], "W3": ["itc.evidence_pack"]}
 STATUS = {"approval": "waiting_approval", "reply": "waiting_reply", "event": "waiting_supplier",
           "ca_decision": "waiting_ca"}
@@ -222,13 +224,14 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
     saved = mode == "real" and db != ":memory:"
     known_f = Path(db).with_suffix(".cases.json")  # real mode: every case opened so far, so none is ever lost
     saved_f = Path(db).with_suffix(".saved.json")  # real mode: bill photos, case notes, the owner's yes
+    photos_d = Path(db).with_suffix(".photos")  # real mode: each bill photo as the shop sent it
 
     def save() -> None:
         """Keep what lives outside the agent's database across a restart (call under the lock)."""
         if saved:  # written aside, then swapped in: a crash mid-write never leaves a broken file
             part = saved_f.with_suffix(".part")
             part.write_text(json.dumps({"seen": [b.model_dump(mode="json") for b in s["seen"]], "notes": s["notes"],
-                                        "unread": s["unread"], "confirmed": s["confirmed"], "confirmed_by": s.get("confirmed_by")}))
+                                        "unread": s["unread"], "reads": s["reads"], "confirmed": s["confirmed"], "confirmed_by": s.get("confirmed_by")}))
             part.replace(saved_f)
 
     def photo_cases() -> dict:
@@ -264,6 +267,8 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         kept = json.loads(saved_f.read_text()) if saved and saved_f.exists() else {}
         s["seen"] = [BookEntry.model_validate(b) for b in kept.get("seen", [])]  # bills from photos
         s["unread"] = kept.get("unread", [])  # photos that need a re-snap: kept so the CA sees them in the inbox
+        s["reads"] = kept.get("reads", {})  # per photo id: what was read from it and the checks, for the bill review
+        s["photos"] = {}  # the demo's photos, in memory (real mode keeps them in photos_d)
         s["skipped"] = []  # bills not chased yet, with the reason (not late yet, or another month)
         s["cases"] = {c["case_id"]: c for c in demo.cases_for(portal, lang, shop, skipped=s["skipped"])}
         s["cases"].update(photo_cases())
@@ -619,12 +624,22 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
             same_run(run_now)
             opened = matched = None
             skipped: list[dict] = []
+            at = date.today().isoformat() if mode == "real" else shop.today.isoformat()
+            pid = f"IMG{len(s['seen']) + 1:03d}" if result.bill else f"U{len(s['unread']) + 1:03d}"
+            s["reads"][pid] = {"at": at, "media_type": media_type, "read": result.read.model_dump(),
+                               "einvoice": result.einvoice}
+            if saved:
+                photos_d.mkdir(exist_ok=True)
+                (photos_d / pid).write_bytes(image)
+            else:  # the public demo keeps only the latest photos in memory, so visitors can't fill it up
+                s["photos"][pid] = image
+                while len(s["photos"]) > DEMO_PHOTOS:
+                    s["photos"].pop(next(iter(s["photos"])))
             if not result.bill:
-                s["unread"].append({"at": date.today().isoformat() if mode == "real" else shop.today.isoformat(),
+                s["unread"].append({"at": at, "id": pid,
                                     "issue": result.queue[0].issue if result.queue else "Some fields were unclear"})
-                save()
             if result.bill:
-                result.bill.id = f"IMG{len(s['seen']) + 1:03d}"  # another photo may have landed meanwhile
+                result.bill.id = pid  # another photo may have landed meanwhile
                 for m in result.matches:
                     m.book_id = result.bill.id
                 for q in result.queue:
@@ -642,12 +657,13 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
                 if matched:  # the late bill: the W1 case's own history says it came
                     s["notes"].setdefault(matched, []).append(_event(
                         "bill.received", f"Bill photo {result.bill.id} received and matched to this invoice"))
-                save()
-                if saved:
-                    known_f.write_text(json.dumps(s["cases"]))
+            s["reads"][pid]["rows"] = [q.model_dump(mode="json") for q in result.queue]
+            save()
+            if result.bill and saved:
+                known_f.write_text(json.dumps(s["cases"]))
             return {"read": {k: getattr(result.read, k) and getattr(result.read, k).model_dump()
                              for k in extract.FIELDS},
-                    "bill_id": result.bill.id if result.bill else None,
+                    "bill_id": result.bill.id if result.bill else None, "photo_id": pid,
                     "rows": [q.model_dump(mode="json") for q in result.queue], "case_id": opened,
                     "not_chased": skipped[0]["why"] if skipped else None, "einvoice": result.einvoice,
                     "matched_case": matched}
@@ -813,6 +829,56 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
     def run_rule(rule_id: str, body: RuleInputs):
         return rules_api.evaluate(rule_id, body.on or today_here(), body.inputs)
 
+    def bill_outcome(bill_id: str, m, skipped: dict) -> tuple[str, str | None]:
+        """What came of a photo bill, and the case that holds it (call under the lock)."""
+        if f"W2:{bill_id}" in s["cases"]:
+            return "Case open: the supplier hasn't reported it", f"W2:{bill_id}"
+        if m and m.status == MatchStatus.MATCHED and f"W1:{m.portal_key}" in s["cases"]:
+            return "The missing bill for this case", f"W1:{m.portal_key}"
+        if m and m.status == MatchStatus.MATCHED:
+            return "Matches GSTR-2B", None
+        return (f"Not chased yet: {skipped[bill_id]}" if bill_id in skipped else m.reason if m else "Read"), None
+
+    @app.get("/api/bills/{photo_id}")
+    def review_bill(photo_id: str):
+        """One bill photo for review: each field as read (unclear ones blank), the GSTIN check, the checks that
+        failed, and how the bill matched GSTR-2B, with its case."""
+        with lock:
+            r = s["reads"].get(photo_id)
+            if r is None:
+                raise HTTPException(404, "No such bill photo.")
+            _, records, matches, _ = snapshot()
+            m = next((x for x in matches if x.book_id == photo_id), None)
+            bill = next((b for b in s["seen"] if b.id == photo_id), None)
+            outcome, case = bill_outcome(photo_id, m, {x["bill_id"]: x["why"] for x in s["skipped"]}) if bill \
+                else (next((f"Needs a clearer photo: {u['issue']}" for u in s["unread"] if u.get("id") == photo_id), "Read"), None)
+        raw = (r["read"].get("supplier_gstin") or {}).get("value")
+        g = gstin.check(raw) if raw else None
+        portal = next((p for p in records if m and f"{p.ctin}|{p.inum}" == m.portal_key), None)
+        kept = photo_id in s["photos"] or (saved and (photos_d / photo_id).is_file())
+        return {"photo_id": photo_id, "at": r["at"], "media_type": r["media_type"], "read": bill is not None, "photo": kept,
+                "fields": [{"key": k, "value": (f := r["read"].get(k) or {}).get("value"),
+                            "unclear": f.get("value") is None or f.get("confidence", 0) < MIN_CONFIDENCE}
+                           for k in extract.FIELDS if r["read"].get(k) is not None],  # older reads lack newer fields
+                "gstin": g and {"gstin": g.gstin, "valid": g.valid, "repaired": g.repaired, "reason": g.reason,
+                                "state_code": g.state_code},
+                "checks": r.get("rows", []), "einvoice": r.get("einvoice"), "outcome": outcome, "case_id": case,
+                "match": m and {"status": m.status.value, "reason": m.reason, "itc_at_risk": str(m.itc_at_risk)},
+                "gstr2b": portal and {"supplier": portal.trdnm, "invoice_no": portal.inum, "date": portal.dt.isoformat(),
+                                      "taxable": str(portal.txval), "tax": str(portal.igst + portal.cgst + portal.sgst)}}
+
+    @app.get("/api/bills/{photo_id}/photo")
+    def bill_photo(photo_id: str):
+        """The bill photo as sent, for the review screen."""
+        with lock:
+            r = s["reads"].get(photo_id)  # only a known id ever names a file
+            image = s["photos"].get(photo_id)
+        if r is not None and saved and (photos_d / photo_id).is_file():
+            image = (photos_d / photo_id).read_bytes()
+        if r is None or image is None:
+            raise HTTPException(404, "No such bill photo.")
+        return Response(image, media_type=r["media_type"])
+
     @app.get("/api/bills")
     def list_bills():
         """Every bill photo read so far, newest first, with what came of it. The demo also lists its sample photos."""
@@ -822,18 +888,13 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
             skipped = {x["bill_id"]: x["why"] for x in s["skipped"]}
             out = []
             for b in reversed(s["seen"]):
-                m, case, outcome = by_bill.get(b.id), None, None
-                if f"W2:{b.id}" in s["cases"]:
-                    case, outcome = f"W2:{b.id}", "Case open: the supplier hasn't reported it"
-                elif m and m.status == MatchStatus.MATCHED and f"W1:{m.portal_key}" in s["cases"]:
-                    case, outcome = f"W1:{m.portal_key}", "The missing bill for this case"
-                elif m and m.status == MatchStatus.MATCHED:
-                    outcome = "Matches GSTR-2B"
-                outcome = outcome or (f"Not chased yet: {skipped[b.id]}" if b.id in skipped else m.reason if m else "Read")
+                outcome, case = bill_outcome(b.id, by_bill.get(b.id), skipped)
                 out.append({"bill_id": b.id, "supplier": b.supplier_name, "invoice_no": b.invoice_no,
-                            "date": b.invoice_date.isoformat(), "tax": str(b.tax), "outcome": outcome, "case_id": case})
+                            "date": b.invoice_date.isoformat(), "tax": str(b.tax), "outcome": outcome, "case_id": case,
+                            "photo_id": b.id if b.id in s["reads"] else None})
             out[:0] = [{"bill_id": None, "supplier": None, "invoice_no": None, "date": u["at"], "tax": None,
-                        "outcome": f"Needs a clearer photo: {u['issue']}", "case_id": None} for u in reversed(s["unread"])]
+                        "outcome": f"Needs a clearer photo: {u['issue']}", "case_id": None, "photo_id": u.get("id")}
+                       for u in reversed(s["unread"])]
         samples = [{"name": p.stem, "label": p.stem.split("_", 1)[0].title() + ": " +
                     p.stem.split("_", 1)[1].replace("_", " ").replace("2b", "GSTR-2B")}
                    for p in sorted(SAMPLE_BILLS.glob("*.png"))] if mode == "demo" else []

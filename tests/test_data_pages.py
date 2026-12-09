@@ -82,6 +82,26 @@ def test_bill_inbox_lists_each_photo_with_its_outcome():
         assert c.get("/api/bills/samples/..%2Fpyproject").status_code == 404
 
 
+def test_a_bill_opens_for_review_with_its_photo_fields_gstin_and_match():
+    with TestClient(dashboard.make_app()) as c:
+        for s in c.get("/api/bills").json()["samples"]:
+            sent = c.get(f"/api/bills/samples/{s['name']}").content
+            c.post("/api/bills", content=sent, headers={"content-type": "image/png"})
+        bills = c.get("/api/bills").json()["bills"]
+        assert all(b["photo_id"] for b in bills)
+        w2 = next(b for b in bills if b["case_id"] == f"W2:{b['bill_id']}")
+        r = c.get(f"/api/bills/{w2['photo_id']}").json()
+        assert r["read"] and r["case_id"] == w2["case_id"] and r["outcome"] == w2["outcome"]
+        assert r["gstin"]["valid"] and r["match"]["status"] == "missing_in_2b" and r["gstr2b"] is None
+        assert [f["key"] for f in r["fields"]][:2] == ["supplier_name", "supplier_gstin"]
+        photo = c.get(f"/api/bills/{w2['photo_id']}/photo")
+        assert photo.headers["content-type"] == "image/png" and photo.content[:4] == b"\x89PNG"
+        bad = c.get(f"/api/bills/{bills[0]['photo_id']}").json()  # the photo that needs a re-snap
+        assert not bad["read"] and bad["outcome"].startswith("Needs a clearer photo")
+        assert bad["checks"][0]["reason"] and all("unclear" in f for f in bad["fields"])
+        assert c.get("/api/bills/IMG999").status_code == 404 and c.get("/api/bills/..%2Fx/photo").status_code == 404
+
+
 def test_impact_counts_from_the_cases_and_says_how():
     c = TestClient(dashboard.make_app())
     got = c.get("/api/impact").json()
@@ -99,3 +119,13 @@ def test_reconcile_summary_adds_up_per_status():
     assert lines["amount_mismatch"]["diff"]["tax"] == "1620.00"            # books ₹9,720 vs 2B ₹8,100
     assert lines["missing_in_books"]["diff"]["count"] == -1                 # on the portal, not in the books
     assert sum(l["books"]["count"] for s, l in lines.items() if s != "total") == 39
+
+
+def test_the_demo_keeps_only_the_latest_bill_photos(monkeypatch):
+    monkeypatch.setattr(dashboard, "DEMO_PHOTOS", 1)
+    with TestClient(dashboard.make_app()) as c:
+        for s in c.get("/api/bills").json()["samples"][:2]:
+            c.post("/api/bills", content=c.get(f"/api/bills/samples/{s['name']}").content, headers={"content-type": "image/png"})
+        first, last = [b["photo_id"] for b in c.get("/api/bills").json()["bills"]][::-1]
+        assert c.get(f"/api/bills/{first}/photo").status_code == 404 and not c.get(f"/api/bills/{first}").json()["photo"]
+        assert c.get(f"/api/bills/{last}/photo").status_code == 200 and c.get(f"/api/bills/{last}").json()["photo"]
