@@ -28,6 +28,7 @@ export default function SignIn({ onDone }) {
     setError(null);
     try {
       await (creating ? signUp(form.email, form.name, form.password, form.code) : signIn(form.email, form.password));
+      sessionStorage.setItem('vs-welcome', '1');  // Today says once who signed in
       onDone();
     } catch (err) {
       setError(err.message);
@@ -49,9 +50,9 @@ export default function SignIn({ onDone }) {
       <div className="grid w-full max-w-5xl gap-10 min-[900px]:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] items-center">
         <section className="space-y-6 animate-fade-in-up">
           <p className="text-xs font-bold uppercase tracking-[0.15em] text-accent-700">GST input credit, checked before it is lost</p>
-          <h2 className="text-3xl font-display font-bold text-gray-900 leading-tight">
+          <p className="text-3xl font-display font-bold text-gray-900 leading-tight">
             When a client's bills and the GST portal disagree, Vouchsafe asks the right person and brings you the answer.
-          </h2>
+          </p>
           <ul className="space-y-4">
             {POINTS.map(([Icon, title, text], i) => (
               <li key={title} className="flex gap-3 opacity-0 animate-fade-in-up motion-reduce:opacity-100" style={{ animationDelay: `${120 + i * 90}ms` }}>
@@ -67,8 +68,9 @@ export default function SignIn({ onDone }) {
         <div className="card w-full max-w-sm p-6 space-y-5 justify-self-center opacity-0 animate-fade-in-up motion-reduce:opacity-100" style={{ animationDelay: '80ms' }}>
           <div className="flex items-center gap-2.5">
             <span aria-hidden="true" className="grid h-9 w-9 place-items-center rounded-lg bg-accent-600 font-display text-lg font-bold text-white">V</span>
-            <h1 className="text-xl font-display font-bold text-gray-900">Vouchsafe <span className="font-medium text-gray-400">for CAs</span></h1>
+            <span className="font-display text-lg font-bold text-gray-900">Vouchsafe <span className="font-medium text-gray-600">for CAs</span></span>
           </div>
+          <h1 className="text-xl font-display font-bold text-gray-900">{creating ? 'Create your account' : 'Sign in to Vouchsafe'}</h1>
           <p className="text-sm text-gray-600">
             {creating ? 'Create your account. Your clients and their cases are visible only to you.'
               : 'Sign in to see your clients and what each case is waiting for.'}
@@ -87,7 +89,7 @@ export default function SignIn({ onDone }) {
           </form>
           <p className="text-sm text-gray-600">
             {creating ? 'Already have an account? ' : 'New to Vouchsafe? '}
-            <button type="button" className="font-semibold text-accent-700 underline" onClick={() => { setCreating(!creating); setError(null); }}>
+            <button type="button" className="min-h-8 font-semibold text-accent-700 underline" onClick={() => { setCreating(!creating); setError(null); }}>
               {creating ? 'Sign in' : 'Create an account'}
             </button>
           </p>

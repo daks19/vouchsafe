@@ -4,6 +4,7 @@ import { getToday } from '../api';
 import StatTile from '../components/ui/StatTile';
 import { istDate, istTime } from '../status';
 import { safeDecode, setHashParam, splitHash } from '../route';
+import { getMe } from '../api';
 
 const POLL_MS = 10000;
 
@@ -63,6 +64,12 @@ export default function Today({ demo }) {
   const filter = FILTERS[asked] ? asked : 'you';  // an unknown value falls back to the default
   const setFilter = (k) => { setHashParam('show', k, 'you'); setTick((n) => n + 1); };
   const [, setTick] = useState(0);
+  const [welcome, setWelcome] = useState(null);  // "Signed in as …", shown once after sign-in
+  useEffect(() => {
+    if (!sessionStorage.getItem('vs-welcome')) return;
+    sessionStorage.removeItem('vs-welcome');
+    getMe().then((u) => setWelcome(u?.name || u?.email || null)).catch(() => {});
+  }, []);
   const heading = useRef(null);
   useEffect(() => { heading.current?.focus(); }, []);
   useEffect(() => {
@@ -100,6 +107,12 @@ export default function Today({ demo }) {
         <a href={demo ? '#demo' : '#'} className={`${button} ml-auto border border-gray-300 bg-white text-gray-700 hover:bg-gray-50`}>{demo ? 'Sample shop’s cases' : 'Client workspace'}</a>
       </header>
       {error && <p role="alert" className="bg-red-50 px-6 py-2 text-sm text-red-700">{error}</p>}
+      {welcome && (
+        <p role="status" className="flex items-center gap-3 border-b border-emerald-200 bg-emerald-50 px-6 py-2 text-sm text-emerald-900">
+          <span>Signed in as {welcome}.{data && ` ${data.openable} decision${data.openable === 1 ? '' : 's'} you can open.`}</span>
+          <button type="button" onClick={() => setWelcome(null)} className="ml-auto min-h-8 font-semibold underline">Close</button>
+        </p>
+      )}
 
       <main className="space-y-5 px-4 py-5 sm:px-6" aria-busy={!data}>
         {data && (
