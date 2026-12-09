@@ -62,6 +62,12 @@ def item(client: dict, v: dict, status: str) -> dict:
             "language": client.get("language")}
 
 
+# how a reply was read, in the words the case page uses (frontend caseWords.js READ_AS)
+READ_AS = {"arrived": "arrived", "still_coming": "still coming", "never_ordered": "never ordered",
+           "partly_arrived": "only part came", "returned": "sent back", "other_branch": "another branch",
+           "unclear": "unclear"}
+
+
 def replies(client: dict, v: dict, voice: list[str]) -> list[dict]:
     """The case's replies from the shop and the supplier, with how each was read."""
     out, tl = [], v["timeline"]
@@ -69,7 +75,7 @@ def replies(client: dict, v: dict, voice: list[str]) -> list[dict]:
         if e["kind"] == "shop.replied":
             read = next((x["summary"] for x in tl[i + 1:] if x["kind"] == "reply.understood"), None)
             how = ("voice note, turned into text; " if e["summary"] in voice else "") + \
-                  (f"read as “{read}”" if read else "not read yet")
+                  (f"read as “{READ_AS.get(read, read)}”" if read else "not read yet")
             out.append({"from": v["facts"].get("to") or "the shop", "role": "shop", "said": e["summary"], "how": how,
                         "at": e["at"]})
         elif e["kind"] == "supplier.replied":

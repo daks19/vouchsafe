@@ -4,6 +4,16 @@ All notable changes to this project. Newest first. Dates are when the work lande
 
 ## [Unreleased]
 
+### Fixed
+- **Bill inbox: looking at an example no longer adds a bill.** "A bill already reviewed" imported the Chamundi sample
+  into an empty inbox (a later Chamundi sample then counted as a duplicate). It now only shows when the client has a
+  reviewed bill, and only opens it. The sample buttons say they add a bill to this client.
+- **Impact shows a loss too.** With more minutes per case under Vouchsafe it said "0.0 hours saved"; it now says how
+  many minutes more a month, under the numbers entered.
+- **Audit: an empty filter says so.** "No events by Supplier for this client this month", with *Clear the filter*,
+  instead of "Nothing recorded yet".
+- **Today's latest replies read in plain words** ("read as “never ordered”", not `never_ordered`).
+
 ### Added
 - **TDS page (Tools → TDS).** Whether this business has to deduct TDS on contract work at all (last year's turnover
   against ₹1 crore, with a warning when it is close), and how much to deduct on a contractor's bill (the single-bill

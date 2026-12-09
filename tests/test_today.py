@@ -52,7 +52,7 @@ def test_a_shops_reply_shows_who_said_what_and_how_it_was_read():
     t = c.get("/api/today").json()
     r = t["replies"][0]
     assert r["from"].startswith("Manju") and r["role"] == "shop" and r["said"] == "Haan, maal aa gaya"
-    assert r["how"].startswith("read as") and r["client"] == "Sri Lakshmi Agro Traders" and r["at"]
+    assert r["how"].startswith("read as") and "_" not in r["how"] and r["client"] == "Sri Lakshmi Agro Traders" and r["at"]
     assert w1["case_id"] not in {x["case_id"] for x in t["needs_you"] if x["status"] == "waiting_reply"}
 
 
@@ -84,3 +84,10 @@ def test_today_says_how_many_decisions_can_be_opened_and_orders_by_money():
     for x in t["needs_you"]:  # the same GSTR-3B date: the larger amount first
         by_day.setdefault(x["days_left"], []).append(Decimal(x["amount"] or 0))
     assert all(a == sorted(a, reverse=True) for a in by_day.values())
+
+
+def test_a_reply_is_read_back_in_plain_words():
+    v = {"case_id": "W1:X|A/1", "facts": {"to": "Rinku"}, "timeline": [
+        {"kind": "shop.replied", "summary": "nahi mangaya", "at": "2026-11-26T10:00"},
+        {"kind": "reply.understood", "summary": "never_ordered", "at": "2026-11-26T10:00"}]}
+    assert today.replies({"name": "Ganga Stationers"}, v, [])[0]["how"] == "read as “never ordered”"
