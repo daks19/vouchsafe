@@ -42,7 +42,7 @@ export function nextStep(d) {
              why: w.action === 'ca_handoff' ? 'The owner approves handing this case to you.'
                : `The owner approves this exact message to ${nameOf(w.to)} before it is sent.`, tone: 'you' };
   }
-  if (w?.type === 'ca_decision') return { who: 'Your decision', why: 'Choose what to do in IMS. Nothing is saved on the portal until you click.', tone: 'you', turn: 'you' };
+  if (w?.type === 'ca_decision') return { who: 'Your decision', why: 'Record your IMS decision. Vouchsafe saves it on the simulated portal only; you apply it on the GST portal yourself.', tone: 'you', turn: 'you' };
   if (w?.type === 'reply') return { who: `Waiting for ${nameOf(w.from)}'s reply`, why: 'Nothing for you to do until they answer.', tone: 'others', turn: d.workflow === 'W1' ? 'shop' : 'supplier' };
   if (w?.type === 'event') return { who: 'Waiting for the supplier to file', why: `Portal checks so far: ${w.checks_done}.`, tone: 'others', turn: 'portal' };
   return { who: d.status === 'declined' ? 'Closed: declined' : 'Closed', why: d.outcome, tone: 'done', turn: 'done' };

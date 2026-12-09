@@ -948,8 +948,14 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
             return impact.build(shop.period, mode == "real", books, money(), views,
                                 {cid: status(cid, v) for cid, v in vs.items()}, s["notes"])
 
+    def ims_now() -> list:
+        """The portal's GSTR-2B as it is now: a supplier's GSTR-1A adds records the downloaded file lacks."""
+        r = portal.get("/mock-gstn/gstr2b", params={"gstin": shop.profile.gstin, "rtnprd": shop.period})
+        r.raise_for_status()
+        return data.portal_records_from_2b(r.json())
+
     def ims_state() -> dict:
-        records = data.portal_records_from_2b(shop.gstr2b())
+        records = ims_now()
         r = portal.get("/mock-gstn/ims", params={"gstin": shop.profile.gstin, "rtnprd": shop.period})
         r.raise_for_status()
         rows = reconcile_api.ims_rows(r.json()["records"], records, s["ims_queue"])
@@ -970,7 +976,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
     def decide_ims(body: ImsDecision):
         """The CA's choice, queued. Nothing reaches the (simulated) portal until Push."""
         with lock:
-            p = next((p for p in data.portal_records_from_2b(shop.gstr2b()) if f"{p.ctin}|{p.inum}" == body.key), None)
+            p = next((p for p in ims_now() if f"{p.ctin}|{p.inum}" == body.key), None)
             if not p:
                 raise HTTPException(404, "That record is not in IMS for this period.")
             if why := reconcile_api.check_decision(p, body.action, body.reason, agent_cases.period_start(shop.period)):

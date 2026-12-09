@@ -68,12 +68,14 @@ function Workspace({ account }) {
 
   const shown = useRef(null);  // the case the panel last showed: a different one slides in
   const refresh = useCallback(async () => {
+    if (document.hidden) return;  // a background tab doesn't poll
+    const same = (d) => (prev) => (JSON.stringify(prev) === JSON.stringify(d) ? prev : d);  // nothing new: no re-render
     try {
       const d = await getCases();
-      setData(d);
+      setData(same(d));
       if (selectedId) {
         const d = await getCase(selectedId);
-        if (shown.current === selectedId) setDetail(d);  // a poll of the same case: no motion
+        if (shown.current === selectedId) setDetail(same(d));  // a poll of the same case: no motion
         else { shown.current = selectedId; transition(() => setDetail(d)); }
       } else shown.current = null;
       setError(null);
@@ -152,7 +154,7 @@ function Workspace({ account }) {
           {toast && <button type="button" className="ml-3 underline" onClick={() => setToast(null)}>Dismiss</button>}
         </div>
       )}
-      <header ref={header} className={`no-print border-b border-gray-200 bg-white/90 backdrop-blur px-6 py-3 flex flex-wrap items-center gap-x-4 gap-y-2 ${guide === null ? 'min-[900px]:sticky min-[900px]:top-0 z-30' : ''}`}>
+      <header ref={header} className={`no-print border-b border-gray-200 bg-white px-6 py-3 flex flex-wrap items-center gap-x-4 gap-y-2 ${guide === null ? 'min-[900px]:sticky min-[900px]:top-0 z-30' : ''}`}>
         <div className="flex items-center gap-2.5">
           <span aria-hidden="true" className="grid h-8 w-8 place-items-center rounded-lg bg-accent-600 font-display text-lg font-bold text-white">V</span>
           <h1 className="text-xl font-display font-bold text-gray-900 focus:outline-none">Vouchsafe <span className="font-medium text-gray-400">CA workspace</span></h1>
@@ -175,7 +177,7 @@ function Workspace({ account }) {
         </div>
       </header>
       <div className={`px-6 pt-5 ${selectedId && guide === null ? 'max-[899px]:hidden' : ''}`}><PageHeader title="Cases" sub="Each case is a bill where the shop's books and the GST portal don't agree." /></div>
-      <main className={`p-6 grid gap-5 grid-cols-1 animate-fade-in-up min-[900px]:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] ${demo ? 'min-[1440px]:grid-cols-[224px_minmax(0,1.2fr)_minmax(0,1fr)]' : ''}`}>
+      <main className={`p-6 grid gap-5 grid-cols-1 animate-fade-in-up min-[900px]:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] ${demo && !account ? 'min-[1440px]:grid-cols-[224px_minmax(0,1.2fr)_minmax(0,1fr)]' : ''}`}>
         {!account && <div className="hidden min-[1440px]:block"><ClientList clients={clients} /></div>}
         <section className={`space-y-5 ${selectedId && guide === null ? 'max-[899px]:hidden' : ''}`} aria-label="Cases">
           <Readiness resolved={data?.readiness.resolved ?? 0} total={data?.readiness.total ?? 0} loading={!data}>
@@ -316,7 +318,10 @@ export default function App() {
   // choosing a page in the menu leaves the add-client, files and people screens
   const shown = useRef(hash);
   useEffect(() => { if (shown.current !== hash) { shown.current = hash; setView(null); } }, [hash]);
-  useEffect(() => { const c = caseFromHash(); if (c && clients.some((x) => x.id === c.client) && c.client !== clientId) choose(c.client); }, [hash]);  // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {  // a case link, or a page link with ?client= (Today's return pack per client), switches client
+    const asked = caseFromHash()?.client ?? Number(splitHash(hash).params.get('client') ?? NaN);
+    if (clients.some((x) => x.id === asked) && asked !== clientId) choose(asked);
+  }, [hash, clients]);  // eslint-disable-line react-hooks/exhaustive-deps
 
   const signedOut = () => { setWorkspace(null); setClientId(null); setClients([]); setView(null); setMe(null); };
   const added = (c) => { const list = [...clients.filter((x) => x.id !== c.id), c]; setClients(list); choose(c.id, list); };

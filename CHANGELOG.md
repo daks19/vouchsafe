@@ -4,6 +4,27 @@ All notable changes to this project. Newest first. Dates are when the work lande
 
 ## [Unreleased]
 
+### Fixed
+- **On a wide screen (1440px and up) the practice's Cases page squeezed the case list into a 224px column** and left
+  the right third empty: the three-column layout was meant for the demo's client list, which the practice doesn't
+  show. It now uses two columns.
+- **Scrolling felt slow.** The sticky top bars blurred the page behind them on every frame; they are solid now. The
+  Cases page's 2-second poll no longer re-renders when nothing changed, and stops while the tab is in the background.
+- **The IMS board crashed (500) for a client whose supplier had filed a correction.** The supplier's GSTR-1A adds an
+  IMS record on the portal that the downloaded GSTR-2B lacks; the IMS board now reads the portal's current GSTR-2B.
+- **A page opened scrolled down** (its heading under the top bar) when you came from a scrolled page or the landing
+  page. Every page now opens at its top; picking a case in the list keeps your place.
+- **Today's GSTR-3B dates opened the wrong client's return pack.** Each date now lists its clients, and each name
+  opens that client's own return pack (`#return-pack?client=<id>`). A counted-only fictional client has no link.
+
+### Changed
+- **The CA's IMS buttons say they record, not file:** "Record: Keep Pending in IMS" (and Accept, Reject), with a line
+  that Vouchsafe saves the choice on the simulated portal only and the CA applies it on the GST portal themselves.
+- **Same money words where a bill is followed.** *Still missing* shows Book GST, GSTR-2B GST and Held back, as the
+  supplier page does. The Return pack's line is now "Claimable as filed, if your CA agrees" and says why it is not in
+  the GSTR-3B figure yet.
+- **Today's rows say less twice.** In a list that already says who it waits on, rows no longer repeat it.
+
 ### Added
 - **Slow first opens say so.** On the public demo, Today's first load and a client's first case can take several
   seconds while that client's month is set up. Today now says "Loading every client's cases…" and a case says

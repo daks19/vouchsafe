@@ -62,7 +62,7 @@ function Row({ title, money, reason, href, action, turn, days }) {
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3">
       <div className="min-w-0 flex-1 basis-60">
-        {Icon && <p className="mb-0.5 flex items-center gap-1 text-xs font-semibold text-gray-700"><Icon aria-hidden="true" className="h-3.5 w-3.5" />{who}{days != null && ` · GSTR-3B ${inDays(days)}`}</p>}
+        {(Icon || days != null) && <p className="mb-0.5 flex items-center gap-1 text-xs font-semibold text-gray-700">{Icon && <><Icon aria-hidden="true" className="h-3.5 w-3.5" />{who} · </>}{days != null && `GSTR-3B ${inDays(days)}`}</p>}
         <p className="text-sm font-semibold text-gray-900">{title}{money && <span className="ml-2 font-normal tabular-nums text-gray-700">{money}</span>}</p>
         <p className="text-sm text-gray-600">{reason}</p>
       </div>
@@ -87,7 +87,7 @@ export default function Today({ demo }) {
     getMe().then((u) => setWelcome(u?.name || u?.email || null)).catch(() => {});
   }, []);
   const heading = useRef(null);
-  useEffect(() => { heading.current?.focus(); }, []);
+  useEffect(() => { heading.current?.focus({ preventScroll: true }); }, []);
   useEffect(() => {
     const load = () => getToday().then((d) => { setData(d); setError(null); }).catch((e) => setError(e.message));
     load();
@@ -159,7 +159,7 @@ export default function Today({ demo }) {
                     {items.map((x) => (
                       <Row key={`${x.client_id}:${x.case_id}`} href={x.link} action="Open case"
                            title={`${x.client} · ${x.supplier ?? ''}${x.invoice_no ? ` ${x.invoice_no}` : ''}`}
-                           money={x.amount_text && `${x.amount_text} ${x.amount_label}`} reason={x.reason} turn={x.waits_on} days={x.days_left} />
+                           money={x.amount_text && `${x.amount_text} ${x.amount_label}`} reason={x.reason} turn={filter === x.waits_on ? null : x.waits_on /* the list heading already says who */} days={x.days_left} />
                     ))}
                   </ul>}
             {counted.length > 0 && (
@@ -192,8 +192,11 @@ export default function Today({ demo }) {
                 {data?.deadlines.map((d) => (
                   <li key={d.date} className="text-sm">
                     <p className="font-semibold text-gray-900">{day(d.date)} <span className={d.days_left < 0 ? 'text-red-700' : d.days_left <= 7 ? 'text-amber-800' : 'text-gray-600'}>· {inDays(d.days_left)}</span></p>
-                    <p className="text-gray-600">{d.clients.length} client{d.clients.length === 1 ? '' : 's'}: {names(d.clients)}</p>
-                    <p><a href="#return-pack" className="font-semibold text-accent-700 underline">Prepare the return pack</a> <span className="text-gray-600">(you file on the portal)</span></p>
+                    {Object.keys(d.links ?? {}).length > 0 ? (
+                      <p className="text-gray-700">Return pack for {d.clients.map((n, i) => <React.Fragment key={n}>{i > 0 && ', '}
+                        {d.links[n] ? <a href={d.links[n]} className="font-semibold text-accent-700 underline">{n}</a> : n}</React.Fragment>)}
+                        <span className="text-gray-600"> (you file on the portal)</span></p>
+                    ) : <p className="text-gray-600">{d.clients.length} client{d.clients.length === 1 ? '' : 's'}: {names(d.clients)}</p>}
                   </li>
                 ))}
               </ul>

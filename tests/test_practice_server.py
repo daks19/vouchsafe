@@ -110,6 +110,10 @@ def test_every_client_opens_and_today_spans_the_practice(tmp_path):
     assert languages["Kaveri Textiles"] == "ta-IN" and languages["Sri Lakshmi Agro Traders"] == "kn-IN"
     rows = c.get("/api/portfolio").json()["clients"]
     assert len(rows) == 15 and all(r["cases"] and r["link"] for r in rows)
+    # each client on a GSTR-3B date opens its own return pack, never the one on screen
+    ids_by_name = ids(c)
+    for d in today["deadlines"]:
+        assert d["links"] == {n: f"#return-pack?client={ids_by_name[n]}" for n in d["clients"]}
 
 
 def test_account_actions_refused(tmp_path):

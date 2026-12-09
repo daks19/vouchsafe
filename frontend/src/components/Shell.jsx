@@ -73,6 +73,7 @@ export default function Shell({ pages, current, children }) {
     m.addEventListener('toggle', on);
     return () => m.removeEventListener('toggle', on);
   }, []);
+  useEffect(() => { window.scrollTo(0, 0); }, []);  // arriving from the landing page: start at the top
   // on a page change: its name in the tab, and focus on its heading
   useEffect(() => {
     const title = pages.find((p) => p.path === current)?.title;
@@ -80,7 +81,8 @@ export default function Shell({ pages, current, children }) {
     if (last.current === current) return;
     last.current = current;
     const h1 = main.current.querySelector('h1');
-    if (h1) { h1.tabIndex = -1; h1.focus(); }
+    window.scrollTo(0, 0);  // a new page starts at its top, not where the last one was scrolled
+    if (h1) { h1.tabIndex = -1; h1.focus({ preventScroll: true }); }
   }, [current, pages]);
 
   const item = (p, onClick, extra = '') => (

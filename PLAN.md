@@ -130,6 +130,15 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-09 (fixes from ChatGPT's re-review) · Dakshan
+
+- ChatGPT re-reviewed the old single-shop build; its Portfolio crash and "14 vs 6" were already gone on main. Fixed
+  what still held: Today's GSTR-3B dates link each client's own return pack (a page link with `?client=` now switches
+  client); IMS buttons read "Record: … in IMS" and say the CA applies it on the GST portal; Still missing uses Book
+  GST / GSTR-2B GST / Held back; Return pack's "Claimable as filed, if your CA agrees"; Today rows don't repeat who.
+- **Not done:** Today's layout (one primary count, quieter totals strip) beyond the row text; on the demo date most
+  clients show GSTR-3B "6 days ago", which a jury may read as a practice behind on filings.
+
 ### 2026-12-09 (first-load messages) · Dakshan
 
 - #92 and #93 merged and live. On Render, Today's first load took about 7 s and a client's first case about 10 s
