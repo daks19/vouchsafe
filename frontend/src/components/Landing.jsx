@@ -108,7 +108,7 @@ export default function Landing() {
   );
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-20 border-b border-gray-200 bg-white/90 backdrop-blur">
+      <header className="sticky top-0 z-20 border-b border-gray-200 bg-white">
         <nav className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6" aria-label="Main">
           <a href="#top" className="flex items-center gap-2">
             <span aria-hidden="true" className="grid h-8 w-8 place-items-center rounded-lg bg-accent-700 font-display font-bold text-white">V</span>

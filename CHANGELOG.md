@@ -5,6 +5,11 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Fixed
+- **On a wide screen (1440px and up) the practice's Cases page squeezed the case list into a 224px column** and left
+  the right third empty: the three-column layout was meant for the demo's client list, which the practice doesn't
+  show. It now uses two columns.
+- **Scrolling felt slow.** The sticky top bars blurred the page behind them on every frame; they are solid now. The
+  Cases page's 2-second poll no longer re-renders when nothing changed, and stops while the tab is in the background.
 - **The IMS board crashed (500) for a client whose supplier had filed a correction.** The supplier's GSTR-1A adds an
   IMS record on the portal that the downloaded GSTR-2B lacks; the IMS board now reads the portal's current GSTR-2B.
 - **A page opened scrolled down** (its heading under the top bar) when you came from a scrolled page or the landing

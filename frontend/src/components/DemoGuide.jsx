@@ -73,7 +73,7 @@ export default function DemoGuide({ step, setStep, onClose }) {
 
   const btn = 'inline-flex items-center gap-1 rounded-lg border px-3 py-1.5 text-sm font-semibold disabled:opacity-40';
   return (
-    <section aria-label="Demo guide" className="sticky top-0 z-20 border-b border-accent-200 bg-accent-50/95 backdrop-blur px-6 py-3 no-print">
+    <section aria-label="Demo guide" className="sticky top-0 z-20 border-b border-accent-200 bg-accent-50 px-6 py-3 no-print">
       <div className="flex items-start gap-4">
         <div className="flex-1 min-w-0" aria-live="polite">
           <p className="text-xs font-bold uppercase tracking-wider text-accent-700">
