@@ -130,6 +130,15 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-09 (Phase H3: the case first) · Dakshan
+
+- Phone opens the case first, Back keeps the filter (`#cases?show=`); tools folded; `nextStep().turn/blocked`, status
+  icons, closed-case end state with `nextHref`; `/api/owner` `saved_lang`, Settings language fixed; Owner view
+  language select (`vs-owner-lang`), drafts first with recipient. 501 tests. Stacked on #81.
+- **Not checked:** the 14-step demo guide at 1366 (its details section opens while the guide runs, by design, but I
+  did not click through all steps); forcing `needs_retry`; real mode.
+- **Next:** H4 (first use), from the plan.
+
 ### 2026-12-09 (Phase H2: work queue and navigation) · Dakshan
 
 - Today leads with what can be opened (`openable`, `scope` in `/api/today`); filters in the address (`route.js`:

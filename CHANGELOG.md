@@ -5,6 +5,15 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Changed
+- **The case first, on a phone.** A case link opens the case before any scrolling, with *← Back to the cases*; Back
+  returns to the filter you had (`#cases?show=you`). The tools under the queue (bills not chased, IMS list, costs)
+  sit in one closed *More for this client* section. Each case says whose move it is with an icon and words (you, the
+  owner, the shop, a supplier, the portal), a failed step shows as *Blocked* beside Try again, status badges carry an
+  icon, and the approval buttons stay in view at every width. A closed case says what happened and links the next
+  case that needs you (or Today).
+- **Owner view** leads with the messages waiting to be sent, each showing who it goes to and in which language; one
+  language selector (kept for the tab, with a button back to the saved language) replaces the grid of buttons. Settings
+  now shows the language messages actually go out in.
 - **Work queue first.** Today opens with "6 decisions you can open" and says how many more are only counted (the
   fictional sample clients sit in a closed *Counted, not open here* list). Each row shows who waits (you, the shop, a
   supplier) as an icon and words, with days to the GSTR-3B date; the soonest date and the larger amount come first.

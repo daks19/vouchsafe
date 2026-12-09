@@ -59,3 +59,12 @@ def test_held_back_counts_book_bills_only_and_the_portal_invoice_stands_apart():
     assert en["money"]["lines"][0].startswith("GST credit not claimed for now: ₹27,477.")
     ta = {x["id"]: x for x in c.get("/api/owner?lang=ta-IN").json()["cards"]}
     assert ta["held"]["lang"] == ta["no_bill"]["lang"] == "ta-IN"  # recorded lines: no English fallback
+
+
+def test_owner_says_the_saved_language_and_settings_shows_it_too():
+    from fastapi.testclient import TestClient
+    from gstagent import dashboard
+    c = TestClient(dashboard.make_app(lang="ta-IN"))
+    got = c.get("/api/owner?lang=hi-IN").json()
+    assert (got["lang"], got["saved_lang"]) == ("hi-IN", "ta-IN")
+    assert c.get("/api/settings").json()["business"]["language"] == "Tamil"

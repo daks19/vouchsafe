@@ -749,10 +749,12 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         with meter.on_case(f"{client_id}:read-back"):
             return owner.in_language(cards, want, translate)  # outside the lock: live translation takes seconds
 
+    app_lang = lang  # the saved language; endpoints that take ?lang= shadow `lang`
+
     @app.get("/api/owner")
     def get_owner(lang: str = lang):
         """What the shop owner sees on their phone: a few status cards in the language they picked."""
-        return {**owner_cards(lang), "audio": real, "lang": lang}
+        return {**owner_cards(lang), "audio": real, "lang": lang, "saved_lang": app_lang}
 
     @app.get("/api/owner/speak")
     def speak_owner(card: str, lang: str = lang):
@@ -1039,7 +1041,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         return {"business": {"trade_name": p.trade_name, "legal_name": p.legal_name, "gstin": p.gstin,
                              "state_code": p.state_code, "scheme": p.scheme.value, "holder_type": p.holder_type,
                              "turnover": str(p.prior_year_turnover), "period": shop.period,
-                             "language": language.LANGUAGES.get(p.preferred_language, p.preferred_language)},
+                             "language": language.LANGUAGES.get(app_lang, app_lang)},  # the language messages go out in
                 "people": [{"who": who, "language": language.LANGUAGES.get(code, code)} for who, code in people],
                 "ai": {"live": real, "provider": provider, "model": os.environ.get("LLM_MODEL") or None,
                        "paid": os.environ.get("PAID_LLM") == "yes"}}

@@ -1,18 +1,23 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Play } from 'lucide-react';
+import { Play, Send } from 'lucide-react';
 import { caseAction, confirmReadback, getOwner, ownerAudio } from '../api';
 import LiveRegion from '../components/LiveRegion';
 import { htmlLang } from '../status';
+import { nameOf } from '../components/caseWords';
 
 // The shop owner's screen, phone first: pick a language, one card per status, big Send / Don't send.
 const OWN = { 'en-IN': 'English', 'hi-IN': 'हिन्दी', 'bn-IN': 'বাংলা', 'te-IN': 'తెలుగు', 'mr-IN': 'मराठी', 'ta-IN': 'தமிழ்',
               'gu-IN': 'ગુજરાતી', 'kn-IN': 'ಕನ್ನಡ', 'ml-IN': 'മലയാളം', 'od-IN': 'ଓଡ଼ିଆ', 'pa-IN': 'ਪੰਜਾਬੀ' };
 const RUPEES = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2, minimumFractionDigits: 0 });
 const leading = (lang) => (['hi-IN', 'mr-IN'].includes(lang) ? 'leading-[1.8]' : 'leading-normal');
+const KEY = 'vs-owner-lang';
+const rank = (c) => (c.case_id ? 0 : c.id === 'readback' ? 1 : 2);  // drafts to send first, then the read-back, then the status
 const big = 'min-h-12 flex-1 rounded-xl px-4 py-3 text-lg font-bold disabled:opacity-50';
 
 export default function OwnerView() {
-  const [lang, setLang] = useState(null);  // null: the owner's own language, which the server knows
+  // null: the saved language, which the server knows; a pick is kept for this tab only
+  const [lang, setLangState] = useState(() => sessionStorage.getItem(KEY));
+  const setLang = (l) => { if (l) sessionStorage.setItem(KEY, l); else sessionStorage.removeItem(KEY); setLangState(l); };
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -44,19 +49,28 @@ export default function OwnerView() {
   return (
     <main className="mx-auto max-w-md space-y-4 p-4 text-base">
       <h1 className="text-2xl font-bold text-gray-900 focus:outline-none">Owner view</h1>
-      <div role="group" aria-label="Language" className="grid grid-cols-3 gap-2">
-        {Object.entries(OWN).map(([code, name]) => (
-          <button key={code} type="button" lang={htmlLang(code)} aria-pressed={shown === code} onClick={() => pick(code)}
-                  className={`min-h-11 rounded-lg border px-2 py-2 text-base font-semibold ${shown === code ? 'border-accent-600 bg-accent-600 text-white' : 'border-gray-400 bg-white text-gray-900'}`}>
-            {name}
-          </button>
-        ))}
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="flex items-center gap-2 font-semibold text-gray-900">Language
+          <select value={shown ?? ''} onChange={(e) => pick(e.target.value === data?.saved_lang ? null : e.target.value)}
+                  className="min-h-12 rounded-lg border border-gray-400 bg-white px-3 text-lg font-semibold">
+            {Object.entries(OWN).map(([code, name]) => <option key={code} value={code} lang={htmlLang(code)}>{name}</option>)}
+          </select>
+        </label>
+        {lang && data?.saved_lang && lang !== data.saved_lang && (
+          <button type="button" lang={htmlLang(data.saved_lang)} onClick={() => pick(null)}
+                  className="min-h-12 rounded-lg border border-gray-400 bg-white px-3 font-semibold text-gray-900">← {OWN[data.saved_lang]}</button>
+        )}
       </div>
       <LiveRegion text={said} />
       {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-red-800">{error}</p>}
       {!data && !error && <p className="text-gray-600">Loading…</p>}
-      {data?.cards.map((c) => (
+      {data && [...data.cards].sort((a, b) => rank(a) - rank(b)).map((c) => (
         <section key={c.id} className="card space-y-3 p-4">
+          {c.message && c.case_id && (
+            <p className="flex items-center gap-2 text-sm font-semibold text-gray-700">
+              <Send aria-hidden="true" className="h-4 w-4" />To {nameOf(c.message.to)} · <span lang={htmlLang(c.message.lang)}>{OWN[c.message.lang] ?? c.message.lang}</span>
+            </p>
+          )}
           {c.figure != null && <p className="text-4xl font-bold tabular-nums text-gray-900">{c.money ? RUPEES.format(c.figure) : c.figure}</p>}
           <div lang={htmlLang(c.lang)} className={`space-y-1 text-lg text-gray-900 ${leading(c.lang)}`}>
             {c.lines.map((line) => <p key={line}>{line}</p>)}
