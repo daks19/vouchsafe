@@ -5,6 +5,10 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Added
+- **Settings page** (`#settings`, menu group *Admin*): the client's business details from its profile, the people
+  Vouchsafe asks with each one's language, which AI service reads bills and replies (or none, offline) and whether
+  the server has a paid key, with the note that real client data needs one. Real mode adds whether sign-up is
+  invite-only and the client's People screen (Telegram links). Invite codes themselves are not shown.
 - **Supplier page** (`#supplier/<name>`, from Vendor chase): the supplier's bills this month (in the books, in
   GSTR-2B or both), how many of their bills GSTR-2B shows, their open cases with the GST at stake and the total, and
   every message and reply on their cases, each with a link to its case. Replaces the History side panel.

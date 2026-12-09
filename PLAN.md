@@ -130,6 +130,15 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-09 (Phase G 4: settings page) · Dakshan
+
+- **Settings** (`#settings`, group *Admin*; `GET /api/settings` per client): business details, people asked and
+  their languages (from each case's `to` and `lang`), the AI in use (`llm.provider()`, `LLM_MODEL`, `PAID_LLM`) with
+  the paid-key note; real mode adds invite-only or open sign-up and the People screen (`People as="section"`). The
+  codes in `SIGNUP_CODES` are never sent to the page: any signed-in CA could read them. 485 tests. Phase G built
+  (#72 to #75, to merge in order).
+- **Not checked:** a server with a live AI key and `PAID_LLM=yes` (only the offline label was seen in the browser).
+
 ### 2026-12-09 (Phase G 3: supplier page) · Dakshan
 
 - **Supplier page** (`#supplier/<name>`; `GET /api/suppliers/<name>`, `suppliers_api.page`): bills with where each
