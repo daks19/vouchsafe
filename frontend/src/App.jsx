@@ -312,7 +312,8 @@ export default function App() {
   const added = (c) => { const list = [...clients.filter((x) => x.id !== c.id), c]; setClients(list); choose(c.id, list); };
   const account = me && {
     sample, me, clients, clientId, client: clients.find((c) => c.id === clientId),
-    onSwitch: (id) => choose(id), onSignedOut: signedOut,
+    onSwitch: (id) => choose(id),
+    onSignedOut: sample ? () => window.location.reload() : signedOut,  // a dropped practice copy: start a fresh one
     onSignOut: () => signOut().finally(signedOut),
     onAddClient: () => setView('add'),
     onFiles: () => setView('files'),

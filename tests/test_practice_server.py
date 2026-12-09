@@ -136,16 +136,71 @@ def test_reset_restores_start_up(tmp_path):
     assert case_rows(c, sri) == before
 
 
-def test_full_demo_drops_the_idlest_or_says_busy(tmp_path, monkeypatch):
+def test_full_demo_drops_the_idlest(tmp_path, monkeypatch):
+    """Never "busy": a full demo makes room by dropping the copy clicked least recently."""
     now = [1000.0]
     monkeypatch.setattr(workspaces, "clock", lambda: now[0])
     monkeypatch.setattr(workspaces, "MAX_PRACTICES", 1)
     app = practice_app(tmp_path)
     first = visitor(app)
-    assert TestClient(app).post("/api/demo/start").status_code == 503  # the first is in use
-    now[0] += 16 * 60
     second = visitor(app)
     assert first.get("/api/me").status_code == 401 and second.get("/api/me").status_code == 200
+
+
+def test_dropped_copy_ids_are_never_reused(tmp_path, monkeypatch):
+    monkeypatch.setattr(workspaces, "MAX_PRACTICES", 1)
+    app = practice_app(tmp_path)
+    first = visitor(app)
+    old = set(ids(first).values())
+    second = visitor(app)
+    assert not old & set(ids(second).values())
+
+
+def test_polling_is_not_activity(tmp_path, monkeypatch):
+    """A forgotten tab keeps polling; only clicks keep a copy."""
+    now = [1000.0]
+    monkeypatch.setattr(workspaces, "clock", lambda: now[0])
+    monkeypatch.setattr(workspaces, "MAX_PRACTICES", 2)
+    app = practice_app(tmp_path)
+    polling, clicking = visitor(app), visitor(app)
+    now[0] += 60
+    case_rows(polling, ids(polling)["Kaveri Textiles"])
+    approve_first(clicking, ids(clicking)["Kaveri Textiles"])
+    now[0] += 60
+    visitor(app)
+    assert polling.get("/api/me").status_code == 401 and clicking.get("/api/me").status_code == 200
+
+
+def test_building_a_copy_never_blocks_other_requests(tmp_path, monkeypatch):
+    import threading
+    import time
+    slow = practice.start_up
+    monkeypatch.setattr(workspaces, "start_up", lambda *a: (time.sleep(1.5), slow(*a)))
+    app = practice_app(tmp_path)
+    with TestClient(app) as c:
+        assert c.post("/api/demo/start").status_code == 200
+        kaveri = ids(c)["Kaveri Textiles"]
+        t = threading.Thread(target=lambda: c.get(f"/api/w/{kaveri}/cases"))
+        t.start()
+        time.sleep(0.3)
+        t0 = time.time()
+        assert c.get("/api/mode").status_code == 200
+        assert time.time() - t0 < 0.5
+        t.join()
+
+
+def test_many_visitors_at_once(tmp_path, monkeypatch):
+    import threading
+    monkeypatch.setattr(workspaces, "MAX_PRACTICES", 3)
+    app = practice_app(tmp_path)
+    codes = []
+    clients = [TestClient(app, headers={"x-forwarded-for": f"10.0.0.{i}"}) for i in range(10)]
+    threads = [threading.Thread(target=lambda c=c: codes.append(c.post("/api/demo/start").status_code)) for c in clients]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert codes == [200] * 10
 
 
 def test_idle_practice_is_dropped(tmp_path, monkeypatch):

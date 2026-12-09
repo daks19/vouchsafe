@@ -23,11 +23,11 @@ EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 _SCRYPT = {"n": 2**14, "r": 8, "p": 1}
 
 SCHEMA = """
-CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, email TEXT UNIQUE NOT NULL, name TEXT NOT NULL,
+CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT UNIQUE NOT NULL, name TEXT NOT NULL,
                                   pw_hash TEXT NOT NULL, created REAL NOT NULL);
 CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id),
                                      expires REAL NOT NULL);
-CREATE TABLE IF NOT EXISTS clients (id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id),
+CREATE TABLE IF NOT EXISTS clients (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL REFERENCES users(id),
                                     name TEXT NOT NULL, kind TEXT NOT NULL, created REAL NOT NULL);
 -- Telegram: a one-time invite per person to ask; the chat it linked; which message went to which case
 CREATE TABLE IF NOT EXISTS invites (token TEXT PRIMARY KEY, client_id INTEGER NOT NULL, person TEXT NOT NULL,
@@ -121,7 +121,8 @@ class Store:
                            f"visitor-{secrets.token_hex(8)}@demo.invalid", name, "!", time.time())
 
     def drop_user(self, user_id: int) -> None:
-        """A user, their sessions, their clients and those clients' Telegram links, gone."""
+        """A user, their sessions, their clients and those clients' Telegram links, gone. Ids are never reused
+        (AUTOINCREMENT), so nothing left over for a dropped client can reach a new one."""
         with self.lock, self.conn:
             ids = [r[0] for r in self.conn.execute("SELECT id FROM clients WHERE user_id = ?", (user_id,))]
             for table in ("invites", "links", "sent"):

@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import Callable
 
 from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.testclient import TestClient
@@ -43,8 +44,7 @@ SAMPLE_NAME = "Sri Lakshmi Agro Traders (sample)"
 MAX_UPLOAD = 20_000_000
 SCHEMES = ("regular_monthly", "regular_qrmp")
 # The public demo: each visitor gets a private copy of the sample practice (15 fictional clients, about 17 MB).
-MAX_PRACTICES = 12     # live copies at once; keeps the demo host within its memory
-EVICT = 15 * 60        # when full, a copy idle this long (seconds) makes room for a new visitor
+MAX_PRACTICES = 12     # live copies at once, within the demo host's memory; when full, the least recently clicked goes
 IDLE = 2 * 3600        # a copy idle this long is dropped
 PER_IP = 10            # new copies one address may start in a day
 FIXED = "The sample practice can't be changed."
@@ -104,6 +104,8 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
     store, throttle = Store(var / "accounts.db"), Throttle()
     spaces: dict[int, FastAPI] = {}
     spaces_lock = threading.Lock()
+    building: dict[int, threading.Lock] = {}  # client id -> held while its workspace is built
+    practice_lock = threading.Lock()  # the practice copies' bookkeeping below
     report_lock = threading.Lock()  # scenario.json is read, changed and written back
     specs = {s["slug"]: s for s in practice or []}
     visits: dict[int, dict] = {}  # practice copies: user id -> {"seen": time}
@@ -154,33 +156,51 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
             return "Telegram, the owner's chat"
         return ask
 
+    def build(client: dict) -> FastAPI:
+        shop = shop_of(client)
+        if practice is None:
+            return workspace(mode="real", db=str(var / f"client-{client['id']}.db"), portal_app=make_portal(shop),
+                             shop=shop, send=sender(client), channel=channel, lang=shop.profile.preferred_language,
+                             ask_owner=owner_phone(client), client_id=client["id"])
+        lang = sample_lang if client["kind"] == "sample" and sample_lang else shop.profile.preferred_language
+        on_stage = [False]  # the start-up's messages stay simulated; the presenter's go to the demo chat
+
+        def send(item: dict, cid: int = client["id"]) -> str:
+            if not on_stage[0]:
+                return "simulated channel (start-up)"
+            with spaces_lock:
+                asked[(cid, item.get("case_id", ""))] = next(order)
+            return shop_only(live.deliver)(item)
+        ws = workspace(mode="demo", portal_app=make_portal(shop), shop=shop, lang=lang, channel=channel,
+                       client_id=client["id"], send=send if channel == "telegram" else None)
+        if (spec := specs.get(client["kind"].removeprefix("practice:"))) and "start" in spec:
+            start_up(TestClient(ws), spec, lang)
+        on_stage[0] = True
+        return ws
+
     def space_for(client: dict) -> FastAPI:
+        """A client's workspace, built on first use. Each client builds once, under its own lock, so other clients
+        and other visitors carry on meanwhile."""
         if not ai_ok(client):  # every way in (pages, People, Telegram) builds the workspace here, and opening it
             raise HTTPException(403, NO_PAID_KEY)  # translates the first questions
+        cid = client["id"]
         with spaces_lock:
-            if client["id"] not in spaces and practice is not None:
-                shop = shop_of(client)
-                lang = sample_lang if client["kind"] == "sample" and sample_lang else shop.profile.preferred_language
-                on_stage = [False]  # the start-up's messages stay simulated; the presenter's go to the demo chat
-
-                def send(item: dict, cid: int = client["id"], live_now: list = on_stage) -> str:
-                    if not live_now[0]:
-                        return "simulated channel (start-up)"
-                    asked[(cid, item.get("case_id", ""))] = next(order)
-                    return shop_only(live.deliver)(item)
-                ws = workspace(mode="demo", portal_app=make_portal(shop), shop=shop, lang=lang, channel=channel,
-                               client_id=client["id"], send=send if channel == "telegram" else None)
-                if (spec := specs.get(client["kind"].removeprefix("practice:"))) and "start" in spec:
-                    start_up(TestClient(ws), spec, lang)
-                on_stage[0] = True
-                spaces[client["id"]] = ws
-            if client["id"] not in spaces:
-                shop = shop_of(client)
-                spaces[client["id"]] = workspace(mode="real", db=str(var / f"client-{client['id']}.db"),
-                                                 portal_app=make_portal(shop), shop=shop, send=sender(client), channel=channel,
-                                                 lang=shop.profile.preferred_language, ask_owner=owner_phone(client),
-                                                 client_id=client["id"])
-            return spaces[client["id"]]
+            if (ws := spaces.get(cid)) is not None:
+                return ws
+            gate = building.setdefault(cid, threading.Lock())
+        with gate:
+            with spaces_lock:
+                if (ws := spaces.get(cid)) is not None:
+                    return ws
+            ws = build(client)
+            with spaces_lock:
+                gone = practice is not None and store.client_by_id(cid) is None  # its copy was dropped meanwhile
+                if not gone:
+                    spaces[cid] = ws
+            if gone:
+                ws.state.scenario["agent"].close()
+                raise HTTPException(404, "No such client.")
+            return ws
 
     def refresh(client: dict, recheck: bool = False) -> None:
         """New files: the cases are worked out again from them. Each case keeps its history; a case no longer a
@@ -224,9 +244,13 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
         user = store.user_for(request.cookies.get(COOKIE))
         if user is None:
             raise HTTPException(401, "Please sign in.")
-        if user["id"] in visits:
-            visits[user["id"]]["seen"] = clock()
         return user
+
+    def touch(user_id: int) -> None:
+        """A click (not a page's polling) keeps a practice copy."""
+        with practice_lock:
+            if (v := visits.get(user_id)) is not None:
+                v["seen"] = clock()
 
     def day() -> date:
         """Today; in the sample practice, its fixed demo date."""
@@ -238,7 +262,8 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
 
     def drop(user_id: int) -> None:
         """A practice copy goes: its workspaces closed, its visitor and clients deleted."""
-        visits.pop(user_id, None)
+        with practice_lock:
+            visits.pop(user_id, None)
         for c in store.clients_of(user_id):
             with spaces_lock:
                 old = spaces.pop(c["id"], None)
@@ -402,34 +427,43 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
         if practice is None:
             raise HTTPException(404, "Not found")
         now = clock()
-        for uid in [u for u, v in visits.items() if now - v["seen"] > IDLE]:
-            drop(uid)
         # behind the host's proxy every visitor shares its address: the first X-Forwarded-For entry is the visitor
         ip = (request.headers.get("x-forwarded-for") or "").split(",")[0].strip() or getattr(request.client, "host", "")
-        recent = starts[ip] = [t for t in starts.get(ip, []) if now - t < 86400]
-        if len(recent) >= PER_IP:
-            raise HTTPException(429, "You have started several demo practices today. Keep using the last one, "
-                                     "or try again tomorrow.")
-        if len(visits) >= MAX_PRACTICES:
-            idlest = min(visits, key=lambda u: visits[u]["seen"])
-            if now - visits[idlest]["seen"] <= EVICT:
-                raise HTTPException(503, "The demo is busy. Try again in a few minutes.")
-            drop(idlest)
-        uid = store.add_visitor("Demo CA practice")
-        for s in practice:
-            store.add_client(uid, s["trade_name"], "sample" if "folder" in s else f"practice:{s['slug']}")
-        visits[uid] = {"seen": now}
-        recent.append(now)
+        with practice_lock:
+            recent = starts[ip] = [t for t in starts.get(ip, []) if now - t < 86400]
+            if len(recent) >= PER_IP:
+                raise HTTPException(429, "You have started several demo practices today. Keep using the last one, "
+                                         "or try again tomorrow.")
+            recent.append(now)
+            old = [u for u, v in visits.items() if now - v["seen"] > IDLE]
+            # never "busy": when full, the copy clicked least recently makes room (its visitor gets a fresh one)
+            by_click = sorted((u for u in visits if u not in old), key=lambda u: visits[u]["seen"])
+            old += by_click[:max(0, len(by_click) - MAX_PRACTICES + 1)]
+            uid = store.add_visitor("Demo CA practice")
+            visits[uid] = {"seen": now}
+        for u in old:
+            drop(u)
+        for spec in practice:
+            store.add_client(uid, spec["trade_name"], "sample" if "folder" in spec else f"practice:{spec['slug']}")
         if warm:  # the first page then opens at once
-            threading.Thread(target=lambda: [space_for(c) for c in store.clients_of(uid)], daemon=True).start()
+            threading.Thread(target=warm_up, args=(uid,), daemon=True).start()
         return start_session(request, response, uid)
+
+    def warm_up(uid: int) -> None:
+        for c in store.clients_of(uid):
+            try:
+                space_for(c)
+            except HTTPException:  # the copy was dropped meanwhile
+                return
 
     @app.post("/api/demo/reset")
     def demo_reset(request: Request):
         """Every client of this visitor's practice back to how it started."""
         if practice is None:
             raise HTTPException(404, "Not found")
-        for c in store.clients_of(signed_in(request)["id"]):
+        user = signed_in(request)
+        touch(user["id"])
+        for c in store.clients_of(user["id"]):
             with spaces_lock:
                 old = spaces.pop(c["id"], None)
                 for k in [k for k in asked if k[0] == c["id"]]:  # questions of a copy that is gone
@@ -637,8 +671,8 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
         _, _, _, cid, *rest = scope["path"].split("/", 4)
         user = store.user_for(Request(scope).cookies.get(COOKIE))
         client = store.client_of(user["id"], int(cid)) if user and cid.isdigit() else None
-        if client is not None and user["id"] in visits:
-            visits[user["id"]]["seen"] = clock()
+        if client is not None and scope["method"] != "GET":
+            touch(user["id"])
         if client is None:  # signed out, or not this CA's client: never say which
             status, detail = (401, "Please sign in.") if user is None else (404, "No such client.")
             return await JSONResponse({"detail": detail}, status_code=status)(scope, receive, send)
@@ -652,7 +686,7 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
         headers.append((USER_HEADER.encode(), f"{user['name']} ({user['email']})".encode()))
         sub = dict(scope, path="/api/" + (rest[0] if rest else ""), headers=headers,
                    raw_path=b"/api/" + (raw.split(b"/", 4)[4] if raw.count(b"/") >= 4 else b""))
-        await space_for(client)(sub, receive, send)
+        await (await run_in_threadpool(space_for, client))(sub, receive, send)  # a build never holds up the server
 
     router.app = app  # for tests and the launcher
     router.store = store
