@@ -27,7 +27,7 @@ export default function Journey({ detail: d }) {
   const TurnIcon = TURN[nextStep(d).turn]?.icon;
   const current = declined || closed ? -1 : list.findIndex(([, done]) => !done);
   return (
-    <ol className="stagger grid grid-cols-2 gap-1.5 sm:grid-cols-4" aria-label="Where this case is">
+    <ol className="grid grid-cols-2 gap-1.5 sm:grid-cols-4" aria-label="Where this case is">
       {list.map(([label, done], i) => {
         const now = i === current;
         const state = done ? 'Done' : now ? (STATUS[d.status]?.label ?? 'Now') : declined ? 'Stopped' : closed ? 'Not needed' : 'Next';

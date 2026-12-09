@@ -21,7 +21,6 @@ export default function Badge({
   size = 'sm',
   icon: Icon,
   dot = false,
-  pulse = false,
   onClick,
   title,
   className = '',
@@ -35,7 +34,7 @@ export default function Badge({
       type={interactive ? 'button' : undefined}
       onClick={onClick}
       title={title}
-      className={`inline-flex items-center rounded-full border font-bold select-none shrink-0 ${VARIANTS[variant]} ${SIZES[size]} ${interactive ? 'cursor-pointer transition-colors hover:brightness-95' : ''} ${pulse ? 'animate-soft-pulse' : ''} ${className}`}
+      className={`inline-flex items-center rounded-full border font-bold select-none shrink-0 ${VARIANTS[variant]} ${SIZES[size]} ${interactive ? 'cursor-pointer transition-colors hover:brightness-95' : ''} ${className}`}
     >
       {dot && <span className="w-1.5 h-1.5 rounded-full bg-current shrink-0" />}
       {Icon && <Icon className={size === 'xs' ? 'w-2.5 h-2.5 shrink-0' : 'w-3 h-3 shrink-0'} />}

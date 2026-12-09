@@ -18,7 +18,7 @@ export default function BarChart({ title, sub, rows, group, unit, onPick, picked
           {table ? 'Hide data table' : 'View data table'}
         </button>
       </div>
-      <ul className="stagger space-y-2">
+      <ul className="space-y-2">
         {rows.map((r) => {
           const bar = (
             <>

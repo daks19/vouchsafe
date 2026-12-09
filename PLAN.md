@@ -130,6 +130,14 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-09 (Phase H6: motion and rules) · Dakshan
+
+- Tokens, removals, dialog/popover enter and leave, one reduced-motion block (`index.css`); `Badge` lost `pulse`.
+  H6.4 (view transitions) skipped on purpose. Stacked on #84.
+- **Not checked:** reduced motion in a browser (the Playwright tool here has no Chrome; I checked that the block is
+  the last style rule, not its effect); Proof dialog focus return; real mode.
+- **Next:** H7 (page fixes), from the plan.
+
 ### 2026-12-09 (Phase H5: Ask during real work) · Dakshan
 
 - `assistant.answer()` returns `sources`, `rows`, `scope`; `Ask.jsx` (suggestions by page via `askSuggest.js`, Retry,

@@ -17,7 +17,7 @@ Everything else extends existing components.
 `/home/dakshan/Projects/GAVS/gpt/Vouchsafe-live-UI-review-2026-12-09.md` (both outside the repo; the review names
 other teams' products: **never copy those names into the repo, commits or PRs**).
 
-**Phases left: 2** (H6 and H7; H1 to H5 are done). Each is one branch and one PR. Do them in order.
+**Phases left: 1** (H7; H1 to H6 are done). Each is one branch and one PR. Do them in order.
 
 ## Before H2 (Dakshan)
 
@@ -152,61 +152,11 @@ Built as written. Differences: Ask finds the client name, month and open case ti
 
 ---
 
-## Phase H6: Motion that explains, and a cleaner visual system (branch `dakshan/motion-rules`)
+## Phase H6: Motion that explains, and a cleaner visual system (done: branch `dakshan/motion-rules`, stacked on H5)
 
-Done when: one set of motion tokens in `index.css`, no looping or decorative motion left, dialogs and the More menu
-enter and leave from their trigger, every animation stops under reduced motion (tested), and status always has text
-and icon.
-
-### Task H6.1: Tokens and removals
-
-**Files:** `frontend/src/index.css`, `frontend/src/components/ui/Badge.jsx`, any component still using the removed
-classes (`grep -rn "hero-glow\|animate-float\|data-reveal\|reveal-group\|animate-soft-pulse\|animate-pulse-glow\|pulse" frontend/src`)
-
-- In `@theme`: `--ease-out`, `--ease-in-out`, `--dur-quick: 150ms`, `--dur-base: 200ms`, `--dur-slow: 250ms`,
-  `--dur-exit: 160ms`. Use them in every transition and animation rule.
-- `.stagger` steps become 30 ms (cap the delay at 150 ms). Use `stagger` only on lists that change after a filter
-  (Today queue, Portfolio rows); remove it from page wrappers and Journey.
-- Remove: `.hero-glow`, `[data-reveal]`, `.reveal-group`, `animate-float`, `animate-soft-pulse` (and `Badge`'s `pulse`
-  prop), `animate-pulse-glow`, the `score-bar-in` replay on every render (bars animate only on first mount).
-- `[data-guide]` pulse runs twice, then a steady outline.
-- Page background: neutral `#F6F7F9` instead of `#F7F8F5`.
-- [ ] **Step 1:** Implement. **Step 2:** `npm run build`; grep shows none of the removed names. **Step 3:** Commit.
-
-### Task H6.2: Press, dialogs and the More menu
-
-**Files:** `frontend/src/index.css`, `frontend/src/components/Shell.jsx`, `frontend/src/components/Ask.jsx`,
-`frontend/src/components/Proof.jsx`
-
-- `button:active:not(:disabled)` scales to 0.97 (keep the existing rule, use the tokens).
-- `dialog[open]` and `[popover]:popover-open`: enter from `opacity: 0; transform: scale(.95)` via `@starting-style`
-  in `--dur-base` with `--ease-out`; leave in `--dur-exit` (`transition-behavior: allow-discrete` on `display` and
-  `overlay`). `transform-origin` = the trigger side (More menu: top left; Ask panel: right edge, slide 16 px instead
-  of scale).
-- On close, focus goes back to the opener (Ask, Ctrl K, Proof, More).
-- A verified success (the green "done" toast, a closed case card) plays `animate-pop` once; the text stays.
-- [ ] **Step 1:** Implement. **Step 2:** Browser: open and close each; focus returns. **Step 3:** Commit.
-
-### Task H6.3: Reduced motion, last in the cascade
-
-**Files:** `frontend/src/index.css`
-
-- Move every `prefers-reduced-motion` rule into one block at the very end of the file:
-  `*, ::before, ::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important;
-  transition-duration: .01ms !important; scroll-behavior: auto !important; }` plus the explicit resets that exist today.
-- [ ] **Step 1:** Implement. **Step 2:** Playwright with `reducedMotion: 'reduce'`: on `#today`, `#cases`, landing,
-  `getComputedStyle(el).animationDuration` is `1e-05s` (or `0.01ms`) for an animated element, and Ctrl K and Ask open
-  instantly. **Step 3:** Commit.
-
-### Task H6.4 (optional): Row to detail continuity
-
-**Files:** `frontend/src/App.jsx`, `frontend/src/components/CaseQueue.jsx`, `frontend/src/components/CaseDetail.jsx`
-
-- Where `document.startViewTransition` exists and motion is allowed, wrap the case selection's hash change in it,
-  with `view-transition-name: case-title` on the selected row's title and the detail `h2`. Skip silently elsewhere.
-  Skip this task if it makes selection feel slower or breaks focus.
-- [ ] **Step 1:** Implement. **Step 2:** Browser 1366 and 390. **Step 3:** Commit, then PLAN/CHANGELOG/AGENTS, push,
-  PR "Motion only where state changes".
+Built except H6.4 (row-to-detail view transitions), skipped as optional. The reduced-motion block is the last
+style rule, but Tailwind puts `@keyframes` after it; that is harmless. Reduced motion was not exercised in a
+browser: do it first in H7 if a Chrome is available (`npx playwright install chrome`).
 
 ---
 
