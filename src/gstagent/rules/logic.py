@@ -548,3 +548,32 @@ def late_fee(card: RuleCard, i: dict) -> tuple[dict, str]:
     interest = (cash * D(p["interest_pct_per_year"]) / 100 * days / 365).quantize(D("0.01"))
     return ({"late_fee": str(fee), "interest": str(interest)},
             f"{days} days late: late fee {rupees(fee)} (capped at {rupees(cap)}), interest {rupees(interest)}.")
+
+
+@rule("ewb.vehicle_no")
+def ewb_vehicle_no(card: RuleCard, i: dict) -> tuple[dict, str]:
+    no = re.sub(r"[\s-]+", "", str(i["vehicle_no"])).upper()
+    if any(re.fullmatch(f, no) for f in card.params["formats"]):
+        return {"valid": True, "vehicle_no": no}, f"{no} is a vehicle number in a format the portal accepts."
+    return {"valid": False, "vehicle_no": no}, (f"{no} is not a usual vehicle number (state, RTO, series, four digits, "
+                                                "e.g. KA09AB1234). A wrong number gets the goods held: check the RC.")
+
+
+@rule("ewb.pin")
+def ewb_pin(card: RuleCard, i: dict) -> tuple[dict, str]:
+    pin = str(i["pin"]).strip()
+    if re.fullmatch(card.params["pattern"], pin):
+        return {"valid": True}, f"PIN {pin} has six digits."
+    return {"valid": False}, f"'{pin}' is not a PIN code: six digits, not starting with 0."
+
+
+@rule("ewb.distance")
+def ewb_distance(card: RuleCard, i: dict) -> tuple[dict, str]:
+    km = D(i["distance_km"])
+    same = str(i["from_pin"]).strip() == str(i["to_pin"]).strip()
+    cap = D(card.params["same_pin_max_km" if same else "max_km"])
+    if km <= 0 or km > cap:
+        why = "both PIN codes are the same" if same else "that is the portal's maximum"
+        return {"ok": False, "max_km": int(cap)}, f"{km} km is not allowed: at least 1 and at most {cap} km ({why})."
+    return {"ok": True, "max_km": int(cap)}, (f"{km} km is within {cap} km. The portal also refuses more than "
+                                              f"{card.params['over_portal_pct']}% over its own PIN-to-PIN distance.")

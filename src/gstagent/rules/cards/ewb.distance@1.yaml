@@ -1,0 +1,18 @@
+id: ewb.distance
+version: 1
+title: Approximate distance on an e-way bill
+effective_from: 2021-01-01
+selects_on: the date the e-way bill is generated
+params: {max_km: 4000, same_pin_max_km: 100, over_portal_pct: 10}
+citations:
+  - "Form GST EWB-01 Part A: approximate distance of transportation"
+  - "E-way bill portal (from January 2021): distance at most 4,000 km; up to 10% over the portal's PIN-to-PIN distance; at most 100 km when both PIN codes are the same"
+verify_before_release: true
+notes: >
+  The 10% check needs the portal's own PIN-to-PIN distance, which Vouchsafe does not have: the card says so rather
+  than guess. The distance also sets the validity (ewb.validity).
+examples:
+  - {name: Mysuru to Hyderabad, as_of: 2026-11-19, inputs: {distance_km: 430, from_pin: "500003", to_pin: "570001"}, expect: {ok: true}}
+  - {name: over the portal maximum, as_of: 2026-11-19, inputs: {distance_km: 4200, from_pin: "500003", to_pin: "570001"}, expect: {ok: false}}
+  - {name: same PIN too far, as_of: 2026-11-19, inputs: {distance_km: 120, from_pin: "570001", to_pin: "570001"}, expect: {ok: false}}
+  - {name: zero km, as_of: 2026-11-19, inputs: {distance_km: 0, from_pin: "500003", to_pin: "570001"}, expect: {ok: false}}

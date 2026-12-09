@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 import functools
 import hashlib
@@ -35,7 +35,7 @@ from pydantic import BaseModel, Field
 from gstagent import audit_api, conversations_api, deadlines_api, reconcile_api, rules_api, suppliers_api
 from gstagent import assistant, ca_queue, credit, data, extract, gstin, guard, impact, language, llm, meter, owner, portfolio, readback
 from gstagent import today as today_page
-from gstagent import gstr3b, trace
+from gstagent import ewaybill, gstr3b, trace
 from gstagent.agent import cases as agent_cases, demo, reply
 from gstagent.rules.logic import rupees
 from gstagent.agent.graph import RULES, Agent, _dd, _event, ca_problem, filed_diffs, guard_demo
@@ -137,6 +137,16 @@ class Run(BaseModel):
 
 class Reply(Run):
     text: str
+
+
+class EwayDraft(BaseModel):
+    bill_id: str = Field(min_length=1, max_length=40)
+    hsn: str = Field("", max_length=60)
+    vehicle_no: str = Field(max_length=20)
+    from_pin: str = Field(max_length=10)
+    to_pin: str = Field(max_length=10)
+    distance_km: int = Field(ge=0, le=100000)
+    generate_on: datetime
 
 
 class Ask(BaseModel):
@@ -980,6 +990,35 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         """A GSTR-3B draft: Table 4 from the Return pack figures; every other table says what data it needs."""
         with lock:
             return credit.jsonable(gstr3b.draft(money(), shop.period))
+
+    def bill_hsn(bill_id: str) -> str:
+        """The HSN codes read off the bill's photo, if it has one (call under the lock)."""
+        return ((s["reads"].get(bill_id, {}).get("read") or {}).get("hsn") or {}).get("value") or ""
+
+    @app.get("/api/eway/bills")
+    def eway_bills():
+        """Purchase bills an e-way bill can be drafted from, largest first, with whether one was needed."""
+        with lock:
+            books = snapshot()[0]
+            out = []
+            for b in sorted(books, key=lambda b: b.taxable_value + b.tax, reverse=True):
+                value = b.taxable_value + b.tax
+                needed = RULES.evaluate("ewb.threshold", b.invoice_date, value=value,
+                                        inter_state=b.supplier_gstin_raw.strip()[:2] != shop.profile.state_code).value["needed"]
+                out.append({"bill_id": b.id, "supplier": b.supplier_name, "invoice_no": b.invoice_no,
+                            "date": b.invoice_date.isoformat(), "value": str(value), "needed": needed, "hsn": bill_hsn(b.id)})
+            return {"bills": out, "today": today_here().isoformat()}
+
+    @app.post("/api/eway/draft")
+    def eway_draft(body: EwayDraft):
+        """A draft e-way bill from one purchase bill: every field checked by a rule card; the number is SIMULATED."""
+        with lock:
+            bill = next((b for b in snapshot()[0] if b.id == body.bill_id), None)
+            if bill is None:
+                raise HTTPException(404, f"No bill {body.bill_id} in this client's books.")
+            return credit.jsonable(ewaybill.draft(bill, shop.profile, RULES, hsn=body.hsn, vehicle_no=body.vehicle_no,
+                                                  from_pin=body.from_pin, to_pin=body.to_pin,
+                                                  distance_km=body.distance_km, generate_on=body.generate_on))
 
     @app.get("/api/impact")
     def get_impact():
