@@ -96,22 +96,31 @@ def walk(translate: Callable[[str, str], str], sample_langs: Iterable[str]) -> N
 @functools.cache
 def samples() -> list[dict]:
     """For the landing page's phone: in each language, the first question a client served in it asks its shop (a
-    different client per language; English from the first). Recorded translations only, so it works offline."""
+    different client per language; English from a client no other tab shows). A language whose clients have no W1
+    case is left out. Recorded translations only, so it works offline."""
     from gstagent import data
     from gstagent.dashboard import make_app
     from gstagent.language import LANGUAGES
     from gstagent.mock_gstn.app import make_portal
 
     specs = [s for s in json.loads((data.DEFAULT_DIR / "practice.json").read_text()) if "folder" not in s]
-    out = []
-    for lang in LANGUAGES:
-        spec = next((s for s in specs if s["language"] == lang), specs[0])
-        shop = data.Shop(data.DEFAULT_DIR / "clients" / spec["slug"])
-        ws = TestClient(make_app(lang=lang, shop=shop, portal_app=make_portal(shop)))
-        first = next(c["case_id"] for c in ws.get("/api/cases").json()["cases"] if c["case_id"].startswith("W1"))
-        w = ws.get(f"/api/cases/{first}").json()["waiting"]
-        out.append({"lang": lang, "client": spec["trade_name"], "to": w["to"], "text": w["text"],
-                    "reply": demo.REPLIES[lang]})
+    used: set[str] = set()
+
+    def first_question(lang: str, candidates: list[dict]) -> dict | None:
+        for spec in candidates:
+            shop = data.Shop(data.DEFAULT_DIR / "clients" / spec["slug"])
+            ws = TestClient(make_app(lang=lang, shop=shop, portal_app=make_portal(shop)))
+            first = next((c["case_id"] for c in ws.get("/api/cases").json()["cases"] if c["case_id"].startswith("W1")), None)
+            if first:
+                used.add(spec["slug"])
+                w = ws.get(f"/api/cases/{first}").json()["waiting"]
+                return {"lang": lang, "client": spec["trade_name"], "to": w["to"], "text": w["text"],
+                        "reply": demo.REPLIES[lang]}
+        return None
+
+    found = {lang: first_question(lang, [s for s in specs if s["language"] == lang]) for lang in LANGUAGES if lang != "en-IN"}
+    found["en-IN"] = first_question("en-IN", [s for s in specs if s["slug"] not in used])
+    out = [found[lang] for lang in LANGUAGES if found.get(lang)]
     return out
 
 

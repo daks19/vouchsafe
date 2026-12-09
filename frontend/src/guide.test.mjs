@@ -21,3 +21,7 @@ assert.equal(p.diff.case_id, 'W2:B10');         // the case where the amounts di
 assert.equal(p.W3.case_id, 'W3:C');             // a different client again
 assert.equal(new Set([p.W1, p.W2, p.W3].map((x) => x.client_id)).size, 3);
 assert.deepEqual(pickCases({ needs_you: [], waiting: [] }), {});  // nothing to show: steps just talk
+// W1 goes to the phone-holder: a client served in the stage's language comes first, else the first W1
+const two = { needs_you: [{ ...row(4, 'W1:D|Y/1', 'waiting_approval'), language: 'hi-IN' }, { ...row(5, 'W1:E|Z/1', 'waiting_approval'), language: 'ta-IN' }], waiting: [] };
+assert.equal(pickCases(two, 'ta-IN').W1.case_id, 'W1:E|Z/1');
+assert.equal(pickCases(two, 'bn-IN').W1.case_id, 'W1:D|Y/1');

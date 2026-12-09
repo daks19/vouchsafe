@@ -7,7 +7,10 @@ import Proof from './Proof';
 const OPEN_HREF = '#today';
 
 // Every language a message can go out in (gstagent/language.py), by its own name.
-const LANGUAGES = ['English', 'हिन्दी', 'বাংলা', 'తెలుగు', 'मराठी', 'தமிழ்', 'ગુજરાતી', 'ಕನ್ನಡ', 'മലയാളം', 'ଓଡ଼ିଆ', 'ਪੰਜਾਬੀ'];
+const NAMES = { 'en-IN': 'English', 'hi-IN': 'हिन्दी', 'bn-IN': 'বাংলা', 'te-IN': 'తెలుగు', 'mr-IN': 'मराठी', 'ta-IN': 'தமிழ்',
+  'gu-IN': 'ગુજરાતી', 'kn-IN': 'ಕನ್ನಡ', 'ml-IN': 'മലയാളം', 'od-IN': 'ଓଡ଼ିଆ', 'pa-IN': 'ਪੰਜਾਬੀ' };
+const LANGUAGES = Object.values(NAMES);
+const tag = (code) => code.slice(0, 2).replace('od', 'or');  // the HTML language tag: Odia is "or"
 
 const STEPS = [
   ['Bills meet the portal', 'Vouchsafe', 'Bill photos and the purchase register are matched to GSTR-2B by tested rule cards.'],
@@ -19,18 +22,20 @@ const STEPS = [
 // Each language tab: the first question a client of the sample practice served in that language asks its shop.
 function Phone() {
   const [all, setAll] = useState([]);
-  const [lang, setLang] = useState('ta-IN');
-  useEffect(() => { getSamples().then(setAll).catch(() => {}); }, []);
+  const [lang, setLang] = useState('en-IN');  // English first: no regional language is the default
+  const [failed, setFailed] = useState(false);
+  useEffect(() => { getSamples().then(setAll).catch(() => setFailed(true)); }, []);
+  if (failed) return null;  // no samples (a folder of real cases, or an error): the page reads fine without the phone
   if (!all.length) return <div className="skeleton h-[480px] w-full max-w-[360px] justify-self-center rounded-[2rem]" aria-hidden="true" />;
   const a = all.find((x) => x.lang === lang) || all[0];
-  const short = a.lang.slice(0, 2);
+  const short = tag(a.lang);
   return (
     <div className="w-full max-w-[360px] justify-self-center">
       <div role="group" aria-label="Show the question in" className="mb-3 flex flex-wrap justify-center gap-1.5">
-        {all.map((x, i) => (
+        {all.map((x) => (
           <button key={x.lang} type="button" onClick={() => setLang(x.lang)} aria-pressed={x.lang === a.lang}
                   className={`rounded-full px-3 py-1 text-sm font-semibold ${x.lang === a.lang ? 'bg-accent-700 text-white' : 'bg-white text-gray-700 border border-gray-200 hover:border-gray-300'}`}>
-            <span lang={x.lang.slice(0, 2)}>{LANGUAGES[i]}</span>
+            <span lang={tag(x.lang)}>{NAMES[x.lang] ?? x.lang}</span>
           </button>
         ))}
       </div>
@@ -167,7 +172,7 @@ export default function Landing() {
         <section className="bg-accent-900 text-white">
           <div className="mx-auto flex max-w-6xl flex-col items-start gap-4 px-4 py-14 sm:px-6 md:flex-row md:items-center md:justify-between">
             <div>
-              <h2 className="text-2xl font-display font-bold">Run a month of a sample CA practice: 15 clients, 10 languages.</h2>
+              <h2 className="text-2xl font-display font-bold">Run a month of a sample CA practice: 15 clients across 13 states.</h2>
               <p className="mt-1 text-accent-100">The demo guide points at the next button at every step.</p>
             </div>
             <a href={OPEN_HREF} className="inline-flex items-center gap-2 rounded-lg bg-white px-5 py-3 font-semibold text-accent-900 hover:bg-accent-50">

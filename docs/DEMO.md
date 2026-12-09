@@ -15,7 +15,9 @@ No case is fixed: the speaker picks from **Today**, so any client can be shown.
 2. `.env` has the Gemini key (and Groq as backup), the Sarvam key and the Telegram bot keys.
    Check the names only: `grep -o '^[A-Z_]*=' .env`.
 3. Start the dashboard: `uv run python -m gstagent.dashboard --lang <LANG> --channel telegram`
-   (`ta-IN` is rehearsed live; use `hi-IN` or `kn-IN` only after a live run in that language).
+   with `<LANG>` = the language the phone-holder speaks. The demo guide's W1 step opens a client served in that
+   language (and the sample shop, Sri Lakshmi, is served in it too). `ta-IN` is rehearsed live; use another only
+   after a live run in it.
 4. Open http://localhost:8000. It opens on the landing page (a good backdrop while people sit down); click **Open the CA's day**, or open http://localhost:8000/#today directly. The banner must say Telegram, not "simulated", and show "Last AI answer: …".
    Start it 2 minutes before going on: start-up takes 15–20 s when Gemini is busy, and the page won't load until
    it's up.
@@ -36,7 +38,7 @@ below (`frontend/src/components/DemoGuide.jsx`): change both together.
 |---|---|---|
 | 0:00–0:20 | Dashboard on screen. | "A small trader buys from 25 suppliers. Every month, GSTR-2B and IMS show what the suppliers reported. When a supplier's record and the shop's bills don't agree, the trader loses input tax credit, or accepts a bill for goods that never came. Today an accountant sorts this by phone, one client at a time." |
 | 0:20–0:50 | Click **Add a bill photo**, pick the Nandi photo. Point at the fields, the confidence, the rule and its citation; a new case *Nandi Hardware NH/2291* opens on the right with a message to the supplier. | "The shop sends a photo of a bill. The model only reads it: every field, with how sure it is; unclear means blank, never a guess. Python checks the GSTIN, the tax split and the sums. Then a tested rule card says what's wrong, with the section of the Act: this supplier hasn't reported the bill, ₹2,610 of credit at risk. The model never works out a number. And a case is already open to chase the supplier." |
-| 0:50–2:20 | **W1.** Open **Today**. Pick a row *Approve the message to … (receives goods at the shop)* from a client whose language the phone-holder speaks (the case shows it; Kaveri Textiles is Tamil). Show the message in that language with the English below it. Click **Approve as owner (demo)**. | "Here an invoice is on the portal, but the shop has no bill. Before it's deemed accepted, the agent asks the person who receives goods, in their language, by voice. It drafts; the owner approves the exact text." |
+| 0:50–2:20 | **W1.** Open **Today**. Pick a row *Approve the message to … (receives goods at the shop)* from a client whose language the phone-holder speaks (the demo guide picks one in `--lang`; the case shows the language; Kaveri Textiles is Tamil). Show the message in that language with the English below it. Click **Approve as owner (demo)**. | "Here an invoice is on the portal, but the shop has no bill. Before it's deemed accepted, the agent asks the person who receives goods, in their language, by voice. It drafts; the owner approves the exact text." |
 | | The phone plays the voice note. The phone-holder answers **by voice, in that language: "No, we never ordered this."** | "The shop's staff just answer out loud." |
 | | The reply appears on the case with what it was read as. The agent drafts a hand-off to the CA. Read out: *"One staff answer is not proof. The CA decides whether to reject it in IMS."* Click **Send to the CA (owner approves)**. | "It never rejects by itself and never calls the supplier a fraud. One 'no' from staff goes to the accountant." |
 | | The CA panel shows the IMS record and four buttons. Click **Keep Pending in IMS**. | "The accountant keeps it Pending while they check. That's saved on the (simulated) portal. One case done." |

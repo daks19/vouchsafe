@@ -130,6 +130,23 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-09 (whole practice, phase 3: languages, landing, guide) · Dakshan
+
+- Branch `dakshan/practice-languages`, stacked on `dakshan/practice-server` (#92). Merge #92, then this, back to back.
+- Every message any practice case can send is recorded in every language (`uv run python -m gstagent.practice
+  --record`: fictional data, figures and IDs masked, kept only if the number guard passes); a test fails if one is
+  missing. The landing's phone shows a different client per language (`/api/demo/samples`); its buttons open Today.
+- The demo guide picks its cases from Today (`frontend/src/guide.js`), one workflow per client; `docs/DEMO.md` is
+  rewritten around Today. The Conversations example is gone. Nothing is wired to one case any more.
+- Review (fresh, whole branch): no critical findings. Fixed: the guide's W1 now picks a client in the stage's
+  `--lang`; the landing phone hides itself if its samples fail; Reset during the guide no longer leaves an empty case
+  panel; English gets its own client on the phone; English is the phone's first tab; Odia's HTML tag is `or`.
+- **Left:** the guide's W2 pick can't tell a supplier who will file from a silent one (today it lands on one who
+  will; if those cases are used up, "A day passes" may not close it). The "different amount" step depends on
+  `today.py`'s English wording.
+- **Not checked:** memory on Render; the stage flow with the real phone; native-speaker checks of the new
+  translations (machine-made, number-checked only).
+
 ### 2026-12-09 (whole practice, phase 2: practice server) · Dakshan
 
 - Branch `dakshan/practice-server`. The public demo is now a sample CA practice: no sign-in, each visitor gets a

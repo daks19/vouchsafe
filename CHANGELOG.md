@@ -5,6 +5,12 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Added
+- **Every client speaks its own language in the demo.** Each client's messages are recorded in that client's
+  language, and the sample shop's in every language the app serves, so the offline demo never falls back to
+  English. The landing page's phone shows a real
+  first question from a different client in each language, and its buttons open Today. The demo guide picks its cases
+  from Today, one workflow per client (W1 on a client served in the stage's `--lang`, since its question goes to the
+  phone-holder), and keeps its place when you switch clients.
 - **The public demo is a whole CA practice.** No sign-in: each visitor gets a private copy of a fictional practice
   of 15 clients across 13 states. Every client and every case opens; Today and Portfolio cover all of them. Clients
   start mid-month (some cases waiting for the owner, some on the shop or supplier, some with the CA, many resolved),

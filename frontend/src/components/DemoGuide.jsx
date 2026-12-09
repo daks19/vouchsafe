@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
-import { getToday } from '../api';
+import { getMode, getToday } from '../api';
+import { caseFromHash } from '../pages/Today';
 import { pickCases } from '../guide';
 
 // The presenter's cue card for docs/DEMO.md: which case to open, which real button to press, what to say.
@@ -33,13 +34,14 @@ export default function DemoGuide({ step, setStep, onClose }) {
   const [picks, setPicks] = useState(() => JSON.parse(sessionStorage.getItem('guide-picks') || 'null'));
 
   useEffect(() => {
-    if (!picks) getToday().then((t) => { const p = pickCases(t); sessionStorage.setItem('guide-picks', JSON.stringify(p)); setPicks(p); })
+    if (!picks) Promise.all([getToday(), getMode()]).then(([t, m]) => { const p = pickCases(t, m.lang); sessionStorage.setItem('guide-picks', JSON.stringify(p)); setPicks(p); })
       .catch(() => setPicks({}));
   }, [picks]);
 
   useEffect(() => {
     const c = picks?.[s.wf];
-    if (c && !window.location.hash.startsWith(c.link)) window.location.hash = c.link;
+    const here = caseFromHash();
+    if (c && !(here?.client === c.client_id && here?.case === c.case_id)) window.location.hash = c.link;
   }, [step, picks]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Point at the real button. The page re-renders as cases load and change, so keep re-pointing while the step lasts.

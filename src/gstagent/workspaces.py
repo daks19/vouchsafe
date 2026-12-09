@@ -418,7 +418,7 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
     @app.get("/api/mode")
     def get_mode():
         if practice is not None:
-            return {"mode": "real", "sample": True, "signup_code": False}
+            return {"mode": "real", "sample": True, "signup_code": False, "lang": sample_lang}  # the stage's language
         return {"mode": "real", "signup_code": bool(os.environ.get("SIGNUP_CODES", "").strip())}
 
     @app.post("/api/demo/start")
@@ -522,7 +522,9 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
             rows.append(portfolio.row(c["name"], None if cases is None else [st for _, st, _ in cases],
                                       shop.profile.scheme.value, shop.profile.state_code, shop.period, today,
                                       None if cases is None else [v["workflow"] for v, _, _ in cases],
-                                      client_id=c["id"], ready=shop.ready(), link=f"#case/{c['id']}/"))
+                                      client_id=c["id"], ready=shop.ready(), link=f"#case/{c['id']}/",
+                                      language=sample_lang if c.get("kind") == "sample" and sample_lang
+                                      else shop.profile.preferred_language))
             if cases is not None:
                 opened.append((rows[-1], cases))
         return rows, opened
