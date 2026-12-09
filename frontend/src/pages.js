@@ -1,8 +1,8 @@
 // Every page, once: the menu, the routes and Ctrl K search read this list. A new page is one line.
 // mode: 'demo' | 'real' | 'both'. No component: the client workspace, which App renders itself.
-import { AlertCircle, ArrowLeftRight, Briefcase, CalendarDays, Camera, FileCheck2, Fingerprint, Gauge, Gavel, Inbox, Settings as Cog, ListChecks, MessageSquare, Smartphone, Sun, Truck, Users } from 'lucide-react';
+import { AlertCircle, ArrowLeftRight, Briefcase, CalendarDays, Camera, FileCheck2, Fingerprint, Gauge, Gavel, Inbox, Percent, Settings as Cog, ListChecks, MessageSquare, Smartphone, Sun, Truck, Users } from 'lucide-react';
 import OwnerView from './pages/OwnerView';
-import { Audit, Bills, Conversations, Deadlines, Eway, Impact, Ims, Missing, Notices, Portfolio, Reconcile, ReturnPack, Settings, Suppliers } from './pages/data';
+import { Audit, Bills, Conversations, Deadlines, Eway, Impact, Ims, Missing, Notices, Portfolio, Reconcile, ReturnPack, Settings, Suppliers, Tds } from './pages/data';
 import Today from './pages/Today';
 
 export const PAGES = [
@@ -19,6 +19,7 @@ export const PAGES = [
   { path: 'deadlines', title: 'Deadlines', group: 'Client', mode: 'both', icon: CalendarDays, component: Deadlines },
   { path: 'notices', title: '37A and notices', group: 'Tools', mode: 'both', icon: Gavel, component: Notices },
   { path: 'eway', title: 'E-way bill', group: 'Tools', mode: 'both', icon: Truck, component: Eway },
+  { path: 'tds', title: 'TDS', group: 'Tools', mode: 'both', icon: Percent, component: Tds },
   { path: 'conversations', title: 'Conversations', group: 'Records', mode: 'both', icon: MessageSquare, component: Conversations },
   { path: 'impact', title: 'Impact', group: 'Records', mode: 'both', icon: Gauge, component: Impact },
   { path: 'audit', title: 'Audit trail', group: 'Records', mode: 'both', icon: Fingerprint, component: Audit },

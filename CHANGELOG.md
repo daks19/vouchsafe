@@ -4,6 +4,12 @@ All notable changes to this project. Newest first. Dates are when the work lande
 
 ## [Unreleased]
 
+### Added
+- **TDS page (Tools → TDS).** Whether this business has to deduct TDS on contract work at all (last year's turnover
+  against ₹1 crore, with a warning when it is close), and how much to deduct on a contractor's bill (the single-bill
+  and yearly limits, PAN or no PAN, the small-transporter exemption, the payment code). Both from the existing
+  `tds.deductor_gate` and `tds.contractor` rule cards, each with its examples to try.
+
 ### Changed
 - **The public demo's first visitor no longer waits 20–30 seconds.** The server builds one practice copy at start-up,
   before anyone asks, and hands it to the next visitor (Today opens in about 0.02 s instead of about 4 s locally).

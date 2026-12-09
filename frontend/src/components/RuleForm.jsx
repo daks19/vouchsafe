@@ -21,15 +21,22 @@ const LABELS = {
   invoice_date: 'Invoice date', check_date: 'Check on', supplier_3b_filed_by_cutoff: 'Supplier filed GSTR-3B in time',
   reversal_required: 'Credit must be reversed', supplier_cutoff: "Supplier's cut-off", reverse_by: 'Reverse by',
   days_left: 'Days left',
+  holder_type: 'This business is (individual, huf, firm or company)', prior_year_turnover: 'Turnover last year (₹)',
+  current_year_projection: 'Turnover expected this year (₹)', income_kind: 'Business or profession',
+  must_deduct: 'Must deduct TDS', cliff_warning: 'Close to the limit',
+  payee_holder_type: 'Contractor is (individual, huf, firm or company)', bill_base: 'This bill, without GST (₹)',
+  aggregate_before: 'Paid to them earlier this year (₹)', tds_base_already: 'Already taxed earlier this year (₹)',
+  payee_has_pan: 'Contractor has given a PAN', transporter_exempt: 'Transporter with 10 or fewer trucks, declaration given',
+  tds: 'TDS to deduct (₹)', base: 'Deducted on (₹)', payment_code: 'Payment code',
 };
 const words = (k) => LABELS[k] ?? k.replaceAll('_', ' ').replace(/^./, (c) => c.toUpperCase());
 const shown = (v) => (typeof v === 'boolean' ? (v ? 'Yes' : 'No') : Array.isArray(v) ? v.join(', ')
   : String(v).replace(/^(\d{4})-(\d\d)-(\d\d)/, '$3-$2-$1'));  // dates as dd-mm-yyyy
 const kind = (v) => (typeof v === 'boolean' ? 'checkbox' : /^\d{4}-\d\d-\d\d$/.test(v) ? 'date' : /^\d{4}-\d\d-\d\dT/.test(v) ? 'datetime-local' : 'text');
 
-export default function RuleForm({ rule, prefill = null, checks = null }) {
+export default function RuleForm({ rule, prefill = null, checks = null, initial = {} }) {
   const shape = Object.assign({}, ...[...rule.examples].reverse().map((e) => e.inputs));  // every input any example uses
-  const [values, setValues] = useState(prefill ?? {});  // a case can fill some fields; they stay visible and editable
+  const [values, setValues] = useState(prefill ?? initial);  // a case can fill some fields; they stay visible and editable
   const [on, setOn] = useState(null);
   const [out, setOut] = useState(null);
   const [error, setError] = useState(null);
@@ -46,7 +53,7 @@ export default function RuleForm({ rule, prefill = null, checks = null }) {
       <div className="flex flex-wrap gap-2" role="group" aria-label="Try an example">
         {rule.examples.map((x) => (
           <button key={x.name} type="button" className="min-h-8 rounded-full border border-gray-400 px-3 text-sm text-gray-800 hover:bg-gray-50"
-                  onClick={() => { setValues(x.inputs); setOn(x.as_of); setOut(null); }}>Try: {x.name}</button>
+                  onClick={() => { setValues({ ...initial, ...x.inputs }); setOn(x.as_of); setOut(null); }}>Try: {x.name}</button>
         ))}
       </div>
       {prefill && <p className="text-sm text-gray-700">Filled in from the case. Change anything that is wrong.</p>}
