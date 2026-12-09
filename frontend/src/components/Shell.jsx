@@ -104,7 +104,7 @@ export default function Shell({ pages, current, children }) {
                 className={`${link} order-first border border-gray-300 text-gray-600 hover:bg-gray-50 min-[1100px]:order-none min-[1100px]:mt-auto`}>
           <Search aria-hidden="true" className="h-4 w-4" /><span className="sr-only min-[640px]:not-sr-only">Search</span> <kbd className="ml-auto hidden text-xs text-gray-600 min-[640px]:inline">{MAC ? '⌘K' : 'Ctrl K'}</kbd>
         </button>
-        <Ask className={`${link} order-first border border-accent-300 bg-accent-50 text-accent-800 hover:bg-accent-100 min-[1100px]:order-none`} />
+        <Ask key={tabsKey()} className={`${link} order-first border border-accent-300 bg-accent-50 text-accent-800 hover:bg-accent-100 min-[1100px]:order-none`} />
         <button ref={moreBtn} type="button" popoverTarget="more-menu" aria-label="More pages"
                 className={`${link} order-first border border-gray-300 text-gray-700 hover:bg-gray-50 min-[1100px]:hidden`}>
           <MoreHorizontal aria-hidden="true" className="h-4 w-4" />More

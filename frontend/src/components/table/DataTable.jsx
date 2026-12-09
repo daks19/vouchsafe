@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { splitHash } from '../../route';
 import { ArrowDown, ArrowUp, Download, Printer, Search } from 'lucide-react';
 
 // One list: native table, search, a sort button in each header, CSV export and Print. A row can open a side panel.
@@ -10,10 +11,19 @@ const cell = (v) => {
 };
 const tool = 'inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-gray-400 bg-white px-3 text-sm font-semibold text-gray-800 hover:bg-gray-50';
 
-export default function DataTable({ columns, rows, name, empty = 'Nothing here.', emptyAction, onOpen, openLabel = 'Open', loading }) {
+export default function DataTable({ columns, rows, name, empty = 'Nothing here.', emptyAction, rowKey, onOpen, openLabel = 'Open', loading }) {
   const [sort, setSort] = useState(null);  // [key, 1 | -1]
   const [query, setQuery] = useState('');
   const q = query.trim().toLowerCase();
+  const linked = rowKey ? splitHash(window.location.hash).params.get('row') : null;  // #missing?row=BE/6074: a row Ask pointed at
+  const mark = useRef(null);
+  const focused = useRef(false);
+  useEffect(() => {  // once, when the linked row first shows
+    if (!linked || focused.current || !mark.current) return;
+    focused.current = true;
+    mark.current.scrollIntoView({ block: 'center' });
+    mark.current.focus();
+  });
   const found = rows.filter((r) => !q || columns.some((c) => String(c.value(r) ?? '').toLowerCase().includes(q)));
   const by = sort && columns.find((c) => c.key === sort[0]).value;
   const shown = useMemo(() => (by ? [...found].sort((a, b) => sort[1] * String(by(a) ?? '').localeCompare(String(by(b) ?? ''), 'en-IN', { numeric: true })) : found), [found, by, sort]);
@@ -56,7 +66,9 @@ export default function DataTable({ columns, rows, name, empty = 'Nothing here.'
           </thead>
           <tbody>
             {shown.map((r, i) => (
-              <tr key={i} className="border-t border-gray-100 align-top">
+              <tr key={i} ref={linked && rowKey(r) === linked ? mark : undefined} tabIndex={linked && rowKey(r) === linked ? -1 : undefined}
+                  aria-current={linked && rowKey(r) === linked ? 'true' : undefined}
+                  className={`border-t border-gray-100 align-top focus:outline-2 focus:outline-accent-600 ${linked && rowKey(r) === linked ? 'bg-accent-50' : ''}`}>
                 {columns.map((c) => <td key={c.key} className={`px-3 py-2 ${c.right ? 'text-right' : ''}`}>{c.render ? c.render(r) : c.value(r)}</td>)}
                 {onOpen && <td className="no-print px-3 py-2 text-right"><button type="button" className={tool} onClick={() => onOpen(r)}>{openLabel}</button></td>}
               </tr>

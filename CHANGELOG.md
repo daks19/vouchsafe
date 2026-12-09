@@ -5,6 +5,12 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Changed
+- **Ask works during real work.** It opens with questions for the page on screen (a case page leads with *What is
+  happening with {that case}?*), says whose month it is (*Ask about {client}, {MM-YYYY}*), and starts clean when you
+  switch client. A failed question keeps its words and shows *Retry*; only the newest answer counts and is announced.
+  Every answer names its sources (cases, pages, the filing-calendar rule) or says no record backs it, shows its rows
+  as a small table with links, and a needs-you answer offers *Show these on Cases*. A link such as
+  `#missing?row=BE/6074` opens the page with that row marked and focused.
 - **First use.** The landing page has one heading and one main action, *Follow invoice CP/7781*, which opens that sample
   case; *Explore the CA workspace* goes to Today. The phone shows every message at once with the note *Recorded
   translation (30 Nov 2026), fictional bill*; the floating phone, the glow and the scroll reveal are gone, and the

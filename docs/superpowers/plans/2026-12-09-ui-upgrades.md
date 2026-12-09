@@ -17,7 +17,7 @@ Everything else extends existing components.
 `/home/dakshan/Projects/GAVS/gpt/Vouchsafe-live-UI-review-2026-12-09.md` (both outside the repo; the review names
 other teams' products: **never copy those names into the repo, commits or PRs**).
 
-**Phases left: 3** (H5 to H7; H1 to H4 are done). Each is one branch and one PR. Do them in order.
+**Phases left: 2** (H6 and H7; H1 to H5 are done). Each is one branch and one PR. Do them in order.
 
 ## Before H2 (Dakshan)
 
@@ -144,67 +144,11 @@ the GSTIN line says "passed its check-digit test" only when a bill was made (a b
 
 ---
 
-## Phase H5: Ask Vouchsafe during real work (branch `dakshan/ask-work`)
+## Phase H5: Ask Vouchsafe during real work (done: branch `dakshan/ask-work`, stacked on H4)
 
-Done when: Ask opens with questions for the page and client on screen, keeps a failed question with Retry, never
-shows the last client's answers, and each answer names its source records and shows rows as a small table.
-
-### Task H5.1: Answers carry sources and rows
-
-**Files:** `src/gstagent/assistant.py`, `tests/test_assistant.py`
-
-**Interfaces:** `answer()` also returns `sources: [{"label": str, "href": str, "kind": "case"|"page"|"rule"}]`,
-`rows: {"columns": [str], "rows": [[str]], "hrefs": [str|None]} | None` and `scope: {"period": "MM-YYYY"}`.
-- `_needs_me`: rows Supplier and invoice · Why · GST at stake, hrefs to cases; sources the cases.
-- `_missing`: rows Supplier · Invoice · GST, hrefs `#missing?row=<invoice_no>`; source page Still missing.
-- `_due`: source rule `gst.filing_calendar` (label "Rule: GST filing calendar", href `#deadlines`).
-- `_open_total`: rows from `ctx["parts"]` (Held back, On the portal with no bill; H1 put them there); source page
-  Return pack.
-- `_claim`: source Return pack. `_act`, `_other`: `sources: []` (the UI says no source record backs it).
-- Every row value is a figure already allowed by `_figures` (the guard checks `text`; rows are ctx values only).
-
-- [ ] **Step 1:** Tests: the missing answer's row invoice numbers equal `[m["invoice_no"] for m in ctx["missing"][:6]]`
-  and each GST cell equals `rupees(m["tax"])`; the due answer has `sources[0]["kind"] == "rule"`; `_other` has
-  `sources == []`; the needs-me answer has one href per row, each starting `#case/`.
-- [ ] **Step 2:** FAIL. **Step 3:** Implement. **Step 4:** PASS. **Step 5:** Commit.
-
-### Task H5.2: The Ask panel
-
-**Files:** `frontend/src/components/Ask.jsx`, `frontend/src/components/Shell.jsx`, `frontend/src/App.jsx`,
-create `frontend/src/askSuggest.js` and `frontend/src/askSuggest.test.mjs`
-
-**Interfaces:**
-- `suggestFor(path: string, caseTitle: string | null) -> string[]` (4 questions): `reconcile`/`missing` lead with
-  "Which bills are missing in GSTR-2B?"; `return-pack` with "How much can we claim this month?"; `deadlines` with
-  "When is the next return due?"; a case page with `What is happening with ${caseTitle}?`; otherwise the server's
-  `SUGGEST` order.
-- Shell passes a `scope` key (client id, or `demo`) and the open case title; `<Ask key={scope} ...>` so a client
-  change empties the log. Each request has an id; a reply for an older id is dropped.
-
-- Header: "Ask about {client name}, {period}" and the existing "can't file, pay or send" line.
-- The question stays in the input until an answer arrives; on error the message shows with **Retry** (same text).
-- Answer: text; `rows` as a compact table (caption, money right-aligned, `tabular-nums`, each row a link when it has
-  an href) with the text above as its plain equivalent; "Sources:" with links, or "No source record backs this
-  answer." when empty; "Answered in {language}"; the existing provenance line.
-- After a `needs_me` answer, a dismissible link "Show these on Cases" → `#cases?show=you`.
-- Pending: one line with a spinner (`motion-reduce:animate-none`). Only the newest answer is announced (a separate
-  `LiveRegion` with its first line; drop `aria-live` from the log). The new answer scrolls into view with
-  `scrollIntoView({ block: 'nearest' })`; focus stays in the input.
-- [ ] **Step 1:** `askSuggest.test.mjs`: `suggestFor('missing', null)[0] === 'Which bills are missing in GSTR-2B?'`;
-  `suggestFor('cases', 'Tumkur Steel Works TSW/1489')[0]` contains `TSW/1489`.
-- [ ] **Step 2:** FAIL. **Step 3:** Implement. **Step 4:** `npm test` PASS; browser: empty → tap a suggestion →
-  answer with table and sources → a row link opens the right page; stop the server, ask, see Retry keep the text.
-- [ ] **Step 5:** Commit.
-
-### Task H5.3: A linked row is highlighted on arrival
-
-**Files:** `frontend/src/components/table/DataTable.jsx`, `frontend/src/pages/data.jsx`
-
-**Interfaces:** DataTable gains `rowKey?: (row) => string`; when `splitHash(location.hash).params.get('row')` equals a
-row's key, that row gets `bg-accent-50` and `aria-current="true"`, scrolls into view and takes focus once.
-- Still missing and Reconciliation pass `rowKey = (r) => r.invoice_no`.
-- [ ] **Step 1:** Implement. **Step 2:** Browser: from Ask, open `#missing?row=BE/6074`: that row is marked and
-  focused. **Step 3:** Commit, then PLAN/CHANGELOG/AGENTS, push, PR "Ask: for the page you are on, with its sources".
+Built as written. Differences: Ask finds the client name, month and open case title itself (`/api/settings`,
+`/api/cases`) when it opens, instead of Shell passing them; the client reset is `<Ask key={tabsKey()}>`; the
+`needs_me` rows are the first five cases. `rank()` from `search.js` was not used for suggestions.
 
 ---
 

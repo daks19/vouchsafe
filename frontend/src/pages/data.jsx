@@ -156,7 +156,7 @@ export function Reconcile() {
           </button>
         ))}
       </div>
-      <DataTable name="reconciliation" loading={loading} rows={tab === 'all' ? rows : rows.filter((r) => r.status === tab)} columns={[
+      <DataTable name="reconciliation" loading={loading} rowKey={(r) => (r.books ?? r.gstr2b).invoice_no} rows={tab === 'all' ? rows : rows.filter((r) => r.status === tab)} columns={[
         col('supplier', 'Supplier'),
         side('books', 'invoice_no', 'Books: invoice', (v) => v), side('books', 'date', 'Books: date', dmy), side('books', 'tax', 'Books: GST', money),
         side('gstr2b', 'invoice_no', '2B: invoice', (v) => v), side('gstr2b', 'date', '2B: date', dmy), side('gstr2b', 'tax', '2B: GST', money),
@@ -413,7 +413,7 @@ export function Missing() {
   const rows = (data?.rows ?? []).filter((r) => TODO[r.status]);
   return (
     <Page title="Still missing this month" sub="What is left before the books and GSTR-2B agree." error={error} retry={load}>
-      <DataTable name="still-missing" loading={loading} rows={rows} empty="Every bill in the books is in GSTR-2B." emptyAction={{ label: 'See Reconciliation', href: '#reconcile' }} columns={[col('todo', 'To do', (r) => TODO[r.status]), col('supplier', 'Supplier'),
+      <DataTable name="still-missing" loading={loading} rows={rows} rowKey={(r) => (r.books ?? r.gstr2b).invoice_no} empty="Every bill in the books is in GSTR-2B." emptyAction={{ label: 'See Reconciliation', href: '#reconcile' }} columns={[col('todo', 'To do', (r) => TODO[r.status]), col('supplier', 'Supplier'),
         col('invoice', 'Invoice', (r) => (r.books ?? r.gstr2b).invoice_no), amount('tax', 'GST', (r) => (r.books ?? r.gstr2b).tax), col('case', 'Case', (r) => r.case_id ?? '', { render: caseLink })]} />
     </Page>
   );
