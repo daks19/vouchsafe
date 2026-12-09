@@ -4,6 +4,13 @@ All notable changes to this project. Newest first. Dates are when the work lande
 
 ## [Unreleased]
 
+### Added
+- **Trace a bill (Records → Trace a bill, and "Trace this bill" on every case).** One page per case, from the bill to
+  the audit trail: bill photo, purchase register, GSTR-2B (or the supplier's registration for W3), the question
+  (who, language, time), the reply and how it was read (W1) or the supplier's correction on each portal check (W2),
+  the CA's decision, the Return pack line it sits in now, and the audit trail. Each step shows its source and time,
+  and says "Not yet" until it happens. Built only from what is recorded (`trace.py`, `/api/cases/{id}/trace`).
+
 ### Changed
 - **The demo date is 19 Nov 2026, the day before October's GSTR-3B is due** (was 26 Nov, when most clients read
   "GSTR-3B 6 days ago"). Today now shows the deadline coming up, "GSTR-3B in 1 day", and 8 clients due this week.

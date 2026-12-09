@@ -34,6 +34,7 @@ from pydantic import BaseModel, Field
 from gstagent import audit_api, conversations_api, deadlines_api, reconcile_api, rules_api, suppliers_api
 from gstagent import assistant, ca_queue, credit, data, extract, gstin, guard, impact, language, llm, meter, owner, portfolio, readback
 from gstagent import today as today_page
+from gstagent import trace
 from gstagent.agent import cases as agent_cases, demo, reply
 from gstagent.rules.logic import rupees
 from gstagent.agent.graph import RULES, Agent, _dd, _event, ca_problem, filed_diffs, guard_demo
@@ -592,6 +593,26 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
             prev = h
         return {"case_id": cid, "outcome": v["outcome"], "events": chained, "fingerprint": prev,
                 "how": "sha256(previous hash + the event as sorted JSON), starting from 64 zeros"}
+
+    @app.get("/api/cases/{cid:path}/trace")
+    def trace_case(cid: str):
+        """Trace this bill: the case from the bill to the audit trail, each step with its source (no AI)."""
+        with lock:
+            known(cid)
+            books, records, matches, _ = snapshot()
+            v, c = view(cid), s["cases"][cid]
+            facts = v["facts"] or c["facts"]
+            itc = reconcile_api.itc_table(money())
+            mine = {x["invoice_no"] for row in itc for x in row["list"] if x["case_id"] == cid}
+            ids = {cid.split(":", 1)[1]} if c["workflow"] == "W2" else set()
+            bills = [b for b in books if b.id in ids or (c["workflow"] == "W3" and b.invoice_no in mine)]
+            keys = {m.portal_key for m in matches if m.book_id in {b.id for b in bills} and m.portal_key}
+            if c["workflow"] == "W1":
+                keys = {cid.split(":", 1)[1]}  # a W1 case is named after its GSTR-2B record
+            filed = [r for r in records if key(r) in keys]
+            return {"case_id": cid, "workflow": c["workflow"], "facts": facts, "status": status(cid, v),
+                    "steps": trace.steps(cid, c["workflow"], facts, v["timeline"] + s["notes"].get(cid, []), bills,
+                                         filed, set(s["reads"]), itc)}
 
     @app.get("/api/cases/{cid:path}")
     def one(cid: str):
