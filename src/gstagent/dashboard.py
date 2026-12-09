@@ -24,6 +24,7 @@ import threading
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Callable
+from urllib.parse import unquote
 
 import uvicorn
 from fastapi import FastAPI, HTTPException, Request, Response
@@ -73,6 +74,13 @@ REAL_OR_NOT = [
     ("Messages to suppliers", "Simulated on stage", "In the product they go to each supplier's linked chat."),
     ("Filing and payments", "Never", "Vouchsafe prepares; a person approves and files. It never moves money."),
 ]
+
+
+@functools.cache
+def sample_buyer(photo: Path) -> str | None:
+    """The buyer GSTIN on a sample bill (from its recorded reply), so each client offers only its own samples."""
+    f = photo.with_suffix(".reply.json")
+    return json.loads(f.read_text()).get("buyer_gstin", {}).get("value") if f.is_file() else None
 
 
 def replay_sample(image: bytes, media_type: str) -> str:
@@ -639,6 +647,8 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         image = await request.body()
         if not image or len(image) > MAX_PHOTO:
             raise HTTPException(413, "The photo is empty or over 10 MB.")
+        # the photo's own file name, so a failed read can be found and sent again (display only; never a path)
+        filename = unquote(request.headers.get("x-filename", "")).replace("/", "_").replace("\\", "_")[:120] or None
         with lock:
             run_now, seen = s["run"], list(s["seen"])
         try:  # the vision call takes seconds: outside the lock, so the page keeps refreshing
@@ -653,7 +663,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
             at = date.today().isoformat() if mode == "real" else shop.today.isoformat()
             pid = f"IMG{len(s['seen']) + 1:03d}" if result.bill else f"U{len(s['unread']) + 1:03d}"
             s["reads"][pid] = {"at": at, "media_type": media_type, "read": result.read.model_dump(),
-                               "einvoice": result.einvoice}
+                               "einvoice": result.einvoice, "filename": filename}
             if saved:
                 photos_d.mkdir(exist_ok=True)
                 (photos_d / pid).write_bytes(image)
@@ -662,8 +672,8 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
                 while len(s["photos"]) > DEMO_PHOTOS:
                     s["photos"].pop(next(iter(s["photos"])))
             if not result.bill:
-                s["unread"].append({"at": at, "id": pid,
-                                    "issue": result.queue[0].issue if result.queue else "Some fields were unclear"})
+                s["unread"].append({"at": at, "id": pid, "filename": filename,  # the failed check, in its own words
+                                    "issue": result.queue[0].reason if result.queue else "Some fields were unclear"})
             if result.bill:
                 result.bill.id = pid  # another photo may have landed meanwhile
                 for m in result.matches:
@@ -931,13 +941,17 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
                 outcome, case = bill_outcome(b.id, by_bill.get(b.id), skipped)
                 out.append({"bill_id": b.id, "supplier": b.supplier_name, "invoice_no": b.invoice_no,
                             "date": b.invoice_date.isoformat(), "tax": str(b.tax), "outcome": outcome, "case_id": case,
-                            "photo_id": b.id if b.id in s["reads"] else None})
+                            "photo_id": b.id if b.id in s["reads"] else None,
+                            "filename": s["reads"].get(b.id, {}).get("filename")})
             out[:0] = [{"bill_id": None, "supplier": None, "invoice_no": None, "date": u["at"], "tax": None,
-                        "outcome": f"Needs a clearer photo: {u['issue']}", "case_id": None, "photo_id": u.get("id")}
+                        "outcome": f"Needs a clearer photo: {u['issue']}", "case_id": None, "photo_id": u.get("id"),
+                        "filename": u.get("filename")}
                        for u in reversed(s["unread"])]
+        # only the samples made out to this client: another shop's bill would only fail "made out to this shop"
         samples = [{"name": p.stem, "label": p.stem.split("_", 1)[0].title() + ": " +
                     p.stem.split("_", 1)[1].replace("_", " ").replace("2b", "GSTR-2B")}
-                   for p in sorted(SAMPLE_BILLS.glob("*.png"))] if mode == "demo" else []
+                   for p in sorted(SAMPLE_BILLS.glob("*.png"))
+                   if sample_buyer(p) == shop.profile.gstin] if mode == "demo" else []
         return {"bills": out, "samples": samples}
 
     @app.get("/api/bills/samples/{name}")

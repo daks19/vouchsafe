@@ -104,6 +104,15 @@ def test_bill_inbox_lists_each_photo_with_its_outcome():
         assert c.get("/api/bills/samples/..%2Fpyproject").status_code == 404
 
 
+def test_a_failed_photo_keeps_its_file_name_and_the_check_that_failed():
+    with TestClient(dashboard.make_app()) as c:
+        photo = c.get("/api/bills/samples/kaveri_wrong_split").content
+        c.post("/api/bills", content=photo, headers={"content-type": "image/png", "x-filename": "IMG%2020261019.png"})
+        row = c.get("/api/bills").json()["bills"][0]
+        assert row["filename"] == "IMG 20261019.png" and row["bill_id"] is None
+        assert row["outcome"].startswith("Needs a clearer photo: Supplier and place of supply are both in state 29")
+
+
 def test_a_bill_opens_for_review_with_its_photo_fields_gstin_and_match():
     with TestClient(dashboard.make_app()) as c:
         for s in c.get("/api/bills").json()["samples"]:

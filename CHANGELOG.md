@@ -23,6 +23,10 @@ All notable changes to this project. Newest first. Dates are when the work lande
   app opens the CA's day full-screen. The service worker never caches `/api/` (cases, money and sign-in are always
   fresh); pages are network first, with the last copy when offline. Checked in headless Chromium: no installability
   errors.
+- **Bill inbox: samples only where they belong, and a failed photo says why.** The three sample bills are made out
+  to Sri Lakshmi Agro Traders, so only that client offers them (elsewhere they only failed "made out to this shop").
+  A photo that fails its checks keeps its file name and shows the failed check in its own words, with how to send a
+  clearer one.
 
 ### Changed
 - **The demo date is 19 Nov 2026, the day before October's GSTR-3B is due** (was 26 Nov, when most clients read
