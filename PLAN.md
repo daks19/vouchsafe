@@ -138,7 +138,10 @@ left, and what the next person should do first. Keep each entry to a few lines; 
   and the offline demo can only read recorded fixtures) and the human correction shown on a reviewed bill (there is
   no correction record in the code yet). Both need new data, not a page change.
 - **Not checked:** real mode; the session line's language after a Settings change on a phone.
-- **Next:** Dakshan merges #72 to #88 in order, then a click-through of the 14-step demo guide.
+- **Demo guide click-through (done, offline, on the H7c build):** all 14 steps ran. Each step's button was found,
+  highlighted and pressed in order (steps 1, 9 and 14 have none): W1 and W2 B029 end resolved, W3 waits for the CA, the
+  read-back prepared, sent and confirmed. No server errors. Not covered: a real phone/voice reply, screen readers.
+- **Next:** Dakshan merges #72 to #88 in order.
 
 ### 2026-12-09 (Phase H7b: tool pages) · Dakshan
 
