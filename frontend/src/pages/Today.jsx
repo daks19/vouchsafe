@@ -111,7 +111,7 @@ export default function Today({ demo }) {
       {demo && (
         <div role="status" className="flex items-center gap-2 border-b border-amber-300 bg-amber-100 px-4 py-2 text-sm text-amber-900 sm:px-6">
           <ShieldAlert aria-hidden="true" className="h-4 w-4 shrink-0" />
-          <span><b>SIMULATED:</b> mock GST portal and fictional clients. Only the sample shop's cases are live.</span>
+          <span><b>SIMULATED:</b> mock GST portal and a fictional practice. Every client opens; your clicks change only your own copy.</span>
         </div>
       )}
       <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-gray-200 bg-white px-4 py-3 sm:px-6">
@@ -120,7 +120,7 @@ export default function Today({ demo }) {
         {data && <p className="text-sm text-gray-600">
           {day(data.today)}{demo && ' (demo date)'} · as of {istTime(data.as_of)} IST
         </p>}
-        <a href={demo ? '#demo' : '#'} className={`${button} ml-auto border border-gray-300 bg-white text-gray-700 hover:bg-gray-50`}>{demo ? 'Sample shop’s cases' : 'Client workspace'}</a>
+        <a href={demo ? '#cases' : '#'} className={`${button} ml-auto border border-gray-300 bg-white text-gray-700 hover:bg-gray-50`}>Client workspace</a>
       </header>
       {error && <p role="alert" className="bg-red-50 px-6 py-2 text-sm text-red-700">{error}</p>}
       {welcome && (

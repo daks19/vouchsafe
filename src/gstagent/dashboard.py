@@ -1165,7 +1165,14 @@ def main(argv: list[str] | None = None) -> int:
         from gstagent.workspaces import make_real_app
         app = make_real_app(Path(a.var), functools.partial(make_app, live_llm=a.live), channel=a.channel,
                             ai=a.live or a.channel != "none", paid=os.environ.get("PAID_LLM") == "yes")
-    else:
+    elif (data.DEFAULT_DIR / "practice.json").exists():  # the demo: a sample CA practice, one copy per visitor
+        import tempfile
+
+        from gstagent.workspaces import make_real_app
+        app = make_real_app(Path(tempfile.mkdtemp(prefix="vouchsafe-demo-")), functools.partial(make_app, live_llm=a.live),
+                            channel=a.channel, practice=json.loads((data.DEFAULT_DIR / "practice.json").read_text()),
+                            sample_lang=a.lang, warm=True)
+    else:  # a folder of real cases (docs/real-cases.md): one shop
         app = make_app(a.lang, a.channel, a.live)
     # behind the HTTPS proxy (deploy/compose.yml): trust its X-Forwarded-Proto so sign-in cookies are marked Secure
     uvicorn.run(app, host=a.host, port=a.port, log_level="warning", proxy_headers=True,

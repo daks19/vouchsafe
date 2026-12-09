@@ -5,6 +5,11 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Added
+- **The public demo is a whole CA practice.** No sign-in: each visitor gets a private copy of a fictional practice
+  of 15 clients across 13 states. Every client and every case opens; Today and Portfolio cover all of them. Clients
+  start mid-month (some cases waiting for the owner, some on the shop or supplier, some with the CA, many resolved),
+  each moved there by the agent's own steps. Reset starts the whole practice over. Copies are dropped after 2 hours
+  without a click.
 - **A whole sample practice of data.** Fourteen more fictional clients across 13 states, each with its own suppliers,
   purchase register, GSTR-2B and problems to work (bills the shop never got, suppliers who haven't filed or filed a
   different amount, a cancelled supplier): 58 cases in all, in each client's own language. Made by
@@ -12,6 +17,8 @@ All notable changes to this project. Newest first. Dates are when the work lande
   next change.
 
 ### Fixed
+- **The client line named the previous client** when a case was opened from Today. It follows the client on
+  screen now.
 - **Portfolio opened to a blank page** (it called a retry function it didn't have). It loads again, and its error
   state's Retry works.
 

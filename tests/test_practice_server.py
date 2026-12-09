@@ -1,0 +1,245 @@
+"""The sample practice served: each client starts mid-month, each visitor gets their own copy."""
+
+import json
+
+import pytest
+from fastapi.testclient import TestClient
+
+from gstagent import data, practice
+from gstagent.dashboard import make_app
+from gstagent.mock_gstn.app import make_portal
+
+PRACTICE = json.loads((data.DEFAULT_DIR / "practice.json").read_text())
+CLIENTS = [s for s in PRACTICE if "folder" not in s]
+ALLOWED = {"new": {"waiting_approval"}, "asked": {"waiting_reply", "waiting_supplier", "waiting_ca"},
+           "with_ca": {"waiting_ca", "resolved"}, "resolved": {"resolved"}, "declined": {"declined"}}
+
+
+def workspace(spec) -> tuple[TestClient, str]:
+    shop = data.Shop(data.DEFAULT_DIR / "clients" / spec["slug"])
+    lang = shop.profile.preferred_language
+    return TestClient(make_app(lang=lang, shop=shop, portal_app=make_portal(shop))), lang
+
+
+def statuses(ws: TestClient) -> dict[str, str]:
+    return {r["case_id"]: r["status"] for r in ws.get("/api/cases").json()["cases"]}
+
+
+@pytest.mark.parametrize("spec", CLIENTS, ids=lambda s: s["slug"])
+def test_start_up_reaches_each_target(spec):
+    ws, lang = workspace(spec)
+    plan = practice.targets(spec, list(statuses(ws)))
+    practice.start_up(ws, spec, lang)
+    got = statuses(ws)
+    assert sorted(plan) == sorted(got)
+    for cid, start in plan.items():
+        assert got[cid] in ALLOWED[start], f"{spec['slug']} {cid}: {start} gave {got[cid]}"
+
+
+def test_will_file_supplier_files_on_day_one():
+    spec = next(s for s in CLIENTS if "not_filed_will_file" in s["problems"])
+    ws, lang = workspace(spec)
+    ctin = data.load_json("gstr1a_event.json", data.DEFAULT_DIR / "clients" / spec["slug"])["ctin"]
+    run = ws.get("/api/cases").json()["run"]
+    cid = next(c for c in statuses(ws) if c.startswith("W2:") and ws.get(f"/api/cases/{c}").json()["facts"]["ctin"] == ctin)
+    w = ws.get(f"/api/cases/{cid}").json()["waiting"]
+    ws.post(f"/api/cases/{cid}/approve", json={"approve": True, "sha256": w["sha256"]})
+    ws.post(f"/api/cases/{cid}/day", json={"run": run})
+    assert statuses(ws)[cid] != "waiting_supplier"
+
+
+# ---- the practice app: one private practice per visitor ---------------------------------------------------------
+
+import functools  # noqa: E402
+
+from gstagent import workspaces  # noqa: E402
+from gstagent.workspaces import make_real_app  # noqa: E402
+
+
+def practice_app(var):
+    return make_real_app(var, functools.partial(make_app), practice=PRACTICE)
+
+
+def visitor(app) -> TestClient:
+    c = TestClient(app)
+    assert c.post("/api/demo/start").status_code == 200
+    return c
+
+
+def ids(c: TestClient) -> dict[str, int]:
+    return {x["name"]: x["id"] for x in c.get("/api/clients").json()}
+
+
+def case_rows(c: TestClient, client_id: int) -> dict[str, str]:
+    return {r["case_id"]: r["status"] for r in c.get(f"/api/w/{client_id}/cases").json()["cases"]}
+
+
+def approve_first(c: TestClient, client_id: int) -> str:
+    cid = next(k for k, v in case_rows(c, client_id).items() if v == "waiting_approval")
+    w = c.get(f"/api/w/{client_id}/cases/{cid}").json()["waiting"]
+    assert c.post(f"/api/w/{client_id}/cases/{cid}/approve", json={"approve": True, "sha256": w["sha256"]}).status_code == 200
+    return cid
+
+
+def test_start_gives_a_practice_of_15(tmp_path):
+    c = TestClient(practice_app(tmp_path))
+    assert c.get("/api/mode").json() == {"mode": "real", "sample": True, "signup_code": False}
+    assert c.get("/api/me").status_code == 401
+    assert c.post("/api/demo/start").status_code == 200
+    names = list(ids(c))
+    assert len(names) == 15 and names[0].startswith("Sri Lakshmi") and "Kaveri Textiles" in names
+
+
+def test_two_visitors_never_share_clicks(tmp_path):
+    app = practice_app(tmp_path)
+    a, b = visitor(app), visitor(app)
+    cid = approve_first(a, ids(a)["Kaveri Textiles"])
+    assert case_rows(a, ids(a)["Kaveri Textiles"])[cid] != "waiting_approval"
+    assert case_rows(b, ids(b)["Kaveri Textiles"])[cid] == "waiting_approval"
+    assert b.get(f"/api/w/{ids(a)['Kaveri Textiles']}/cases").status_code == 404  # not b's client
+
+
+def test_every_client_opens_and_today_spans_the_practice(tmp_path):
+    c = visitor(practice_app(tmp_path))
+    for name, client_id in ids(c).items():
+        assert case_rows(c, client_id), name
+    today = c.get("/api/today").json()
+    assert today["today"] == "2026-11-26"
+    assert len({x["client"] for x in today["needs_you"]}) >= 3
+    rows = c.get("/api/portfolio").json()["clients"]
+    assert len(rows) == 15 and all(r["cases"] and r["link"] for r in rows)
+
+
+def test_account_actions_refused(tmp_path):
+    c = visitor(practice_app(tmp_path))
+    kaveri = ids(c)["Kaveri Textiles"]
+    for method, path, body in (("post", "/api/auth/signup", {"email": "a@ca.in", "name": "CA", "password": "longpass1"}),
+                               ("post", "/api/auth/signin", {"email": "a@ca.in", "password": "longpass1"}),
+                               ("post", "/api/clients", {"trade_name": "X", "gstin": "x", "period": "102026",
+                                                         "language": "hi-IN", "receiver": "R"}),
+                               ("put", f"/api/clients/{kaveri}/gstr2b", None),
+                               ("put", f"/api/clients/{kaveri}/books", None),
+                               ("post", f"/api/clients/{kaveri}/cancelled", {"gstin": "x", "effective_from": "2026-07-01"}),
+                               ("delete", f"/api/clients/{kaveri}/people/owner", None),
+                               ("post", "/api/clients/sample", None)):
+        r = getattr(c, method)(path, **({"json": body} if body else {}))
+        assert r.status_code == 403, (path, r.status_code)
+
+
+def test_reset_restores_start_up(tmp_path):
+    c = visitor(practice_app(tmp_path))
+    sri = ids(c)[next(n for n in ids(c) if n.startswith("Sri Lakshmi"))]
+    before = case_rows(c, sri)
+    cid = approve_first(c, sri)
+    assert case_rows(c, sri)[cid] != before[cid]
+    assert c.post("/api/demo/reset").status_code == 200
+    assert case_rows(c, sri) == before
+
+
+def test_full_demo_drops_the_idlest(tmp_path, monkeypatch):
+    """Never "busy": a full demo makes room by dropping the copy clicked least recently."""
+    now = [1000.0]
+    monkeypatch.setattr(workspaces, "clock", lambda: now[0])
+    monkeypatch.setattr(workspaces, "MAX_PRACTICES", 1)
+    app = practice_app(tmp_path)
+    first = visitor(app)
+    second = visitor(app)
+    assert first.get("/api/me").status_code == 401 and second.get("/api/me").status_code == 200
+
+
+def test_dropped_copy_ids_are_never_reused(tmp_path, monkeypatch):
+    monkeypatch.setattr(workspaces, "MAX_PRACTICES", 1)
+    app = practice_app(tmp_path)
+    first = visitor(app)
+    old = set(ids(first).values())
+    second = visitor(app)
+    assert not old & set(ids(second).values())
+
+
+def test_polling_is_not_activity(tmp_path, monkeypatch):
+    """A forgotten tab keeps polling; only clicks keep a copy."""
+    now = [1000.0]
+    monkeypatch.setattr(workspaces, "clock", lambda: now[0])
+    monkeypatch.setattr(workspaces, "MAX_PRACTICES", 2)
+    app = practice_app(tmp_path)
+    polling, clicking = visitor(app), visitor(app)
+    now[0] += 60
+    case_rows(polling, ids(polling)["Kaveri Textiles"])
+    approve_first(clicking, ids(clicking)["Kaveri Textiles"])
+    now[0] += 60
+    visitor(app)
+    assert polling.get("/api/me").status_code == 401 and clicking.get("/api/me").status_code == 200
+
+
+def test_building_a_copy_never_blocks_other_requests(tmp_path, monkeypatch):
+    import threading
+    import time
+    slow = practice.start_up
+    monkeypatch.setattr(workspaces, "start_up", lambda *a: (time.sleep(1.5), slow(*a)))
+    app = practice_app(tmp_path)
+    with TestClient(app) as c:
+        assert c.post("/api/demo/start").status_code == 200
+        kaveri = ids(c)["Kaveri Textiles"]
+        t = threading.Thread(target=lambda: c.get(f"/api/w/{kaveri}/cases"))
+        t.start()
+        time.sleep(0.3)
+        t0 = time.time()
+        assert c.get("/api/mode").status_code == 200
+        assert time.time() - t0 < 0.5
+        t.join()
+
+
+def test_many_visitors_at_once(tmp_path, monkeypatch):
+    import threading
+    monkeypatch.setattr(workspaces, "MAX_PRACTICES", 3)
+    app = practice_app(tmp_path)
+    codes = []
+    clients = [TestClient(app, headers={"x-forwarded-for": f"10.0.0.{i}"}) for i in range(10)]
+    threads = [threading.Thread(target=lambda c=c: codes.append(c.post("/api/demo/start").status_code)) for c in clients]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert codes == [200] * 10
+
+
+def test_idle_practice_is_dropped(tmp_path, monkeypatch):
+    now = [1000.0]
+    monkeypatch.setattr(workspaces, "clock", lambda: now[0])
+    app = practice_app(tmp_path)
+    old = visitor(app)
+    now[0] += workspaces.IDLE + 1
+    visitor(app)
+    assert old.get("/api/me").status_code == 401
+
+
+def test_one_address_gets_ten_practices_a_day(tmp_path):
+    app = practice_app(tmp_path)
+    for _ in range(workspaces.PER_IP):
+        visitor(app)
+    assert TestClient(app).post("/api/demo/start").status_code == 429
+
+
+def test_stage_reply_reaches_the_latest_asked_case(tmp_path, monkeypatch):
+    """On stage the phone is the one demo chat: a reply goes to the case whose question went out last."""
+    from gstagent.agent import demo as agent_demo
+    from gstagent.channels import live
+    from test_workspaces import FakeTelegram, text
+
+    sent = []
+    monkeypatch.setattr(live, "deliver", lambda item, *a, **k: sent.append(item["case_id"]) or "Telegram, demo chat")
+    app = make_real_app(tmp_path, functools.partial(make_app, classify=agent_demo.offline_classify,
+                                                    translate=agent_demo.offline_translate),
+                        channel="telegram", tg=FakeTelegram(), practice=PRACTICE)
+    c = visitor(app)
+    kaveri, godavari = ids(c)["Kaveri Textiles"], ids(c)["Godavari Rice Mill"]
+    first = next(k for k, v in case_rows(c, kaveri).items() if v == "waiting_approval" and k.startswith("W1:"))
+    w = c.get(f"/api/w/{kaveri}/cases/{first}").json()["waiting"]
+    c.post(f"/api/w/{kaveri}/cases/{first}/approve", json={"approve": True, "sha256": w["sha256"]})
+    second = next(k for k, v in case_rows(c, godavari).items() if v == "waiting_approval" and k.startswith("W1:"))
+    w = c.get(f"/api/w/{godavari}/cases/{second}").json()["waiting"]
+    c.post(f"/api/w/{godavari}/cases/{second}/approve", json={"approve": True, "sha256": w["sha256"]})
+    assert sent[-2:] == [first, second]
+    app.on_message(text("demo-chat", "never ordered"))
+    assert case_rows(c, godavari)[second] != "waiting_reply"
+    assert case_rows(c, kaveri)[first] == "waiting_reply"

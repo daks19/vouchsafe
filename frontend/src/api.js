@@ -9,7 +9,7 @@ export const setWorkspace = (clientId) => { workspace = clientId == null ? null 
 export const clientOnScreen = () => client;  // real mode: the client id the workspace calls go to
 export const tabsKey = () => `vs-tabs-${workspace ?? 'demo'}`;  // each client keeps its own open tabs
 export const caseHref = (caseId) => `#case/${client}/${id(caseId)}`;  // a case of the client on screen
-export const route = (path) => (workspace && !/^\/api\/(auth|me|mode|clients|portfolio|today)\b/.test(path) ? workspace + path.slice(4) : path);
+export const route = (path) => (workspace && !/^\/api\/(auth|me|mode|clients|portfolio|today|demo)\b/.test(path) ? workspace + path.slice(4) : path);
 
 export async function call(path, options) {
   const r = await fetch(route(path), options);
@@ -32,6 +32,9 @@ export const signIn = (email, password) => post('/api/auth/signin', { email, pas
 export const signUp = (email, name, password, code) => post('/api/auth/signup', { email, name, password, code });
 export const signOut = () => post('/api/auth/signout');
 export const getMyClients = () => call('/api/clients');
+// the public demo: a private copy of the sample practice per visitor
+export const startDemo = () => post('/api/demo/start');
+export const resetPractice = () => post('/api/demo/reset');
 export const addSampleClient = () => post('/api/clients/sample');
 export const addClient = (client) => post('/api/clients', client);
 export const getPeople = (clientId) => call(`/api/clients/${clientId}/people`);

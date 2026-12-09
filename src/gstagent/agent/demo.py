@@ -30,7 +30,6 @@ from gstagent.mock_gstn.app import app as mock_app
 
 TODAY = date.fromisoformat(data.SCENARIO["today"])
 PERIOD = data.SCENARIO["period"]
-FILES_GSTR1A = "29BTGPB9133V1ZT"               # Bharath Electricals files GSTR-1A when chased
 CANCELLED = tuple(data.SCENARIO["cancelled"] or ())  # sample: Chamundi Packaging cancelled from July, backdated
 # "No, we never placed this order", as the person at the shop might reply. Demo text: have a native speaker check.
 REPLIES = {
@@ -78,9 +77,10 @@ def offline_translate(text: str, lang: str) -> str:
 
 
 def day_passes(agent: Agent, portal: httpx.Client, case_id: str) -> dict:
-    """W2 waits for the supplier: one day passes. The chased supplier files GSTR-1A on the first day."""
-    if case_id in ("W2:B029", "W2:B030"):  # even after a Check again: the chased supplier files on the first day
-        portal.post("/mock-gstn/events/supplier-files-gstr1a", json={"ctin": FILES_GSTR1A})  # 404 once filed: fine
+    """W2 waits for the supplier: one day passes. A supplier with a filing waiting in the shop's simulation (its
+    gstr1a_event.json) files GSTR-1A on the first day, even after a Check again; the portal says 404 for any other."""
+    if case_id.startswith("W2:"):
+        portal.post("/mock-gstn/events/supplier-files-gstr1a", json={"ctin": agent.view(case_id)["facts"]["ctin"]})
     return agent.answer(case_id, {"type": "day_passed"})
 
 

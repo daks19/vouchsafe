@@ -21,6 +21,13 @@
       "amount_mismatch",
       "portal_only",
       "not_filed_silent"
+    ],
+    "start": [
+      "new",
+      "new",
+      "asked",
+      "resolved",
+      "resolved"
     ]
   },
   {
@@ -39,6 +46,12 @@
       "not_filed_will_file",
       "portal_only",
       "amount_mismatch"
+    ],
+    "start": [
+      "asked",
+      "resolved",
+      "resolved",
+      "resolved"
     ]
   },
   {
@@ -57,6 +70,12 @@
       "portal_only",
       "not_filed_will_file",
       "portal_only"
+    ],
+    "start": [
+      "with_ca",
+      "asked",
+      "asked",
+      "resolved"
     ]
   },
   {
@@ -78,6 +97,15 @@
       "portal_only",
       "not_filed_silent",
       "portal_only"
+    ],
+    "start": [
+      "new",
+      "asked",
+      "asked",
+      "asked",
+      "resolved",
+      "resolved",
+      "resolved"
     ]
   },
   {
@@ -95,6 +123,11 @@
       "not_filed_will_file",
       "portal_only",
       "amount_mismatch"
+    ],
+    "start": [
+      "asked",
+      "resolved",
+      "resolved"
     ]
   },
   {
@@ -114,6 +147,13 @@
       "portal_only",
       "amount_mismatch",
       "portal_only"
+    ],
+    "start": [
+      "resolved",
+      "resolved",
+      "resolved",
+      "resolved",
+      "resolved"
     ]
   },
   {
@@ -131,6 +171,11 @@
       "not_filed_will_file",
       "portal_only",
       "amount_mismatch"
+    ],
+    "start": [
+      "with_ca",
+      "asked",
+      "resolved"
     ]
   },
   {
@@ -149,6 +194,12 @@
       "cancelled",
       "portal_only",
       "not_filed_will_file"
+    ],
+    "start": [
+      "asked",
+      "asked",
+      "asked",
+      "asked"
     ]
   },
   {
@@ -167,6 +218,12 @@
       "portal_only",
       "amount_mismatch",
       "portal_only"
+    ],
+    "start": [
+      "new",
+      "resolved",
+      "resolved",
+      "resolved"
     ]
   },
   {
@@ -185,6 +242,12 @@
       "not_filed_will_file",
       "portal_only",
       "amount_mismatch"
+    ],
+    "start": [
+      "asked",
+      "asked",
+      "resolved",
+      "declined"
     ]
   },
   {
@@ -201,6 +264,10 @@
     "problems": [
       "not_filed_will_file",
       "portal_only"
+    ],
+    "start": [
+      "resolved",
+      "resolved"
     ]
   },
   {
@@ -221,6 +288,14 @@
       "amount_mismatch",
       "portal_only",
       "not_filed_silent"
+    ],
+    "start": [
+      "new",
+      "with_ca",
+      "asked",
+      "resolved",
+      "resolved",
+      "resolved"
     ]
   },
   {
@@ -237,6 +312,10 @@
     "problems": [
       "not_filed_will_file",
       "portal_only"
+    ],
+    "start": [
+      "asked",
+      "resolved"
     ]
   },
   {
@@ -256,6 +335,13 @@
       "portal_only",
       "amount_mismatch",
       "portal_only"
+    ],
+    "start": [
+      "asked",
+      "asked",
+      "resolved",
+      "resolved",
+      "resolved"
     ]
   }
 ]

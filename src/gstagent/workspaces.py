@@ -8,19 +8,24 @@ Requests to /api/w/<client id>/... go to that client's workspace, only for the C
 
 from __future__ import annotations
 
+import itertools
 import json
 from datetime import date
 import logging
 import os
 import re
+import secrets
 import threading
+import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Callable
 
 from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from fastapi.testclient import TestClient
 from pydantic import BaseModel
 
 from gstagent import data, gstin, language, portfolio
@@ -28,8 +33,9 @@ from gstagent import today as today_page
 from gstagent.accounts import SESSION_DAYS, AccountError, Store, Throttle
 from gstagent.agent.cases import CAFE_HELPER
 from gstagent.channels import live, telegram
-from gstagent.dashboard import USER_HEADER, proof
+from gstagent.dashboard import USER_HEADER, proof, shop_only
 from gstagent.mock_gstn.app import make_portal
+from gstagent.practice import start_up
 from gstagent.uploads import UploadError, read_gstr2b, read_purchase_register
 
 log = logging.getLogger("gstagent.workspaces")
@@ -37,6 +43,12 @@ COOKIE = "vs_session"
 SAMPLE_NAME = "Sri Lakshmi Agro Traders (sample)"
 MAX_UPLOAD = 20_000_000
 SCHEMES = ("regular_monthly", "regular_qrmp")
+# The public demo: each visitor gets a private copy of the sample practice (15 fictional clients, about 17 MB).
+MAX_PRACTICES = 12     # live copies at once, within the demo host's memory; when full, the least recently clicked goes
+IDLE = 2 * 3600        # a copy idle this long is dropped
+PER_IP = 10            # new copies one address may start in a day
+FIXED = "The sample practice can't be changed."
+clock = time.time
 NO_PAID_KEY = ("This server has no paid AI key, and a real client's bills never go through a free AI tier. "
                "Put a paid key in .env with PAID_LLM=yes and restart.")
 
@@ -77,20 +89,37 @@ def person_of(case_id: str, to: str, ctin: str | None) -> str:
 
 
 def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "none", tg=telegram,
-                  ai: bool = False, paid: bool = False) -> FastAPI:
+                  ai: bool = False, paid: bool = False, practice: list[dict] | None = None,
+                  sample_lang: str | None = None, warm: bool = False) -> FastAPI:
     """`var` holds the accounts database and one cases database per client. `workspace(**kw)` builds a client's
     workspace (the dashboard's `make_app` with the run's settings). With `channel="telegram"` each person linked to a
     client gets that client's messages in their own chat; `tg` is the Telegram module (a fake in tests). `ai` says the
     workspaces call an AI service; then a real client's cases open only with a `paid` key (free tiers may train on
-    the data). The sample client is fictional and may use any tier."""
+    the data). The sample client is fictional and may use any tier.
+
+    With `practice` (the specs in data/synthetic/practice.json) this is the public demo instead: no sign-up, and each
+    visitor gets their own copy of the sample practice, its workspaces in demo mode, each client started mid-month.
+    `sample_lang` is the sample shop's language there; `warm` builds a new copy's workspaces in the background."""
     var.mkdir(parents=True, exist_ok=True)
     store, throttle = Store(var / "accounts.db"), Throttle()
     spaces: dict[int, FastAPI] = {}
     spaces_lock = threading.Lock()
+    building: dict[int, threading.Lock] = {}  # client id -> held while its workspace is built
+    practice_lock = threading.Lock()  # the practice copies' bookkeeping below
     report_lock = threading.Lock()  # scenario.json is read, changed and written back
+    specs = {s["slug"]: s for s in practice or []}
+    visits: dict[int, dict] = {}  # practice copies: user id -> {"seen": time}
+    starts: dict[str, list[float]] = {}  # address -> when it started copies today
+    asked: dict[tuple[int, str], int] = {}  # on stage: (client id, case id) -> order its question went to the phone
+    order = itertools.count()
 
     def shop_of(client: dict) -> data.Shop:
+        if client["kind"].startswith("practice:"):
+            return data.Shop(data.DEFAULT_DIR / "clients" / client["kind"].removeprefix("practice:"))
         return data.SAMPLE if client["kind"] == "sample" else data.Shop(var / "clients" / str(client["id"]))
+
+    def fictional(client: dict) -> bool:
+        return client["kind"] == "sample" or client["kind"].startswith("practice:")
 
     def sender(client: dict) -> Callable[[dict], str] | None:
         """Approved messages go to the right person's linked chat, and only there."""
@@ -112,7 +141,7 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
 
     def ai_ok(client: dict) -> bool:
         """A real client's cases go through an AI service only with a paid key; the sample is fictional."""
-        return not ai or paid or client["kind"] == "sample"
+        return not ai or paid or fictional(client)
 
     def owner_phone(client: dict):
         """Ask this client's owner on their own linked chat, with buttons; None without Telegram."""
@@ -127,17 +156,51 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
             return "Telegram, the owner's chat"
         return ask
 
+    def build(client: dict) -> FastAPI:
+        shop = shop_of(client)
+        if practice is None:
+            return workspace(mode="real", db=str(var / f"client-{client['id']}.db"), portal_app=make_portal(shop),
+                             shop=shop, send=sender(client), channel=channel, lang=shop.profile.preferred_language,
+                             ask_owner=owner_phone(client), client_id=client["id"])
+        lang = sample_lang if client["kind"] == "sample" and sample_lang else shop.profile.preferred_language
+        on_stage = [False]  # the start-up's messages stay simulated; the presenter's go to the demo chat
+
+        def send(item: dict, cid: int = client["id"]) -> str:
+            if not on_stage[0]:
+                return "simulated channel (start-up)"
+            with spaces_lock:
+                asked[(cid, item.get("case_id", ""))] = next(order)
+            return shop_only(live.deliver)(item)
+        ws = workspace(mode="demo", portal_app=make_portal(shop), shop=shop, lang=lang, channel=channel,
+                       client_id=client["id"], send=send if channel == "telegram" else None)
+        if (spec := specs.get(client["kind"].removeprefix("practice:"))) and "start" in spec:
+            start_up(TestClient(ws), spec, lang)
+        on_stage[0] = True
+        return ws
+
     def space_for(client: dict) -> FastAPI:
+        """A client's workspace, built on first use. Each client builds once, under its own lock, so other clients
+        and other visitors carry on meanwhile."""
         if not ai_ok(client):  # every way in (pages, People, Telegram) builds the workspace here, and opening it
             raise HTTPException(403, NO_PAID_KEY)  # translates the first questions
+        cid = client["id"]
         with spaces_lock:
-            if client["id"] not in spaces:
-                shop = shop_of(client)
-                spaces[client["id"]] = workspace(mode="real", db=str(var / f"client-{client['id']}.db"),
-                                                 portal_app=make_portal(shop), shop=shop, send=sender(client), channel=channel,
-                                                 lang=shop.profile.preferred_language, ask_owner=owner_phone(client),
-                                                 client_id=client["id"])
-            return spaces[client["id"]]
+            if (ws := spaces.get(cid)) is not None:
+                return ws
+            gate = building.setdefault(cid, threading.Lock())
+        with gate:
+            with spaces_lock:
+                if (ws := spaces.get(cid)) is not None:
+                    return ws
+            ws = build(client)
+            with spaces_lock:
+                gone = practice is not None and store.client_by_id(cid) is None  # its copy was dropped meanwhile
+                if not gone:
+                    spaces[cid] = ws
+            if gone:
+                ws.state.scenario["agent"].close()
+                raise HTTPException(404, "No such client.")
+            return ws
 
     def refresh(client: dict, recheck: bool = False) -> None:
         """New files: the cases are worked out again from them. Each case keeps its history; a case no longer a
@@ -162,8 +225,8 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
                         log.exception("re-checking %s after an upload failed", cid)
 
     def summary(client: dict) -> dict:
-        if client["kind"] == "sample":
-            return {**client, "ready": True, "period": data.SAMPLE.period, "files": {"gstr2b": True, "books": True}}
+        if fictional(client):
+            return {**client, "ready": True, "period": shop_of(client).period, "files": {"gstr2b": True, "books": True}}
         shop = shop_of(client)
         return {**client, "ready": shop.ready(), "period": shop.period,
                 "files": {"gstr2b": shop.gstr2b_file().exists(), "books": (shop.dir / "books.csv").exists()},
@@ -182,6 +245,33 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
         if user is None:
             raise HTTPException(401, "Please sign in.")
         return user
+
+    def touch(user_id: int) -> None:
+        """A click (not a page's polling) keeps a practice copy."""
+        with practice_lock:
+            if (v := visits.get(user_id)) is not None:
+                v["seen"] = clock()
+
+    def day() -> date:
+        """Today; in the sample practice, its fixed demo date."""
+        return data.SAMPLE.today if practice is not None else date.today()
+
+    def fixed() -> None:
+        if practice is not None:
+            raise HTTPException(403, FIXED)
+
+    def drop(user_id: int) -> None:
+        """A practice copy goes: its workspaces closed, its visitor and clients deleted."""
+        with practice_lock:
+            visits.pop(user_id, None)
+        for c in store.clients_of(user_id):
+            with spaces_lock:
+                old = spaces.pop(c["id"], None)
+                for k in [k for k in asked if k[0] == c["id"]]:  # questions of a copy that is gone
+                    del asked[k]
+            if old is not None:
+                old.state.scenario["agent"].close()
+        store.drop_user(user_id)
 
     def start_session(request: Request, response: Response, user_id: int) -> dict:
         https = request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https"
@@ -280,9 +370,39 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
                     return say(chat, "Thank you. Your message is with the accountant.")
         say(chat, "Thank you. Nothing is waiting for your answer right now.")
 
+    def on_stage(m: dict) -> None:
+        """The sample practice on stage: the phone is the one demo chat. An owner's tap goes to its client; a reply
+        goes to the case, in any client, whose question went out last."""
+        if m["type"] == "button":
+            _, cid_s, rest = (m["data"].split(":", 2) + ["", ""])[:3]
+            token, _, yes = rest.partition(":")
+            client = store.client_by_id(int(cid_s)) if cid_s.isdigit() else None
+            note = space_for(client).state.on_button(token, yes == "y") if client else "This button isn't for this chat."
+            try:
+                tg.answer_button(m["callback_id"], note)
+            except tg.TelegramError:
+                log.exception("could not answer a button tap")
+            return
+        with spaces_lock:
+            opened = list(spaces.items())
+        waiting = []  # (order its question went to the phone, workspace, case)
+        for client_id, ws in opened:
+            st = ws.state.scenario
+            with ws.state.lock:
+                for cid in st["cases"]:
+                    if (client_id, cid) in asked and (st["agent"].view(cid)["waiting"] or {}).get("type") == "reply":
+                        waiting.append((asked[(client_id, cid)], ws, cid))
+        if not waiting:
+            log.info("Telegram message with no case waiting for a reply: ignored")
+            return
+        _, ws, cid = max(waiting, key=lambda x: x[0])
+        ws.state.on_message(m, cid)
+
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        if channel == "telegram":
+        if channel == "telegram" and practice is not None:
+            threading.Thread(target=tg.poll, args=(on_stage,), daemon=True).start()  # the demo chat only
+        elif channel == "telegram":
             threading.Thread(target=tg.poll, args=(on_message,), kwargs={"everyone": True}, daemon=True).start()
         yield
 
@@ -297,14 +417,69 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
 
     @app.get("/api/mode")
     def get_mode():
+        if practice is not None:
+            return {"mode": "real", "sample": True, "signup_code": False}
         return {"mode": "real", "signup_code": bool(os.environ.get("SIGNUP_CODES", "").strip())}
+
+    @app.post("/api/demo/start")
+    def demo_start(request: Request, response: Response):
+        """The public demo: a private copy of the sample practice for this visitor, signed in."""
+        if practice is None:
+            raise HTTPException(404, "Not found")
+        now = clock()
+        # behind the host's proxy every visitor shares its address: the first X-Forwarded-For entry is the visitor
+        ip = (request.headers.get("x-forwarded-for") or "").split(",")[0].strip() or getattr(request.client, "host", "")
+        with practice_lock:
+            recent = starts[ip] = [t for t in starts.get(ip, []) if now - t < 86400]
+            if len(recent) >= PER_IP:
+                raise HTTPException(429, "You have started several demo practices today. Keep using the last one, "
+                                         "or try again tomorrow.")
+            recent.append(now)
+            old = [u for u, v in visits.items() if now - v["seen"] > IDLE]
+            # never "busy": when full, the copy clicked least recently makes room (its visitor gets a fresh one)
+            by_click = sorted((u for u in visits if u not in old), key=lambda u: visits[u]["seen"])
+            old += by_click[:max(0, len(by_click) - MAX_PRACTICES + 1)]
+            uid = store.add_visitor("Demo CA practice")
+            visits[uid] = {"seen": now}
+        for u in old:
+            drop(u)
+        for spec in practice:
+            store.add_client(uid, spec["trade_name"], "sample" if "folder" in spec else f"practice:{spec['slug']}")
+        if warm:  # the first page then opens at once
+            threading.Thread(target=warm_up, args=(uid,), daemon=True).start()
+        return start_session(request, response, uid)
+
+    def warm_up(uid: int) -> None:
+        for c in store.clients_of(uid):
+            try:
+                space_for(c)
+            except HTTPException:  # the copy was dropped meanwhile
+                return
+
+    @app.post("/api/demo/reset")
+    def demo_reset(request: Request):
+        """Every client of this visitor's practice back to how it started."""
+        if practice is None:
+            raise HTTPException(404, "Not found")
+        user = signed_in(request)
+        touch(user["id"])
+        for c in store.clients_of(user["id"]):
+            with spaces_lock:
+                old = spaces.pop(c["id"], None)
+                for k in [k for k in asked if k[0] == c["id"]]:  # questions of a copy that is gone
+                    del asked[k]
+            if old is not None:
+                old.state.scenario["agent"].close()
+        return {"ok": True}
 
     @app.post("/api/auth/signup")
     def sign_up(body: SignUp, request: Request, response: Response):
+        fixed()
         return start_session(request, response, store.sign_up(body.email, body.name, body.password, body.code))
 
     @app.post("/api/auth/signin")
     def sign_in(body: SignIn, request: Request, response: Response):
+        fixed()
         throttle.check(body.email)
         try:
             uid = store.sign_in(body.email, body.password)
@@ -326,11 +501,13 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
     def my_clients(request: Request) -> tuple[list[dict], list]:
         """This CA's portfolio rows, and the cases of each client already opened since the server started. Never
         opens a workspace: that would send a real client's text to the AI just to list it."""
-        rows, opened, today = [], [], date.today()  # one today for every row
+        rows, opened, today = [], [], day()  # one today for every row
         for c in store.clients_of(signed_in(request)["id"]):
             shop = shop_of(c)
             with spaces_lock:
                 ws = spaces.get(c["id"])
+            if ws is None and practice is not None:
+                ws = space_for(c)  # fictional and offline: open every client of the practice
             cases = None
             if ws is not None:
                 with ws.state.lock:
@@ -347,13 +524,13 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
     def my_portfolio(request: Request):
         """This CA's clients, needing you first, then by GSTR-3B date. Counts only clients already opened."""
         rows = portfolio.ranked(my_clients(request)[0])
-        return {"today": date.today().isoformat(), "clients": rows, **portfolio.board(rows)}
+        return {"today": day().isoformat(), "clients": rows, **portfolio.board(rows)}
 
     @app.get("/api/today")
     def my_today(request: Request):
         """This CA's morning across clients: what needs them, the next GSTR-3B dates, the latest replies."""
         rows, opened = my_clients(request)
-        return today_page.build(portfolio.ranked(rows), opened, date.today())
+        return today_page.build(portfolio.ranked(rows), opened, day())
 
     @app.get("/api/clients")
     def clients(request: Request):
@@ -362,6 +539,7 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
     @app.post("/api/clients")
     def add_client(body: NewClient, request: Request):
         """A real client: their business details now; their GSTR-2B and purchase register are uploaded next."""
+        fixed()
         user = signed_in(request)
         g = gstin.check(body.gstin)
         if not body.trade_name.strip():
@@ -386,6 +564,7 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
 
     @app.put("/api/clients/{client_id}/gstr2b")
     async def upload_gstr2b(client_id: int, request: Request):
+        fixed()
         client = own_client(request, client_id)
         shop, raw = shop_of(client), await request.body()
         if len(raw) > MAX_UPLOAD:
@@ -401,6 +580,7 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
 
     @app.put("/api/clients/{client_id}/books")
     async def upload_books(client_id: int, request: Request):
+        fixed()
         client = own_client(request, client_id)
         raw = await request.body()
         if len(raw) > MAX_UPLOAD:
@@ -417,6 +597,7 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
     def report_cancelled(client_id: int, body: Cancelled, request: Request):
         """The CA saw on the GST portal that a supplier's registration was cancelled from a past date: a W3 case opens
         to keep the evidence for that supplier's bills. A report can't be taken back; the CA closes the case instead."""
+        fixed()
         client = own_client(request, client_id)
         if not ai_ok(client):  # the case, and who reported it, could not be recorded
             raise HTTPException(403, NO_PAID_KEY)
@@ -464,6 +645,7 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
     @app.delete("/api/clients/{client_id}/people/{person}")
     def unlink_person(client_id: int, person: str, request: Request):
         """Stop messages to this person's chat for this client; a fresh link can be shared again."""
+        fixed()
         client = store.client_of(signed_in(request)["id"], client_id)
         if client is None:
             raise HTTPException(404, "No such client.")
@@ -473,6 +655,7 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
     @app.post("/api/clients/sample")
     def add_sample(request: Request):
         """A client made from the sample data, so a new CA can try every step before adding real clients."""
+        fixed()
         user = signed_in(request)
         cid = store.add_client(user["id"], SAMPLE_NAME, "sample")
         return summary(store.client_of(user["id"], cid))
@@ -488,6 +671,8 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
         _, _, _, cid, *rest = scope["path"].split("/", 4)
         user = store.user_for(Request(scope).cookies.get(COOKIE))
         client = store.client_of(user["id"], int(cid)) if user and cid.isdigit() else None
+        if client is not None and scope["method"] != "GET":
+            touch(user["id"])
         if client is None:  # signed out, or not this CA's client: never say which
             status, detail = (401, "Please sign in.") if user is None else (404, "No such client.")
             return await JSONResponse({"detail": detail}, status_code=status)(scope, receive, send)
@@ -501,9 +686,9 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
         headers.append((USER_HEADER.encode(), f"{user['name']} ({user['email']})".encode()))
         sub = dict(scope, path="/api/" + (rest[0] if rest else ""), headers=headers,
                    raw_path=b"/api/" + (raw.split(b"/", 4)[4] if raw.count(b"/") >= 4 else b""))
-        await space_for(client)(sub, receive, send)
+        await (await run_in_threadpool(space_for, client))(sub, receive, send)  # a build never holds up the server
 
     router.app = app  # for tests and the launcher
     router.store = store
-    router.on_message = on_message
+    router.on_message = on_stage if practice is not None else on_message
     return router
