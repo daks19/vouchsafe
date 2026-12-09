@@ -8,6 +8,7 @@ import SidePanel from '../components/SidePanel';
 import RuleForm from '../components/RuleForm';
 import { historyLine } from '../components/caseWords';
 import { useHash } from './Today';
+import { safeDecode } from '../route';
 import BarChart from '../components/ui/BarChart';
 import PageHeader from '../components/ui/PageHeader';
 import StatTile from '../components/ui/StatTile';
@@ -189,7 +190,7 @@ export function Ims() {
 export function Suppliers() {
   const hash = useHash();
   const open = hash.match(/^#supplier\/(.+)$/)?.[1];
-  return open ? <Supplier key={open} name={decodeURIComponent(open)} /> : <VendorChase />;
+  return open ? <Supplier key={open} name={safeDecode(open) ?? open} /> : <VendorChase />;
 }
 
 const supplierHref = (name) => `#supplier/${encodeURIComponent(name)}`;
@@ -361,7 +362,7 @@ function BillReview({ id }) {
 export function Bills() {
   const hash = useHash();
   const open = hash.match(/^#bill\/(.+)$/)?.[1];
-  return open ? <BillReview key={open} id={decodeURIComponent(open)} /> : <BillInbox />;
+  return open ? <BillReview key={open} id={safeDecode(open) ?? open} /> : <BillInbox />;
 }
 
 function BillInbox() {

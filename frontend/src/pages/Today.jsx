@@ -3,6 +3,7 @@ import { ArrowRight, CalendarClock, MessageSquareText, ShieldAlert } from 'lucid
 import { getToday } from '../api';
 import StatTile from '../components/ui/StatTile';
 import { istDate, istTime } from '../status';
+import { safeDecode } from '../route';
 
 const POLL_MS = 10000;
 
@@ -18,7 +19,7 @@ export function useHash() {
 }
 export function caseFromHash() {
   const m = window.location.hash.match(/^#case\/(\d+)\/(.*)$/);
-  return m && { client: Number(m[1]), case: decodeURIComponent(m[2]) || null };
+  return m && { client: Number(m[1]), case: safeDecode(m[2]) || null };
 }
 
 const day = (iso) => new Date(`${iso}T00:00:00+05:30`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
