@@ -313,11 +313,40 @@ recently (each workspace's `on_message`). Test with the fake Telegram module the
 Whole-branch review (fresh reviewer), fixes with failing tests first, PLAN.md and CHANGELOG.md, PR opened and held
 for phase 3.
 
-## Phase 3: Languages and presentation (branch `dakshan/practice-languages`) — detailed after phase 2
+## Phase 3: Languages and presentation (branch `dakshan/practice-languages`, on top of phase 2)
 
-1. Extend the translation recorder to walk every client's start-up texts in its language; a test fails on any text
-   without a recording; each recording passes `guard.check()`.
-2. Landing: main button → `#today`; the phone preview shows a different client per language tab.
-3. Demo guide: steps name a role and workflow, pick cases from `/api/today` across clients; no case IDs in steps.
-4. Conversations empty-state example and `docs/DEMO.md` rewritten; the stashed judge challenge reworked on live cases.
-5. Public demo click-through after merge.
+**Inventory (9 Dec):** driving every case of every client down each path (default answers, "arrived", "still
+coming") asks for 84 texts with no recording, in 10 languages; owner-view lines already cover all 10. The walk takes
+18 s. Fixed case links left: `Landing.jsx` (`FIRST_CASE`, 3 buttons, the phone preview), `DemoGuide.jsx` (W1, W2, W3
+constants), `pages/data.jsx` Conversations example.
+
+### Task 10: Every practice text recorded
+
+**Files:** `src/gstagent/practice.py`, `src/gstagent/agent/demo_translations.json`, `tests/test_practice_server.py`.
+
+- `practice.walk(translate: Callable[[str, str], str], sample_langs: Iterable[str]) -> None`: builds each client's
+  workspace with `translate`, drives every case down the three paths. Sri Lakshmi is walked in each of `sample_langs`
+  (the demo's `--lang` can be any language).
+- `uv run python -m gstagent.practice --record`: walks with a translate that records misses, translates each with
+  `language.translate` (live; figures and IDs masked; fictional data only), keeps it only if `guard.check(text,
+  [english])` passes, and adds it to `demo_translations.json`. Prints what it could not record.
+- Test `test_every_practice_text_is_recorded`: the walk with a translate that fails on a miss finds none, for every
+  language Sri Lakshmi can be served in.
+
+### Task 11: Nothing tied to one case
+
+**Files:** `frontend/src/components/Landing.jsx`, `DemoGuide.jsx`, `pages/data.jsx` (Conversations), `docs/DEMO.md`.
+
+- Landing: the main buttons open `#today` ("Open the CA's day"). The phone preview's language tabs each show a
+  different client's real first message in that language, from a new `GET /api/demo/samples` (one W1 question per
+  language from the visitor's practice, translated; read only).
+- Demo guide: steps name a role and workflow; each step's case is picked from `/api/today` (first case of that
+  workflow waiting on the CA, from a different client per step), opened with `#case/<client>/<case>`.
+- Conversations' empty state: no example invoice; it points to Today.
+- `docs/DEMO.md`: the walkthrough follows Today across clients.
+- Click-through: landing → Today → three clients' cases via the guide; each language tab shows its own client.
+
+### Task 12: Review, then both PRs
+
+Fresh whole-branch review; fixes with failing tests first; PLAN.md and CHANGELOG.md; PR on top of #92; merge #92 then
+this one; click through the public demo after deploy.
