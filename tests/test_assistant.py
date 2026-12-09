@@ -83,3 +83,21 @@ def test_a_language_without_a_recording_says_so_offline(client):
 
 def test_guard_would_block_an_invented_figure():
     assert not guard.check("₹99,999 is in question.", ["38637"]).ok
+
+
+def test_answers_carry_their_sources_and_rows(client):
+    m = ask(client, "Which bills are missing in GSTR-2B?")
+    assert [r[1] for r in m["rows"]["rows"]] == ["BE/6074", "BE/5633", "UL/131"]
+    assert m["rows"]["rows"][2][2] == "₹3,330" and m["rows"]["hrefs"][0] == "#missing?row=BE/6074"
+    assert m["sources"] == [{"label": "Still missing", "href": "#missing", "kind": "page"}]
+    assert m["scope"] == {"period": "10-2026"}
+    due = ask(client, "When is the next return due?")
+    assert due["sources"][0]["kind"] == "rule" and due["rows"] is None
+    assert ask(client, "What is the capital of France?")["sources"] == []
+    assert ask(client, "File my GSTR-3B now")["sources"] == []
+    need = ask(client, "What needs me now?")
+    assert len(need["rows"]["rows"]) == len(need["rows"]["hrefs"]) == 5
+    assert all(h.startswith("#case/") for h in need["rows"]["hrefs"])
+    total = ask(client, "How much GST is in question?")
+    assert [r[2] for r in total["rows"]["rows"]] == ["₹27,477", "₹11,160"]
+    assert total["sources"][0]["href"] == "#return-pack"
