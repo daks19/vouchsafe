@@ -1,0 +1,20 @@
+id: ewb.threshold
+version: 1
+title: Does this consignment need an e-way bill (value over ₹50,000)
+effective_from: 2018-04-01
+selects_on: the invoice date
+params: {limit: "50000"}
+citations:
+  - "CGST Rule 138(1): an e-way bill before moving goods of consignment value exceeding ₹50,000"
+  - "CGST Rule 138(5)/Explanation 2: consignment value includes the tax charged, excludes exempt supplies"
+  - "Each state notifies its own limit for movement within the state (SGST Rule 138); some states set more than ₹50,000"
+verify_before_release: true
+notes: >
+  The bill total stands in for the consignment value. Within one state the answer is "check the state's limit" when
+  the value is over ₹50,000, since several states notified a higher limit. Exempt goods and Rule 138(14) cases
+  (e.g. non-motorised transport) are not handled: a CA reads those.
+examples:
+  - {name: inter-state over the limit, as_of: 2026-10-24, inputs: {value: "86081", inter_state: true}, expect: {needed: "yes"}}
+  - {name: under the limit, as_of: 2026-10-24, inputs: {value: "42000", inter_state: true}, expect: {needed: "no"}}
+  - {name: exactly the limit is not over it, as_of: 2026-10-24, inputs: {value: "50000", inter_state: false}, expect: {needed: "no"}}
+  - {name: within the state, check the state limit, as_of: 2026-10-24, inputs: {value: "73160", inter_state: false}, expect: {needed: "check_state"}}

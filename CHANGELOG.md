@@ -13,6 +13,12 @@ All notable changes to this project. Newest first. Dates are when the work lande
 - **Vendor chase: credit at risk by age.** Three columns per supplier, 0–30, 31–60 and 61+ days since the invoice
   date, adding up to the supplier's credit at risk. A bucket opens that supplier's bills of that age; the supplier's
   problem bills show how many days old each is.
+- **Bill review: every check on the bill, with Pass / Fail / Check / Can't tell.** The reading checks (fields, date
+  as printed, buyer GSTIN, supplier GSTIN, tax split, arithmetic, e-invoice QR when there is one) are listed in the
+  order they run; a check after one that stopped the read says "Can't tell", never "Pass". New: not already in the
+  books (duplicate), HSN has enough digits (new card `gst.hsn_digits`, Notification 78/2020-CT), e-way bill needed
+  (new card `ewb.threshold`, Rule 138: over ₹50,000; within a state, "check the state's limit"), usual GST rate.
+  On the 40 synthetic photos nothing fails and the e-way answer matches each bill's true total (`bill_checks.py`).
 
 ### Changed
 - **The demo date is 19 Nov 2026, the day before October's GSTR-3B is due** (was 26 Nov, when most clients read

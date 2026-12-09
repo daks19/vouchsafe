@@ -1,0 +1,16 @@
+id: gst.hsn_digits
+version: 1
+title: Does the HSN code on a B2B invoice have enough digits
+effective_from: 2021-04-01
+selects_on: the invoice date
+params: {min_digits: 4, large_min_digits: 6, large_turnover: "50000000"}
+citations:
+  - "Notification 78/2020-Central Tax (15-10-2020), from 01-04-2021: 4-digit HSN on B2B invoices for turnover up to ₹5 crore, 6 digits above"
+notes: >
+  The supplier's turnover is not on the bill, so 4 digits passes and the 6-digit rule is said, not checked.
+  HSN codes are 4, 6 or 8 digits long.
+examples:
+  - {name: four digits is enough for a small supplier, as_of: 2026-10-24, inputs: {hsn: "7117"}, expect: {ok: true}}
+  - {name: eight digits, as_of: 2026-10-24, inputs: {hsn: "71171990"}, expect: {ok: true}}
+  - {name: two digits is too short, as_of: 2026-10-24, inputs: {hsn: "71"}, expect: {ok: false}}
+  - {name: several codes all checked, as_of: 2026-10-24, inputs: {hsn: "7117, 39"}, expect: {ok: false}}

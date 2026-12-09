@@ -432,6 +432,8 @@ export function Notices() {
 const WHO = { missing_in_books: [Store, 'Shop'], missing_in_2b: [Truck, 'Supplier'], amount_mismatch: [Truck, 'Supplier'], duplicate_in_books: [Scale, 'CA'] };
 const TODO = { missing_in_books: 'Get the bill from the shop', missing_in_2b: 'Supplier has to report it', amount_mismatch: 'Supplier or shop has to correct it', duplicate_in_books: 'Remove the second entry' };
 
+const CHECK_RESULT = { pass: ['success', 'Pass'], fail: ['danger', 'Fail'], check: ['warning', 'Check'], cant_tell: ['neutral', "Can't tell"] };
+
 const FIELD = { supplier_name: 'Supplier', supplier_gstin: 'Supplier GSTIN', buyer_gstin: 'Buyer GSTIN', doc_type: 'Document type',
   invoice_no: 'Invoice number', invoice_date: 'Invoice date', invoice_date_printed: 'Date as printed', place_of_supply: 'Place of supply (state code)',
   hsn: 'HSN codes', taxable_value: 'Taxable value', rate: 'GST rate (%)', igst: 'IGST', cgst: 'CGST', sgst: 'SGST', total: 'Grand total',
@@ -473,6 +475,17 @@ function BillReview({ id }) {
                 ))}
               </dl>
             </section>
+            {data.checklist?.length > 0 && (
+              <section className="card p-4" aria-labelledby="checklist">
+                <h2 id="checklist" className="mb-2 font-bold text-gray-900">Checks on this bill</h2>
+                <ul className="space-y-1.5 text-sm">
+                  {data.checklist.map((c) => { const [tone, word] = CHECK_RESULT[c.result];
+                    return <li key={c.check} className="flex items-baseline gap-2"><Badge variant={tone} size="xs">{word}</Badge>
+                      <span><b className="text-gray-900">{c.label}.</b> {c.result !== 'pass' && <span className="text-gray-800">{c.why}</span>}
+                        {c.rule && <span className="text-xs text-gray-600"> ({c.rule})</span>}</span></li>; })}
+                </ul>
+              </section>
+            )}
             <section className="card p-4" aria-labelledby="gstin">
               <h2 id="gstin" className="mb-1 font-bold text-gray-900">GSTIN check</h2>
               {!g ? <p className="text-sm text-gray-700">No supplier GSTIN could be read.</p>

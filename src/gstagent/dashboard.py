@@ -684,6 +684,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
                     s["notes"].setdefault(matched, []).append(_event(
                         "bill.received", f"Bill photo {result.bill.id} received and matched to this invoice"))
             s["reads"][pid]["rows"] = [q.model_dump(mode="json") for q in result.queue]
+            s["reads"][pid]["checklist"] = result.checks
             save()
             if result.bill and saved:
                 known_f.write_text(json.dumps(s["cases"]))
@@ -900,7 +901,8 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
                            for k in extract.FIELDS if r["read"].get(k) is not None],  # older reads lack newer fields
                 "gstin": g and {"gstin": g.gstin, "valid": g.valid, "repaired": g.repaired, "reason": g.reason,
                                 "state_code": g.state_code},
-                "checks": r.get("rows", []), "einvoice": r.get("einvoice"), "outcome": outcome, "case_id": case,
+                "checks": r.get("rows", []), "checklist": r.get("checklist", []), "einvoice": r.get("einvoice"),
+                "outcome": outcome, "case_id": case,
                 "match": m and {"status": m.status.value, "reason": m.reason, "itc_at_risk": str(m.itc_at_risk)},
                 "gstr2b": portal and {"supplier": portal.trdnm, "invoice_no": portal.inum, "date": portal.dt.isoformat(),
                                       "taxable": str(portal.txval), "tax": str(portal.igst + portal.cgst + portal.sgst)}}
