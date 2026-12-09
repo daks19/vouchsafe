@@ -7,6 +7,7 @@ export const ALIASES = {
   ims: ['IMS', 'accept', 'reject', 'pending'],
   notices: ['37A', 'DRC', 'notice', 'interest'],
   eway: ['EWB', 'e-way', 'vehicle'],
+  tds: ['TDS', 'contractor', 'transporter', 'job work', '194C', '393'],
   suppliers: ['vendor', 'supplier', 'chase'],
   audit: ['log', 'history', 'fingerprint', 'evidence'],
   conversations: ['messages', 'replies', 'chat'],

@@ -130,6 +130,12 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-10 (TDS page) · Dakshan
+
+- Theme 3.1 names TDS in its first line and the app showed none. New *TDS* page under Tools runs the two TDS rule
+  cards through `RuleForm` (new `initial` prop so "Contractor has given a PAN" starts ticked, as the rule assumes).
+- **Not done:** TDS isn't tied to the shop's own payments (no contractor bills in the sample data); rent TDS isn't modelled.
+
 ### 2026-12-10 (fast first load) · Dakshan
 
 - The demo server keeps one practice copy built ahead (`make_spare` in `workspaces.py`, started from the lifespan

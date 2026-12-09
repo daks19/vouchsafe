@@ -23,6 +23,10 @@ def test_reconcile_suppliers_deadlines_rules():
         assert fee["value"] == {"late_fee": "500", "interest": "49.32"}
         assert c.post("/api/rules/gst.late_fee", json={"inputs": {}}).status_code == 422
         assert c.post("/api/rules/no.such", json={}).status_code == 404
+        # the TDS page: a contractor's bill that takes the year past ₹1 lakh is taxed on the whole year
+        tds = c.post("/api/rules/tds.contractor", json={"inputs": {"payee_holder_type": "individual", "bill_base": "20000",
+                                                                    "aggregate_before": "100000", "payee_has_pan": True}})
+        assert str(tds.json()["value"]["tds"]) == "1200" and tds.json()["value"]["payment_code"] == "1023"
 
 
 def test_ims_needs_a_reason_and_only_push_changes_the_portal():

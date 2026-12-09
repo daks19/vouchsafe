@@ -373,6 +373,17 @@ export function Eway() {
   );
 }
 
+// TDS on contract work (transport, repairs, job work): first whether this business deducts at all, then how much.
+export function Tds() {
+  const rules = useData('/api/rules');
+  const list = ['tds.deductor_gate', 'tds.contractor'].map((i) => rules.data?.rules.find((r) => r.id === i)).filter(Boolean);
+  return (
+    <Page title="TDS on contract work" sub="Whether this business has to deduct TDS, and how much on a contractor's bill. Buying goods is not contract work." error={rules.error} retry={rules.load}>
+      {list.map((r) => <RuleForm key={r.id} rule={r} initial={r.id === 'tds.contractor' ? { payee_has_pan: true } : {}} />)}
+    </Page>
+  );
+}
+
 const CHECK_37A = ['Whether the supplier filed GSTR-3B by the cut-off (look at the portal)', 'That this is the same invoice number and date as in the books'];
 
 // Rule 37A, filled in from a case when one is named (#notices?case=...). The rest stays as rule cards.
