@@ -38,6 +38,8 @@ def test_deadlines_are_the_next_three_gstr3b_dates_from_the_rule_card():
     # 26 Nov: October's monthly GSTR-3B was due 20 Nov (shown, 6 days ago), then November's, then December's
     assert [(x["date"], x["days_left"]) for x in d] == [("2026-11-20", -6), ("2026-12-20", 24), ("2027-01-20", 55)]
     assert "Kaveri Textiles" in d[1]["clients"] and "Sri Lakshmi Agro Traders" not in d[0]["clients"]
+    assert all(x["links"] == {} or set(x["links"]) <= set(x["clients"]) for x in d)
+    assert not any("Kaveri Textiles" in x["links"] for x in d)  # a counted-only fictional client has no pack to open
 
 
 def test_a_shops_reply_shows_who_said_what_and_how_it_was_read():

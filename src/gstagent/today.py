@@ -82,6 +82,8 @@ def replies(client: dict, v: dict, voice: list[str]) -> list[dict]:
 def deadlines(clients: list[dict], today: date, n: int = 3) -> list[dict]:
     """The next `n` GSTR-3B dates across clients (the period being worked on first, even if already past)."""
     due: dict[date, list[str]] = {}
+    # a client that opens gets its own return pack link; a counted-only one (the demo's fictional rows) gets none
+    links = {c["name"]: f"#return-pack?client={c['client_id']}" for c in clients if c.get("link") and "client_id" in c}
     for c in clients:
         mm, yyyy = int(c["period"][:2]), int(c["period"][2:])
         for k in range(4):  # this period and the next three months (a QRMP quarter repeats the same date)
@@ -89,7 +91,8 @@ def deadlines(clients: list[dict], today: date, n: int = 3) -> list[dict]:
             d = portfolio.gstr3b_due(c["scheme"], c["state_code"], f"{m:02d}{y}")
             if d and (k == 0 or d >= today) and c["name"] not in due.get(d, []):
                 due.setdefault(d, []).append(c["name"])
-    return [{"date": d.isoformat(), "days_left": (d - today).days, "clients": sorted(names), "rule": "gst.filing_calendar"}
+    return [{"date": d.isoformat(), "days_left": (d - today).days, "clients": sorted(names), "rule": "gst.filing_calendar",
+             "links": {x: links[x] for x in names if x in links}}
             for d, names in sorted(due.items())[:n]]
 
 

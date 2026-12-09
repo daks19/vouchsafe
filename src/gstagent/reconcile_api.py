@@ -86,8 +86,9 @@ def check_decision(p: PortalRecord, action: str, reason: str, on: date) -> str |
 # The Return pack's lines: what goes into GSTR-3B, then everything not in that figure and why (gstagent.credit).
 ITC_LINES = {
     "ready": ("Ready to claim", "Matches GSTR-2B and no open case holds it back. Your CA checks before claiming."),
-    "as_filed": ("Claimable as filed", "The supplier reported a different amount. The GST in GSTR-2B can be claimed "
-                 "(rule itc.amount_mismatch); your CA decides."),
+    "as_filed": ("Claimable as filed, if your CA agrees", "The supplier reported a different amount. The GST in "
+                 "GSTR-2B (the lower amount) can be claimed once your CA agrees (rule itc.amount_mismatch), so it is not "
+                 "in the figure above yet. The difference is held back for the supplier's correction."),
     "not_reported": ("Held back: not reported yet", "The supplier has not reported the bill in GSTR-2B. "
                      "It can be claimed once they do."),
     "amount_differs": ("Held back: a different amount", "The difference waits for the supplier's correction."),

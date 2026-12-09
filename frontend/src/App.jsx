@@ -316,7 +316,10 @@ export default function App() {
   // choosing a page in the menu leaves the add-client, files and people screens
   const shown = useRef(hash);
   useEffect(() => { if (shown.current !== hash) { shown.current = hash; setView(null); } }, [hash]);
-  useEffect(() => { const c = caseFromHash(); if (c && clients.some((x) => x.id === c.client) && c.client !== clientId) choose(c.client); }, [hash]);  // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {  // a case link, or a page link with ?client= (Today's return pack per client), switches client
+    const asked = caseFromHash()?.client ?? Number(splitHash(hash).params.get('client') ?? NaN);
+    if (clients.some((x) => x.id === asked) && asked !== clientId) choose(asked);
+  }, [hash, clients]);  // eslint-disable-line react-hooks/exhaustive-deps
 
   const signedOut = () => { setWorkspace(null); setClientId(null); setClients([]); setView(null); setMe(null); };
   const added = (c) => { const list = [...clients.filter((x) => x.id !== c.id), c]; setClients(list); choose(c.id, list); };

@@ -20,7 +20,7 @@ export default function DecisionPanel({ waiting, busy, onDecide }) {
         <p className="mt-1 text-sm text-gray-800 whitespace-pre-line [overflow-wrap:anywhere]">{waiting.text}</p>
       </details>
       {waiting.record
-        ? <p className="text-xs text-gray-700">IMS record {waiting.record.key} ({waiting.record.doc_type}), now: {waiting.record.action} (SIMULATED)</p>
+        ? <p className="text-xs text-gray-700">IMS record {waiting.record.key} ({waiting.record.doc_type}), now: {waiting.record.action} (SIMULATED). Your click records the decision here; apply it on the GST portal yourself.</p>
         : waiting.missing.length === 0 && <p className="text-xs text-gray-700">No IMS record for this bill: the supplier has not reported it, so there is nothing to accept or reject yet.</p>}
       {waiting.missing.length > 0 && (
         <fieldset className="text-sm">

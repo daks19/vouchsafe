@@ -4,6 +4,18 @@ All notable changes to this project. Newest first. Dates are when the work lande
 
 ## [Unreleased]
 
+### Fixed
+- **Today's GSTR-3B dates opened the wrong client's return pack.** Each date now lists its clients, and each name
+  opens that client's own return pack (`#return-pack?client=<id>`). A counted-only fictional client has no link.
+
+### Changed
+- **The CA's IMS buttons say they record, not file:** "Record: Keep Pending in IMS" (and Accept, Reject), with a line
+  that Vouchsafe saves the choice on the simulated portal only and the CA applies it on the GST portal themselves.
+- **Same money words where a bill is followed.** *Still missing* shows Book GST, GSTR-2B GST and Held back, as the
+  supplier page does. The Return pack's line is now "Claimable as filed, if your CA agrees" and says why it is not in
+  the GSTR-3B figure yet.
+- **Today's rows say less twice.** In a list that already says who it waits on, rows no longer repeat it.
+
 ### Added
 - **Slow first opens say so.** On the public demo, Today's first load and a client's first case can take several
   seconds while that client's month is set up. Today now says "Loading every client's cases…" and a case says
