@@ -33,12 +33,17 @@ function useData(path) {
   return { data, error, setData, setError, load, loading: !data && !error };
 }
 
-function Page({ title, sub, error, actions, children }) {
+function Page({ title, sub, error, retry, actions, children }) {
   return (
     <main className="animate-fade-in-up space-y-4 p-4 sm:p-6">
       <h1 className="sr-only">{title}</h1>
       <PageHeader title={title} sub={sub}>{actions}</PageHeader>
-      {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}
+      {error && (
+        <p role="alert" className="flex flex-wrap items-center gap-3 rounded-lg bg-red-50 p-3 text-sm text-red-800">
+          <span>{error}</span>
+          {retry && <button type="button" onClick={retry} className="min-h-8 rounded-lg border border-red-300 bg-white px-3 font-semibold text-red-900">Try again</button>}
+        </p>
+      )}
       {children}
     </main>
   );
@@ -64,7 +69,7 @@ export function Portfolio({ demo }) {
   const t = data?.tiles;
   const rows = (data?.clients ?? []).filter((r) => !pick || r.priority === pick);
   return (
-    <Page title="Portfolio" sub={`Every client, who its cases wait on, and the GSTR-3B date.${demo ? ' Fictional clients.' : ''}`} error={error}>
+    <Page title="Portfolio" sub={`Every client, who its cases wait on, and the GSTR-3B date.${demo ? ' Fictional clients.' : ''}`} error={error} retry={load}>
       {t && (
         <div className="stagger grid grid-cols-2 gap-3 sm:grid-cols-4">
           <StatTile value={t.clients} label="Clients" />
@@ -132,7 +137,7 @@ function Summary({ lines, tab, setTab }) {
 }
 
 export function Reconcile() {
-  const { data, error, loading } = useData('/api/reconcile');
+  const { data, error, loading, load } = useData('/api/reconcile');
   const [tab, setTab] = useState('all');
   const rows = data?.rows ?? [];
   const side = (k, f, label, show) => col(`${k}.${f}`, label, (r) => r[k]?.[f], { render: (r) => (
@@ -140,7 +145,7 @@ export function Reconcile() {
       {r[k] ? <span className="whitespace-nowrap">{show(r[k][f])}</span> : '–'}{r.differs.includes(f) && <span className="sr-only"> (differs)</span>}
     </span>) });
   return (
-    <Page title="Reconciliation" sub="The shop's purchase register beside GSTR-2B. Only what differs is highlighted." error={error}>
+    <Page title="Reconciliation" sub="The shop's purchase register beside GSTR-2B. Only what differs is highlighted." error={error} retry={load}>
       {data?.summary && <Summary lines={data.summary} tab={tab} setTab={setTab} />}
       <div className="no-print flex flex-wrap gap-2" role="group" aria-label="Show">
         {TABS.map(([k, label]) => (
@@ -164,7 +169,7 @@ export function Reconcile() {
 const IMS = { NO_ACTION: 'No action', ACCEPTED: 'Accept', REJECTED: 'Reject', PENDING: 'Pending' };
 
 export function Ims() {
-  const { data, error, loading, setData, setError } = useData('/api/ims');
+  const { data, error, loading, setData, setError, load } = useData('/api/ims');
   const [open, setOpen] = useState(null);
   const [reason, setReason] = useState('');
   const ready = (data?.rows ?? []).filter((r) => r.queue === 'ready' || r.queue === 'failed').length;
@@ -172,9 +177,9 @@ export function Ims() {
     try { setData(await post(path, body)); setError(null); setOpen(null); } catch (e) { setError(e.message); }
   };
   return (
-    <Page title="IMS board" sub="Choose per invoice, then push. Pushing is SIMULATED: nothing reaches the real GST portal." error={!open && error}
+    <Page title="IMS board" sub="Choose per invoice, then push. Pushing is SIMULATED: nothing reaches the real GST portal." error={!open && error} retry={load}
           actions={<button type="button" disabled={!ready} className="min-h-10 rounded-lg bg-accent-600 px-4 text-sm font-semibold text-white disabled:opacity-50" onClick={() => send('/api/ims/push')}>Push {ready} (simulated)</button>}>
-      <DataTable name="ims" loading={loading} rows={data?.rows ?? []} openLabel="Decide" onOpen={(r) => { setOpen(r); setReason(r.reason ?? ''); setError(null); }} columns={[
+      <DataTable name="ims" loading={loading} rows={data?.rows ?? []} empty="No invoices in IMS for this period." openLabel="Decide" onOpen={(r) => { setOpen(r); setReason(r.reason ?? ''); setError(null); }} columns={[
         col('trdnm', 'Supplier'), col('inum', 'Invoice'), col('doc_type', 'Type'), date('date', 'Date'), amount('tax', 'GST'),
         amount('reversal', 'ITC to reduce'), col('action', 'On the portal', (r) => IMS[r.action]),
         col('chosen', 'Your choice', (r) => (r.chosen ? `${IMS[r.chosen]} (${r.queue})${r.error ? ` ${r.error}` : ''}` : ''))]} />
@@ -203,10 +208,10 @@ export function Suppliers() {
 const supplierHref = (name) => `#supplier/${encodeURIComponent(name)}`;
 
 function VendorChase() {
-  const { data, error, loading } = useData('/api/suppliers');
+  const { data, error, loading, load } = useData('/api/suppliers');
   return (
-    <Page title="Vendor chase list" sub="Credit at risk per supplier and every message sent. A late filing is not a sign of fraud." error={error}>
-      <DataTable name="suppliers" loading={loading} rows={data?.suppliers ?? []} onOpen={(r) => { window.location.hash = supplierHref(r.supplier); }} openLabel="Open" columns={[
+    <Page title="Vendor chase list" sub="Credit at risk per supplier and every message sent. A late filing is not a sign of fraud." error={error} retry={load}>
+      <DataTable name="suppliers" loading={loading} rows={data?.suppliers ?? []} empty="No supplier has a problem bill this month." emptyAction={{ label: 'See Reconciliation', href: '#reconcile' }} onOpen={(r) => { window.location.hash = supplierHref(r.supplier); }} openLabel="Open" columns={[
         col('supplier', 'Supplier', undefined, { render: (r) => <a className="font-semibold text-accent-700 underline" href={supplierHref(r.supplier)}>{r.supplier}</a> }),
         col('status', 'Filing'), col('bills', 'Bills', undefined, { right: true }),
         col('problems', 'With a problem', undefined, { right: true }), amount('at_risk', 'Credit at risk')]} />
@@ -216,10 +221,10 @@ function VendorChase() {
 
 // One supplier: their bills, how many GSTR-2B shows, their open cases with the GST at stake, every message.
 function Supplier({ name }) {
-  const { data, error } = useData(`/api/suppliers/${encodeURIComponent(name)}`);
+  const { data, error, load } = useData(`/api/suppliers/${encodeURIComponent(name)}`);
   const names = Object.fromEntries(TABS);
   return (
-    <Page title={name} sub="Their bills this month, what GSTR-2B shows, their cases and every message. A late filing is not a sign of fraud." error={error}
+    <Page title={name} sub="Their bills this month, what GSTR-2B shows, their cases and every message. A late filing is not a sign of fraud." error={error} retry={load}
           actions={<a className={`${btn} inline-flex items-center`} href="#suppliers">Back to vendor chase</a>}>
       {data && (
         <>
@@ -262,12 +267,12 @@ function Supplier({ name }) {
 }
 
 export function Deadlines() {
-  const { data, error, loading } = useData('/api/deadlines');
+  const { data, error, loading, load } = useData('/api/deadlines');
   const rules = useData('/api/rules');
   const fee = rules.data?.rules.find((r) => r.id === 'gst.late_fee');
   const calendar = () => Object.assign(document.createElement('a'), { href: route('/api/deadlines.ics'), download: '' }).click();
   return (
-    <Page title="Deadlines" sub="From the filing-calendar rule card. Check the portal for any extension." error={error}
+    <Page title="Deadlines" sub="From the filing-calendar rule card. Check the portal for any extension." error={error} retry={load}
           actions={<button type="button" className={btn} onClick={calendar}>Add to calendar (.ics)</button>}>
       <DataTable name="deadlines" loading={loading} rows={data?.rows ?? []} columns={[col('form', 'Return'), col('period', 'For'), date('due', 'Due'),
         col('days_left', 'Days left', undefined, { right: true, render: (r) => r.days_left < 0
@@ -279,9 +284,9 @@ export function Deadlines() {
 }
 
 function Rules({ title, sub, pick }) {
-  const { data, error } = useData('/api/rules');
+  const { data, error, load } = useData('/api/rules');
   return (
-    <Page title={title} sub={sub} error={error}>
+    <Page title={title} sub={sub} error={error} retry={load}>
       {(data?.rules ?? []).filter((r) => pick(r.id)).map((r) => <RuleForm key={r.id} rule={r} />)}
     </Page>
   );
@@ -298,12 +303,12 @@ const FIELD = { supplier_name: 'Supplier', supplier_gstin: 'Supplier GSTIN', buy
 
 // One bill: the photo beside what was read from it, the GSTIN check, the failed checks and the GSTR-2B match.
 function BillReview({ id }) {
-  const { data, error } = useData(`/api/bills/${encodeURIComponent(id)}`);
+  const { data, error, load } = useData(`/api/bills/${encodeURIComponent(id)}`);
   const photo = route(`/api/bills/${encodeURIComponent(id)}/photo`);
   const g = data?.gstin;
   const names = Object.fromEntries(TABS);
   return (
-    <Page title={`Bill ${id}`} sub="The photo beside what was read from it. Unclear fields stay blank: ask the shop for a clearer photo." error={error}
+    <Page title={`Bill ${id}`} sub="The photo beside what was read from it. Unclear fields stay blank: ask the shop for a clearer photo." error={error} retry={load}
           actions={<a className={`${btn} inline-flex items-center`} href="#bills">Back to the bill inbox</a>}>
       {data && (
         <div className="stagger grid items-start gap-4 lg:grid-cols-2">
@@ -384,7 +389,7 @@ function BillInbox() {
     await uploadBill(new File([await r.blob()], `${name}.png`, { type: 'image/png' }));
   });
   return (
-    <Page title="Bill inbox" sub="Every bill photo from the shop, and what came of it. Unclear fields stay blank." error={error}>
+    <Page title="Bill inbox" sub="Every bill photo from the shop, and what came of it. Unclear fields stay blank." error={error} retry={load}>
       <BillUpload busy={busy} act={act} onOpen={() => {}} />
       {data?.samples?.length > 0 && (
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Try a sample bill">
@@ -395,7 +400,7 @@ function BillInbox() {
           ))}
         </div>
       )}
-      <DataTable name="bill-inbox" loading={loading} rows={data?.bills ?? []} empty="No bill photos yet. Add one above."
+      <DataTable name="bill-inbox" loading={loading} rows={data?.bills ?? []} empty="No bill photos yet. Add a photo or try a sample above."
                  columns={[col('outcome', 'What came of it'), col('supplier', 'Supplier', (r) => r.supplier ?? ''), col('invoice_no', 'Invoice', (r) => r.invoice_no ?? ''),
                    date('date', 'Date'), amount('tax', 'GST'), col('case_id', 'Case', (r) => r.case_id ?? '', { render: caseLink }),
                    col('photo_id', 'Bill', (r) => r.photo_id ?? '', { render: (r) => r.photo_id && <a className="font-semibold text-accent-700 underline" href={`#bill/${encodeURIComponent(r.photo_id)}`}>Review</a> })]} />
@@ -404,11 +409,11 @@ function BillInbox() {
 }
 
 export function Missing() {
-  const { data, error, loading } = useData('/api/reconcile');
+  const { data, error, loading, load } = useData('/api/reconcile');
   const rows = (data?.rows ?? []).filter((r) => TODO[r.status]);
   return (
-    <Page title="Still missing this month" sub="What is left before the books and GSTR-2B agree." error={error}>
-      <DataTable name="still-missing" loading={loading} rows={rows} empty="Nothing is missing." columns={[col('todo', 'To do', (r) => TODO[r.status]), col('supplier', 'Supplier'),
+    <Page title="Still missing this month" sub="What is left before the books and GSTR-2B agree." error={error} retry={load}>
+      <DataTable name="still-missing" loading={loading} rows={rows} empty="Every bill in the books is in GSTR-2B." emptyAction={{ label: 'See Reconciliation', href: '#reconcile' }} columns={[col('todo', 'To do', (r) => TODO[r.status]), col('supplier', 'Supplier'),
         col('invoice', 'Invoice', (r) => (r.books ?? r.gstr2b).invoice_no), amount('tax', 'GST', (r) => (r.books ?? r.gstr2b).tax), col('case', 'Case', (r) => r.case_id ?? '', { render: caseLink })]} />
     </Page>
   );
@@ -418,7 +423,7 @@ const orDash = (key, label) => col(key, label, undefined, { right: true, render:
 
 // The return pack: the GSTR-3B input-credit figure, then every bill not in it and why (gstagent/credit.py names them).
 export function ReturnPack() {
-  const { data, error, loading } = useData('/api/reconcile');
+  const { data, error, loading, load } = useData('/api/reconcile');
   const [back, setBack] = useState(null);
   const [shown, setShown] = useState(null);  // the kind of line whose bills are listed
   useEffect(() => { getReadback().then(setBack).catch(() => setBack(null)); }, []);
@@ -428,7 +433,7 @@ export function ReturnPack() {
     <button type="button" aria-expanded={shown === r.kind} onClick={() => setShown(shown === r.kind ? null : r.kind)}
             className="font-semibold text-accent-700 underline">{r.bills} {shown === r.kind ? '(hide)' : '(see them)'}</button>) });
   return (
-    <Page title="Return pack" sub="The input-credit figures for GSTR-3B, prepared for the CA. Nothing is filed." error={error}>
+    <Page title="Return pack" sub="The input-credit figures for GSTR-3B, prepared for the CA. Nothing is filed." error={error} retry={load}>
       <section aria-labelledby="rp-3b" className="space-y-2">
         <h2 id="rp-3b" className="font-bold text-gray-900">For GSTR-3B</h2>
         <DataTable name="return-pack" loading={loading} rows={itc.filter((l) => l.kind === 'ready')} columns={[
@@ -462,7 +467,7 @@ export function ReturnPack() {
 }
 
 export function Audit() {
-  const { data, error, loading } = useData('/api/audit');
+  const { data, error, loading, load } = useData('/api/audit');
   const [said, setSaid] = useState('');
   const check = async (file) => {
     try {
@@ -477,23 +482,23 @@ export function Audit() {
     URL.revokeObjectURL(url);
   };
   return (
-    <Page title="Audit trail" sub="Every event, each carrying the fingerprint of the one before." error={error}
+    <Page title="Audit trail" sub="Every event, each carrying the fingerprint of the one before." error={error} retry={load}
           actions={<>
             <button type="button" className={btn} disabled={!data} onClick={download}>Download</button>
             <label className={`${btn} inline-flex cursor-pointer items-center focus-within:outline-2`}>Verify a copy<input type="file" accept="application/json" className="sr-only" onChange={(e) => e.target.files[0] && check(e.target.files[0])} /></label>
           </>}>
       <p role="status" className="text-sm font-semibold text-gray-900">{said}</p>
       {data && <p className="text-xs text-gray-600">Fingerprint: <span className="break-all font-mono">{data.fingerprint}</span></p>}
-      <DataTable name="audit" loading={loading} rows={data?.events ?? []} columns={[col('at', 'When', undefined, { render: (r) => when(r.at) }), col('case_id', 'Case'), col('kind', 'What', undefined, { render: (r) => historyLine(r) ?? r.summary }), col('summary', 'As recorded')]} />
+      <DataTable name="audit" loading={loading} rows={data?.events ?? []} empty="Nothing recorded yet." columns={[col('at', 'When', undefined, { render: (r) => when(r.at) }), col('case_id', 'Case'), col('kind', 'What', undefined, { render: (r) => historyLine(r) ?? r.summary }), col('summary', 'As recorded')]} />
     </Page>
   );
 }
 
 export function Conversations() {
-  const { data, error, loading } = useData('/api/conversations');
+  const { data, error, loading, load } = useData('/api/conversations');
   return (
-    <Page title="Conversations" sub="Every message sent and reply heard, across cases." error={error}>
-      <DataTable name="conversations" loading={loading} rows={data?.messages ?? []} empty="No message has been sent yet. Approve one on a case."
+    <Page title="Conversations" sub="Every message sent and reply heard, across cases." error={error} retry={load}>
+      <DataTable name="conversations" loading={loading} rows={data?.messages ?? []} empty="No messages yet. Approve a question on a case; it and every reply show here." emptyAction={{ label: 'Open the cases', href: '#cases' }}
                  columns={[col('at', 'When', undefined, { render: (r) => when(r.at) }), col('person', 'Person'), col('language', 'Language'), col('direction', 'Direction'),
                    col('text', 'Message', undefined, { render: (r) => <span>{r.text} {caseLink(r)}</span> })]} />
     </Page>
@@ -510,14 +515,14 @@ function Assume({ label, value, set }) {
 }
 
 export function Impact() {
-  const { data, error, loading } = useData('/api/impact');
+  const { data, error, loading, load } = useData('/api/impact');
   const [cases, setCases] = useState('');
   const [byHand, setByHand] = useState('20');
   const [withUs, setWithUs] = useState('5');
   const n = cases === '' ? data?.cases ?? 0 : Number(cases);
   const saved = Math.max(0, n * (Number(byHand) - Number(withUs))) / 60;
   return (
-    <Page title="Impact" sub="What Vouchsafe did for this month, counted from the cases. Each figure says how it was counted." error={error}>
+    <Page title="Impact" sub="What Vouchsafe did for this month, counted from the cases. Each figure says how it was counted." error={error} retry={load}>
       {loading && <p className="text-sm text-gray-600">Loading…</p>}
       {data && (
         <>
@@ -572,13 +577,13 @@ function Facts({ rows }) {
 
 // The client's settings: business details, who is asked in which language, invites, and the AI in use.
 export function Settings({ demo }) {
-  const { data, error } = useData('/api/settings');
+  const { data, error, load } = useData('/api/settings');
   const [mode, setMode] = useState(null);
   useEffect(() => { if (!demo) getMode().then(setMode).catch(() => setMode(null)); }, [demo]);
   const b = data?.business;
   const ai = data?.ai;
   return (
-    <Page title="Settings" sub={`This client's details, who Vouchsafe asks and in which language, and the AI in use.${demo ? ' Fictional client.' : ''}`} error={error}>
+    <Page title="Settings" sub={`This client's details, who Vouchsafe asks and in which language, and the AI in use.${demo ? ' Fictional client.' : ''}`} error={error} retry={load}>
       {data && (
         <div className="stagger grid items-start gap-4 lg:grid-cols-2">
           <section className="card p-4" aria-labelledby="set-biz">
