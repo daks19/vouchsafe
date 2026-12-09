@@ -137,7 +137,7 @@ export default function Shell({ pages, current, children }) {
         </ul>
         <p className="mt-2 px-1 text-xs text-gray-600">↑ ↓ to move, Enter to open, Esc to close</p>
       </dialog>
-      <div ref={main} className="min-w-0">{current !== 'today' && current !== 'portfolio' && <SessionLine />}<Tabs key={tabsKey()} storeKey={tabsKey()} pages={pages} />{children}</div>
+      <div ref={main} className="min-w-0">{current !== 'today' && current !== 'portfolio' && <SessionLine />}<Tabs key={tabsKey()} storeKey={tabsKey()} pages={pages} /><div className="vt-page">{children}</div></div>
     </div>
   );
 }
