@@ -17,7 +17,7 @@ Everything else extends existing components.
 `/home/dakshan/Projects/GAVS/gpt/Vouchsafe-live-UI-review-2026-12-09.md` (both outside the repo; the review names
 other teams' products: **never copy those names into the repo, commits or PRs**).
 
-**Phases left: 6** (H2 to H7; H1 is done). Each is one branch and one PR. Do them in order.
+**Phases left: 5** (H3 to H7; H1 and H2 are done). Each is one branch and one PR. Do them in order.
 
 ## Before H2 (Dakshan)
 
@@ -115,142 +115,14 @@ Built, so later phases use it rather than redo it:
   on open cases") and Ask (`assistant.context(..., at_stake_parts)`) name the same totals.
 - Tests: `tests/test_credit.py`, plus updates in `test_owner.py`, `test_data_pages.py`, `test_assistant.py`. 497 tests.
 
-## Phase H2: Work queue and navigation (branch `dakshan/work-queue`)
+## Phase H2: Work queue and navigation (done: branch `dakshan/work-queue`, stacked on H1)
 
-Done when: Today and Portfolio lead with what can be opened and why, filters live in the address (Back restores them),
-narrow screens show daily pages plus a *More* menu, and Ctrl K finds pages, aliases and cases by keyboard.
-
-### Task H2.1: Filters in the address
-
-**Files:**
-- Modify: `frontend/src/route.js`, `frontend/src/route.test.mjs`, `frontend/src/components/Tabs.jsx` (move `tabFor`
-  into `route.js`), `frontend/src/pages/Today.jsx` (`caseFromHash` must not throw), `frontend/package.json`
-
-**Interfaces:**
-- Produces (`route.js`, no imports so node can test it):
-  - `splitHash(hash: string) -> { path: string, params: URLSearchParams }` (`'#today?show=shop'` → `today`, `show=shop`)
-  - `setHashParam(key: string, value: string, fallback: string) -> void`: rewrites the current address with
-    `history.replaceState` (no `hashchange`, no new history entry); drops the key when `value === fallback`.
-  - `safeDecode(s: string) -> string | null` (null when `decodeURIComponent` throws)
-  - `routeFor` and `tabFor` use `splitHash(...).path`.
-- `package.json`: `"test": "node --test"` (runs every `src/**/*.test.mjs`).
-
-- [ ] **Step 1:** Add to `route.test.mjs`:
-
-```js
-assert.equal(routeFor('#today?show=shop', false), 'today');
-assert.equal(routeFor('#cases?show=bogus', false), 'cases');
-assert.equal(tabFor('#cases?show=you'), 'cases');
-assert.equal(tabFor('#case/0/'), 'cases');
-assert.equal(splitHash('#portfolio?priority=overdue').params.get('priority'), 'overdue');
-assert.equal(safeDecode('100%'), null);
-assert.equal(safeDecode('Bharath%20Electricals'), 'Bharath Electricals');
-```
-
-- [ ] **Step 2:** `cd frontend && npm test` → FAIL. **Step 3:** Implement; `caseFromHash` and the supplier route use
-  `safeDecode` (a bad address shows the page's "not found" text, never a crash).
-- [ ] **Step 4:** `npm test` → PASS. **Step 5:** Commit: `git commit -m "Filters in the page address; bad addresses no longer crash"`.
-
-### Task H2.2: Today as a work queue
-
-**Files:**
-- Modify: `src/gstagent/today.py` (sort, `openable` count), `frontend/src/pages/Today.jsx`,
-  `frontend/src/components/ui/StatTile.jsx`
-- Test: `tests/test_today.py`
-
-**Interfaces:**
-- Produces: `/api/today` adds `"openable": int` (needs-you cases with a link) and `"scope": {"clients": int,
-  "counted_only": int}`; `needs_you` sorted by `(days_left, -amount, client)` (amount as `Decimal`, missing = 0).
-- `StatTile`: a value of `0` always renders with the neutral tone; `useCountUp` is removed (figures stay still).
-
-- [ ] **Step 1:** Tests: `openable == 6` in the demo; within the same `days_left`, the larger amount comes first.
-- [ ] **Step 2:** Run → FAIL. **Step 3:** Implement backend.
-- [ ] **Step 4:** Frontend:
-  - Filter state from `?show=` (`you|week|shop|supplier`, default `you`), written back with `setHashParam`.
-  - Above the tiles, the focal line: **"6 decisions you can open"**, then in small text "14 need you across 15
-    clients; 8 fictional sample clients are counted, not opened." (figures from `openable`, `tiles`, `scope`).
-  - Tiles stay the filters, in one compact row; the zero tile is neutral.
-  - Each queue row: who waits, as icon + text (`UserRound` Needs you, `Store` Waiting on shop, `Truck` Waiting on
-    supplier); client · supplier invoice; money with its label; the reason; days to the GSTR-3B date; one button
-    "Open case".
-  - Counted-only clients move into a closed `<details>` under the queue: "Counted, not open here (8)".
-  - Latest replies: show 3, then a `<details>` "All replies (n)".
-  - Deadlines: each date names its clients and the action "Prepare the return pack" linking `#return-pack`.
-- [ ] **Step 5:** Browser: `#today?show=shop` → Open case → Back shows the shop filter still pressed. Commit:
-  `git commit -m "Today: what you can open first, why each case is here"`.
-
-### Task H2.3: Portfolio rows say why and link
-
-**Files:** `src/gstagent/portfolio.py` (`row()`), `src/gstagent/workspaces.py` (link per client),
-`src/gstagent/dashboard.py` (demo link), `frontend/src/pages/data.jsx` (`Portfolio`), `tests/test_portfolio.py`
-
-**Interfaces:**
-- Produces: each row gains `why: str` (fixed templates: overdue → "GSTR-3B was due {dd-mm-yyyy}"; this_week →
-  "GSTR-3B due in {n} days"; needs_you → "{n} cases need you"; waiting → "{n} cases wait on others"; clear → "No open
-  cases"; unopened → "Not opened since the server restarted") and `link: str | None` (real mode `#case/<id>/`; demo:
-  `#cases` for the sample shop, `None` for the fictional counted-only clients).
-
-- [ ] **Step 1:** Tests: every priority yields its `why`; demo rows other than the sample shop have `link is None`.
-- [ ] **Step 2:** FAIL. **Step 3:** Implement. **Step 4:** Frontend: name links when `link`, else "name · sample,
-  counted only"; a `Why` column beside Priority; the chart's bar filter goes to `?priority=` and is read on load.
-- [ ] **Step 5:** Commit: `git commit -m "Portfolio: a reason beside each priority; open clients link"`.
-
-### Task H2.4: Navigation on narrow screens
-
-**Files:** `frontend/src/components/Shell.jsx`
-
-- Under 1100 px the row shows Search, Ask, the four Work pages, the current page if it is elsewhere, and a **More**
-  button. More opens a panel (`popover="auto"`, `popoverTarget` on the button) listing the Client, Tools, Records and
-  Admin groups with their headings, icon and text. Escape and a click outside close it (native popover); focus goes
-  back to More (listen for the `toggle` event; when `newState === 'closed'` and focus is inside or on `body`, focus the
-  button). Position the panel under the button from its `getBoundingClientRect()` on open. 1100 px and up: unchanged.
-- [ ] **Step 1:** Implement. **Step 2:** Browser at 390: More opens, Tab moves through links, Escape returns focus to
-  More, choosing a page closes the panel. **Step 3:** Commit: `git commit -m "Narrow screens: daily pages in the row, the rest under More"`.
-
-### Task H2.5: Ctrl K finds pages, words like 2B and ITC, and cases
-
-**Files:**
-- Create: `frontend/src/aliases.js`, `frontend/src/search.js`, `frontend/src/search.test.mjs`
-- Modify: `frontend/src/components/Shell.jsx`
-
-**Interfaces:**
-- `aliases.js`: `export const ALIASES = { reconcile: ['2B', 'GSTR-2B', 'match', 'books'], missing: ['2B', 'not in 2B',
-  'missing bills'], 'return-pack': ['ITC', '3B', 'GSTR-3B', 'claim', 'read-back', 'credit'], deadlines: ['3B', 'due',
-  'calendar', 'late fee'], ims: ['IMS', 'accept', 'reject', 'pending'], notices: ['37A', 'DRC', 'notice', 'interest'],
-  eway: ['EWB', 'e-way', 'vehicle'], suppliers: ['vendor', 'supplier', 'chase'], audit: ['log', 'history',
-  'fingerprint', 'evidence'], conversations: ['messages', 'replies', 'chat'], owner: ['owner', 'phone', 'language'],
-  bills: ['photo', 'upload', 'bill'], portfolio: ['clients'], impact: ['results', 'time saved'], settings:
-  ['language', 'people', 'AI key'] }`
-- `search.js`: `rank(entries, query, { group }) -> entries`. `entry = { id, label, href, group, kind: 'page'|'case'|'shortcut', words: string[], suggest?: boolean }`.
-  Score (case-insensitive): label or a word equals the query 100; starts with it 80; a word in the label starts with
-  it 60; contains it 40; no match → dropped. +10 when `entry.group === group`. Cases rank only by label and words
-  (supplier, invoice no). Ties keep input order. Empty query → the `suggest` entries in input order.
-- Shell: entries = the allowed pages (with `ALIASES`), shortcuts (`Cases waiting on you` → `#cases?show=you`, `Waiting
-  on the shop` → `#today?show=shop`), and the open cases of the client on screen (fetched with `getCases()` when the
-  palette opens; errors ignored). Suggested before typing: up to 3 cases waiting on you, the two shortcuts, then the
-  pages of the current group. The input is a `role="combobox"` with `aria-controls` and `aria-activedescendant`; the
-  list is `role="listbox"`; Arrow keys move, Enter opens the active entry, Escape closes; on close, focus returns to
-  the element focused before opening. The trigger shows "Search" and `Ctrl K` (`⌘K` on Mac) at 640 px and up.
-
-- [ ] **Step 1:** `search.test.mjs`:
-
-```js
-const E = [['today','Today','Work'],['reconcile','Reconciliation','Client'],['missing','Still missing','Client'],
-  ['return-pack','Return pack','Client'],['deadlines','Deadlines','Client']].map(([id,label,group]) =>
-  ({ id, label, href: `#${id}`, group, kind: 'page', words: ALIASES[id] ?? [], suggest: id === 'today' }));
-const cp = { id: 'c1', label: 'Chamundi Packaging CP/7781', href: '#case/0/x', group: 'Cases', kind: 'case', words: ['CP/7781'] };
-assert.deepEqual(rank(E, '2b', {}).slice(0, 2).map((e) => e.id).sort(), ['missing', 'reconcile']);
-assert.equal(rank(E, 'itc', {})[0].id, 'return-pack');
-assert.ok(rank(E, '3B', {}).slice(0, 2).some((e) => e.id === 'deadlines'));
-assert.deepEqual(rank(E, '', {}).map((e) => e.id), ['today']);
-assert.equal(rank([...E, cp], 'cp/77', {})[0].id, 'c1');
-assert.equal(rank(E, 'zzz', {}).length, 0);
-```
-
-- [ ] **Step 2:** `npm test` → FAIL. **Step 3:** Implement `search.js`, `aliases.js`, then Shell.
-- [ ] **Step 4:** `npm test` → PASS; browser: Ctrl K, type `2b`, ArrowDown, Enter opens Still missing; Escape returns
-  focus to the button that opened it; real mode shows only real-mode pages.
-- [ ] **Step 5:** Commit, PLAN/CHANGELOG/AGENTS, push, PR "Work queue first: Today, Portfolio, navigation and search".
+Built, so later phases use it: `frontend/src/route.js` (`splitHash`, `setHashParam`, `safeDecode`, `tabFor`,
+`routeFor`); `?show=` on Today (the Cases page filter in H3.1 uses the same helpers: `setHashParam` does not fire
+`hashchange`, so a page that reads the address re-renders itself); `/api/today` `openable` and `scope`; Portfolio
+`why` and `link`; `Shell.jsx` (More popover, Ctrl K combobox from `search.js` and `aliases.js`); `npm test`
+(`node --test src/`). StatTile no longer counts up and a zero tile is neutral (H6 still removes the other loops).
+The Ask suggestions in H5 can also use `rank()`.
 
 ---
 

@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowRight, CalendarClock, MessageSquareText, ShieldAlert } from 'lucide-react';
+import { ArrowRight, CalendarClock, MessageSquareText, ShieldAlert, Store, Truck, UserRound } from 'lucide-react';
 import { getToday } from '../api';
 import StatTile from '../components/ui/StatTile';
 import { istDate, istTime } from '../status';
+import { safeDecode, setHashParam, splitHash } from '../route';
 
 const POLL_MS = 10000;
 
@@ -18,7 +19,7 @@ export function useHash() {
 }
 export function caseFromHash() {
   const m = window.location.hash.match(/^#case\/(\d+)\/(.*)$/);
-  return m && { client: Number(m[1]), case: decodeURIComponent(m[2]) || null };
+  return m && { client: Number(m[1]), case: safeDecode(m[2]) || null };
 }
 
 const day = (iso) => new Date(`${iso}T00:00:00+05:30`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
@@ -37,10 +38,14 @@ const COUNTED = { you: 'need you', shop: 'wait on the shop', supplier: 'wait on 
 
 const button = 'inline-flex min-h-[2.25rem] items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-600';
 
-function Row({ title, money, reason, href, action }) {
+const TURN = { you: [UserRound, 'Needs you'], shop: [Store, 'Waiting on shop'], supplier: [Truck, 'Waiting on supplier'] };
+
+function Row({ title, money, reason, href, action, turn, days }) {
+  const [Icon, who] = TURN[turn] ?? [];
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3">
       <div className="min-w-0 flex-1 basis-60">
+        {Icon && <p className="mb-0.5 flex items-center gap-1 text-xs font-semibold text-gray-700"><Icon aria-hidden="true" className="h-3.5 w-3.5" />{who}{days != null && ` · GSTR-3B ${inDays(days)}`}</p>}
         <p className="text-sm font-semibold text-gray-900">{title}{money && <span className="ml-2 font-normal tabular-nums text-gray-700">{money}</span>}</p>
         <p className="text-sm text-gray-600">{reason}</p>
       </div>
@@ -53,7 +58,11 @@ function Row({ title, money, reason, href, action }) {
 export default function Today({ demo }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
-  const [filter, setFilter] = useState('you');
+  useHash();  // a Back or a link re-renders; setHashParam below re-renders through tick
+  const asked = splitHash(window.location.hash).params.get('show');
+  const filter = FILTERS[asked] ? asked : 'you';  // an unknown value falls back to the default
+  const setFilter = (k) => { setHashParam('show', k, 'you'); setTick((n) => n + 1); };
+  const [, setTick] = useState(0);
   const heading = useRef(null);
   useEffect(() => { heading.current?.focus(); }, []);
   useEffect(() => {
@@ -93,6 +102,15 @@ export default function Today({ demo }) {
       {error && <p role="alert" className="bg-red-50 px-6 py-2 text-sm text-red-700">{error}</p>}
 
       <main className="space-y-5 px-4 py-5 sm:px-6" aria-busy={!data}>
+        {data && (
+          <div>
+            <p className="font-display text-2xl font-bold text-gray-900">{data.openable} decision{data.openable === 1 ? '' : 's'} you can open</p>
+            <p className="text-sm text-gray-600">
+              {t.needs_you} need you across {data.scope.clients} client{data.scope.clients === 1 ? '' : 's'}.
+              {data.scope.counted_only > 0 && ` ${data.scope.counted_only} of those clients ${demo ? 'are fictional samples, counted but not open here' : 'are counted from their last visit; open one to see its cases'}.`}
+            </p>
+          </div>
+        )}
         <div className="stagger grid grid-cols-2 gap-3 md:grid-cols-4">
           <StatTile value={t?.needs_you ?? '–'} label="Needs you" tone="warning" strong {...tile('you')} />
           <StatTile value={t?.due_this_week ?? '–'} label="Due this week" tone="danger" {...tile('week')} />
@@ -103,23 +121,32 @@ export default function Today({ demo }) {
         <div className="stagger grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
           <section className="card self-start overflow-hidden" aria-labelledby="queue-h">
             <h2 id="queue-h" className="border-b border-gray-100 px-5 py-3 text-base font-bold text-gray-900">
-              {f.title} <span className="font-normal text-gray-600">({items.length + counted.reduce((n, c) => n + c.waiting[f.key], 0)})</span>
+              {f.title} <span className="font-normal text-gray-600">({items.length})</span>
             </h2>
             {!data ? <p className="px-5 py-6 text-sm text-gray-600">Loading…</p>
-              : items.length + counted.length === 0
+              : items.length === 0
                 ? <p className="px-5 py-6 text-sm text-gray-700">{f.empty}{filter === 'week' && next && ` The next one is ${day(next.date)}, ${inDays(next.days_left)}.`}</p>
                 : <ul className="stagger divide-y divide-gray-100">
                     {items.map((x) => (
                       <Row key={`${x.client_id}:${x.case_id}`} href={x.link} action="Open case"
                            title={`${x.client} · ${x.supplier ?? ''}${x.invoice_no ? ` ${x.invoice_no}` : ''}`}
-                           money={x.amount_text && `${x.amount_text} ${x.amount_label}`} reason={x.reason} />
-                    ))}
-                    {counted.map((c) => (
-                      <Row key={c.name} title={`${c.name} · ${cases(c.waiting[f.key])} ${COUNTED[f.key]}`}
-                           reason={c.sample ? 'Fictional sample client: its cases are counted here but not open in the demo.' : 'Open this client to see its cases.'}
-                           href={c.sample ? null : `#case/${c.client_id}/`} action="Open client" />
+                           money={x.amount_text && `${x.amount_text} ${x.amount_label}`} reason={x.reason} turn={x.waits_on} days={x.days_left} />
                     ))}
                   </ul>}
+            {counted.length > 0 && (
+              <details className="border-t border-gray-100 px-5 py-3 text-sm">
+                <summary className="min-h-8 cursor-pointer font-semibold text-gray-800">
+                  Counted, not open here ({counted.reduce((n, c) => n + c.waiting[f.key], 0)} {COUNTED[f.key]}, {counted.length} clients)
+                </summary>
+                <ul className="mt-2 divide-y divide-gray-100">
+                  {counted.map((c) => (
+                    <Row key={c.name} title={`${c.name} · ${cases(c.waiting[f.key])} ${COUNTED[f.key]}`}
+                         reason={c.sample ? 'Fictional sample client: its cases are counted here but not open in the demo.' : 'Open this client to see its cases.'}
+                         href={c.sample ? null : `#case/${c.client_id}/`} action="Open client" />
+                  ))}
+                </ul>
+              </details>
+            )}
             {unopened.length > 0 && (
               <p className="border-t border-gray-100 px-5 py-3 text-sm text-gray-600">
                 Not opened since the server restarted, so not counted: {names(unopened.map((c) => c.name))}. Open a client to count its cases.
@@ -137,6 +164,7 @@ export default function Today({ demo }) {
                   <li key={d.date} className="text-sm">
                     <p className="font-semibold text-gray-900">{day(d.date)} <span className={d.days_left < 0 ? 'text-red-700' : d.days_left <= 7 ? 'text-amber-800' : 'text-gray-600'}>· {inDays(d.days_left)}</span></p>
                     <p className="text-gray-600">{d.clients.length} client{d.clients.length === 1 ? '' : 's'}: {names(d.clients)}</p>
+                    <p><a href="#return-pack" className="font-semibold text-accent-700 underline">Prepare the return pack</a> <span className="text-gray-600">(you file on the portal)</span></p>
                   </li>
                 ))}
               </ul>
@@ -146,7 +174,7 @@ export default function Today({ demo }) {
               <h2 id="rp-h" className="flex items-center gap-2 text-base font-bold text-gray-900"><MessageSquareText aria-hidden="true" className="h-4 w-4" />Latest replies</h2>
               {data && data.replies.length === 0 && <p className="mt-3 text-sm text-gray-700">No replies yet. Approve a question in <b>Needs you</b>; when the shop or supplier answers, it shows here with how it was read.</p>}
               <ul className="mt-3 space-y-4">
-                {data?.replies.map((r) => (
+                {data?.replies.slice(0, 3).map((r) => (
                   <li key={`${r.case_id}:${r.at}`} className="text-sm">
                     <p className="text-gray-900"><b>{r.from}</b> <span className="text-gray-600">· {r.client} · {istDate(r.at)} {istTime(r.at).slice(0, 5)}</span></p>
                     <blockquote className="mt-1 border-l-2 border-gray-300 pl-2 text-gray-800">{r.said}</blockquote>
@@ -154,6 +182,14 @@ export default function Today({ demo }) {
                   </li>
                 ))}
               </ul>
+              {data?.replies.length > 3 && (
+                <details className="mt-3 text-sm"><summary className="min-h-8 cursor-pointer font-semibold text-gray-800">All replies ({data.replies.length})</summary>
+                  <ul className="mt-2 space-y-3">
+                    {data.replies.slice(3).map((r) => (
+                      <li key={`${r.case_id}:${r.at}`}><b>{r.from}</b> <span className="text-gray-600">· {r.client}</span>: {r.said} <a href={r.link} className="font-semibold text-accent-700 underline">Open case</a></li>
+                    ))}
+                  </ul></details>
+              )}
             </section>
           </div>
         </div>

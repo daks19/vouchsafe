@@ -2,20 +2,12 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ListChecks, X } from 'lucide-react';
 import { getCase } from '../api';
 import { useHash } from '../pages/Today';
+import { safeDecode, tabFor } from '../route';
 
 const MAX = 8;  // oldest tabs drop off past this, never Today or the one on screen
 const PINNED = 'today';
 const load = (key) => { try { return JSON.parse(localStorage.getItem(key)) || []; } catch { return []; } };
 const save = (key, tabs) => { try { localStorage.setItem(key, JSON.stringify(tabs)); } catch { /* private window */ } };
-
-// Which tab a page address belongs to: a page's path, or 'case/<client>/<case>'.
-export const tabFor = (hash) => {
-  const path = hash.slice(1);
-  if (path === '' || path === 'demo' || /^case\/\d+\/$/.test(path)) return 'cases';
-  if (path.startsWith('bill/')) return 'bills';
-  if (path.startsWith('supplier/')) return 'suppliers';
-  return path;
-};
 
 // The pages and cases opened so far, as tabs above the page (desktop and tablet; phones keep the menu row).
 // Each tab is only an address: switching opens the page fresh, so its figures are current.
@@ -39,7 +31,7 @@ export default function Tabs({ pages, storeKey }) {
   useEffect(() => {  // a case tab is named after its invoice or supplier, read once from the case
     const t = tabs.find((x) => x.id.startsWith('case/') && !x.title);
     if (!t) return;
-    const caseId = decodeURIComponent(t.id.split('/').slice(2).join('/'));
+    const caseId = safeDecode(t.id.split('/').slice(2).join('/')) ?? '';
     const name = (title) => setTabs((ts) => ts.map((x) => (x.id === t.id ? { ...x, title } : x)));
     getCase(caseId).then((d) => name(d.facts?.invoice_no || d.facts?.supplier || caseId)).catch(() => name(caseId));
   }, [tabs]);

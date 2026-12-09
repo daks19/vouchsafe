@@ -103,8 +103,12 @@ def build(clients: list[dict], opened: list[tuple[dict, list[tuple[dict, str, li
     week = [c["name"] for c in clients if c["days_left"] is not None and 0 <= c["days_left"] <= WEEK]
     return {
         "as_of": datetime.now(timezone.utc).isoformat(timespec="seconds"), "today": today.isoformat(),
+        # soonest GSTR-3B first, then the most money, then the client's name
         "needs_you": sorted((x for x in cases if x["waits_on"] == "you"),
-                            key=lambda x: (x["days_left"] if x["days_left"] is not None else 10**6, x["client"])),
+                            key=lambda x: (x["days_left"] if x["days_left"] is not None else 10**6,
+                                           -Decimal(x["amount"] or 0), x["client"])),
+        "openable": sum(1 for x in cases if x["waits_on"] == "you"),
+        "scope": {"clients": len(clients), "counted_only": len([c for c in clients if c["name"] not in detailed])},
         "waiting": [x for x in cases if x["waits_on"] != "you"],
         # clients whose cases are only counted: the demo's fictional ones, or a real client not opened yet
         "counted_only": [c for c in clients if c["name"] not in detailed],

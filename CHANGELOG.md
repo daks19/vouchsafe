@@ -5,6 +5,20 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Changed
+- **Work queue first.** Today opens with "6 decisions you can open" and says how many more are only counted (the
+  fictional sample clients sit in a closed *Counted, not open here* list). Each row shows who waits (you, the shop, a
+  supplier) as an icon and words, with days to the GSTR-3B date; the soonest date and the larger amount come first.
+  A tile at zero is grey, not a warning colour. Latest replies show three, the rest under *All replies*; each GSTR-3B
+  date links to *Prepare the return pack*. Tiles no longer count up.
+- **Filters live in the address** (`#today?show=shop`, `#portfolio?priority=overdue`): Back returns to the filter,
+  and a hand-typed bad address (`#supplier/100%`) no longer crashes the page.
+- **Portfolio** gives a reason beside each priority ("GSTR-3B was due 20-11-2026; 1 case needs you") and links the
+  client that is open; fictional ones say "Sample, counted only".
+- **Narrow screens** keep Search, Ask, the daily pages and the page you are on in the row; the rest are under *More*
+  (Escape closes it and focus goes back to its button).
+- **Ctrl K** finds pages by name or by the words people use (2B, ITC, 3B, 37A, IMS, e-way), and the open cases by
+  supplier or invoice. Before typing it suggests cases waiting on you, two shortcuts and the pages of the current
+  group. Arrow keys, Enter and Escape work; focus returns to where it was.
 - **One name and one figure for each money total** (`gstagent/credit.py`, `GET /api/money`). Before, "8 bills held"
   meant different bills on the Owner view and the Return pack, and Cases and Impact gave different "at risk" totals.
   Now: *Ready to claim* ₹1,61,970.50 on 31 bills; *Claimable as filed* ₹8,100 (TSW/1489, GSTR-2B's figure on a bill

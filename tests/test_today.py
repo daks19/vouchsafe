@@ -73,3 +73,12 @@ def test_real_mode_details_only_clients_already_opened(tmp_path):
     t = c.get("/api/today").json()
     assert len(t["needs_you"]) == 6 and t["counted_only"] == []
     assert all(x["link"].startswith(f"#case/{sample['id']}/") for x in t["needs_you"])
+
+
+def test_today_says_how_many_decisions_can_be_opened_and_orders_by_money():
+    t = demo().get("/api/today").json()
+    assert t["openable"] == 6 and t["scope"] == {"clients": 15, "counted_only": 14}
+    by_day = {}
+    for x in t["needs_you"]:  # the same GSTR-3B date: the larger amount first
+        by_day.setdefault(x["days_left"], []).append(Decimal(x["amount"] or 0))
+    assert all(a == sorted(a, reverse=True) for a in by_day.values())

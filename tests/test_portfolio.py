@@ -93,3 +93,25 @@ def test_the_demo_board_adds_up_to_its_clients():
     assert sum(x["count"] for x in p["by_type"]) == p["tiles"]["open_cases"] > 0
     mine = next(r for r in p["clients"] if not r["sample"])
     assert sum(mine["open_by_type"].values()) == mine["cases"] - mine["resolved"]
+
+
+def test_each_priority_says_why_and_only_open_clients_link():
+    from datetime import date
+    from gstagent import portfolio as pf
+    today = date(2026, 11, 26)
+    row = lambda name, st, period, wf=None: pf.row(name, st, "regular_monthly", "29", period, today, wf)
+    over = row("A", ["waiting_approval", "waiting_reply"], "102026", ["W2", "W2"])
+    assert (over["priority"], over["why"]) == ("overdue", "GSTR-3B was due 20-11-2026; 1 case needs you")
+    week = row("W", ["waiting_approval", "waiting_ca"], "112026", ["W2", "W2"])  # due 20-12: 24 days
+    assert (week["priority"], week["why"]) == ("needs_you", "2 cases need you")
+    assert row("B", ["waiting_reply", "waiting_supplier"], "112026", ["W1", "W2"])["why"] == "2 cases wait on the shop or suppliers"
+    assert row("C", ["resolved"], "112026", ["W1"])["why"] == "No open cases"
+    assert row("D", None, "112026")["why"] == "Not opened since the server restarted"
+    assert row("E", None, "112026")["link"] is None
+
+
+def test_the_demo_portfolio_links_only_the_live_shop():
+    from fastapi.testclient import TestClient
+    from gstagent import dashboard
+    rows = TestClient(dashboard.make_app()).get("/api/portfolio").json()["clients"]
+    assert [r["link"] for r in rows if r["link"]] == ["#cases"] and all(r["why"] for r in rows)

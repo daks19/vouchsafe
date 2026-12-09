@@ -8,6 +8,7 @@ import SidePanel from '../components/SidePanel';
 import RuleForm from '../components/RuleForm';
 import { historyLine } from '../components/caseWords';
 import { useHash } from './Today';
+import { safeDecode, setHashParam, splitHash } from '../route';
 import BarChart from '../components/ui/BarChart';
 import PageHeader from '../components/ui/PageHeader';
 import StatTile from '../components/ui/StatTile';
@@ -53,7 +54,11 @@ const PRIORITY = {
 export function Portfolio({ demo }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
-  const [pick, setPick] = useState(null);
+  useHash();  // Back re-renders; picking a bar rewrites the address (setHashParam) and bumps tick
+  const [, setTick] = useState(0);
+  const asked = splitHash(window.location.hash).params.get('priority');
+  const pick = PRIORITY[asked] ? asked : null;  // an unknown value shows every client
+  const setPick = (k) => { setHashParam('priority', k ?? '', ''); setTick((n) => n + 1); };
   useEffect(() => { getPortfolio().then(setData).catch((e) => setError(e.message)); }, []);
   const w = (k, label) => col(k, label, (r) => r.waiting?.[k], { right: true });
   const t = data?.tiles;
@@ -79,7 +84,10 @@ export function Portfolio({ demo }) {
         </div>
       )}
       {pick && <p className="text-sm text-gray-800">Showing: {PRIORITY[pick][0]}. <button type="button" className="font-semibold text-accent-700 underline" onClick={() => setPick(null)}>Show all clients</button></p>}
-      <DataTable name="portfolio" loading={!data && !error} rows={rows} columns={[col('name', 'Client'), col('priority', 'Priority', (r) => PRIORITY[r.priority][0]),
+      <DataTable name="portfolio" loading={!data && !error} rows={rows} columns={[col('name', 'Client', undefined, { render: (r) => (r.link
+          ? <a href={r.link} className="font-semibold text-accent-700 underline">{r.name}</a>
+          : <span>{r.name}{r.sample && <span className="block text-xs font-normal text-gray-600">Sample, counted only</span>}</span>) }),
+        col('priority', 'Priority', (r) => PRIORITY[r.priority][0]), col('why', 'Why'),
         w('you', 'On you'), w('shop', 'On the shop'), w('supplier', 'On suppliers'), date('gstr3b_due', 'GSTR-3B due'), col('days_left', 'Days left', undefined, { right: true })]} />
     </Page>
   );
@@ -189,7 +197,7 @@ export function Ims() {
 export function Suppliers() {
   const hash = useHash();
   const open = hash.match(/^#supplier\/(.+)$/)?.[1];
-  return open ? <Supplier key={open} name={decodeURIComponent(open)} /> : <VendorChase />;
+  return open ? <Supplier key={open} name={safeDecode(open) ?? open} /> : <VendorChase />;
 }
 
 const supplierHref = (name) => `#supplier/${encodeURIComponent(name)}`;
@@ -361,7 +369,7 @@ function BillReview({ id }) {
 export function Bills() {
   const hash = useHash();
   const open = hash.match(/^#bill\/(.+)$/)?.[1];
-  return open ? <BillReview key={open} id={decodeURIComponent(open)} /> : <BillInbox />;
+  return open ? <BillReview key={open} id={safeDecode(open) ?? open} /> : <BillInbox />;
 }
 
 function BillInbox() {

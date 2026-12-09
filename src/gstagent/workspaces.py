@@ -338,7 +338,7 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
             rows.append(portfolio.row(c["name"], None if cases is None else [st for _, st, _ in cases],
                                       shop.profile.scheme.value, shop.profile.state_code, shop.period, today,
                                       None if cases is None else [v["workflow"] for v, _, _ in cases],
-                                      client_id=c["id"], ready=shop.ready()))
+                                      client_id=c["id"], ready=shop.ready(), link=f"#case/{c['id']}/"))
             if cases is not None:
                 opened.append((rows[-1], cases))
         return rows, opened
