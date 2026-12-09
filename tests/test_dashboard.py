@@ -122,6 +122,8 @@ def test_day_passes_lets_a_supplier_fix_it(client):
     r = client.post("/api/cases/W2:B029/day", json={"run": run_id(client)})
     assert r.status_code == 200 and r.json()["outcome"].startswith("Supplier fixed it")
     assert statuses(client)["W2:B029"] == "resolved"
+    # the supplier's GSTR-1A adds an IMS record the downloaded GSTR-2B lacks: the IMS board still opens
+    assert client.get("/api/ims").status_code == 200
 
 
 def test_declined_case_is_not_ready(client):

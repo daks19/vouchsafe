@@ -87,7 +87,7 @@ export default function Today({ demo }) {
     getMe().then((u) => setWelcome(u?.name || u?.email || null)).catch(() => {});
   }, []);
   const heading = useRef(null);
-  useEffect(() => { heading.current?.focus(); }, []);
+  useEffect(() => { heading.current?.focus({ preventScroll: true }); }, []);
   useEffect(() => {
     const load = () => getToday().then((d) => { setData(d); setError(null); }).catch((e) => setError(e.message));
     load();

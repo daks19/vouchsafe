@@ -5,6 +5,10 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Fixed
+- **The IMS board crashed (500) for a client whose supplier had filed a correction.** The supplier's GSTR-1A adds an
+  IMS record on the portal that the downloaded GSTR-2B lacks; the IMS board now reads the portal's current GSTR-2B.
+- **A page opened scrolled down** (its heading under the top bar) when you came from a scrolled page or the landing
+  page. Every page now opens at its top; picking a case in the list keeps your place.
 - **Today's GSTR-3B dates opened the wrong client's return pack.** Each date now lists its clients, and each name
   opens that client's own return pack (`#return-pack?client=<id>`). A counted-only fictional client has no link.
 
