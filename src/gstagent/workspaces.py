@@ -8,6 +8,7 @@ Requests to /api/w/<client id>/... go to that client's workspace, only for the C
 
 from __future__ import annotations
 
+import itertools
 import json
 from datetime import date
 import logging
@@ -31,7 +32,7 @@ from gstagent import today as today_page
 from gstagent.accounts import SESSION_DAYS, AccountError, Store, Throttle
 from gstagent.agent.cases import CAFE_HELPER
 from gstagent.channels import live, telegram
-from gstagent.dashboard import USER_HEADER, proof
+from gstagent.dashboard import USER_HEADER, proof, shop_only
 from gstagent.mock_gstn.app import make_portal
 from gstagent.practice import start_up
 from gstagent.uploads import UploadError, read_gstr2b, read_purchase_register
@@ -107,6 +108,8 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
     specs = {s["slug"]: s for s in practice or []}
     visits: dict[int, dict] = {}  # practice copies: user id -> {"seen": time}
     starts: dict[str, list[float]] = {}  # address -> when it started copies today
+    asked: dict[tuple[int, str], int] = {}  # on stage: (client id, case id) -> order its question went to the phone
+    order = itertools.count()
 
     def shop_of(client: dict) -> data.Shop:
         if client["kind"].startswith("practice:"):
@@ -158,10 +161,18 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
             if client["id"] not in spaces and practice is not None:
                 shop = shop_of(client)
                 lang = sample_lang if client["kind"] == "sample" and sample_lang else shop.profile.preferred_language
+                on_stage = [False]  # the start-up's messages stay simulated; the presenter's go to the demo chat
+
+                def send(item: dict, cid: int = client["id"], live_now: list = on_stage) -> str:
+                    if not live_now[0]:
+                        return "simulated channel (start-up)"
+                    asked[(cid, item.get("case_id", ""))] = next(order)
+                    return shop_only(live.deliver)(item)
                 ws = workspace(mode="demo", portal_app=make_portal(shop), shop=shop, lang=lang, channel=channel,
-                               client_id=client["id"])
+                               client_id=client["id"], send=send if channel == "telegram" else None)
                 if (spec := specs.get(client["kind"].removeprefix("practice:"))) and "start" in spec:
                     start_up(TestClient(ws), spec, lang)
+                on_stage[0] = True
                 spaces[client["id"]] = ws
             if client["id"] not in spaces:
                 shop = shop_of(client)
@@ -231,6 +242,8 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
         for c in store.clients_of(user_id):
             with spaces_lock:
                 old = spaces.pop(c["id"], None)
+                for k in [k for k in asked if k[0] == c["id"]]:  # questions of a copy that is gone
+                    del asked[k]
             if old is not None:
                 old.state.scenario["agent"].close()
         store.drop_user(user_id)
@@ -332,9 +345,39 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
                     return say(chat, "Thank you. Your message is with the accountant.")
         say(chat, "Thank you. Nothing is waiting for your answer right now.")
 
+    def on_stage(m: dict) -> None:
+        """The sample practice on stage: the phone is the one demo chat. An owner's tap goes to its client; a reply
+        goes to the case, in any client, whose question went out last."""
+        if m["type"] == "button":
+            _, cid_s, rest = (m["data"].split(":", 2) + ["", ""])[:3]
+            token, _, yes = rest.partition(":")
+            client = store.client_by_id(int(cid_s)) if cid_s.isdigit() else None
+            note = space_for(client).state.on_button(token, yes == "y") if client else "This button isn't for this chat."
+            try:
+                tg.answer_button(m["callback_id"], note)
+            except tg.TelegramError:
+                log.exception("could not answer a button tap")
+            return
+        with spaces_lock:
+            opened = list(spaces.items())
+        waiting = []  # (order its question went to the phone, workspace, case)
+        for client_id, ws in opened:
+            st = ws.state.scenario
+            with ws.state.lock:
+                for cid in st["cases"]:
+                    if (client_id, cid) in asked and (st["agent"].view(cid)["waiting"] or {}).get("type") == "reply":
+                        waiting.append((asked[(client_id, cid)], ws, cid))
+        if not waiting:
+            log.info("Telegram message with no case waiting for a reply: ignored")
+            return
+        _, ws, cid = max(waiting, key=lambda x: x[0])
+        ws.state.on_message(m, cid)
+
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        if channel == "telegram":
+        if channel == "telegram" and practice is not None:
+            threading.Thread(target=tg.poll, args=(on_stage,), daemon=True).start()  # the demo chat only
+        elif channel == "telegram":
             threading.Thread(target=tg.poll, args=(on_message,), kwargs={"everyone": True}, daemon=True).start()
         yield
 
@@ -389,6 +432,8 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
         for c in store.clients_of(signed_in(request)["id"]):
             with spaces_lock:
                 old = spaces.pop(c["id"], None)
+                for k in [k for k in asked if k[0] == c["id"]]:  # questions of a copy that is gone
+                    del asked[k]
             if old is not None:
                 old.state.scenario["agent"].close()
         return {"ok": True}
@@ -611,5 +656,5 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
 
     router.app = app  # for tests and the launcher
     router.store = store
-    router.on_message = on_message
+    router.on_message = on_stage if practice is not None else on_message
     return router

@@ -163,3 +163,28 @@ def test_one_address_gets_ten_practices_a_day(tmp_path):
     for _ in range(workspaces.PER_IP):
         visitor(app)
     assert TestClient(app).post("/api/demo/start").status_code == 429
+
+
+def test_stage_reply_reaches_the_latest_asked_case(tmp_path, monkeypatch):
+    """On stage the phone is the one demo chat: a reply goes to the case whose question went out last."""
+    from gstagent.agent import demo as agent_demo
+    from gstagent.channels import live
+    from test_workspaces import FakeTelegram, text
+
+    sent = []
+    monkeypatch.setattr(live, "deliver", lambda item, *a, **k: sent.append(item["case_id"]) or "Telegram, demo chat")
+    app = make_real_app(tmp_path, functools.partial(make_app, classify=agent_demo.offline_classify,
+                                                    translate=agent_demo.offline_translate),
+                        channel="telegram", tg=FakeTelegram(), practice=PRACTICE)
+    c = visitor(app)
+    kaveri, godavari = ids(c)["Kaveri Textiles"], ids(c)["Godavari Rice Mill"]
+    first = next(k for k, v in case_rows(c, kaveri).items() if v == "waiting_approval" and k.startswith("W1:"))
+    w = c.get(f"/api/w/{kaveri}/cases/{first}").json()["waiting"]
+    c.post(f"/api/w/{kaveri}/cases/{first}/approve", json={"approve": True, "sha256": w["sha256"]})
+    second = next(k for k, v in case_rows(c, godavari).items() if v == "waiting_approval" and k.startswith("W1:"))
+    w = c.get(f"/api/w/{godavari}/cases/{second}").json()["waiting"]
+    c.post(f"/api/w/{godavari}/cases/{second}/approve", json={"approve": True, "sha256": w["sha256"]})
+    assert sent[-2:] == [first, second]
+    app.on_message(text("demo-chat", "never ordered"))
+    assert case_rows(c, godavari)[second] != "waiting_reply"
+    assert case_rows(c, kaveri)[first] == "waiting_reply"
