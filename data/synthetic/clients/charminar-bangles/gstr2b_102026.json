@@ -1,0 +1,182 @@
+{
+  "_simulated": "SIMULATED GSTR-2B for a fictional taxpayer. Not from the GST portal.",
+  "data": {
+    "gstin": "36GKPPM4181M1ZB",
+    "rtnprd": "102026",
+    "version": "1.0",
+    "gendt": "14-11-2026",
+    "docdata": {
+      "b2b": [
+        {
+          "ctin": "36ZZHFG4579E1Z4",
+          "trdnm": "Golconda Lac Suppliers",
+          "supfildt": "13-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "GLS/5801",
+              "typ": "R",
+              "dt": "08-10-2026",
+              "val": "31920.00",
+              "pos": "36",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "30400",
+              "igst": "0",
+              "cgst": "760.00",
+              "sgst": "760.00",
+              "cess": "0"
+            },
+            {
+              "inum": "GLS/7302",
+              "typ": "R",
+              "dt": "26-10-2026",
+              "val": "39742.50",
+              "pos": "36",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "37850",
+              "igst": "0",
+              "cgst": "946.25",
+              "sgst": "946.25",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "27MGXCI1325O1Z8",
+          "trdnm": "Ichalkaranji Castings",
+          "supfildt": "13-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "IC/9703",
+              "typ": "R",
+              "dt": "08-10-2026",
+              "val": "84252.00",
+              "pos": "36",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "71400",
+              "igst": "12852.00",
+              "cgst": "0",
+              "sgst": "0",
+              "cess": "0"
+            },
+            {
+              "inum": "IC/3706",
+              "typ": "R",
+              "dt": "11-10-2026",
+              "val": "57938.00",
+              "pos": "36",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "49100",
+              "igst": "8838.00",
+              "cgst": "0",
+              "sgst": "0",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "36XSZPB2480Z1ZR",
+          "trdnm": "Begum Bazaar Packers",
+          "supfildt": "12-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "BBP/1804",
+              "typ": "R",
+              "dt": "28-10-2026",
+              "val": "51566.00",
+              "pos": "36",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "43700",
+              "igst": "0",
+              "cgst": "3933.00",
+              "sgst": "3933.00",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "37BGTFE7453O1Z3",
+          "trdnm": "Eluru Machinery Spares",
+          "supfildt": "11-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "EMS/2305",
+              "typ": "R",
+              "dt": "10-10-2026",
+              "val": "63720.00",
+              "pos": "36",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "54000",
+              "igst": "9720.00",
+              "cgst": "0",
+              "sgst": "0",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "36FVRPO3232A1ZL",
+          "trdnm": "Old City Polish Works",
+          "supfildt": "12-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "OCP/9907",
+              "typ": "R",
+              "dt": "01-10-2026",
+              "val": "4425.00",
+              "pos": "36",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "3750",
+              "igst": "0",
+              "cgst": "337.50",
+              "sgst": "337.50",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "36BJIFS8418I1Z8",
+          "trdnm": "Secunderabad Beads",
+          "supfildt": "12-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "SB/4809",
+              "typ": "R",
+              "dt": "24-10-2026",
+              "val": "86081.00",
+              "pos": "36",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "72950",
+              "igst": "0",
+              "cgst": "6565.50",
+              "sgst": "6565.50",
+              "cess": "0"
+            }
+          ]
+        }
+      ],
+      "cdnr": []
+    }
+  }
+}

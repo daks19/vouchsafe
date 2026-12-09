@@ -1,0 +1,74 @@
+[
+  {
+    "gstin": "19WNHCH4635K1ZU",
+    "name": "Howrah Copper Wires",
+    "state_code": "19",
+    "default_rate": 18,
+    "phone": "+91 90000 20044",
+    "language": "bn-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "19DJKFS9948H1ZQ",
+    "name": "Shibpur Electric Fittings",
+    "state_code": "19",
+    "default_rate": 18,
+    "phone": "+91 90000 20047",
+    "language": "bn-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "21BWWPP2778R1ZC",
+    "name": "Puri Gunny Traders",
+    "state_code": "21",
+    "default_rate": 5,
+    "phone": "+91 90000 20054",
+    "language": "od-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "19BSTPG9256I1ZW",
+    "name": "Ganga Lamp Works",
+    "state_code": "19",
+    "default_rate": 18,
+    "phone": "+91 90000 20048",
+    "language": "bn-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "19MVLPS5697C1ZJ",
+    "name": "Salkia Transport",
+    "state_code": "19",
+    "default_rate": 18,
+    "phone": "+91 90000 20049",
+    "language": "bn-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "27PZPFP1125H1ZE",
+    "name": "Panchganga Bearings",
+    "state_code": "27",
+    "default_rate": 18,
+    "phone": "+91 90000 20025",
+    "language": "mr-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "19GZPPB2053X1ZB",
+    "name": "Bally Cable Agency",
+    "state_code": "19",
+    "default_rate": 18,
+    "phone": "+91 90000 20046",
+    "language": "bn-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "19FFFFL4931D1Z0",
+    "name": "Liluah Switchgear",
+    "state_code": "19",
+    "default_rate": 18,
+    "phone": "+91 90000 20045",
+    "language": "bn-IN",
+    "filing": "monthly"
+  }
+]

@@ -1,0 +1,24 @@
+{
+  "ctin": "36LUKCH1504Z1ZC",
+  "trdnm": "Hussain Sagar Couriers",
+  "records": [
+    {
+      "ctin": "36LUKCH1504Z1ZC",
+      "trdnm": "Hussain Sagar Couriers",
+      "doc_type": "INV",
+      "inum": "HSC/7408",
+      "dt": "2026-10-22",
+      "txval": "66200",
+      "igst": "0",
+      "cgst": "5958.00",
+      "sgst": "5958.00",
+      "pos": "36",
+      "rev": "N",
+      "itcavl": "Y",
+      "rsn": "",
+      "supfildt": "2026-11-18",
+      "supprd": "102026",
+      "val": "78116.00"
+    }
+  ]
+}

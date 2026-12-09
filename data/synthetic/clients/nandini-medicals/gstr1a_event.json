@@ -1,0 +1,24 @@
+{
+  "ctin": "29VNQFU8706U1ZE",
+  "trdnm": "Unkal Cold Chain",
+  "records": [
+    {
+      "ctin": "29VNQFU8706U1ZE",
+      "trdnm": "Unkal Cold Chain",
+      "doc_type": "INV",
+      "inum": "UCC/8510",
+      "dt": "2026-10-08",
+      "txval": "9350",
+      "igst": "0",
+      "cgst": "841.50",
+      "sgst": "841.50",
+      "pos": "29",
+      "rev": "N",
+      "itcavl": "Y",
+      "rsn": "",
+      "supfildt": "2026-11-18",
+      "supprd": "102026",
+      "val": "11033.00"
+    }
+  ]
+}

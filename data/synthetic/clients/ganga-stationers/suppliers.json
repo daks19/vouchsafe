@@ -1,0 +1,74 @@
+[
+  {
+    "gstin": "09ZSPCM1086C1ZN",
+    "name": "Mirzapur Board Mills",
+    "state_code": "09",
+    "default_rate": 18,
+    "phone": "+91 90000 20070",
+    "language": "hi-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "37RNSCK7627J1ZJ",
+    "name": "Kakinada Rice Bran Oil",
+    "state_code": "37",
+    "default_rate": 5,
+    "phone": "+91 90000 20020",
+    "language": "te-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "21PCHFB7176R1ZF",
+    "name": "Balasore Sprayers",
+    "state_code": "21",
+    "default_rate": 18,
+    "phone": "+91 90000 20053",
+    "language": "od-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "09NKYFK4686O1Z1",
+    "name": "Kashi Paper House",
+    "state_code": "09",
+    "default_rate": 18,
+    "phone": "+91 90000 20068",
+    "language": "hi-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "09GAMFC2377S1ZD",
+    "name": "Chandauli Pen Makers",
+    "state_code": "09",
+    "default_rate": 18,
+    "phone": "+91 90000 20071",
+    "language": "hi-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "09QTFPL9682O1Z7",
+    "name": "Lanka Office Supplies",
+    "state_code": "09",
+    "default_rate": 18,
+    "phone": "+91 90000 20072",
+    "language": "hi-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "09MTEPS8357F1ZU",
+    "name": "Sarnath Ink Agency",
+    "state_code": "09",
+    "default_rate": 18,
+    "phone": "+91 90000 20069",
+    "language": "hi-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "09HDXPG8668O1Z0",
+    "name": "Ghazipur Transport",
+    "state_code": "09",
+    "default_rate": 18,
+    "phone": "+91 90000 20073",
+    "language": "hi-IN",
+    "filing": "monthly"
+  }
+]

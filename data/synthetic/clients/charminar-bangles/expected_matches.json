@@ -1,0 +1,47 @@
+{
+  "books": {
+    "B001": {
+      "scenario": "clean",
+      "status": "matched",
+      "tier": "exact"
+    },
+    "B002": {
+      "scenario": "clean",
+      "status": "matched",
+      "tier": "exact"
+    },
+    "B003": {
+      "scenario": "clean",
+      "status": "matched",
+      "tier": "exact"
+    },
+    "B004": {
+      "scenario": "clean",
+      "status": "matched",
+      "tier": "exact"
+    },
+    "B005": {
+      "scenario": "clean",
+      "status": "matched",
+      "tier": "exact"
+    },
+    "B006": {
+      "scenario": "clean",
+      "status": "matched",
+      "tier": "exact"
+    },
+    "B007": {
+      "scenario": "clean",
+      "status": "matched",
+      "tier": "exact"
+    },
+    "B008": {
+      "scenario": "supplier_not_filed_will_file",
+      "status": "missing_in_2b",
+      "tier": null
+    }
+  },
+  "portal_only": [
+    "36BJIFS8418I1Z8|SB/4809"
+  ]
+}

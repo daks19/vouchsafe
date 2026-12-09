@@ -1,0 +1,24 @@
+{
+  "ctin": "07PCHCW6638P1ZX",
+  "trdnm": "Wazirpur Steel Rolling",
+  "records": [
+    {
+      "ctin": "07PCHCW6638P1ZX",
+      "trdnm": "Wazirpur Steel Rolling",
+      "doc_type": "INV",
+      "inum": "WSR/4011",
+      "dt": "2026-10-07",
+      "txval": "24350",
+      "igst": "0",
+      "cgst": "2191.50",
+      "sgst": "2191.50",
+      "pos": "07",
+      "rev": "N",
+      "itcavl": "Y",
+      "rsn": "",
+      "supfildt": "2026-11-18",
+      "supprd": "102026",
+      "val": "28733.00"
+    }
+  ]
+}

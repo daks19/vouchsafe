@@ -1,0 +1,74 @@
+[
+  {
+    "gstin": "32KITPE2087V1Z4",
+    "name": "Ernakulam Jute Sacks",
+    "state_code": "32",
+    "default_rate": 5,
+    "phone": "+91 90000 20041",
+    "language": "ml-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "03QRHPP4902P1Z2",
+    "name": "Phagwara Bearings",
+    "state_code": "03",
+    "default_rate": 18,
+    "phone": "+91 90000 20060",
+    "language": "pa-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "32BGCCK3391S1ZP",
+    "name": "Kochi Port Movers",
+    "state_code": "32",
+    "default_rate": 18,
+    "phone": "+91 90000 20043",
+    "language": "ml-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "32GHWFI6777O1ZQ",
+    "name": "Idukki Cardamom Growers",
+    "state_code": "32",
+    "default_rate": 5,
+    "phone": "+91 90000 20038",
+    "language": "ml-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "32IQQFM2310U1ZQ",
+    "name": "Mattancherry Brokers",
+    "state_code": "32",
+    "default_rate": 18,
+    "phone": "+91 90000 20042",
+    "language": "ml-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "23ZDSPU7140M1Z6",
+    "name": "Ujjain Plywood",
+    "state_code": "23",
+    "default_rate": 18,
+    "phone": "+91 90000 20017",
+    "language": "hi-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "32MRTPA8169V1ZD",
+    "name": "Aluva Drying Works",
+    "state_code": "32",
+    "default_rate": 18,
+    "phone": "+91 90000 20040",
+    "language": "ml-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "32XPPFW5577C1ZE",
+    "name": "Wayanad Pepper Society",
+    "state_code": "32",
+    "default_rate": 5,
+    "phone": "+91 90000 20039",
+    "language": "ml-IN",
+    "filing": "monthly"
+  }
+]

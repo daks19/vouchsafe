@@ -1,0 +1,64 @@
+{
+  "books": {
+    "B001": {
+      "scenario": "clean",
+      "status": "matched",
+      "tier": "exact"
+    },
+    "B002": {
+      "scenario": "clean",
+      "status": "matched",
+      "tier": "exact"
+    },
+    "B003": {
+      "scenario": "clean",
+      "status": "matched",
+      "tier": "exact"
+    },
+    "B004": {
+      "scenario": "clean",
+      "status": "matched",
+      "tier": "exact"
+    },
+    "B005": {
+      "scenario": "clean",
+      "status": "matched",
+      "tier": "exact"
+    },
+    "B006": {
+      "scenario": "clean",
+      "status": "matched",
+      "tier": "exact"
+    },
+    "B007": {
+      "scenario": "clean",
+      "status": "matched",
+      "tier": "exact"
+    },
+    "B008": {
+      "scenario": "clean",
+      "status": "matched",
+      "tier": "exact"
+    },
+    "B010": {
+      "scenario": "supplier_not_filed_will_file",
+      "status": "missing_in_2b",
+      "tier": null
+    },
+    "B012": {
+      "scenario": "amount_mismatch",
+      "status": "amount_mismatch",
+      "tier": null
+    },
+    "B014": {
+      "scenario": "supplier_not_filed_silent",
+      "status": "missing_in_2b",
+      "tier": null
+    }
+  },
+  "portal_only": [
+    "09ZSPCM1086C1ZN|MBM/3109",
+    "21PCHFB7176R1ZF|BS/8911",
+    "09GAMFC2377S1ZD|CPM/3113"
+  ]
+}

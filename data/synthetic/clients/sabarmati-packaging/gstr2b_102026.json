@@ -1,0 +1,219 @@
+{
+  "_simulated": "SIMULATED GSTR-2B for a fictional taxpayer. Not from the GST portal.",
+  "data": {
+    "gstin": "24WPAPH9632P1ZY",
+    "rtnprd": "102026",
+    "version": "1.0",
+    "gendt": "14-11-2026",
+    "docdata": {
+      "b2b": [
+        {
+          "ctin": "29ZCZCG6383Y1ZV",
+          "trdnm": "Gadag Glass Bottles",
+          "supfildt": "13-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "GGB/6901",
+              "typ": "R",
+              "dt": "09-10-2026",
+              "val": "29264.00",
+              "pos": "24",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "24800",
+              "igst": "4464.00",
+              "cgst": "0",
+              "sgst": "0",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "24FTBPS3576Y1ZE",
+          "trdnm": "Sabar Freight Carriers",
+          "supfildt": "12-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "SFC/2702",
+              "typ": "R",
+              "dt": "06-10-2026",
+              "val": "80653.00",
+              "pos": "24",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "68350",
+              "igst": "0",
+              "cgst": "6151.50",
+              "sgst": "6151.50",
+              "cess": "0"
+            },
+            {
+              "inum": "SFC/3411",
+              "typ": "R",
+              "dt": "11-10-2026",
+              "val": "33099.00",
+              "pos": "24",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "28050",
+              "igst": "0",
+              "cgst": "2524.50",
+              "sgst": "2524.50",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "24BBRCN4549T1ZA",
+          "trdnm": "Naroda Paper Mills",
+          "supfildt": "12-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "NPM/5403",
+              "typ": "R",
+              "dt": "03-10-2026",
+              "val": "61655.00",
+              "pos": "24",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "52250",
+              "igst": "0",
+              "cgst": "4702.50",
+              "sgst": "4702.50",
+              "cess": "0"
+            },
+            {
+              "inum": "NPM/3204",
+              "typ": "R",
+              "dt": "05-10-2026",
+              "val": "42303.00",
+              "pos": "24",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "35850",
+              "igst": "0",
+              "cgst": "3226.50",
+              "sgst": "3226.50",
+              "cess": "0"
+            },
+            {
+              "inum": "NPM/9807",
+              "typ": "R",
+              "dt": "18-10-2026",
+              "val": "55755.00",
+              "pos": "24",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "47250",
+              "igst": "0",
+              "cgst": "4252.50",
+              "sgst": "4252.50",
+              "cess": "0"
+            },
+            {
+              "inum": "NPM/7210",
+              "typ": "R",
+              "dt": "07-10-2026",
+              "val": "19529.00",
+              "pos": "24",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "16550",
+              "igst": "0",
+              "cgst": "1489.50",
+              "sgst": "1489.50",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "24FRTCV7809W1ZS",
+          "trdnm": "Vatva Corrugators",
+          "supfildt": "12-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "VC/2105",
+              "typ": "R",
+              "dt": "24-10-2026",
+              "val": "6844.00",
+              "pos": "24",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "5800",
+              "igst": "0",
+              "cgst": "522.00",
+              "sgst": "522.00",
+              "cess": "0"
+            },
+            {
+              "inum": "VC/3306",
+              "typ": "R",
+              "dt": "26-10-2026",
+              "val": "89975.00",
+              "pos": "24",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "76250",
+              "igst": "0",
+              "cgst": "6862.50",
+              "sgst": "6862.50",
+              "cess": "0"
+            },
+            {
+              "inum": "VC/4208",
+              "typ": "R",
+              "dt": "16-10-2026",
+              "val": "75933.00",
+              "pos": "24",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "64350",
+              "igst": "0",
+              "cgst": "5791.50",
+              "sgst": "5791.50",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "24EJRFS4161D1ZK",
+          "trdnm": "Sanand Adhesives",
+          "supfildt": "12-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "SA/2612",
+              "typ": "R",
+              "dt": "11-10-2026",
+              "val": "28143.00",
+              "pos": "24",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "23850",
+              "igst": "0",
+              "cgst": "2146.50",
+              "sgst": "2146.50",
+              "cess": "0"
+            }
+          ]
+        }
+      ],
+      "cdnr": []
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "ctin": "33CZXPS4061S1Z6",
+  "trdnm": "Salem Cotton Agency",
+  "records": [
+    {
+      "ctin": "33CZXPS4061S1Z6",
+      "trdnm": "Salem Cotton Agency",
+      "doc_type": "INV",
+      "inum": "SCA/6308",
+      "dt": "2026-10-01",
+      "txval": "70450",
+      "igst": "0",
+      "cgst": "1761.25",
+      "sgst": "1761.25",
+      "pos": "33",
+      "rev": "N",
+      "itcavl": "Y",
+      "rsn": "",
+      "supfildt": "2026-11-18",
+      "supprd": "102026",
+      "val": "73972.50"
+    }
+  ]
+}

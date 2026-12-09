@@ -1,0 +1,24 @@
+{
+  "ctin": "19GZPPB2053X1ZB",
+  "trdnm": "Bally Cable Agency",
+  "records": [
+    {
+      "ctin": "19GZPPB2053X1ZB",
+      "trdnm": "Bally Cable Agency",
+      "doc_type": "INV",
+      "inum": "BCA/7212",
+      "dt": "2026-10-07",
+      "txval": "51400",
+      "igst": "0",
+      "cgst": "4626.00",
+      "sgst": "4626.00",
+      "pos": "19",
+      "rev": "N",
+      "itcavl": "Y",
+      "rsn": "",
+      "supfildt": "2026-11-18",
+      "supprd": "102026",
+      "val": "60652.00"
+    }
+  ]
+}

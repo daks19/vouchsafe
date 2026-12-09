@@ -1,0 +1,74 @@
+[
+  {
+    "gstin": "36PFFPL7821W1Z3",
+    "name": "Laad Bazaar Glass Works",
+    "state_code": "36",
+    "default_rate": 18,
+    "phone": "+91 90000 20062",
+    "language": "te-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "36BJIFS8418I1Z8",
+    "name": "Secunderabad Beads",
+    "state_code": "36",
+    "default_rate": 18,
+    "phone": "+91 90000 20064",
+    "language": "te-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "27MGXCI1325O1Z8",
+    "name": "Ichalkaranji Castings",
+    "state_code": "27",
+    "default_rate": 18,
+    "phone": "+91 90000 20024",
+    "language": "mr-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "36XSZPB2480Z1ZR",
+    "name": "Begum Bazaar Packers",
+    "state_code": "36",
+    "default_rate": 18,
+    "phone": "+91 90000 20065",
+    "language": "te-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "36FVRPO3232A1ZL",
+    "name": "Old City Polish Works",
+    "state_code": "36",
+    "default_rate": 18,
+    "phone": "+91 90000 20067",
+    "language": "te-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "36ZZHFG4579E1Z4",
+    "name": "Golconda Lac Suppliers",
+    "state_code": "36",
+    "default_rate": 5,
+    "phone": "+91 90000 20063",
+    "language": "te-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "36LUKCH1504Z1ZC",
+    "name": "Hussain Sagar Couriers",
+    "state_code": "36",
+    "default_rate": 18,
+    "phone": "+91 90000 20066",
+    "language": "te-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "37BGTFE7453O1Z3",
+    "name": "Eluru Machinery Spares",
+    "state_code": "37",
+    "default_rate": 18,
+    "phone": "+91 90000 20021",
+    "language": "te-IN",
+    "filing": "monthly"
+  }
+]

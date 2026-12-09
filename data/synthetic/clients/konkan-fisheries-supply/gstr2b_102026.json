@@ -1,0 +1,220 @@
+{
+  "_simulated": "SIMULATED GSTR-2B for a fictional taxpayer. Not from the GST portal.",
+  "data": {
+    "gstin": "27AUZPV5499A1ZN",
+    "rtnprd": "102026",
+    "version": "1.0",
+    "gendt": "14-11-2026",
+    "docdata": {
+      "b2b": [
+        {
+          "ctin": "27MGXCI1325O1Z8",
+          "trdnm": "Ichalkaranji Castings",
+          "supfildt": "12-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "IC/4801",
+              "typ": "R",
+              "dt": "14-10-2026",
+              "val": "36344.00",
+              "pos": "27",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "30800",
+              "igst": "0",
+              "cgst": "2772.00",
+              "sgst": "2772.00",
+              "cess": "0"
+            },
+            {
+              "inum": "IC/4505",
+              "typ": "R",
+              "dt": "14-10-2026",
+              "val": "22184.00",
+              "pos": "27",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "18800",
+              "igst": "0",
+              "cgst": "1692.00",
+              "sgst": "1692.00",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "07VWAPB6712Q1ZU",
+          "trdnm": "Bawana Angles",
+          "supfildt": "12-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "BA/6902",
+              "typ": "R",
+              "dt": "13-10-2026",
+              "val": "25724.00",
+              "pos": "27",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "21800",
+              "igst": "3924.00",
+              "cgst": "0",
+              "sgst": "0",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "27UKNPR2431I1ZC",
+          "trdnm": "Ratnagiri Ice Factory",
+          "supfildt": "13-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "RIF/5503",
+              "typ": "R",
+              "dt": "06-10-2026",
+              "val": "58012.50",
+              "pos": "27",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "55250",
+              "igst": "0",
+              "cgst": "1381.25",
+              "sgst": "1381.25",
+              "cess": "0"
+            },
+            {
+              "inum": "RIF/6707",
+              "typ": "R",
+              "dt": "06-10-2026",
+              "val": "5880.00",
+              "pos": "27",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "5600",
+              "igst": "0",
+              "cgst": "140.00",
+              "sgst": "140.00",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "27PZPFP1125H1ZE",
+          "trdnm": "Panchganga Bearings",
+          "supfildt": "12-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "PB/4404",
+              "typ": "R",
+              "dt": "21-10-2026",
+              "val": "75579.00",
+              "pos": "27",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "64050",
+              "igst": "0",
+              "cgst": "5764.50",
+              "sgst": "5764.50",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "27SVPFS8200M1ZZ",
+          "trdnm": "Sangli Rubber Works",
+          "supfildt": "13-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "SRW/3406",
+              "typ": "R",
+              "dt": "07-10-2026",
+              "val": "84724.00",
+              "pos": "27",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "71800",
+              "igst": "0",
+              "cgst": "6462.00",
+              "sgst": "6462.00",
+              "cess": "0"
+            },
+            {
+              "inum": "SRW/8808",
+              "typ": "R",
+              "dt": "27-10-2026",
+              "val": "66375.00",
+              "pos": "27",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "56250",
+              "igst": "0",
+              "cgst": "5062.50",
+              "sgst": "5062.50",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "27TRNFS2581W1ZG",
+          "trdnm": "Satara Auto Electricals",
+          "supfildt": "12-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "SAE/3109",
+              "typ": "R",
+              "dt": "25-10-2026",
+              "val": "5782.00",
+              "pos": "27",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "4900",
+              "igst": "0",
+              "cgst": "441.00",
+              "sgst": "441.00",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "21YRKCJ3830C1ZG",
+          "trdnm": "Jajpur Agro Chemicals",
+          "supfildt": "11-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "JAC/9411",
+              "typ": "R",
+              "dt": "20-10-2026",
+              "val": "64841.00",
+              "pos": "27",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "54950",
+              "igst": "9891.00",
+              "cgst": "0",
+              "sgst": "0",
+              "cess": "0"
+            }
+          ]
+        }
+      ],
+      "cdnr": []
+    }
+  }
+}

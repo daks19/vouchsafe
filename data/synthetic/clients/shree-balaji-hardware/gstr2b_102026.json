@@ -1,0 +1,265 @@
+{
+  "_simulated": "SIMULATED GSTR-2B for a fictional taxpayer. Not from the GST portal.",
+  "data": {
+    "gstin": "23WOXPR4520W1Z6",
+    "rtnprd": "102026",
+    "version": "1.0",
+    "gendt": "14-11-2026",
+    "docdata": {
+      "b2b": [
+        {
+          "ctin": "37BGTFE7453O1Z3",
+          "trdnm": "Eluru Machinery Spares",
+          "supfildt": "11-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "EMS/1301",
+              "typ": "R",
+              "dt": "02-10-2026",
+              "val": "72806.00",
+              "pos": "23",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "61700",
+              "igst": "11106.00",
+              "cgst": "0",
+              "sgst": "0",
+              "cess": "0"
+            },
+            {
+              "inum": "EMS/1510",
+              "typ": "R",
+              "dt": "16-10-2026",
+              "val": "38173.00",
+              "pos": "23",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "32350",
+              "igst": "5823.00",
+              "cgst": "0",
+              "sgst": "0",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "23FXSCP7765I1ZA",
+          "trdnm": "Pithampur Pipes",
+          "supfildt": "13-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "PP/2602",
+              "typ": "R",
+              "dt": "20-10-2026",
+              "val": "85904.00",
+              "pos": "23",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "72800",
+              "igst": "0",
+              "cgst": "6552.00",
+              "sgst": "6552.00",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "23LOFFN6480Y1Z5",
+          "trdnm": "Narmada Electric Stores",
+          "supfildt": "13-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "NES/6203",
+              "typ": "R",
+              "dt": "28-10-2026",
+              "val": "24485.00",
+              "pos": "23",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "20750",
+              "igst": "0",
+              "cgst": "1867.50",
+              "sgst": "1867.50",
+              "cess": "0"
+            },
+            {
+              "inum": "NES/8406",
+              "typ": "R",
+              "dt": "07-10-2026",
+              "val": "26786.00",
+              "pos": "23",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "22700",
+              "igst": "0",
+              "cgst": "2043.00",
+              "sgst": "2043.00",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "23NDGCM7291F1ZW",
+          "trdnm": "Malwa Steel Fasteners",
+          "supfildt": "11-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "MSF/9604",
+              "typ": "R",
+              "dt": "14-10-2026",
+              "val": "89680.00",
+              "pos": "23",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "76000",
+              "igst": "0",
+              "cgst": "6840.00",
+              "sgst": "6840.00",
+              "cess": "0"
+            },
+            {
+              "inum": "MSF/7007",
+              "typ": "R",
+              "dt": "27-10-2026",
+              "val": "63956.00",
+              "pos": "23",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "54200",
+              "igst": "0",
+              "cgst": "4878.00",
+              "sgst": "4878.00",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "21BWWPP2778R1ZC",
+          "trdnm": "Puri Gunny Traders",
+          "supfildt": "11-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "PGT/8905",
+              "typ": "R",
+              "dt": "08-10-2026",
+              "val": "63630.00",
+              "pos": "23",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "60600",
+              "igst": "3030.00",
+              "cgst": "0",
+              "sgst": "0",
+              "cess": "0"
+            },
+            {
+              "inum": "PGT/3708",
+              "typ": "R",
+              "dt": "25-10-2026",
+              "val": "32340.00",
+              "pos": "23",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "30800",
+              "igst": "1540.00",
+              "cgst": "0",
+              "sgst": "0",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "23KWFPD9606L1Z7",
+          "trdnm": "Dewas Tools Agency",
+          "supfildt": "13-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "DTA/3409",
+              "typ": "R",
+              "dt": "23-10-2026",
+              "val": "66198.00",
+              "pos": "23",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "56100",
+              "igst": "0",
+              "cgst": "5049.00",
+              "sgst": "5049.00",
+              "cess": "0"
+            },
+            {
+              "inum": "DTA/2212",
+              "typ": "R",
+              "dt": "16-10-2026",
+              "val": "32863.00",
+              "pos": "23",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "27850",
+              "igst": "0",
+              "cgst": "2506.50",
+              "sgst": "2506.50",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "23ACPFR3742A1ZD",
+          "trdnm": "Rajwada Paints",
+          "supfildt": "11-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "RP/9413",
+              "typ": "R",
+              "dt": "23-10-2026",
+              "val": "14042.00",
+              "pos": "23",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "11900",
+              "igst": "0",
+              "cgst": "1071.00",
+              "sgst": "1071.00",
+              "cess": "0"
+            },
+            {
+              "inum": "RP/7214",
+              "typ": "R",
+              "dt": "22-10-2026",
+              "val": "39294.00",
+              "pos": "23",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "33300",
+              "igst": "0",
+              "cgst": "2997.00",
+              "sgst": "2997.00",
+              "cess": "0"
+            }
+          ]
+        }
+      ],
+      "cdnr": []
+    }
+  }
+}

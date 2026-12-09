@@ -1,0 +1,24 @@
+{
+  "ctin": "32XPPFW5577C1ZE",
+  "trdnm": "Wayanad Pepper Society",
+  "records": [
+    {
+      "ctin": "32XPPFW5577C1ZE",
+      "trdnm": "Wayanad Pepper Society",
+      "doc_type": "INV",
+      "inum": "WPS/8209",
+      "dt": "2026-10-04",
+      "txval": "24450",
+      "igst": "0",
+      "cgst": "611.25",
+      "sgst": "611.25",
+      "pos": "32",
+      "rev": "N",
+      "itcavl": "Y",
+      "rsn": "",
+      "supfildt": "2026-11-18",
+      "supprd": "102026",
+      "val": "25672.50"
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "ctin": "27EIJPK6061X1Z3",
+  "trdnm": "Karvir Lubricants",
+  "records": [
+    {
+      "ctin": "27EIJPK6061X1Z3",
+      "trdnm": "Karvir Lubricants",
+      "doc_type": "INV",
+      "inum": "KL/7610",
+      "dt": "2026-10-04",
+      "txval": "10550",
+      "igst": "0",
+      "cgst": "949.50",
+      "sgst": "949.50",
+      "pos": "27",
+      "rev": "N",
+      "itcavl": "Y",
+      "rsn": "",
+      "supfildt": "2026-11-18",
+      "supprd": "102026",
+      "val": "12449.00"
+    }
+  ]
+}

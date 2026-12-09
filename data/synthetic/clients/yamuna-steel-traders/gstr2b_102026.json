@@ -1,0 +1,295 @@
+{
+  "_simulated": "SIMULATED GSTR-2B for a fictional taxpayer. Not from the GST portal.",
+  "data": {
+    "gstin": "07HSDPN6510V1ZV",
+    "rtnprd": "102026",
+    "version": "1.0",
+    "gendt": "14-11-2026",
+    "docdata": {
+      "b2b": [
+        {
+          "ctin": "07DKNPO5122V1Z6",
+          "trdnm": "Okhla Scrap Traders",
+          "supfildt": "13-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "OST/6001",
+              "typ": "R",
+              "dt": "04-10-2026",
+              "val": "58233.00",
+              "pos": "07",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "49350",
+              "igst": "0",
+              "cgst": "4441.50",
+              "sgst": "4441.50",
+              "cess": "0"
+            },
+            {
+              "inum": "OST/5209",
+              "typ": "R",
+              "dt": "02-10-2026",
+              "val": "38468.00",
+              "pos": "07",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "32600",
+              "igst": "0",
+              "cgst": "2934.00",
+              "sgst": "2934.00",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "29ZAJFD4510K1ZN",
+          "trdnm": "Dharwad Pharma Distributors",
+          "supfildt": "13-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "DPD/5702",
+              "typ": "R",
+              "dt": "17-10-2026",
+              "val": "34492.50",
+              "pos": "07",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "32850",
+              "igst": "1642.50",
+              "cgst": "0",
+              "sgst": "0",
+              "cess": "0"
+            },
+            {
+              "inum": "DPD/9705",
+              "typ": "R",
+              "dt": "04-10-2026",
+              "val": "34702.50",
+              "pos": "07",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "33050",
+              "igst": "1652.50",
+              "cgst": "0",
+              "sgst": "0",
+              "cess": "0"
+            },
+            {
+              "inum": "DPD/6414",
+              "typ": "R",
+              "dt": "19-10-2026",
+              "val": "39270.00",
+              "pos": "07",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "37400",
+              "igst": "1870.00",
+              "cgst": "0",
+              "sgst": "0",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "37OJMPG2377S1ZY",
+          "trdnm": "Godavari Gunny Bags",
+          "supfildt": "11-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "GGB/8903",
+              "typ": "R",
+              "dt": "15-10-2026",
+              "val": "48877.50",
+              "pos": "07",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "46550",
+              "igst": "2327.50",
+              "cgst": "0",
+              "sgst": "0",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "07ZWXFN1288A1Z4",
+          "trdnm": "Narela Wire Products",
+          "supfildt": "12-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "NWP/3804",
+              "typ": "R",
+              "dt": "28-10-2026",
+              "val": "78765.00",
+              "pos": "07",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "66750",
+              "igst": "0",
+              "cgst": "6007.50",
+              "sgst": "6007.50",
+              "cess": "0"
+            },
+            {
+              "inum": "NWP/2008",
+              "typ": "R",
+              "dt": "17-10-2026",
+              "val": "43778.00",
+              "pos": "07",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "37100",
+              "igst": "0",
+              "cgst": "3339.00",
+              "sgst": "3339.00",
+              "cess": "0"
+            },
+            {
+              "inum": "NWP/4410",
+              "typ": "R",
+              "dt": "11-10-2026",
+              "val": "12272.00",
+              "pos": "07",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "10400",
+              "igst": "0",
+              "cgst": "936.00",
+              "sgst": "936.00",
+              "cess": "0"
+            },
+            {
+              "inum": "NWP/6313",
+              "typ": "R",
+              "dt": "12-10-2026",
+              "val": "65962.00",
+              "pos": "07",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "55900",
+              "igst": "0",
+              "cgst": "5031.00",
+              "sgst": "5031.00",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "07IRAFL6798O1ZA",
+          "trdnm": "Lohe Wali Gali Carriers",
+          "supfildt": "12-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "LWG/9406",
+              "typ": "R",
+              "dt": "21-10-2026",
+              "val": "71921.00",
+              "pos": "07",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "60950",
+              "igst": "0",
+              "cgst": "5485.50",
+              "sgst": "5485.50",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "07CSEFM2178Z1Z5",
+          "trdnm": "Mundka Pipes",
+          "supfildt": "11-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "MP/7607",
+              "typ": "R",
+              "dt": "26-10-2026",
+              "val": "22597.00",
+              "pos": "07",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "19150",
+              "igst": "0",
+              "cgst": "1723.50",
+              "sgst": "1723.50",
+              "cess": "0"
+            },
+            {
+              "inum": "MP/2012",
+              "typ": "R",
+              "dt": "05-10-2026",
+              "val": "55637.00",
+              "pos": "07",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "47150",
+              "igst": "0",
+              "cgst": "4243.50",
+              "sgst": "4243.50",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "07VWAPB6712Q1ZU",
+          "trdnm": "Bawana Angles",
+          "supfildt": "12-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "BA/2715",
+              "typ": "R",
+              "dt": "01-10-2026",
+              "val": "94341.00",
+              "pos": "07",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "79950",
+              "igst": "0",
+              "cgst": "7195.50",
+              "sgst": "7195.50",
+              "cess": "0"
+            },
+            {
+              "inum": "BA/7916",
+              "typ": "R",
+              "dt": "02-10-2026",
+              "val": "63071.00",
+              "pos": "07",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "53450",
+              "igst": "0",
+              "cgst": "4810.50",
+              "sgst": "4810.50",
+              "cess": "0"
+            }
+          ]
+        }
+      ],
+      "cdnr": []
+    }
+  }
+}

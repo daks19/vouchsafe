@@ -1,0 +1,15 @@
+{
+  "period": "102026",
+  "today": "2026-11-26",
+  "receiver": "Raju (receives goods at the shop)",
+  "cancelled": [
+    "07VWAPB6712Q1ZU",
+    "2026-07-01"
+  ],
+  "workflows": [
+    "W1",
+    "W2",
+    "W3"
+  ],
+  "real": false
+}

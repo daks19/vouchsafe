@@ -1,0 +1,74 @@
+[
+  {
+    "gstin": "23NDGCM7291F1ZW",
+    "name": "Malwa Steel Fasteners",
+    "state_code": "23",
+    "default_rate": 18,
+    "phone": "+91 90000 20012",
+    "language": "hi-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "21AIJPK2192K1Z9",
+    "name": "Kalahandi Fertiliser Depot",
+    "state_code": "21",
+    "default_rate": 5,
+    "phone": "+91 90000 20051",
+    "language": "od-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "21PCHFB7176R1ZF",
+    "name": "Balasore Sprayers",
+    "state_code": "21",
+    "default_rate": 18,
+    "phone": "+91 90000 20053",
+    "language": "od-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "21ZELFM9405E1ZL",
+    "name": "Mahanadi Seeds",
+    "state_code": "21",
+    "default_rate": 5,
+    "phone": "+91 90000 20050",
+    "language": "od-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "21GKHPC6291A1ZM",
+    "name": "Choudwar Transport",
+    "state_code": "21",
+    "default_rate": 18,
+    "phone": "+91 90000 20055",
+    "language": "od-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "21BWWPP2778R1ZC",
+    "name": "Puri Gunny Traders",
+    "state_code": "21",
+    "default_rate": 5,
+    "phone": "+91 90000 20054",
+    "language": "od-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "21YRKCJ3830C1ZG",
+    "name": "Jajpur Agro Chemicals",
+    "state_code": "21",
+    "default_rate": 18,
+    "phone": "+91 90000 20052",
+    "language": "od-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "27UKNPR2431I1ZC",
+    "name": "Ratnagiri Ice Factory",
+    "state_code": "27",
+    "default_rate": 5,
+    "phone": "+91 90000 20029",
+    "language": "mr-IN",
+    "filing": "monthly"
+  }
+]

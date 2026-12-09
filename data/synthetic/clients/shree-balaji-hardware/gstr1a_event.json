@@ -1,0 +1,24 @@
+{
+  "ctin": "23ZDSPU7140M1Z6",
+  "trdnm": "Ujjain Plywood",
+  "records": [
+    {
+      "ctin": "23ZDSPU7140M1Z6",
+      "trdnm": "Ujjain Plywood",
+      "doc_type": "INV",
+      "inum": "UP/6311",
+      "dt": "2026-10-17",
+      "txval": "15400",
+      "igst": "0",
+      "cgst": "1386.00",
+      "sgst": "1386.00",
+      "pos": "23",
+      "rev": "N",
+      "itcavl": "Y",
+      "rsn": "",
+      "supfildt": "2026-11-18",
+      "supprd": "102026",
+      "val": "18172.00"
+    }
+  ]
+}

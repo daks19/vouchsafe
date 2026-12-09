@@ -1,0 +1,257 @@
+{
+  "_simulated": "SIMULATED GSTR-2B for a fictional taxpayer. Not from the GST portal.",
+  "data": {
+    "gstin": "19EWCPS7309X1Z6",
+    "rtnprd": "102026",
+    "version": "1.0",
+    "gendt": "14-11-2026",
+    "docdata": {
+      "b2b": [
+        {
+          "ctin": "19DJKFS9948H1ZQ",
+          "trdnm": "Shibpur Electric Fittings",
+          "supfildt": "13-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "SEF/3401",
+              "typ": "R",
+              "dt": "03-10-2026",
+              "val": "15871.00",
+              "pos": "19",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "13450",
+              "igst": "0",
+              "cgst": "1210.50",
+              "sgst": "1210.50",
+              "cess": "0"
+            },
+            {
+              "inum": "SEF/7206",
+              "typ": "R",
+              "dt": "07-10-2026",
+              "val": "64074.00",
+              "pos": "19",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "54300",
+              "igst": "0",
+              "cgst": "4887.00",
+              "sgst": "4887.00",
+              "cess": "0"
+            },
+            {
+              "inum": "SEF/4008",
+              "typ": "R",
+              "dt": "23-10-2026",
+              "val": "43306.00",
+              "pos": "19",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "36700",
+              "igst": "0",
+              "cgst": "3303.00",
+              "sgst": "3303.00",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "19BSTPG9256I1ZW",
+          "trdnm": "Ganga Lamp Works",
+          "supfildt": "13-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "GLW/7802",
+              "typ": "R",
+              "dt": "11-10-2026",
+              "val": "14691.00",
+              "pos": "19",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "12450",
+              "igst": "0",
+              "cgst": "1120.50",
+              "sgst": "1120.50",
+              "cess": "0"
+            },
+            {
+              "inum": "GLW/9003",
+              "typ": "R",
+              "dt": "23-10-2026",
+              "val": "28084.00",
+              "pos": "19",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "23800",
+              "igst": "0",
+              "cgst": "2142.00",
+              "sgst": "2142.00",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "27PZPFP1125H1ZE",
+          "trdnm": "Panchganga Bearings",
+          "supfildt": "12-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "PB/8204",
+              "typ": "R",
+              "dt": "27-10-2026",
+              "val": "9027.00",
+              "pos": "19",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "7650",
+              "igst": "1377.00",
+              "cgst": "0",
+              "sgst": "0",
+              "cess": "0"
+            },
+            {
+              "inum": "PB/1109",
+              "typ": "R",
+              "dt": "12-10-2026",
+              "val": "78352.00",
+              "pos": "19",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "66400",
+              "igst": "11952.00",
+              "cgst": "0",
+              "sgst": "0",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "19WNHCH4635K1ZU",
+          "trdnm": "Howrah Copper Wires",
+          "supfildt": "11-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "HCW/5205",
+              "typ": "R",
+              "dt": "21-10-2026",
+              "val": "44073.00",
+              "pos": "19",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "37350",
+              "igst": "0",
+              "cgst": "3361.50",
+              "sgst": "3361.50",
+              "cess": "0"
+            },
+            {
+              "inum": "HCW/8207",
+              "typ": "R",
+              "dt": "04-10-2026",
+              "val": "60829.00",
+              "pos": "19",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "51550",
+              "igst": "0",
+              "cgst": "4639.50",
+              "sgst": "4639.50",
+              "cess": "0"
+            },
+            {
+              "inum": "HCW/8610",
+              "typ": "R",
+              "dt": "12-10-2026",
+              "val": "29854.00",
+              "pos": "19",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "25300",
+              "igst": "0",
+              "cgst": "2277.00",
+              "sgst": "2277.00",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "21BWWPP2778R1ZC",
+          "trdnm": "Puri Gunny Traders",
+          "supfildt": "13-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "PGT/1311",
+              "typ": "R",
+              "dt": "08-10-2026",
+              "val": "21315.00",
+              "pos": "19",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "20300",
+              "igst": "1015.00",
+              "cgst": "0",
+              "sgst": "0",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "19FFFFL4931D1Z0",
+          "trdnm": "Liluah Switchgear",
+          "supfildt": "11-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "LS/7713",
+              "typ": "R",
+              "dt": "21-10-2026",
+              "val": "15340.00",
+              "pos": "19",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "13000",
+              "igst": "0",
+              "cgst": "1170.00",
+              "sgst": "1170.00",
+              "cess": "0"
+            },
+            {
+              "inum": "LS/8814",
+              "typ": "R",
+              "dt": "06-10-2026",
+              "val": "9499.00",
+              "pos": "19",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "8050",
+              "igst": "0",
+              "cgst": "724.50",
+              "sgst": "724.50",
+              "cess": "0"
+            }
+          ]
+        }
+      ],
+      "cdnr": []
+    }
+  }
+}

@@ -1,0 +1,227 @@
+{
+  "_simulated": "SIMULATED GSTR-2B for a fictional taxpayer. Not from the GST portal.",
+  "data": {
+    "gstin": "29EVTPV6869F1Z9",
+    "rtnprd": "102026",
+    "version": "1.0",
+    "gendt": "14-11-2026",
+    "docdata": {
+      "b2b": [
+        {
+          "ctin": "29VDPPH9001Y1ZU",
+          "trdnm": "Hubli Surgicals",
+          "supfildt": "11-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "HS/7501",
+              "typ": "R",
+              "dt": "05-10-2026",
+              "val": "29736.00",
+              "pos": "29",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "25200",
+              "igst": "0",
+              "cgst": "2268.00",
+              "sgst": "2268.00",
+              "cess": "0"
+            },
+            {
+              "inum": "HS/3407",
+              "typ": "R",
+              "dt": "17-10-2026",
+              "val": "85432.00",
+              "pos": "29",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "72400",
+              "igst": "0",
+              "cgst": "6516.00",
+              "sgst": "6516.00",
+              "cess": "0"
+            },
+            {
+              "inum": "HS/8812",
+              "typ": "R",
+              "dt": "15-10-2026",
+              "val": "70918.00",
+              "pos": "29",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "60100",
+              "igst": "0",
+              "cgst": "5409.00",
+              "sgst": "5409.00",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "21GKHPC6291A1ZM",
+          "trdnm": "Choudwar Transport",
+          "supfildt": "13-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "CT/9802",
+              "typ": "R",
+              "dt": "06-10-2026",
+              "val": "8732.00",
+              "pos": "29",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "7400",
+              "igst": "1332.00",
+              "cgst": "0",
+              "sgst": "0",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "29ZAJFD4510K1ZN",
+          "trdnm": "Dharwad Pharma Distributors",
+          "supfildt": "11-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "DPD/7403",
+              "typ": "R",
+              "dt": "27-10-2026",
+              "val": "49560.00",
+              "pos": "29",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "47200",
+              "igst": "0",
+              "cgst": "1180.00",
+              "sgst": "1180.00",
+              "cess": "0"
+            },
+            {
+              "inum": "DPD/9005",
+              "typ": "R",
+              "dt": "16-10-2026",
+              "val": "46357.50",
+              "pos": "29",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "44150",
+              "igst": "0",
+              "cgst": "1103.75",
+              "sgst": "1103.75",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "32BGCCK3391S1ZP",
+          "trdnm": "Kochi Port Movers",
+          "supfildt": "12-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "KPM/7704",
+              "typ": "R",
+              "dt": "05-10-2026",
+              "val": "66434.00",
+              "pos": "29",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "56300",
+              "igst": "10134.00",
+              "cgst": "0",
+              "sgst": "0",
+              "cess": "0"
+            },
+            {
+              "inum": "KPM/6508",
+              "typ": "R",
+              "dt": "27-10-2026",
+              "val": "75166.00",
+              "pos": "29",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "63700",
+              "igst": "11466.00",
+              "cgst": "0",
+              "sgst": "0",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "29FLQPN8901I1ZB",
+          "trdnm": "Navanagar Printers",
+          "supfildt": "12-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "NP/8806",
+              "typ": "R",
+              "dt": "03-10-2026",
+              "val": "32096.00",
+              "pos": "29",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "27200",
+              "igst": "0",
+              "cgst": "2448.00",
+              "sgst": "2448.00",
+              "cess": "0"
+            },
+            {
+              "inum": "NP/3109",
+              "typ": "R",
+              "dt": "12-10-2026",
+              "val": "18467.00",
+              "pos": "29",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "15650",
+              "igst": "0",
+              "cgst": "1408.50",
+              "sgst": "1408.50",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "29ZCZCG6383Y1ZV",
+          "trdnm": "Gadag Glass Bottles",
+          "supfildt": "11-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "GGB/4711",
+              "typ": "R",
+              "dt": "14-10-2026",
+              "val": "78647.00",
+              "pos": "29",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "66650",
+              "igst": "0",
+              "cgst": "5998.50",
+              "sgst": "5998.50",
+              "cess": "0"
+            }
+          ]
+        }
+      ],
+      "cdnr": []
+    }
+  }
+}

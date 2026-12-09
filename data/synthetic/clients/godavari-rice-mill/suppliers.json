@@ -1,0 +1,74 @@
+[
+  {
+    "gstin": "37RNSCK7627J1ZJ",
+    "name": "Kakinada Rice Bran Oil",
+    "state_code": "37",
+    "default_rate": 5,
+    "phone": "+91 90000 20020",
+    "language": "te-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "37UYKPT5398S1ZC",
+    "name": "Tanuku Transport",
+    "state_code": "37",
+    "default_rate": 18,
+    "phone": "+91 90000 20022",
+    "language": "te-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "37BGTFE7453O1Z3",
+    "name": "Eluru Machinery Spares",
+    "state_code": "37",
+    "default_rate": 18,
+    "phone": "+91 90000 20021",
+    "language": "te-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "37BBTPA2795H1Z8",
+    "name": "Amalapuram Husk Suppliers",
+    "state_code": "37",
+    "default_rate": 5,
+    "phone": "+91 90000 20023",
+    "language": "te-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "33WOQCB8002V1ZK",
+    "name": "Bhavani Yarn Mills",
+    "state_code": "33",
+    "default_rate": 5,
+    "phone": "+91 90000 20000",
+    "language": "ta-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "23LOFFN6480Y1Z5",
+    "name": "Narmada Electric Stores",
+    "state_code": "23",
+    "default_rate": 18,
+    "phone": "+91 90000 20016",
+    "language": "hi-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "37OJMPG2377S1ZY",
+    "name": "Godavari Gunny Bags",
+    "state_code": "37",
+    "default_rate": 5,
+    "phone": "+91 90000 20019",
+    "language": "te-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "37KZRFK7059Q1ZH",
+    "name": "Konaseema Paddy Traders",
+    "state_code": "37",
+    "default_rate": 5,
+    "phone": "+91 90000 20018",
+    "language": "te-IN",
+    "filing": "monthly"
+  }
+]

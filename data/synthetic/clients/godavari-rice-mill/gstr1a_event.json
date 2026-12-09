@@ -1,0 +1,24 @@
+{
+  "ctin": "37KZRFK7059Q1ZH",
+  "trdnm": "Konaseema Paddy Traders",
+  "records": [
+    {
+      "ctin": "37KZRFK7059Q1ZH",
+      "trdnm": "Konaseema Paddy Traders",
+      "doc_type": "INV",
+      "inum": "KPT/2812",
+      "dt": "2026-10-15",
+      "txval": "5200",
+      "igst": "0",
+      "cgst": "130.00",
+      "sgst": "130.00",
+      "pos": "37",
+      "rev": "N",
+      "itcavl": "Y",
+      "rsn": "",
+      "supfildt": "2026-11-18",
+      "supprd": "102026",
+      "val": "5460.00"
+    }
+  ]
+}

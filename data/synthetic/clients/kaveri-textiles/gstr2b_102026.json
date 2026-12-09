@@ -1,0 +1,212 @@
+{
+  "_simulated": "SIMULATED GSTR-2B for a fictional taxpayer. Not from the GST portal.",
+  "data": {
+    "gstin": "33SGRPS6876O1ZO",
+    "rtnprd": "102026",
+    "version": "1.0",
+    "gendt": "14-11-2026",
+    "docdata": {
+      "b2b": [
+        {
+          "ctin": "33IDQFK9964A1ZO",
+          "trdnm": "Kongu Packing Materials",
+          "supfildt": "12-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "KPM/3001",
+              "typ": "R",
+              "dt": "03-10-2026",
+              "val": "25665.00",
+              "pos": "33",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "21750",
+              "igst": "0",
+              "cgst": "1957.50",
+              "sgst": "1957.50",
+              "cess": "0"
+            },
+            {
+              "inum": "KPM/1210",
+              "typ": "R",
+              "dt": "12-10-2026",
+              "val": "45253.00",
+              "pos": "33",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "38350",
+              "igst": "0",
+              "cgst": "3451.50",
+              "sgst": "3451.50",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "33FBKFE4621O1Z2",
+          "trdnm": "Erode Dyeing Works",
+          "supfildt": "12-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "EDW/3402",
+              "typ": "R",
+              "dt": "16-10-2026",
+              "val": "46610.00",
+              "pos": "33",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "39500",
+              "igst": "0",
+              "cgst": "3555.00",
+              "sgst": "3555.00",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "33WOQCB8002V1ZK",
+          "trdnm": "Bhavani Yarn Mills",
+          "supfildt": "11-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "BYM/6103",
+              "typ": "R",
+              "dt": "14-10-2026",
+              "val": "70612.50",
+              "pos": "33",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "67250",
+              "igst": "0",
+              "cgst": "1681.25",
+              "sgst": "1681.25",
+              "cess": "0"
+            },
+            {
+              "inum": "BYM/1907",
+              "typ": "R",
+              "dt": "13-10-2026",
+              "val": "47565.00",
+              "pos": "33",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "45300",
+              "igst": "0",
+              "cgst": "1132.50",
+              "sgst": "1132.50",
+              "cess": "0"
+            },
+            {
+              "inum": "BYM/3709",
+              "typ": "R",
+              "dt": "18-10-2026",
+              "val": "51975.00",
+              "pos": "33",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "49500",
+              "igst": "0",
+              "cgst": "1237.50",
+              "sgst": "1237.50",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "33NQTPN1789J1ZR",
+          "trdnm": "Noyyal Transport",
+          "supfildt": "11-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "NT/6904",
+              "typ": "R",
+              "dt": "10-10-2026",
+              "val": "54280.00",
+              "pos": "33",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "46000",
+              "igst": "0",
+              "cgst": "4140.00",
+              "sgst": "4140.00",
+              "cess": "0"
+            },
+            {
+              "inum": "NT/8905",
+              "typ": "R",
+              "dt": "22-10-2026",
+              "val": "81125.00",
+              "pos": "33",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "68750",
+              "igst": "0",
+              "cgst": "6187.50",
+              "sgst": "6187.50",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "24BBRCN4549T1ZA",
+          "trdnm": "Naroda Paper Mills",
+          "supfildt": "12-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "NPM/6006",
+              "typ": "R",
+              "dt": "26-10-2026",
+              "val": "34633.00",
+              "pos": "33",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "29350",
+              "igst": "5283.00",
+              "cgst": "0",
+              "sgst": "0",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "09ZSPCM1086C1ZN",
+          "trdnm": "Mirzapur Board Mills",
+          "supfildt": "11-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "MBM/4311",
+              "typ": "R",
+              "dt": "19-10-2026",
+              "val": "3481.00",
+              "pos": "33",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "2950",
+              "igst": "531.00",
+              "cgst": "0",
+              "sgst": "0",
+              "cess": "0"
+            }
+          ]
+        }
+      ],
+      "cdnr": []
+    }
+  }
+}

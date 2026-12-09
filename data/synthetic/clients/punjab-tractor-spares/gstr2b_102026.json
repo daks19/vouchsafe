@@ -1,0 +1,205 @@
+{
+  "_simulated": "SIMULATED GSTR-2B for a fictional taxpayer. Not from the GST portal.",
+  "data": {
+    "gstin": "03MZTPG5059N1ZH",
+    "rtnprd": "102026",
+    "version": "1.0",
+    "gendt": "14-11-2026",
+    "docdata": {
+      "b2b": [
+        {
+          "ctin": "07CSEFM2178Z1Z5",
+          "trdnm": "Mundka Pipes",
+          "supfildt": "12-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "MP/2001",
+              "typ": "R",
+              "dt": "05-10-2026",
+              "val": "64487.00",
+              "pos": "03",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "54650",
+              "igst": "9837.00",
+              "cgst": "0",
+              "sgst": "0",
+              "cess": "0"
+            },
+            {
+              "inum": "MP/6707",
+              "typ": "R",
+              "dt": "08-10-2026",
+              "val": "23718.00",
+              "pos": "03",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "20100",
+              "igst": "3618.00",
+              "cgst": "0",
+              "sgst": "0",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "03DRTPM4939X1ZD",
+          "trdnm": "Moga Filters",
+          "supfildt": "13-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "MF/7702",
+              "typ": "R",
+              "dt": "14-10-2026",
+              "val": "3894.00",
+              "pos": "03",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "3300",
+              "igst": "0",
+              "cgst": "297.00",
+              "sgst": "297.00",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "03QRHPP4902P1Z2",
+          "trdnm": "Phagwara Bearings",
+          "supfildt": "12-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "PB/3903",
+              "typ": "R",
+              "dt": "09-10-2026",
+              "val": "82246.00",
+              "pos": "03",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "69700",
+              "igst": "0",
+              "cgst": "6273.00",
+              "sgst": "6273.00",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "03HYHFS7422R1Z6",
+          "trdnm": "Sutlej Freight",
+          "supfildt": "12-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "SF/7404",
+              "typ": "R",
+              "dt": "04-10-2026",
+              "val": "46256.00",
+              "pos": "03",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "39200",
+              "igst": "0",
+              "cgst": "3528.00",
+              "sgst": "3528.00",
+              "cess": "0"
+            },
+            {
+              "inum": "SF/3109",
+              "typ": "R",
+              "dt": "10-10-2026",
+              "val": "32450.00",
+              "pos": "03",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "27500",
+              "igst": "0",
+              "cgst": "2475.00",
+              "sgst": "2475.00",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "24VLGFK7624I1Z1",
+          "trdnm": "Kalol Printing Inks",
+          "supfildt": "11-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "KPI/4505",
+              "typ": "R",
+              "dt": "22-10-2026",
+              "val": "57643.00",
+              "pos": "03",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "48850",
+              "igst": "8793.00",
+              "cgst": "0",
+              "sgst": "0",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "03JLZCD5571O1ZX",
+          "trdnm": "Doraha Gear Works",
+          "supfildt": "11-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "DGW/6206",
+              "typ": "R",
+              "dt": "16-10-2026",
+              "val": "33571.00",
+              "pos": "03",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "28450",
+              "igst": "0",
+              "cgst": "2560.50",
+              "sgst": "2560.50",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "03KLNFJ3016H1ZR",
+          "trdnm": "Jalandhar Hydraulics",
+          "supfildt": "13-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "JH/4410",
+              "typ": "R",
+              "dt": "06-10-2026",
+              "val": "37406.00",
+              "pos": "03",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "31700",
+              "igst": "0",
+              "cgst": "2853.00",
+              "sgst": "2853.00",
+              "cess": "0"
+            }
+          ]
+        }
+      ],
+      "cdnr": []
+    }
+  }
+}
