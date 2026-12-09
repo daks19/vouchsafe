@@ -4,6 +4,13 @@ All notable changes to this project. Newest first. Dates are when the work lande
 
 ## [Unreleased]
 
+### Added
+- **A whole sample practice of data.** Fourteen more fictional clients across 13 states, each with its own suppliers,
+  purchase register, GSTR-2B and problems to work (bills the shop never got, suppliers who haven't filed or filed a
+  different amount, a cancelled supplier): 58 cases in all, in each client's own language. Made by
+  `uv run python -m gstagent.synth.practice` from `data/synthetic/practice.json`. The demo starts using them in the
+  next change.
+
 ### Fixed
 - **Portfolio opened to a blank page** (it called a retry function it didn't have). It loads again, and its error
   state's Retry works.

@@ -130,6 +130,18 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-09 (whole practice, phase 1: client data) · Dakshan
+
+- Branch `dakshan/whole-practice`. The demo stops being one shop and one invoice: design in
+  `docs/superpowers/specs/2026-12-09-whole-practice-demo-design.md`, plan in
+  `docs/superpowers/plans/2026-12-09-whole-practice-demo.md` (3 phases).
+- Phase 1 done: `synth/practice.py` writes a full client folder from a short spec; `data/synthetic/practice.json`
+  lists the 15 clients (Sri Lakshmi keeps its own files); 14 generated folders in `data/synthetic/clients/` with 58
+  seeded problems across W1, W2 and W3. Tests check each client's matcher results, that each problem opens a case
+  on 26 Nov 2026, that every GSTIN is valid and one party, and that the folders match the generator.
+- The app doesn't use these folders yet. **Next (phase 2):** measure memory for 15 workspaces on the Docker image
+  first, then the practice server.
+
 ### 2026-12-09 (view transitions) · Dakshan
 
 - Branch `dakshan/view-transitions`. Page changes and case opens use view transitions: one shared hashchange listener
