@@ -97,7 +97,7 @@ export default function Ask({ className }) {  // keyed by the client on screen, 
                       <thead className="text-left text-xs text-gray-700"><tr>{x.a.rows.columns.map((c, j) => <th key={c} scope="col" className={`py-1 pr-2 font-semibold ${j === x.a.rows.columns.length - 1 ? 'text-right' : ''}`}>{c}</th>)}</tr></thead>
                       <tbody>
                         {x.a.rows.rows.map((r, k) => (
-                          <tr key={k} className="border-t border-gray-100 align-top">
+                          <tr key={k} className={`border-t border-gray-100 align-top ${String(r[0]).startsWith('Total') ? 'font-semibold' : ''}`}>
                             {r.map((v, j) => {
                               const last = j === r.length - 1, href = x.a.rows.hrefs[k];
                               return <td key={j} className={`py-1 pr-2 ${last ? 'text-right tabular-nums' : ''}`}>

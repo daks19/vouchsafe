@@ -1,6 +1,7 @@
 """The sample practice served: each client starts mid-month, each visitor gets their own copy."""
 
 import json
+from urllib.parse import quote
 
 import pytest
 from fastapi.testclient import TestClient
@@ -104,7 +105,7 @@ def test_every_client_opens_and_today_spans_the_practice(tmp_path):
     for name, client_id in ids(c).items():
         assert case_rows(c, client_id), name
     today = c.get("/api/today").json()
-    assert today["today"] == "2026-11-26"
+    assert today["today"] == "2026-11-19"
     assert len({x["client"] for x in today["needs_you"]}) >= 3
     languages = {x["client"]: x["language"] for x in today["needs_you"]}  # the guide sends W1 to the phone-holder's language
     assert languages["Kaveri Textiles"] == "ta-IN" and languages["Sri Lakshmi Agro Traders"] == "kn-IN"
@@ -293,6 +294,10 @@ def test_landing_phone_shows_a_client_per_language(tmp_path):
         if s["lang"] != "en-IN":
             assert s["text"] != english and "Did this order arrive" not in s["text"], s["lang"]
     assert len({s["client"] for s in got}) == len(got)  # a different client for each language, English too
+    # "Follow this invoice": the visitor's own copy of that client has the very case the phone shows
+    mine = {x["name"]: x["id"] for x in c.get("/api/clients").json()}
+    case = c.get(f"/api/w/{mine[got[0]['client']]}/cases/{quote(got[0]['case_id'], safe='')}")
+    assert case.status_code == 200 and case.json()["case_id"] == got[0]["case_id"]
 
 
 def test_the_first_visitor_gets_a_copy_already_built(tmp_path, monkeypatch):

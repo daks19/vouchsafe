@@ -40,7 +40,7 @@ and a better first look. Every phase ends in a merged PR, a browser click-throug
 | | **More bill checks**: quantity × rate, line totals against the bill total, amount in words, HSN against GST rate, duplicate bill, e-way bill needed (over ₹50,000) | Each check shows pass / fail / can't tell on the bill review; tested on the 40-photo synthetic set | Small | | Not started |
 | | **Credit held by age**: on Vendor chase, each supplier's held input credit in 0–30 / 31–60 / 61+ days; a bucket opens its bills | Buckets add up to the supplier's held total; clicking one lists exactly those bills | Small | | Not started |
 | | **Installable app**: manifest, icon, service worker | "Install" works on Android Chrome and desktop Chrome/Brave; opens the demo full-screen | Small | | Not started |
-| | **Rest of the click-through findings**: Ask's at-stake table adds the portal-only line and a total (#3); E-way names its three checks, a result for each, "Try a sample trip" (#9); landing "Follow this invoice" under the phone (#10); samples tied to their own shop and a failed read keeps the filename and the failed check (#2); case history says which event caused each result (#8) | Each item reproduced first, fixed, and checked in the browser | Small each | | Not started |
+| | **Rest of the click-through findings**: Ask's at-stake table adds the portal-only line and a total (#3); E-way names its three checks, a result for each, "Try a sample trip" (#9); landing "Follow this invoice" under the phone (#10); samples tied to their own shop and a failed read keeps the filename and the failed check (#2); case history says which event caused each result (#8) | Each item reproduced first, fixed, and checked in the browser | Small each | Dakshan | #3, #9, #10 done (10 Dec); #2, #8 left |
 | **G2** | **GSTR-3B draft**: the form's numbered tables, Table 4 (ITC) from the return pack figures, each figure opening its bills, a downloadable summary; parts we don't have data for are labelled, not guessed | Table 4 totals equal the return pack; every other table says what data it needs; nothing is "filed" | Medium | | Not started |
 | | **GSTR-1**: only once a sales register exists (none in the sample data); until then the page says so | — | Later | | Not started |
 | | **Draft e-way bill from a bill**: prefilled from the bill, vehicle / PIN / HSN / distance checked with the `ewb.*` rule cards, validity worked out, a SIMULATED number and portal-format JSON | A bill over ₹50,000 gives a draft that passes the checks; a wrong vehicle number or PIN is caught; the number is marked SIMULATED. This covers the problem statement's "held consignments" | Medium | | Not started |
@@ -155,6 +155,18 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
+
+### 2026-12-10 (before recording) · Dakshan
+
+- **Demo date moved from 26 Nov to 19 Nov 2026**, the day before October's monthly GSTR-3B is due: Today read
+  "GSTR-3B 6 days ago" for most clients (a practice behind on filings); it now reads "GSTR-3B in 1 day". 19 Nov is
+  the first day of `itc.evidence_pack@2`, so the W3 pack is unchanged. `data.py`, `synth/practice.py` and every
+  practice client's `scenario.json` carry the date; DEMO.md says 19 Nov.
+- Ask's at-stake answer ends with a total row that matches the sentence; each row opens the Return pack.
+- E-way: the three checks are named at the top, each result has Pass / Fail / "Until <date>", and *Try a sample trip*
+  fills the form.
+- Landing: *Follow this invoice* under the phone opens that client's case in the visitor's own practice copy.
+- **Not checked:** the demo on Render after merge. Click-through findings #2 and #8 are still open.
 
 ### 2026-12-10 (click-through fixes) · Dakshan
 

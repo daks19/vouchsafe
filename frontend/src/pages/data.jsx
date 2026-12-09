@@ -13,6 +13,7 @@ import { safeDecode, setHashParam, splitHash } from '../route';
 import BarChart from '../components/ui/BarChart';
 import PageHeader from '../components/ui/PageHeader';
 import StatTile from '../components/ui/StatTile';
+import Badge from '../components/ui/Badge';
 import { istDate, istTime, htmlLang, STATUS, WORKFLOW } from '../status';
 
 const inr = (digits) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: digits, maximumFractionDigits: 2 });
@@ -329,6 +330,17 @@ function Rules({ title, sub, pick }) {
   );
 }
 // One question for the trip, answered by three rule cards together: number format, validity and invoice age.
+const TRIP_CHECKS = ['Number: the right number of digits for the date it was made',
+  'Invoice age: the invoice is not more than 180 days old', 'Valid for: how long the bill lasts for the distance'];
+// A filled-in trip to try the three checks with (fictional numbers).
+const SAMPLE_TRIP = { ewb_no: '321009876543', doc_date: '2026-11-15', generate_on: '2026-11-19T10:30', distance_km: '430' };
+// Each check's result as pass / fail / check, read from the rule card's value; validity has no pass or fail.
+const tripBadge = (name, r) => {
+  const ok = name === 'Number' ? r.value.valid_format : name === 'Invoice age' ? r.value.allowed : null;
+  if (ok === null) return [r.verify ? 'warning' : 'info', `Until ${dmy(r.value.valid_through_date)}${r.verify ? '; a CA still has to confirm this rule' : ''}`];
+  return ok ? ['success', 'Pass'] : ['danger', 'Fail'];
+};
+
 function TripCheck() {
   const [v, setV] = useState({ ewb_no: '', doc_date: '', generate_on: '', distance_km: '' });
   const [out, setOut] = useState(null);
@@ -348,7 +360,11 @@ function TripCheck() {
   const field = (k, label, type = 'text') => <label className="block text-sm font-semibold text-gray-800">{label}<input required type={type} inputMode={k === 'distance_km' ? 'numeric' : undefined} className="form-input-base mt-1 w-full" value={v[k]} onChange={set(k)} /></label>;
   return (
     <form onSubmit={run} className="card space-y-3 p-4">
-      <h2 className="text-lg font-bold text-gray-900">Is this e-way bill valid for this trip?</h2>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <h2 className="text-lg font-bold text-gray-900">Is this e-way bill valid for this trip?</h2>
+        <button type="button" onClick={() => { setV(SAMPLE_TRIP); setOut(null); setError(null); }} className="min-h-10 rounded-lg border border-gray-300 px-3 text-sm font-semibold text-gray-800 hover:bg-gray-50">Try a sample trip</button>
+      </div>
+      <ol className="list-decimal space-y-0.5 pl-5 text-sm text-gray-800">{TRIP_CHECKS.map((t) => <li key={t}>{t}</li>)}</ol>
       <div className="grid gap-3 sm:grid-cols-2">
         {field('ewb_no', 'E-way bill number')}{field('doc_date', 'Invoice date', 'date')}
         {field('generate_on', 'E-way bill made on', 'datetime-local')}{field('distance_km', 'Distance (km)')}
@@ -356,7 +372,8 @@ function TripCheck() {
       <button type="submit" className="min-h-10 rounded-lg bg-accent-600 px-4 text-sm font-semibold text-white hover:bg-accent-700">Check all three</button>
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       <div role="status">{out && <ul className="space-y-1 rounded-lg border border-gray-300 p-3 text-sm text-gray-900">
-        {out.map(([name, r]) => <li key={name}><b>{name}:</b> {r.explanation} <span className="text-gray-600">({r.citations.join(' · ')})</span></li>)}</ul>}</div>
+        {out.map(([name, r]) => { const [tone, word] = tripBadge(name, r);
+          return <li key={name} className="flex flex-wrap items-baseline gap-2"><Badge variant={tone} size="xs">{word}</Badge><span><b>{name}:</b> {r.explanation} <span className="text-gray-600">({r.citations.join(' · ')})</span></span></li>; })}</ul>}</div>
       <p className="text-xs text-gray-600">A calculation from rule cards, not legal advice. The vehicle-number check is under Other e-way checks.</p>
     </form>
   );

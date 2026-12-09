@@ -125,9 +125,12 @@ def _extras(intent: str, ctx: dict, cs) -> tuple[list[dict], dict | None]:
     if intent == "open_total":
         parts = ctx.get("parts") or {}
         names = {"held": "Held back", "portal_only": "On the portal, no bill"}
-        rows = [[names[k], _n(v["bills"], "bill"), rupees(v["gst"])] for k, v in parts.items() if v["bills"]]
+        rows = [[names[k], _n(v["bills"], "bill" if k == "held" else "invoice"), rupees(v["gst"])]
+                for k, v in parts.items() if v["bills"]]
+        if rows:  # the total the answer states, so the table adds up to it
+            rows.append(["Total at stake", _n(sum(v["bills"] for v in parts.values()), "line"), rupees(ctx["at_stake"])])
         return ([page("Return pack", "#return-pack")],
-                _table(["What", "Bills", "GST"], rows, [None] * len(rows)) if rows else None)
+                _table(["What", "Lines", "GST"], rows, ["#return-pack"] * len(rows)) if rows else None)
     if intent == "claim":
         return [page("Return pack", "#return-pack")], None
     if intent == "case":

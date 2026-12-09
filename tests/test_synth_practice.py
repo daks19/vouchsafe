@@ -34,7 +34,7 @@ def test_client_files_and_profile():
                           "gstr1a_event.json", "scenario.json", "expected_matches.json"}
     assert files["profile.json"]["gstin"][:2] == "33"
     assert files["profile.json"]["preferred_language"] == "ta-IN"
-    assert files["scenario.json"]["today"] == "2026-11-26" and files["scenario.json"]["real"] is False
+    assert files["scenario.json"]["today"] == "2026-11-19" and files["scenario.json"]["real"] is False
 
 
 def test_same_spec_same_files():
