@@ -5,6 +5,12 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Changed
+- **Motion only where state changes.** One set of motion tokens (`--ease-out`, `--dur-quick/base/slow/exit`) in
+  `index.css` drives every transition. Removed: the pulsing badge, the glow ring, the demo guide's endless pulse (it
+  pulses twice, then stays outlined) and staggered entry on page wrappers (only the Today queue keeps it, 30 ms
+  apart). Dialogs, the Ask panel and the More menu now ease in from where they open and leave faster. One
+  reduced-motion block at the end of the stylesheet switches every animation and transition off. The page background
+  is a neutral `#F6F7F9`.
 - **Ask works during real work.** It opens with questions for the page on screen (a case page leads with *What is
   happening with {that case}?*), says whose month it is (*Ask about {client}, {MM-YYYY}*), and starts clean when you
   switch client. A failed question keeps its words and shows *Retry*; only the newest answer counts and is announced.

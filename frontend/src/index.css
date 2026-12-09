@@ -6,6 +6,13 @@
 
 /* ─── Tailwind v4 CSS-first theme tokens ────────────────────── */
 @theme {
+  /* Motion: every transition and animation below uses these. Short, ease-out, and only where state changes. */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-quick: 150ms;
+  --dur-base: 200ms;
+  --dur-slow: 250ms;
+  --dur-exit: 160ms;
   /* Accent — brand blue scale, interpolated (HSL, consistent hue ~194-206°)
      through 4 fixed brand anchors so the full 50-950 ramp stays smooth:
        300 = Sky Blue (Light) #81C3D7
@@ -87,9 +94,8 @@
 
 /* ─── Base ──────────────────────────────────────────────────── */
 body {
-  /* Warm alabaster-tinted off-white instead of a cool slate off-white —
-     ties the neutral canvas into the same palette as the blue accent. */
-  background-color: #F7F8F5;
+  /* A neutral off-white: the blue accent and status colours carry the colour. */
+  background-color: #F6F7F9;
   color: #1F2937;
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
@@ -148,11 +154,11 @@ body {
   border: 1px solid #e2e8f0;
   box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.03), 0 1px 2px -1px rgba(15, 23, 42, 0.03);
   border-radius: 16px;
-  transition: box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease;
+  transition: box-shadow var(--dur-base) var(--ease-out), border-color var(--dur-base) var(--ease-out);
 }
 
 .card-hover {
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: all var(--dur-base) var(--ease-out);
 }
 .card-hover:hover {
   box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.06), 0 8px 10px -6px rgba(15, 23, 42, 0.04);
@@ -176,7 +182,7 @@ body {
 }
 
 .glass-hover { 
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1); 
+  transition: all var(--dur-base) var(--ease-out); 
 }
 .glass-hover:hover {
   background: #ffffff;
@@ -203,7 +209,7 @@ body {
   line-height: 1.55;
   color: #0f172a;
   font-family: var(--font-sans);
-  transition: all 0.18s ease;
+  transition: all var(--dur-base) var(--ease-out);
   box-shadow: 0 1px 2px 0 rgba(15, 23, 42, 0.03);
 }
 
@@ -281,7 +287,7 @@ select.form-input-base {
   to   { opacity: 1; transform: translateY(0); }
 }
 .animate-fade-in-up {
-  animation: fade-in-up 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: fade-in-up var(--dur-slow) var(--ease-out) forwards;
 }
 /* a number that just changed: a short lift so the eye catches it */
 @keyframes pop {
@@ -289,7 +295,7 @@ select.form-input-base {
   60% { transform: scale(1.06); opacity: 1; }
   100% { transform: scale(1); }
 }
-.animate-pop { display: inline-block; animation: pop 0.36s cubic-bezier(0.16, 1, 0.3, 1); }
+.animate-pop { display: inline-block; animation: pop var(--dur-slow) var(--ease-out); }
 /* loading placeholder: the shape of what is coming, with a slow sheen */
 .skeleton {
   border-radius: 6px;
@@ -298,39 +304,18 @@ select.form-input-base {
   animation: sheen 1.4s linear infinite;
 }
 @keyframes sheen { from { background-position: 200% 0; } to { background-position: -200% 0; } }
-/* a group (tiles, cards, chart rows) arrives one after another, 40ms apart: the eye reads it in order */
-.stagger > * { animation: fade-in-up 0.32s cubic-bezier(0.16, 1, 0.3, 1) both; }
-.stagger > :nth-child(2) { animation-delay: 40ms; }
-.stagger > :nth-child(3) { animation-delay: 80ms; }
-.stagger > :nth-child(4) { animation-delay: 120ms; }
-.stagger > :nth-child(5) { animation-delay: 160ms; }
-.stagger > :nth-child(6) { animation-delay: 200ms; }
-.stagger > :nth-child(n+7) { animation-delay: 240ms; }
+/* a list that changes after a filter arrives one after another, 30ms apart (capped at 150ms) */
+.stagger > * { animation: fade-in-up var(--dur-slow) var(--ease-out) both; }
+.stagger > :nth-child(2) { animation-delay: 30ms; }
+.stagger > :nth-child(3) { animation-delay: 60ms; }
+.stagger > :nth-child(4) { animation-delay: 90ms; }
+.stagger > :nth-child(5) { animation-delay: 120ms; }
+.stagger > :nth-child(n+6) { animation-delay: 150ms; }
 /* a chart bar grows from zero to its count, so the size reads as an amount */
-.bar-grow { transform-box: fill-box; transform-origin: left center; animation: score-bar-in 0.7s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.bar-grow { transform-box: fill-box; transform-origin: left center; animation: score-bar-in 0.6s var(--ease-out) both; }
 /* table rows: a quiet tint under the pointer, so the eye keeps its line across wide tables */
-tbody tr { transition: background-color 120ms ease-out; }
+tbody tr { transition: background-color var(--dur-quick) var(--ease-out); }
 tbody tr:hover { background-color: rgba(47, 102, 144, 0.045); }
-@media (prefers-reduced-motion: reduce) {
-  .animate-fade-in-up, .animate-pop, .skeleton, .stagger > *, .bar-grow { animation: none; }
-}
-
-@keyframes soft-pulse {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50%       { opacity: 0.6; transform: scale(0.96); }
-}
-.animate-soft-pulse {
-  animation: soft-pulse 2.2s ease-in-out infinite;
-}
-
-@keyframes pulse-glow {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(58, 124, 165, 0.4); }
-  50%      { box-shadow: 0 0 0 8px rgba(58, 124, 165, 0); }
-}
-.animate-pulse-glow {
-  animation: pulse-glow 2.5s infinite;
-}
-
 /* ─── Primary button ────────────────────────────────────────── */
 .btn-primary {
   display: inline-flex;
@@ -345,7 +330,7 @@ tbody tr:hover { background-color: rgba(47, 102, 144, 0.045); }
   border-radius: 12px;
   border: none;
   cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: all var(--dur-base) var(--ease-out);
   box-shadow: 0 2px 10px rgba(58, 124, 165, 0.28);
 }
 .btn-primary:hover {
@@ -378,7 +363,7 @@ tbody tr:hover { background-color: rgba(47, 102, 144, 0.045); }
   border-radius: 12px;
   border: 1.5px solid #e2e8f0;
   cursor: pointer;
-  transition: all 0.18s ease;
+  transition: all var(--dur-base) var(--ease-out);
   box-shadow: 0 1px 2px 0 rgba(15, 23, 42, 0.03);
 }
 .btn-secondary:hover {
@@ -402,7 +387,7 @@ tbody tr:hover { background-color: rgba(47, 102, 144, 0.045); }
   border-radius: 12px;
   border: none;
   cursor: pointer;
-  transition: all 0.18s ease;
+  transition: all var(--dur-base) var(--ease-out);
   box-shadow: 0 2px 10px rgba(220, 38, 38, 0.22);
 }
 .btn-danger:hover {
@@ -431,7 +416,7 @@ tbody tr:hover { background-color: rgba(47, 102, 144, 0.045); }
   border-radius: 12px;
   border: 1.5px solid transparent;
   cursor: pointer;
-  transition: all 0.18s ease;
+  transition: all var(--dur-base) var(--ease-out);
 }
 .btn-ghost:hover {
   background: #f1f5f9;
@@ -452,7 +437,7 @@ tbody tr:hover { background-color: rgba(47, 102, 144, 0.045); }
   border-radius: 12px;
   border: 1.5px solid #81C3D7;
   cursor: pointer;
-  transition: all 0.18s ease;
+  transition: all var(--dur-base) var(--ease-out);
 }
 .btn-outline:hover {
   background: #F6F8F9;
@@ -502,18 +487,16 @@ button:focus-visible, [role="tab"]:focus-visible, label:has(> input.sr-only:focu
 }
 button {
   transition-property: color, background-color, border-color, transform;
-  transition-duration: 150ms;
-  transition-timing-function: ease-out;
+  transition-duration: var(--dur-quick);
+  transition-timing-function: var(--ease-out);
 }
 button:active:not(:disabled) { transform: scale(0.97); }
-@media (prefers-reduced-motion: reduce) { button:active:not(:disabled) { transform: none; } }
 table { font-variant-numeric: tabular-nums; }
 
 /* ─── Demo guide: the button the presenter presses next ───── */
 [data-guide]::before { content: 'Do this: '; font-weight: 700; }
-[data-guide] { outline: 3px solid #f59e0b; outline-offset: 3px; animation: guide-pulse 1.4s ease-in-out infinite; }
+[data-guide] { outline: 3px solid #f59e0b; outline-offset: 3px; animation: guide-pulse 1.4s var(--ease-in-out) 2; }  /* twice, then a steady outline */
 @keyframes guide-pulse { 50% { outline-color: #fcd34d; } }
-@media (prefers-reduced-motion: reduce) { [data-guide] { animation: none; } }
 
 /* Every Indian script in Noto Sans; Devanagari needs more line height. Figures line up in tables. */
 :lang(hi), :lang(mr), :lang(bn), :lang(ta), :lang(te), :lang(kn), :lang(ml), :lang(gu), :lang(pa), :lang(or) {
@@ -523,3 +506,31 @@ table { font-variant-numeric: tabular-nums; }
 }
 :lang(hi), :lang(mr) { line-height: 1.8; }
 table { font-variant-numeric: tabular-nums; }
+
+/* ─── Dialogs and popovers enter from their trigger and leave quicker ───── */
+dialog, [popover] {
+  opacity: 1; transform: none;
+  transition: opacity var(--dur-exit) var(--ease-out), transform var(--dur-exit) var(--ease-out),
+    display var(--dur-exit) allow-discrete, overlay var(--dur-exit) allow-discrete;
+}
+dialog:not([open]), [popover]:not(:popover-open) { opacity: 0; transform: scale(0.95); }
+dialog[open], [popover]:popover-open { transition-duration: var(--dur-base); }
+@starting-style {
+  dialog[open], [popover]:popover-open { opacity: 0; transform: scale(0.95); }
+}
+[popover] { transform-origin: top left; }         /* the More menu opens from its button */
+dialog[aria-labelledby="ask-title"] { transform-origin: right center; }
+dialog[aria-labelledby="ask-title"]:not([open]) { transform: translateX(16px); }  /* the Ask panel slides in from the right */
+@starting-style { dialog[aria-labelledby="ask-title"][open] { transform: translateX(16px); } }
+dialog::backdrop { transition: opacity var(--dur-base) var(--ease-out); }
+
+/* ─── Reduced motion: last in the file, so nothing above can override it ───── */
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important; animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important; scroll-behavior: auto !important;
+  }
+  button:active:not(:disabled) { transform: none; }
+  .animate-fade-in-up, .animate-pop, .skeleton, .stagger > *, .bar-grow { animation: none; }
+  dialog:not([open]), [popover]:not(:popover-open) { transform: none; }
+}

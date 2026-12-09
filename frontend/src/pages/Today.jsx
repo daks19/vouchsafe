@@ -124,14 +124,14 @@ export default function Today({ demo }) {
             </p>
           </div>
         )}
-        <div className="stagger grid grid-cols-2 gap-3 md:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           <StatTile value={t?.needs_you ?? '–'} label="Needs you" tone="warning" strong {...tile('you')} />
           <StatTile value={t?.due_this_week ?? '–'} label="Due this week" tone="danger" {...tile('week')} />
           <StatTile value={t?.waiting_shop ?? '–'} label="Waiting on shop" tone="accent" {...tile('shop')} />
           <StatTile value={t?.waiting_supplier ?? '–'} label="Waiting on supplier" tone="neutral" {...tile('supplier')} />
         </div>
 
-        <div className="stagger grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
           <section className="card self-start overflow-hidden" aria-labelledby="queue-h">
             <h2 id="queue-h" className="border-b border-gray-100 px-5 py-3 text-base font-bold text-gray-900">
               {f.title} <span className="font-normal text-gray-600">({items.length})</span>
