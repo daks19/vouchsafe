@@ -18,7 +18,7 @@ export function useHash() {
   return hash;
 }
 export function caseFromHash() {
-  const m = window.location.hash.match(/^#case\/(\d+)\/(.*)$/);
+  const m = window.location.hash.match(/^#case\/(\d+)\/([^?]*)/);
   return m && { client: Number(m[1]), case: safeDecode(m[2]) || null };
 }
 

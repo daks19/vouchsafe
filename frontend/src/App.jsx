@@ -7,7 +7,7 @@ import { AddClient, ClientFiles } from './components/ClientSetup';
 import People from './components/People';
 import ClientList from './components/ClientList';
 import Readiness from './components/Readiness';
-import CaseQueue from './components/CaseQueue';
+import CaseQueue, { GROUPS } from './components/CaseQueue';
 import StatTile from './components/ui/StatTile';
 import CaseDetail from './components/CaseDetail';
 import DemoControls from './components/DemoControls';
@@ -20,7 +20,7 @@ import { caseFromHash, useHash } from './pages/Today';
 import Shell from './components/Shell';
 import PageHeader from './components/ui/PageHeader';
 import { PAGES } from './pages';
-import { routeFor } from './route';
+import { routeFor, setHashParam, splitHash } from './route';
 
 const POLL_MS = 2000;
 
@@ -36,7 +36,10 @@ function Workspace({ account }) {
   const [busy, setBusy] = useState(false);
   const [guide, setGuide] = useState(null);  // the demo guide's step, or null when closed
   const [proof, setProof] = useState(false);
-  const [group, setGroup] = useState('all');  // the case list's filter; the tiles set it too
+  const showParam = () => { const g = splitHash(window.location.hash).params.get('show'); return GROUPS[g] ? g : null; };
+  const [group, setGroupState] = useState(() => showParam() ?? 'all');  // the case list's filter; the tiles set it too
+  // the filter is kept in the address of the cases page (#cases?show=you), so Back from a case returns to it
+  const setGroup = (g) => { setGroupState(g); if (splitHash(window.location.hash).path === 'cases') setHashParam('show', g, 'all'); };
   const [headerH, setHeaderH] = useState(0);  // the sticky header's height: the case panel sticks just below it
   const watching = useRef(null);
   const header = useCallback((el) => {  // measured as soon as the header is in the page, and again when it wraps
@@ -47,9 +50,15 @@ function Workspace({ account }) {
     watching.current.observe(el);
   }, []);
   // a chosen case gets its own address, so it opens as a tab and Back returns to the last one
-  const select = (id) => { if (id) window.location.hash = caseHref(id); else setSelectedId(null); };
+  const select = (id) => {
+    if (id) { window.location.hash = caseHref(id); if (window.innerWidth < 900) window.scrollTo(0, 0); } else setSelectedId(null);
+  };
   const hash = useHash();
-  useEffect(() => { const c = caseFromHash()?.case; if (c) setSelectedId(c); }, [hash]);
+  useEffect(() => {
+    const c = caseFromHash()?.case;
+    if (c) setSelectedId(c);
+    else if (splitHash(window.location.hash).path === 'cases') { setSelectedId(null); setDetail(null); const g = showParam(); if (g) setGroupState(g); }
+  }, [hash]);  // eslint-disable-line react-hooks/exhaustive-deps
   const tile = (g) => ({ pressed: group === g, onClick: () => setGroup(group === g ? 'all' : g) });
 
   const refresh = useCallback(async () => {
@@ -155,10 +164,10 @@ function Workspace({ account }) {
           )}
         </div>
       </header>
-      <div className="px-6 pt-5"><PageHeader title="Cases" sub="Each case is a bill where the shop's books and the GST portal don't agree." /></div>
+      <div className={`px-6 pt-5 ${selectedId && guide === null ? 'max-[899px]:hidden' : ''}`}><PageHeader title="Cases" sub="Each case is a bill where the shop's books and the GST portal don't agree." /></div>
       <main className={`p-6 grid gap-5 grid-cols-1 animate-fade-in-up min-[900px]:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] ${demo ? 'min-[1440px]:grid-cols-[224px_minmax(0,1.2fr)_minmax(0,1fr)]' : ''}`}>
         {demo && <div className="hidden min-[1440px]:block"><ClientList clients={clients} /></div>}
-        <section className="space-y-5" aria-label="Cases">
+        <section className={`space-y-5 ${selectedId && guide === null ? 'max-[899px]:hidden' : ''}`} aria-label="Cases">
           <Readiness resolved={data?.readiness.resolved ?? 0} total={data?.readiness.total ?? 0} loading={!data}>
           <div className="grid grid-cols-4 gap-3">
             <StatTile value={cases.length - count('resolved', 'declined')} label="Open" tone="neutral" {...tile('open')} />
@@ -168,15 +177,23 @@ function Workspace({ account }) {
           </div>
           </Readiness>
           <CaseQueue cases={cases} atStake={data?.at_stake} parts={data?.at_stake_parts} selectedId={selectedId} onSelect={select} loading={!data} group={group} onGroup={setGroup} />
-          <NotChased rows={data?.not_chased} />
           <BillUpload busy={busy} act={act} onOpen={select} />
           <ReadBack busy={busy} act={act} demo={demo} />
-          <ImsList busy={busy} act={act} />
-          <CostsAndJobs busy={busy} act={act} />
+          <details open={guide !== null || undefined} className="card group">  {/* the demo guide points at buttons in here */}
+            <summary className="min-h-11 cursor-pointer select-none px-5 py-3 text-sm font-semibold text-gray-800">More for this client: bills not chased, IMS list, costs</summary>
+            <div className="space-y-5 px-1 pb-3">
+              <NotChased rows={data?.not_chased} />
+              <ImsList busy={busy} act={act} />
+              <CostsAndJobs busy={busy} act={act} />
+            </div>
+          </details>
         </section>
         <section style={guide === null ? { '--stick': `${headerH + 16}px` } : undefined}
-                 className={`card p-5 space-y-5 self-start min-[900px]:sticky min-[900px]:overflow-y-auto ${guide === null ? 'min-[900px]:top-[var(--stick)] min-[900px]:max-h-[calc(100vh-var(--stick)-1rem)]'
+                 className={`card p-5 space-y-5 self-start min-[900px]:sticky min-[900px]:overflow-y-auto ${!selectedId && guide === null ? 'max-[899px]:hidden' : ''} ${guide === null ? 'min-[900px]:top-[var(--stick)] min-[900px]:max-h-[calc(100vh-var(--stick)-1rem)]'
           : 'min-[900px]:top-28 min-[900px]:max-h-[calc(100vh-8rem)]' /* below the demo guide strip */}`} aria-label="Case detail">
+          {selectedId && guide === null && (
+            <a href={`#cases${group === 'all' ? '' : `?show=${group}`}`} className="no-print -mb-2 inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-accent-700 underline min-[900px]:hidden">← Back to the cases</a>
+          )}
           {detail
             ? <CaseDetail key={detail.case_id} detail={detail} busy={busy} channel={data?.channel} demo={demo}
                           onApprove={(approve, sha256, more) => on('approve')({ approve, sha256, ...more })}
