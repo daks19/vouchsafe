@@ -499,22 +499,21 @@ function BillInbox() {
     await uploadBill(new File([await r.blob()], `${name}.png`, { type: 'image/png' }));
   };
   const sample = (name) => act(() => read(name));
+  const reviewed = data?.bills.find((b) => b.photo_id);
   return (
     <Page title="Bill inbox" sub="Every bill photo from the shop, and what came of it. Unclear fields stay blank." error={error} retry={load}>
       <BillUpload busy={busy} act={act} onOpen={() => {}} />
       {data?.samples?.length > 0 && (
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Try a sample bill">
-          <span className="text-sm text-gray-700">No photo to hand? Try a sample (fictional):</span>
+          <span className="text-sm text-gray-700">No photo to hand? Add a sample bill to this client (fictional):</span>
           {data.samples.map((x) => (
             <button key={x.name} type="button" disabled={busy} onClick={() => sample(x.name)}
                     className="min-h-8 rounded-full border border-gray-400 px-3 text-sm text-gray-800 hover:bg-gray-50 disabled:opacity-50">{x.label}</button>
           ))}
-          <button type="button" disabled={busy} onClick={() => act(async () => {
-            const latest = data.bills.find((b) => b.photo_id);
-            if (!latest) await read('chamundi_matches_2b');
-            const id = latest?.photo_id ?? (await call('/api/bills')).bills.find((b) => b.photo_id)?.photo_id;
-            if (id) window.location.hash = `#bill/${encodeURIComponent(id)}`;
-          })} className="min-h-8 rounded-full border border-gray-400 px-3 text-sm text-gray-800 hover:bg-gray-50 disabled:opacity-50">A bill already reviewed</button>
+          {reviewed && (  // only opens a bill: looking never adds one
+            <a href={`#bill/${encodeURIComponent(reviewed.photo_id)}`}
+               className="inline-flex min-h-8 items-center rounded-full border border-gray-400 px-3 text-sm text-gray-800 hover:bg-gray-50">Open a bill already reviewed</a>
+          )}
         </div>
       )}
       <DataTable name="bill-inbox" loading={loading} rows={data?.bills ?? []} empty="No bill photos yet. Add a photo or try a sample above."
@@ -618,7 +617,10 @@ export function Audit() {
                   className={`min-h-8 rounded-full border px-3 text-sm font-semibold ${who === w ? 'border-accent-600 bg-accent-600 text-white' : 'border-gray-400 bg-white text-gray-800'}`}>{w}</button>
         ))}
       </div>
-      <DataTable name="audit" loading={loading} rows={rows} empty="Nothing recorded yet." columns={[
+      <DataTable name="audit" loading={loading} rows={rows}
+                 empty={who === 'All' ? 'Nothing recorded yet.' : <>No events by {who} for this client this month.
+                   <button type="button" onClick={() => setWho('All')} className="font-semibold text-accent-700 underline">Clear the filter</button></>}
+                 columns={[
         col('at', 'When', undefined, { render: (r) => when(r.at) }), col('who', 'Who', whoOf), col('kind', 'Action', (r) => historyLine(r) ?? r.summary),
         col('invoice', 'Invoice', invoiceOf, { render: (r) => (r.case_id ? <a className="font-semibold text-accent-700 underline" href={caseHref(r.case_id)}>{invoiceOf(r) || r.case_id}</a> : '') }),
         col('summary', 'Reason', (r) => r.summary),
@@ -654,7 +656,7 @@ export function Impact() {
   const [byHand, setByHand] = useState('20');
   const [withUs, setWithUs] = useState('5');
   const n = cases === '' ? data?.cases ?? 0 : Number(cases);
-  const saved = Math.max(0, n * (Number(byHand) - Number(withUs))) / 60;
+  const minutes = n * (Number(byHand) - Number(withUs));  // negative when Vouchsafe would take longer: shown, not hidden
   return (
     <Page title="Impact" sub="What Vouchsafe did for this month, counted from the cases. Each figure says how it was counted." error={error} retry={load}>
       {loading && <p className="text-sm text-gray-600">Loading…</p>}
@@ -688,8 +690,10 @@ export function Impact() {
               <Assume label="Minutes per case with Vouchsafe" value={withUs} set={setWithUs} />
             </div>
             <p className="text-sm text-gray-900" aria-live="polite">
-              <span className="font-display text-2xl font-bold tabular-nums">{saved.toFixed(1)} hours</span> saved a month
-              <span className="text-gray-600"> = {n} cases × ({byHand || 0} − {withUs || 0}) minutes ÷ 60</span>
+              {minutes >= 0
+                ? <><span className="font-display text-2xl font-bold tabular-nums">{(minutes / 60).toFixed(1)} hours</span> saved a month</>
+                : <><span className="font-display text-2xl font-bold tabular-nums">{-minutes} minutes</span> more a month, under these numbers</>}
+              <span className="text-gray-600"> = {n} cases × ({byHand || 0} − {withUs || 0}) minutes{minutes >= 0 && " ÷ 60"}</span>
             </p>
           </section>
         </>

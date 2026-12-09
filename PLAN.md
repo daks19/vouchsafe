@@ -130,6 +130,14 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-10 (click-through fixes) · Dakshan
+
+- Fixed four issues found clicking through the demo, each confirmed in the code first (bill-inbox example that
+  wrote data, Impact hiding a loss, Audit empty filter, raw reply label on Today).
+- **Not done from the same pass:** Ask's at-stake table missing the portal-only line (#3, unchecked); E-way naming its
+  three checks and a sample trip (#9); a landing "Follow this invoice" button (#10); samples tied to their own shop
+  and failed reads keeping the filename (#2); per-event attribution in the case history (#8).
+
 ### 2026-12-10 (TDS page) · Dakshan
 
 - Theme 3.1 names TDS in its first line and the app showed none. New *TDS* page under Tools runs the two TDS rule
