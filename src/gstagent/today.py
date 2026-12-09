@@ -58,7 +58,8 @@ def item(client: dict, v: dict, status: str) -> dict:
             "status": status, "waits_on": portfolio.WAITING_ON.get(status, "you"),
             "supplier": f.get("supplier"), "invoice_no": f.get("invoice_no"),
             "amount": str(money) if money is not None else None, "amount_label": label, "amount_text": rupees(money) if money is not None else None,
-            "reason": reason(v, status), "days_left": client["days_left"], "link": link(cid, v["case_id"])}
+            "reason": reason(v, status), "days_left": client["days_left"], "link": link(cid, v["case_id"]),
+            "language": client.get("language")}
 
 
 def replies(client: dict, v: dict, voice: list[str]) -> list[dict]:

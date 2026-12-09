@@ -83,7 +83,7 @@ def approve_first(c: TestClient, client_id: int) -> str:
 
 def test_start_gives_a_practice_of_15(tmp_path):
     c = TestClient(practice_app(tmp_path))
-    assert c.get("/api/mode").json() == {"mode": "real", "sample": True, "signup_code": False}
+    assert c.get("/api/mode").json() == {"mode": "real", "sample": True, "signup_code": False, "lang": None}
     assert c.get("/api/me").status_code == 401
     assert c.post("/api/demo/start").status_code == 200
     names = list(ids(c))
@@ -106,6 +106,8 @@ def test_every_client_opens_and_today_spans_the_practice(tmp_path):
     today = c.get("/api/today").json()
     assert today["today"] == "2026-11-26"
     assert len({x["client"] for x in today["needs_you"]}) >= 3
+    languages = {x["client"]: x["language"] for x in today["needs_you"]}  # the guide sends W1 to the phone-holder's language
+    assert languages["Kaveri Textiles"] == "ta-IN" and languages["Sri Lakshmi Agro Traders"] == "kn-IN"
     rows = c.get("/api/portfolio").json()["clients"]
     assert len(rows) == 15 and all(r["cases"] and r["link"] for r in rows)
 
@@ -220,6 +222,14 @@ def test_one_address_gets_ten_practices_a_day(tmp_path):
     assert TestClient(app).post("/api/demo/start").status_code == 429
 
 
+def test_mode_names_the_stage_language(tmp_path):
+    app = make_real_app(tmp_path, functools.partial(make_app), practice=PRACTICE, sample_lang="hi-IN")
+    c = visitor(app)
+    assert c.get("/api/mode").json()["lang"] == "hi-IN"
+    sample = next(x for x in c.get("/api/today").json()["needs_you"] if x["client"] == "Sri Lakshmi Agro Traders")
+    assert sample["language"] == "hi-IN"  # the sample shop is served in the stage's language
+
+
 def test_stage_reply_reaches_the_latest_asked_case(tmp_path, monkeypatch):
     """On stage the phone is the one demo chat: a reply goes to the case whose question went out last."""
     from gstagent.agent import demo as agent_demo
@@ -243,3 +253,39 @@ def test_stage_reply_reaches_the_latest_asked_case(tmp_path, monkeypatch):
     app.on_message(text("demo-chat", "never ordered"))
     assert case_rows(c, godavari)[second] != "waiting_reply"
     assert case_rows(c, kaveri)[first] == "waiting_reply"
+
+
+def test_every_practice_text_is_recorded():
+    """The demo is offline: every message any practice case can send has a recorded translation, in every language
+    the sample shop can be served in (the demo's --lang)."""
+    from gstagent.agent import demo as agent_demo
+    from gstagent.language import LANGUAGES
+
+    missing = []
+
+    def recorded_only(text, lang):
+        try:
+            return agent_demo.offline_translate(text, lang)
+        except Exception:
+            missing.append((lang, text[:80]))
+            raise
+
+    practice.walk(recorded_only, [l for l in LANGUAGES if l != "en-IN"])
+    assert not missing, f"{len(missing)} texts without a recording: uv run python -m gstagent.practice --record"
+
+
+def test_landing_phone_shows_a_client_per_language(tmp_path):
+    """The landing page's phone: each language's tab shows a real first question from a client served in it."""
+    from gstagent.language import LANGUAGES
+
+    app = practice_app(tmp_path)
+    c = visitor(app)
+    got = c.get("/api/demo/samples").json()
+    assert [s["lang"] for s in got] == list(LANGUAGES)
+    names = {s["trade_name"] for s in json.loads((data.DEFAULT_DIR / "practice.json").read_text())}
+    english = got[0]["text"]
+    for s in got:
+        assert s["client"] in names and "invoice" in english and s["reply"]
+        if s["lang"] != "en-IN":
+            assert s["text"] != english and "Did this order arrive" not in s["text"], s["lang"]
+    assert len({s["client"] for s in got}) == len(got)  # a different client for each language, English too

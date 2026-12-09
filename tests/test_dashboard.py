@@ -495,13 +495,6 @@ def test_stake_is_none_without_a_figure():
     assert dashboard.stake("W2", {"at_risk": "0"}) is None
 
 
-def test_the_landing_page_links_a_case_that_exists():
-    from fastapi.testclient import TestClient
-    from gstagent import dashboard
-    ids = [c["case_id"] for c in TestClient(dashboard.make_app()).get("/api/cases").json()["cases"]]
-    assert "W1:29CHCFC7955B1Z0|CP/7781" in ids  # FIRST_CASE in frontend/src/components/Landing.jsx
-
-
 def test_the_ims_row_of_a_case_carries_its_advice_and_latest_reply(client):
     row = next(r for r in client.get("/api/ims").json()["rows"] if r["key"] == W1[3:])
     assert row["case_id"] == W1 and row["last_reply"] is None
