@@ -4,6 +4,7 @@ import { call, caseHref, clientOnScreen, getMode, getPortfolio, getReadback, pos
 import { Check, Clock, Minus, Scale, Store, Truck } from 'lucide-react';
 import BillUpload from '../components/BillUpload';
 import People from '../components/People';
+import Team from '../components/Team';
 import DataTable from '../components/table/DataTable';
 import SidePanel from '../components/SidePanel';
 import RuleForm from '../components/RuleForm';
@@ -937,6 +938,7 @@ export function Settings({ demo }) {
           )}
         </div>
       )}
+      {data && (data.role === 'ca' || demo) && <Team sample={demo} />}
       {data && !demo && <People as="section" client={{ id: clientOnScreen(), name: b.trade_name }} />}
     </Page>
   );
