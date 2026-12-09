@@ -106,6 +106,9 @@ function Workspace({ account }) {
   const on = (action) => (body) => act(async () => (await caseAction(selectedId, action, body))?.timeline?.at(-1)?.summary ?? 'Done.');
 
   const cases = data?.cases ?? [];
+  // the next case waiting on the CA or owner, other than the one on screen (the queue's own order)
+  const mine = cases.find((c) => c.case_id !== selectedId && ['waiting_approval', 'waiting_ca', 'needs_retry'].includes(c.status));
+  const nextHref = mine ? caseHref(mine.case_id) : null;
   const client = clients.find((c) => c.active);
   const count = (...s) => cases.filter((c) => s.includes(c.status)).length;
 
@@ -198,7 +201,8 @@ function Workspace({ account }) {
             ? <CaseDetail key={detail.case_id} detail={detail} busy={busy} channel={data?.channel} demo={demo}
                           onApprove={(approve, sha256, more) => on('approve')({ approve, sha256, ...more })}
                           onAskOwner={() => act(async () => { await caseAction(selectedId, 'ask-owner'); return "Sent to the owner's phone: they tap Send or Don't send."; })}
-                          onDecide={on('decide')} onRetry={() => on('retry')()} onCheck={() => on('check')({ run: data?.run })} />
+                          onDecide={on('decide')} onRetry={() => on('retry')()} onCheck={() => on('check')({ run: data?.run })}
+                          nextHref={nextHref} />
             : <div className="flex flex-col items-center gap-3 py-10 text-center text-gray-500">
                 <span aria-hidden="true" className="grid h-12 w-12 place-items-center rounded-full bg-accent-100 text-accent-700"><MousePointerClick className="w-6 h-6" /></span>
                 <p className="text-base font-medium">Select a case to see what it is waiting for.</p>
