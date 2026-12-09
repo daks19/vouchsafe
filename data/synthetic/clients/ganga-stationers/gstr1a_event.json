@@ -1,0 +1,24 @@
+{
+  "ctin": "09HDXPG8668O1Z0",
+  "trdnm": "Ghazipur Transport",
+  "records": [
+    {
+      "ctin": "09HDXPG8668O1Z0",
+      "trdnm": "Ghazipur Transport",
+      "doc_type": "INV",
+      "inum": "GT/2810",
+      "dt": "2026-10-17",
+      "txval": "46600",
+      "igst": "0",
+      "cgst": "4194.00",
+      "sgst": "4194.00",
+      "pos": "09",
+      "rev": "N",
+      "itcavl": "Y",
+      "rsn": "",
+      "supfildt": "2026-11-18",
+      "supprd": "102026",
+      "val": "54988.00"
+    }
+  ]
+}

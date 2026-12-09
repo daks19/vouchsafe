@@ -1,0 +1,83 @@
+[
+  {
+    "gstin": "07DKNPO5122V1Z6",
+    "name": "Okhla Scrap Traders",
+    "state_code": "07",
+    "default_rate": 18,
+    "phone": "+91 90000 20077",
+    "language": "hi-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "07IRAFL6798O1ZA",
+    "name": "Lohe Wali Gali Carriers",
+    "state_code": "07",
+    "default_rate": 18,
+    "phone": "+91 90000 20079",
+    "language": "hi-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "07CSEFM2178Z1Z5",
+    "name": "Mundka Pipes",
+    "state_code": "07",
+    "default_rate": 18,
+    "phone": "+91 90000 20075",
+    "language": "hi-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "07ZWXFN1288A1Z4",
+    "name": "Narela Wire Products",
+    "state_code": "07",
+    "default_rate": 18,
+    "phone": "+91 90000 20076",
+    "language": "hi-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "29ZAJFD4510K1ZN",
+    "name": "Dharwad Pharma Distributors",
+    "state_code": "29",
+    "default_rate": 5,
+    "phone": "+91 90000 20006",
+    "language": "kn-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "07PCHCW6638P1ZX",
+    "name": "Wazirpur Steel Rolling",
+    "state_code": "07",
+    "default_rate": 18,
+    "phone": "+91 90000 20074",
+    "language": "hi-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "37OJMPG2377S1ZY",
+    "name": "Godavari Gunny Bags",
+    "state_code": "37",
+    "default_rate": 5,
+    "phone": "+91 90000 20019",
+    "language": "te-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "07VWAPB6712Q1ZU",
+    "name": "Bawana Angles",
+    "state_code": "07",
+    "default_rate": 18,
+    "phone": "+91 90000 20078",
+    "language": "hi-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "07TVPFJ5836W1ZD",
+    "name": "Jhilmil Iron Merchants",
+    "state_code": "07",
+    "default_rate": 18,
+    "phone": "+91 90000 20080",
+    "language": "hi-IN",
+    "filing": "monthly"
+  }
+]

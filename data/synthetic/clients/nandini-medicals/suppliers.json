@@ -1,0 +1,74 @@
+[
+  {
+    "gstin": "29FLQPN8901I1ZB",
+    "name": "Navanagar Printers",
+    "state_code": "29",
+    "default_rate": 18,
+    "phone": "+91 90000 20011",
+    "language": "kn-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "29ZREFB3862H1ZP",
+    "name": "Belgaum Medical Agencies",
+    "state_code": "29",
+    "default_rate": 5,
+    "phone": "+91 90000 20009",
+    "language": "kn-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "29ZCZCG6383Y1ZV",
+    "name": "Gadag Glass Bottles",
+    "state_code": "29",
+    "default_rate": 18,
+    "phone": "+91 90000 20008",
+    "language": "kn-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "29VDPPH9001Y1ZU",
+    "name": "Hubli Surgicals",
+    "state_code": "29",
+    "default_rate": 18,
+    "phone": "+91 90000 20007",
+    "language": "kn-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "29ZAJFD4510K1ZN",
+    "name": "Dharwad Pharma Distributors",
+    "state_code": "29",
+    "default_rate": 5,
+    "phone": "+91 90000 20006",
+    "language": "kn-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "32BGCCK3391S1ZP",
+    "name": "Kochi Port Movers",
+    "state_code": "32",
+    "default_rate": 18,
+    "phone": "+91 90000 20043",
+    "language": "ml-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "29VNQFU8706U1ZE",
+    "name": "Unkal Cold Chain",
+    "state_code": "29",
+    "default_rate": 18,
+    "phone": "+91 90000 20010",
+    "language": "kn-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "21GKHPC6291A1ZM",
+    "name": "Choudwar Transport",
+    "state_code": "21",
+    "default_rate": 18,
+    "phone": "+91 90000 20055",
+    "language": "od-IN",
+    "filing": "monthly"
+  }
+]

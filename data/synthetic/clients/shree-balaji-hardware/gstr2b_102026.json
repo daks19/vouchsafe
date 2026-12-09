@@ -1,0 +1,265 @@
+{
+  "_simulated": "SIMULATED GSTR-2B for a fictional taxpayer. Not from the GST portal.",
+  "data": {
+    "gstin": "23WOXPR4520W1Z6",
+    "rtnprd": "102026",
+    "version": "1.0",
+    "gendt": "14-11-2026",
+    "docdata": {
+      "b2b": [
+        {
+          "ctin": "37BGTFE7453O1Z3",
+          "trdnm": "Eluru Machinery Spares",
+          "supfildt": "11-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "EMS/1301",
+              "typ": "R",
+              "dt": "02-10-2026",
+              "val": "72806.00",
+              "pos": "23",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "61700",
+              "igst": "11106.00",
+              "cgst": "0",
+              "sgst": "0",
+              "cess": "0"
+            },
+            {
+              "inum": "EMS/5706",
+              "typ": "R",
+              "dt": "07-10-2026",
+              "val": "12744.00",
+              "pos": "23",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "10800",
+              "igst": "1944.00",
+              "cgst": "0",
+              "sgst": "0",
+              "cess": "0"
+            },
+            {
+              "inum": "EMS/8907",
+              "typ": "R",
+              "dt": "17-10-2026",
+              "val": "86081.00",
+              "pos": "23",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "72950",
+              "igst": "13131.00",
+              "cgst": "0",
+              "sgst": "0",
+              "cess": "0"
+            },
+            {
+              "inum": "EMS/4710",
+              "typ": "R",
+              "dt": "02-10-2026",
+              "val": "65608.00",
+              "pos": "23",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "55600",
+              "igst": "10008.00",
+              "cgst": "0",
+              "sgst": "0",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "23FXSCP7765I1ZA",
+          "trdnm": "Pithampur Pipes",
+          "supfildt": "13-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "PP/2602",
+              "typ": "R",
+              "dt": "20-10-2026",
+              "val": "85904.00",
+              "pos": "23",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "72800",
+              "igst": "0",
+              "cgst": "6552.00",
+              "sgst": "6552.00",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "23LOFFN6480Y1Z5",
+          "trdnm": "Narmada Electric Stores",
+          "supfildt": "13-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "NES/6203",
+              "typ": "R",
+              "dt": "28-10-2026",
+              "val": "24485.00",
+              "pos": "23",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "20750",
+              "igst": "0",
+              "cgst": "1867.50",
+              "sgst": "1867.50",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "23NDGCM7291F1ZW",
+          "trdnm": "Malwa Steel Fasteners",
+          "supfildt": "11-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "MSF/9604",
+              "typ": "R",
+              "dt": "14-10-2026",
+              "val": "89680.00",
+              "pos": "23",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "76000",
+              "igst": "0",
+              "cgst": "6840.00",
+              "sgst": "6840.00",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "21BWWPP2778R1ZC",
+          "trdnm": "Puri Gunny Traders",
+          "supfildt": "13-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "PGT/8305",
+              "typ": "R",
+              "dt": "25-10-2026",
+              "val": "72765.00",
+              "pos": "23",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "69300",
+              "igst": "3465.00",
+              "cgst": "0",
+              "sgst": "0",
+              "cess": "0"
+            },
+            {
+              "inum": "PGT/4608",
+              "typ": "R",
+              "dt": "07-10-2026",
+              "val": "29032.50",
+              "pos": "23",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "27650",
+              "igst": "1382.50",
+              "cgst": "0",
+              "sgst": "0",
+              "cess": "0"
+            },
+            {
+              "inum": "PGT/7709",
+              "typ": "R",
+              "dt": "07-10-2026",
+              "val": "51502.50",
+              "pos": "23",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "49050",
+              "igst": "2452.50",
+              "cgst": "0",
+              "sgst": "0",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "23KWFPD9606L1Z7",
+          "trdnm": "Dewas Tools Agency",
+          "supfildt": "12-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "DTA/4212",
+              "typ": "R",
+              "dt": "04-10-2026",
+              "val": "64310.00",
+              "pos": "23",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "54500",
+              "igst": "0",
+              "cgst": "4905.00",
+              "sgst": "4905.00",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "23VIUPS5563G1Z5",
+          "trdnm": "Sanwer Bolt Traders",
+          "supfildt": "13-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "SBT/2213",
+              "typ": "R",
+              "dt": "27-10-2026",
+              "val": "44368.00",
+              "pos": "23",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "37600",
+              "igst": "0",
+              "cgst": "3384.00",
+              "sgst": "3384.00",
+              "cess": "0"
+            },
+            {
+              "inum": "SBT/2114",
+              "typ": "R",
+              "dt": "10-10-2026",
+              "val": "86848.00",
+              "pos": "23",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "73600",
+              "igst": "0",
+              "cgst": "6624.00",
+              "sgst": "6624.00",
+              "cess": "0"
+            }
+          ]
+        }
+      ],
+      "cdnr": []
+    }
+  }
+}

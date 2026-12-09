@@ -1,0 +1,204 @@
+{
+  "_simulated": "SIMULATED GSTR-2B for a fictional taxpayer. Not from the GST portal.",
+  "data": {
+    "gstin": "32HTSPT7967P1Z4",
+    "rtnprd": "102026",
+    "version": "1.0",
+    "gendt": "14-11-2026",
+    "docdata": {
+      "b2b": [
+        {
+          "ctin": "32MRTPA8169V1ZD",
+          "trdnm": "Aluva Drying Works",
+          "supfildt": "13-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "ADW/3401",
+              "typ": "R",
+              "dt": "06-10-2026",
+              "val": "40179.00",
+              "pos": "32",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "34050",
+              "igst": "0",
+              "cgst": "3064.50",
+              "sgst": "3064.50",
+              "cess": "0"
+            },
+            {
+              "inum": "ADW/1906",
+              "typ": "R",
+              "dt": "20-10-2026",
+              "val": "30798.00",
+              "pos": "32",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "26100",
+              "igst": "0",
+              "cgst": "2349.00",
+              "sgst": "2349.00",
+              "cess": "0"
+            },
+            {
+              "inum": "ADW/4808",
+              "typ": "R",
+              "dt": "06-10-2026",
+              "val": "49619.00",
+              "pos": "32",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "42050",
+              "igst": "0",
+              "cgst": "3784.50",
+              "sgst": "3784.50",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "03QRHPP4902P1Z2",
+          "trdnm": "Phagwara Bearings",
+          "supfildt": "11-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "PB/7802",
+              "typ": "R",
+              "dt": "05-10-2026",
+              "val": "20827.00",
+              "pos": "32",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "17650",
+              "igst": "3177.00",
+              "cgst": "0",
+              "sgst": "0",
+              "cess": "0"
+            },
+            {
+              "inum": "PB/6610",
+              "typ": "R",
+              "dt": "07-10-2026",
+              "val": "75933.00",
+              "pos": "32",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "64350",
+              "igst": "11583.00",
+              "cgst": "0",
+              "sgst": "0",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "32BGCCK3391S1ZP",
+          "trdnm": "Kochi Port Movers",
+          "supfildt": "11-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "KPM/1903",
+              "typ": "R",
+              "dt": "06-10-2026",
+              "val": "16048.00",
+              "pos": "32",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "13600",
+              "igst": "0",
+              "cgst": "1224.00",
+              "sgst": "1224.00",
+              "cess": "0"
+            },
+            {
+              "inum": "KPM/9711",
+              "typ": "R",
+              "dt": "10-10-2026",
+              "val": "35164.00",
+              "pos": "32",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "29800",
+              "igst": "0",
+              "cgst": "2682.00",
+              "sgst": "2682.00",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "32GHWFI6777O1ZQ",
+          "trdnm": "Idukki Cardamom Growers",
+          "supfildt": "12-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "ICG/2904",
+              "typ": "R",
+              "dt": "15-10-2026",
+              "val": "22260.00",
+              "pos": "32",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "21200",
+              "igst": "0",
+              "cgst": "530.00",
+              "sgst": "530.00",
+              "cess": "0"
+            },
+            {
+              "inum": "ICG/4807",
+              "typ": "R",
+              "dt": "25-10-2026",
+              "val": "33442.50",
+              "pos": "32",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "31850",
+              "igst": "0",
+              "cgst": "796.25",
+              "sgst": "796.25",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "32KITPE2087V1Z4",
+          "trdnm": "Ernakulam Jute Sacks",
+          "supfildt": "12-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "EJS/4405",
+              "typ": "R",
+              "dt": "14-10-2026",
+              "val": "28192.50",
+              "pos": "32",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "26850",
+              "igst": "0",
+              "cgst": "671.25",
+              "sgst": "671.25",
+              "cess": "0"
+            }
+          ]
+        }
+      ],
+      "cdnr": []
+    }
+  }
+}

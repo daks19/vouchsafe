@@ -1,0 +1,74 @@
+[
+  {
+    "gstin": "33NQTPN1789J1ZR",
+    "name": "Noyyal Transport",
+    "state_code": "33",
+    "default_rate": 18,
+    "phone": "+91 90000 20005",
+    "language": "ta-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "33WOQCB8002V1ZK",
+    "name": "Bhavani Yarn Mills",
+    "state_code": "33",
+    "default_rate": 5,
+    "phone": "+91 90000 20000",
+    "language": "ta-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "33IDQFK9964A1ZO",
+    "name": "Kongu Packing Materials",
+    "state_code": "33",
+    "default_rate": 18,
+    "phone": "+91 90000 20004",
+    "language": "ta-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "09ZSPCM1086C1ZN",
+    "name": "Mirzapur Board Mills",
+    "state_code": "09",
+    "default_rate": 18,
+    "phone": "+91 90000 20070",
+    "language": "hi-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "33FBKFE4621O1Z2",
+    "name": "Erode Dyeing Works",
+    "state_code": "33",
+    "default_rate": 18,
+    "phone": "+91 90000 20001",
+    "language": "ta-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "24BBRCN4549T1ZA",
+    "name": "Naroda Paper Mills",
+    "state_code": "24",
+    "default_rate": 18,
+    "phone": "+91 90000 20033",
+    "language": "gu-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "33QKCFT3006S1Z0",
+    "name": "Tiruppur Knit Traders",
+    "state_code": "33",
+    "default_rate": 5,
+    "phone": "+91 90000 20002",
+    "language": "ta-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "33CZXPS4061S1Z6",
+    "name": "Salem Cotton Agency",
+    "state_code": "33",
+    "default_rate": 5,
+    "phone": "+91 90000 20003",
+    "language": "ta-IN",
+    "filing": "monthly"
+  }
+]

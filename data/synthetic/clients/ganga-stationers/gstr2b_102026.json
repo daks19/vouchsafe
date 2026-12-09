@@ -1,0 +1,242 @@
+{
+  "_simulated": "SIMULATED GSTR-2B for a fictional taxpayer. Not from the GST portal.",
+  "data": {
+    "gstin": "09PVSPA5896W1ZM",
+    "rtnprd": "102026",
+    "version": "1.0",
+    "gendt": "14-11-2026",
+    "docdata": {
+      "b2b": [
+        {
+          "ctin": "09QTFPL9682O1Z7",
+          "trdnm": "Lanka Office Supplies",
+          "supfildt": "12-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "LOS/6901",
+              "typ": "R",
+              "dt": "09-10-2026",
+              "val": "57407.00",
+              "pos": "09",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "48650",
+              "igst": "0",
+              "cgst": "4378.50",
+              "sgst": "4378.50",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "37RNSCK7627J1ZJ",
+          "trdnm": "Kakinada Rice Bran Oil",
+          "supfildt": "13-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "KRB/8702",
+              "typ": "R",
+              "dt": "22-10-2026",
+              "val": "26512.50",
+              "pos": "09",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "25250",
+              "igst": "1262.50",
+              "cgst": "0",
+              "sgst": "0",
+              "cess": "0"
+            },
+            {
+              "inum": "KRB/6703",
+              "typ": "R",
+              "dt": "17-10-2026",
+              "val": "82320.00",
+              "pos": "09",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "78400",
+              "igst": "3920.00",
+              "cgst": "0",
+              "sgst": "0",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "09NKYFK4686O1Z1",
+          "trdnm": "Kashi Paper House",
+          "supfildt": "11-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "KPH/6104",
+              "typ": "R",
+              "dt": "09-10-2026",
+              "val": "75992.00",
+              "pos": "09",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "64400",
+              "igst": "0",
+              "cgst": "5796.00",
+              "sgst": "5796.00",
+              "cess": "0"
+            },
+            {
+              "inum": "KPH/2106",
+              "typ": "R",
+              "dt": "19-10-2026",
+              "val": "80535.00",
+              "pos": "09",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "68250",
+              "igst": "0",
+              "cgst": "6142.50",
+              "sgst": "6142.50",
+              "cess": "0"
+            },
+            {
+              "inum": "KPH/4308",
+              "typ": "R",
+              "dt": "21-10-2026",
+              "val": "2891.00",
+              "pos": "09",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "2450",
+              "igst": "0",
+              "cgst": "220.50",
+              "sgst": "220.50",
+              "cess": "0"
+            },
+            {
+              "inum": "KPH/4312",
+              "typ": "R",
+              "dt": "08-10-2026",
+              "val": "78883.00",
+              "pos": "09",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "66850",
+              "igst": "0",
+              "cgst": "6016.50",
+              "sgst": "6016.50",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "09ZSPCM1086C1ZN",
+          "trdnm": "Mirzapur Board Mills",
+          "supfildt": "12-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "MBM/9605",
+              "typ": "R",
+              "dt": "08-10-2026",
+              "val": "10620.00",
+              "pos": "09",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "9000",
+              "igst": "0",
+              "cgst": "810.00",
+              "sgst": "810.00",
+              "cess": "0"
+            },
+            {
+              "inum": "MBM/4207",
+              "typ": "R",
+              "dt": "22-10-2026",
+              "val": "31978.00",
+              "pos": "09",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "27100",
+              "igst": "0",
+              "cgst": "2439.00",
+              "sgst": "2439.00",
+              "cess": "0"
+            },
+            {
+              "inum": "MBM/3109",
+              "typ": "R",
+              "dt": "10-10-2026",
+              "val": "65313.00",
+              "pos": "09",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "55350",
+              "igst": "0",
+              "cgst": "4981.50",
+              "sgst": "4981.50",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "21PCHFB7176R1ZF",
+          "trdnm": "Balasore Sprayers",
+          "supfildt": "11-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "BS/8911",
+              "typ": "R",
+              "dt": "04-10-2026",
+              "val": "82541.00",
+              "pos": "09",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "69950",
+              "igst": "12591.00",
+              "cgst": "0",
+              "sgst": "0",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "09GAMFC2377S1ZD",
+          "trdnm": "Chandauli Pen Makers",
+          "supfildt": "12-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "CPM/3113",
+              "typ": "R",
+              "dt": "14-10-2026",
+              "val": "73514.00",
+              "pos": "09",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "62300",
+              "igst": "0",
+              "cgst": "5607.00",
+              "sgst": "5607.00",
+              "cess": "0"
+            }
+          ]
+        }
+      ],
+      "cdnr": []
+    }
+  }
+}

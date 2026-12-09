@@ -1,0 +1,24 @@
+{
+  "ctin": "23ACPFR3742A1ZD",
+  "trdnm": "Rajwada Paints",
+  "records": [
+    {
+      "ctin": "23ACPFR3742A1ZD",
+      "trdnm": "Rajwada Paints",
+      "doc_type": "INV",
+      "inum": "RP/2611",
+      "dt": "2026-10-14",
+      "txval": "16900",
+      "igst": "0",
+      "cgst": "1521.00",
+      "sgst": "1521.00",
+      "pos": "23",
+      "rev": "N",
+      "itcavl": "Y",
+      "rsn": "",
+      "supfildt": "2026-11-18",
+      "supprd": "102026",
+      "val": "19942.00"
+    }
+  ]
+}

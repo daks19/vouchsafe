@@ -1,0 +1,174 @@
+{
+  "_simulated": "SIMULATED GSTR-2B for a fictional taxpayer. Not from the GST portal.",
+  "data": {
+    "gstin": "27SLSPS2776A1Z7",
+    "rtnprd": "102026",
+    "version": "1.0",
+    "gendt": "14-11-2026",
+    "docdata": {
+      "b2b": [
+        {
+          "ctin": "27PZPFP1125H1ZE",
+          "trdnm": "Panchganga Bearings",
+          "supfildt": "12-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "PB/5901",
+              "typ": "R",
+              "dt": "27-10-2026",
+              "val": "76700.00",
+              "pos": "27",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "65000",
+              "igst": "0",
+              "cgst": "5850.00",
+              "sgst": "5850.00",
+              "cess": "0"
+            },
+            {
+              "inum": "PB/7405",
+              "typ": "R",
+              "dt": "19-10-2026",
+              "val": "66611.00",
+              "pos": "27",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "56450",
+              "igst": "0",
+              "cgst": "5080.50",
+              "sgst": "5080.50",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "27UKNPR2431I1ZC",
+          "trdnm": "Ratnagiri Ice Factory",
+          "supfildt": "11-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "RIF/3902",
+              "typ": "R",
+              "dt": "23-10-2026",
+              "val": "74812.50",
+              "pos": "27",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "71250",
+              "igst": "0",
+              "cgst": "1781.25",
+              "sgst": "1781.25",
+              "cess": "0"
+            },
+            {
+              "inum": "RIF/7506",
+              "typ": "R",
+              "dt": "13-10-2026",
+              "val": "68722.50",
+              "pos": "27",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "65450",
+              "igst": "0",
+              "cgst": "1636.25",
+              "sgst": "1636.25",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "27MGXCI1325O1Z8",
+          "trdnm": "Ichalkaranji Castings",
+          "supfildt": "12-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "IC/4203",
+              "typ": "R",
+              "dt": "02-10-2026",
+              "val": "65844.00",
+              "pos": "27",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "55800",
+              "igst": "0",
+              "cgst": "5022.00",
+              "sgst": "5022.00",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "21ZELFM9405E1ZL",
+          "trdnm": "Mahanadi Seeds",
+          "supfildt": "13-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "MS/9604",
+              "typ": "R",
+              "dt": "06-10-2026",
+              "val": "40582.50",
+              "pos": "27",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "38650",
+              "igst": "1932.50",
+              "cgst": "0",
+              "sgst": "0",
+              "cess": "0"
+            },
+            {
+              "inum": "MS/8208",
+              "typ": "R",
+              "dt": "14-10-2026",
+              "val": "15435.00",
+              "pos": "27",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "14700",
+              "igst": "735.00",
+              "cgst": "0",
+              "sgst": "0",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "27MEGPC9784E1ZY",
+          "trdnm": "Chiplun Diesel Agency",
+          "supfildt": "11-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "CDA/4309",
+              "typ": "R",
+              "dt": "19-10-2026",
+              "val": "48085.00",
+              "pos": "27",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "40750",
+              "igst": "0",
+              "cgst": "3667.50",
+              "sgst": "3667.50",
+              "cess": "0"
+            }
+          ]
+        }
+      ],
+      "cdnr": []
+    }
+  }
+}

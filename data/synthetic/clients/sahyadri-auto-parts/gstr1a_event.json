@@ -1,0 +1,24 @@
+{
+  "ctin": "27TRNFS2581W1ZG",
+  "trdnm": "Satara Auto Electricals",
+  "records": [
+    {
+      "ctin": "27TRNFS2581W1ZG",
+      "trdnm": "Satara Auto Electricals",
+      "doc_type": "INV",
+      "inum": "SAE/7607",
+      "dt": "2026-10-23",
+      "txval": "31550",
+      "igst": "0",
+      "cgst": "2839.50",
+      "sgst": "2839.50",
+      "pos": "27",
+      "rev": "N",
+      "itcavl": "Y",
+      "rsn": "",
+      "supfildt": "2026-11-18",
+      "supprd": "102026",
+      "val": "37229.00"
+    }
+  ]
+}

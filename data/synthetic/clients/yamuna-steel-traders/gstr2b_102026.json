@@ -1,0 +1,295 @@
+{
+  "_simulated": "SIMULATED GSTR-2B for a fictional taxpayer. Not from the GST portal.",
+  "data": {
+    "gstin": "07HSDPN6510V1ZV",
+    "rtnprd": "102026",
+    "version": "1.0",
+    "gendt": "14-11-2026",
+    "docdata": {
+      "b2b": [
+        {
+          "ctin": "37OJMPG2377S1ZY",
+          "trdnm": "Godavari Gunny Bags",
+          "supfildt": "11-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "GGB/6901",
+              "typ": "R",
+              "dt": "13-10-2026",
+              "val": "12127.50",
+              "pos": "07",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "11550",
+              "igst": "577.50",
+              "cgst": "0",
+              "sgst": "0",
+              "cess": "0"
+            },
+            {
+              "inum": "GGB/8205",
+              "typ": "R",
+              "dt": "10-10-2026",
+              "val": "38062.50",
+              "pos": "07",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "36250",
+              "igst": "1812.50",
+              "cgst": "0",
+              "sgst": "0",
+              "cess": "0"
+            },
+            {
+              "inum": "GGB/7108",
+              "typ": "R",
+              "dt": "11-10-2026",
+              "val": "22785.00",
+              "pos": "07",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "21700",
+              "igst": "1085.00",
+              "cgst": "0",
+              "sgst": "0",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "29ZAJFD4510K1ZN",
+          "trdnm": "Dharwad Pharma Distributors",
+          "supfildt": "12-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "DPD/7702",
+              "typ": "R",
+              "dt": "10-10-2026",
+              "val": "82897.50",
+              "pos": "07",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "78950",
+              "igst": "3947.50",
+              "cgst": "0",
+              "sgst": "0",
+              "cess": "0"
+            },
+            {
+              "inum": "DPD/9603",
+              "typ": "R",
+              "dt": "14-10-2026",
+              "val": "82687.50",
+              "pos": "07",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "78750",
+              "igst": "3937.50",
+              "cgst": "0",
+              "sgst": "0",
+              "cess": "0"
+            },
+            {
+              "inum": "DPD/2209",
+              "typ": "R",
+              "dt": "10-10-2026",
+              "val": "17062.50",
+              "pos": "07",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "16250",
+              "igst": "812.50",
+              "cgst": "0",
+              "sgst": "0",
+              "cess": "0"
+            },
+            {
+              "inum": "DPD/2314",
+              "typ": "R",
+              "dt": "12-10-2026",
+              "val": "40897.50",
+              "pos": "07",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "38950",
+              "igst": "1947.50",
+              "cgst": "0",
+              "sgst": "0",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "07ZWXFN1288A1Z4",
+          "trdnm": "Narela Wire Products",
+          "supfildt": "11-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "NWP/7104",
+              "typ": "R",
+              "dt": "21-10-2026",
+              "val": "30208.00",
+              "pos": "07",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "25600",
+              "igst": "0",
+              "cgst": "2304.00",
+              "sgst": "2304.00",
+              "cess": "0"
+            },
+            {
+              "inum": "NWP/8213",
+              "typ": "R",
+              "dt": "16-10-2026",
+              "val": "26491.00",
+              "pos": "07",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "22450",
+              "igst": "0",
+              "cgst": "2020.50",
+              "sgst": "2020.50",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "07DKNPO5122V1Z6",
+          "trdnm": "Okhla Scrap Traders",
+          "supfildt": "13-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "OST/2706",
+              "typ": "R",
+              "dt": "19-10-2026",
+              "val": "11918.00",
+              "pos": "07",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "10100",
+              "igst": "0",
+              "cgst": "909.00",
+              "sgst": "909.00",
+              "cess": "0"
+            },
+            {
+              "inum": "OST/6510",
+              "typ": "R",
+              "dt": "03-10-2026",
+              "val": "27612.00",
+              "pos": "07",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "23400",
+              "igst": "0",
+              "cgst": "2106.00",
+              "sgst": "2106.00",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "07PCHCW6638P1ZX",
+          "trdnm": "Wazirpur Steel Rolling",
+          "supfildt": "13-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "WSR/5407",
+              "typ": "R",
+              "dt": "06-10-2026",
+              "val": "32627.00",
+              "pos": "07",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "27650",
+              "igst": "0",
+              "cgst": "2488.50",
+              "sgst": "2488.50",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "07CSEFM2178Z1Z5",
+          "trdnm": "Mundka Pipes",
+          "supfildt": "11-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "MP/3612",
+              "typ": "R",
+              "dt": "15-10-2026",
+              "val": "30798.00",
+              "pos": "07",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "26100",
+              "igst": "0",
+              "cgst": "2349.00",
+              "sgst": "2349.00",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "07TVPFJ5836W1ZD",
+          "trdnm": "Jhilmil Iron Merchants",
+          "supfildt": "11-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "JIM/1915",
+              "typ": "R",
+              "dt": "25-10-2026",
+              "val": "71154.00",
+              "pos": "07",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "60300",
+              "igst": "0",
+              "cgst": "5427.00",
+              "sgst": "5427.00",
+              "cess": "0"
+            },
+            {
+              "inum": "JIM/4316",
+              "typ": "R",
+              "dt": "17-10-2026",
+              "val": "2478.00",
+              "pos": "07",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "2100",
+              "igst": "0",
+              "cgst": "189.00",
+              "sgst": "189.00",
+              "cess": "0"
+            }
+          ]
+        }
+      ],
+      "cdnr": []
+    }
+  }
+}

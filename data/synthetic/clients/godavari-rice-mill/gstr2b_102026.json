@@ -1,0 +1,287 @@
+{
+  "_simulated": "SIMULATED GSTR-2B for a fictional taxpayer. Not from the GST portal.",
+  "data": {
+    "gstin": "37AGXPK4729M1ZG",
+    "rtnprd": "102026",
+    "version": "1.0",
+    "gendt": "14-11-2026",
+    "docdata": {
+      "b2b": [
+        {
+          "ctin": "37BGTFE7453O1Z3",
+          "trdnm": "Eluru Machinery Spares",
+          "supfildt": "11-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "EMS/1701",
+              "typ": "R",
+              "dt": "28-10-2026",
+              "val": "80299.00",
+              "pos": "37",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "68050",
+              "igst": "0",
+              "cgst": "6124.50",
+              "sgst": "6124.50",
+              "cess": "0"
+            },
+            {
+              "inum": "EMS/3713",
+              "typ": "R",
+              "dt": "20-10-2026",
+              "val": "21712.00",
+              "pos": "37",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "18400",
+              "igst": "0",
+              "cgst": "1656.00",
+              "sgst": "1656.00",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "33WOQCB8002V1ZK",
+          "trdnm": "Bhavani Yarn Mills",
+          "supfildt": "13-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "BYM/6002",
+              "typ": "R",
+              "dt": "11-10-2026",
+              "val": "29715.00",
+              "pos": "37",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "28300",
+              "igst": "1415.00",
+              "cgst": "0",
+              "sgst": "0",
+              "cess": "0"
+            },
+            {
+              "inum": "BYM/3006",
+              "typ": "R",
+              "dt": "09-10-2026",
+              "val": "15382.50",
+              "pos": "37",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "14650",
+              "igst": "732.50",
+              "cgst": "0",
+              "sgst": "0",
+              "cess": "0"
+            },
+            {
+              "inum": "BYM/2208",
+              "typ": "R",
+              "dt": "02-10-2026",
+              "val": "23572.50",
+              "pos": "37",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "22450",
+              "igst": "1122.50",
+              "cgst": "0",
+              "sgst": "0",
+              "cess": "0"
+            },
+            {
+              "inum": "BYM/9915",
+              "typ": "R",
+              "dt": "08-10-2026",
+              "val": "15960.00",
+              "pos": "37",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "15200",
+              "igst": "760.00",
+              "cgst": "0",
+              "sgst": "0",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "37UYKPT5398S1ZC",
+          "trdnm": "Tanuku Transport",
+          "supfildt": "11-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "TT/4803",
+              "typ": "R",
+              "dt": "14-10-2026",
+              "val": "78234.00",
+              "pos": "37",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "66300",
+              "igst": "0",
+              "cgst": "5967.00",
+              "sgst": "5967.00",
+              "cess": "0"
+            },
+            {
+              "inum": "TT/1505",
+              "typ": "R",
+              "dt": "04-10-2026",
+              "val": "71036.00",
+              "pos": "37",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "60200",
+              "igst": "0",
+              "cgst": "5418.00",
+              "sgst": "5418.00",
+              "cess": "0"
+            },
+            {
+              "inum": "TT/2910",
+              "typ": "R",
+              "dt": "06-10-2026",
+              "val": "28851.00",
+              "pos": "37",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "24450",
+              "igst": "0",
+              "cgst": "2200.50",
+              "sgst": "2200.50",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "37BBTPA2795H1Z8",
+          "trdnm": "Amalapuram Husk Suppliers",
+          "supfildt": "12-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "AHS/7804",
+              "typ": "R",
+              "dt": "08-10-2026",
+              "val": "49980.00",
+              "pos": "37",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "47600",
+              "igst": "0",
+              "cgst": "1190.00",
+              "sgst": "1190.00",
+              "cess": "0"
+            },
+            {
+              "inum": "AHS/1907",
+              "typ": "R",
+              "dt": "12-10-2026",
+              "val": "38850.00",
+              "pos": "37",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "37000",
+              "igst": "0",
+              "cgst": "925.00",
+              "sgst": "925.00",
+              "cess": "0"
+            },
+            {
+              "inum": "AHS/1714",
+              "typ": "R",
+              "dt": "05-10-2026",
+              "val": "20632.50",
+              "pos": "37",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "19650",
+              "igst": "0",
+              "cgst": "491.25",
+              "sgst": "491.25",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "23LOFFN6480Y1Z5",
+          "trdnm": "Narmada Electric Stores",
+          "supfildt": "13-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "NES/8009",
+              "typ": "R",
+              "dt": "16-10-2026",
+              "val": "58056.00",
+              "pos": "37",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "49200",
+              "igst": "8856.00",
+              "cgst": "0",
+              "sgst": "0",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "37RNSCK7627J1ZJ",
+          "trdnm": "Kakinada Rice Bran Oil",
+          "supfildt": "12-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "KRB/1511",
+              "typ": "R",
+              "dt": "18-10-2026",
+              "val": "21682.50",
+              "pos": "37",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "20650",
+              "igst": "0",
+              "cgst": "516.25",
+              "sgst": "516.25",
+              "cess": "0"
+            },
+            {
+              "inum": "KRB/6317",
+              "typ": "R",
+              "dt": "21-10-2026",
+              "val": "62422.50",
+              "pos": "37",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "59450",
+              "igst": "0",
+              "cgst": "1486.25",
+              "sgst": "1486.25",
+              "cess": "0"
+            }
+          ]
+        }
+      ],
+      "cdnr": []
+    }
+  }
+}

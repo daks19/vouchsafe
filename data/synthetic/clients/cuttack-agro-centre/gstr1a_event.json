@@ -1,0 +1,24 @@
+{
+  "ctin": "21YRKCJ3830C1ZG",
+  "trdnm": "Jajpur Agro Chemicals",
+  "records": [
+    {
+      "ctin": "21YRKCJ3830C1ZG",
+      "trdnm": "Jajpur Agro Chemicals",
+      "doc_type": "INV",
+      "inum": "JAC/1611",
+      "dt": "2026-10-09",
+      "txval": "70050",
+      "igst": "0",
+      "cgst": "6304.50",
+      "sgst": "6304.50",
+      "pos": "21",
+      "rev": "N",
+      "itcavl": "Y",
+      "rsn": "",
+      "supfildt": "2026-11-18",
+      "supprd": "102026",
+      "val": "82659.00"
+    }
+  ]
+}

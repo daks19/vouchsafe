@@ -1,0 +1,74 @@
+[
+  {
+    "gstin": "07CSEFM2178Z1Z5",
+    "name": "Mundka Pipes",
+    "state_code": "07",
+    "default_rate": 18,
+    "phone": "+91 90000 20075",
+    "language": "hi-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "03JLZCD5571O1ZX",
+    "name": "Doraha Gear Works",
+    "state_code": "03",
+    "default_rate": 18,
+    "phone": "+91 90000 20056",
+    "language": "pa-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "03HYHFS7422R1Z6",
+    "name": "Sutlej Freight",
+    "state_code": "03",
+    "default_rate": 18,
+    "phone": "+91 90000 20061",
+    "language": "pa-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "03KLNFJ3016H1ZR",
+    "name": "Jalandhar Hydraulics",
+    "state_code": "03",
+    "default_rate": 18,
+    "phone": "+91 90000 20058",
+    "language": "pa-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "24VLGFK7624I1Z1",
+    "name": "Kalol Printing Inks",
+    "state_code": "24",
+    "default_rate": 18,
+    "phone": "+91 90000 20035",
+    "language": "gu-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "03DRTPM4939X1ZD",
+    "name": "Moga Filters",
+    "state_code": "03",
+    "default_rate": 18,
+    "phone": "+91 90000 20059",
+    "language": "pa-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "03QRHPP4902P1Z2",
+    "name": "Phagwara Bearings",
+    "state_code": "03",
+    "default_rate": 18,
+    "phone": "+91 90000 20060",
+    "language": "pa-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "03DGYFK6661U1ZP",
+    "name": "Khanna Forgings",
+    "state_code": "03",
+    "default_rate": 18,
+    "phone": "+91 90000 20057",
+    "language": "pa-IN",
+    "filing": "monthly"
+  }
+]

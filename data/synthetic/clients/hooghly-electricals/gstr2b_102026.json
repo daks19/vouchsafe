@@ -1,0 +1,265 @@
+{
+  "_simulated": "SIMULATED GSTR-2B for a fictional taxpayer. Not from the GST portal.",
+  "data": {
+    "gstin": "19EWCPS7309X1Z6",
+    "rtnprd": "102026",
+    "version": "1.0",
+    "gendt": "14-11-2026",
+    "docdata": {
+      "b2b": [
+        {
+          "ctin": "19DJKFS9948H1ZQ",
+          "trdnm": "Shibpur Electric Fittings",
+          "supfildt": "13-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "SEF/3401",
+              "typ": "R",
+              "dt": "03-10-2026",
+              "val": "15871.00",
+              "pos": "19",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "13450",
+              "igst": "0",
+              "cgst": "1210.50",
+              "sgst": "1210.50",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "19BSTPG9256I1ZW",
+          "trdnm": "Ganga Lamp Works",
+          "supfildt": "13-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "GLW/7802",
+              "typ": "R",
+              "dt": "11-10-2026",
+              "val": "14691.00",
+              "pos": "19",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "12450",
+              "igst": "0",
+              "cgst": "1120.50",
+              "sgst": "1120.50",
+              "cess": "0"
+            },
+            {
+              "inum": "GLW/2408",
+              "typ": "R",
+              "dt": "13-10-2026",
+              "val": "70446.00",
+              "pos": "19",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "59700",
+              "igst": "0",
+              "cgst": "5373.00",
+              "sgst": "5373.00",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "19GZPPB2053X1ZB",
+          "trdnm": "Bally Cable Agency",
+          "supfildt": "13-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "BCA/3703",
+              "typ": "R",
+              "dt": "21-10-2026",
+              "val": "49501.00",
+              "pos": "19",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "41950",
+              "igst": "0",
+              "cgst": "3775.50",
+              "sgst": "3775.50",
+              "cess": "0"
+            },
+            {
+              "inum": "BCA/3707",
+              "typ": "R",
+              "dt": "01-10-2026",
+              "val": "61537.00",
+              "pos": "19",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "52150",
+              "igst": "0",
+              "cgst": "4693.50",
+              "sgst": "4693.50",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "19MVLPS5697C1ZJ",
+          "trdnm": "Salkia Transport",
+          "supfildt": "13-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "ST/1704",
+              "typ": "R",
+              "dt": "24-10-2026",
+              "val": "80535.00",
+              "pos": "19",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "68250",
+              "igst": "0",
+              "cgst": "6142.50",
+              "sgst": "6142.50",
+              "cess": "0"
+            },
+            {
+              "inum": "ST/1405",
+              "typ": "R",
+              "dt": "12-10-2026",
+              "val": "56463.00",
+              "pos": "19",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "47850",
+              "igst": "0",
+              "cgst": "4306.50",
+              "sgst": "4306.50",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "21BWWPP2778R1ZC",
+          "trdnm": "Puri Gunny Traders",
+          "supfildt": "13-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "PGT/4006",
+              "typ": "R",
+              "dt": "07-10-2026",
+              "val": "71977.50",
+              "pos": "19",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "68550",
+              "igst": "3427.50",
+              "cgst": "0",
+              "sgst": "0",
+              "cess": "0"
+            },
+            {
+              "inum": "PGT/9809",
+              "typ": "R",
+              "dt": "15-10-2026",
+              "val": "27300.00",
+              "pos": "19",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "26000",
+              "igst": "1300.00",
+              "cgst": "0",
+              "sgst": "0",
+              "cess": "0"
+            },
+            {
+              "inum": "PGT/8611",
+              "typ": "R",
+              "dt": "12-10-2026",
+              "val": "26565.00",
+              "pos": "19",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "25300",
+              "igst": "1265.00",
+              "cgst": "0",
+              "sgst": "0",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "19WNHCH4635K1ZU",
+          "trdnm": "Howrah Copper Wires",
+          "supfildt": "11-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "HCW/1110",
+              "typ": "R",
+              "dt": "12-10-2026",
+              "val": "78352.00",
+              "pos": "19",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "66400",
+              "igst": "0",
+              "cgst": "5976.00",
+              "sgst": "5976.00",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "19ALSFB2906M1ZB",
+          "trdnm": "Belur Fuse Agency",
+          "supfildt": "12-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "BFA/7113",
+              "typ": "R",
+              "dt": "28-10-2026",
+              "val": "72983.00",
+              "pos": "19",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "61850",
+              "igst": "0",
+              "cgst": "5566.50",
+              "sgst": "5566.50",
+              "cess": "0"
+            },
+            {
+              "inum": "BFA/2314",
+              "typ": "R",
+              "dt": "17-10-2026",
+              "val": "25370.00",
+              "pos": "19",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "21500",
+              "igst": "0",
+              "cgst": "1935.00",
+              "sgst": "1935.00",
+              "cess": "0"
+            }
+          ]
+        }
+      ],
+      "cdnr": []
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "ctin": "19FFFFL4931D1Z0",
+  "trdnm": "Liluah Switchgear",
+  "records": [
+    {
+      "ctin": "19FFFFL4931D1Z0",
+      "trdnm": "Liluah Switchgear",
+      "doc_type": "INV",
+      "inum": "LS/1312",
+      "dt": "2026-10-08",
+      "txval": "20300",
+      "igst": "0",
+      "cgst": "1827.00",
+      "sgst": "1827.00",
+      "pos": "19",
+      "rev": "N",
+      "itcavl": "Y",
+      "rsn": "",
+      "supfildt": "2026-11-18",
+      "supprd": "102026",
+      "val": "23954.00"
+    }
+  ]
+}

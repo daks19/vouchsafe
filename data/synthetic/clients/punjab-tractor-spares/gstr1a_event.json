@@ -1,0 +1,24 @@
+{
+  "ctin": "03DGYFK6661U1ZP",
+  "trdnm": "Khanna Forgings",
+  "records": [
+    {
+      "ctin": "03DGYFK6661U1ZP",
+      "trdnm": "Khanna Forgings",
+      "doc_type": "INV",
+      "inum": "KF/5208",
+      "dt": "2026-10-11",
+      "txval": "52650",
+      "igst": "0",
+      "cgst": "4738.50",
+      "sgst": "4738.50",
+      "pos": "03",
+      "rev": "N",
+      "itcavl": "Y",
+      "rsn": "",
+      "supfildt": "2026-11-18",
+      "supprd": "102026",
+      "val": "62127.00"
+    }
+  ]
+}

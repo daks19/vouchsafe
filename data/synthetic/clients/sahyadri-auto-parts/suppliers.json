@@ -1,0 +1,92 @@
+[
+  {
+    "gstin": "07CSEFM2178Z1Z5",
+    "name": "Mundka Pipes",
+    "state_code": "07",
+    "default_rate": 18,
+    "phone": "+91 90000 20075",
+    "language": "hi-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "21ZELFM9405E1ZL",
+    "name": "Mahanadi Seeds",
+    "state_code": "21",
+    "default_rate": 5,
+    "phone": "+91 90000 20050",
+    "language": "od-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "27MEGPC9784E1ZY",
+    "name": "Chiplun Diesel Agency",
+    "state_code": "27",
+    "default_rate": 18,
+    "phone": "+91 90000 20031",
+    "language": "mr-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "27EIJPK6061X1Z3",
+    "name": "Karvir Lubricants",
+    "state_code": "27",
+    "default_rate": 18,
+    "phone": "+91 90000 20027",
+    "language": "mr-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "27MGXCI1325O1Z8",
+    "name": "Ichalkaranji Castings",
+    "state_code": "27",
+    "default_rate": 18,
+    "phone": "+91 90000 20024",
+    "language": "mr-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "27QVRFD2576J1Z9",
+    "name": "Dapoli Nets and Ropes",
+    "state_code": "27",
+    "default_rate": 5,
+    "phone": "+91 90000 20030",
+    "language": "mr-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "27PZPFP1125H1ZE",
+    "name": "Panchganga Bearings",
+    "state_code": "27",
+    "default_rate": 18,
+    "phone": "+91 90000 20025",
+    "language": "mr-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "27UKNPR2431I1ZC",
+    "name": "Ratnagiri Ice Factory",
+    "state_code": "27",
+    "default_rate": 5,
+    "phone": "+91 90000 20029",
+    "language": "mr-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "27SVPFS8200M1ZZ",
+    "name": "Sangli Rubber Works",
+    "state_code": "27",
+    "default_rate": 18,
+    "phone": "+91 90000 20026",
+    "language": "mr-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "27TRNFS2581W1ZG",
+    "name": "Satara Auto Electricals",
+    "state_code": "27",
+    "default_rate": 18,
+    "phone": "+91 90000 20028",
+    "language": "mr-IN",
+    "filing": "monthly"
+  }
+]

@@ -1,0 +1,74 @@
+[
+  {
+    "gstin": "24FRTCV7809W1ZS",
+    "name": "Vatva Corrugators",
+    "state_code": "24",
+    "default_rate": 18,
+    "phone": "+91 90000 20032",
+    "language": "gu-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "24EMGPM9579O1ZZ",
+    "name": "Mehsana Poly Films",
+    "state_code": "24",
+    "default_rate": 18,
+    "phone": "+91 90000 20036",
+    "language": "gu-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "24BBRCN4549T1ZA",
+    "name": "Naroda Paper Mills",
+    "state_code": "24",
+    "default_rate": 18,
+    "phone": "+91 90000 20033",
+    "language": "gu-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "24FTBPS3576Y1ZE",
+    "name": "Sabar Freight Carriers",
+    "state_code": "24",
+    "default_rate": 18,
+    "phone": "+91 90000 20037",
+    "language": "gu-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "24EJRFS4161D1ZK",
+    "name": "Sanand Adhesives",
+    "state_code": "24",
+    "default_rate": 18,
+    "phone": "+91 90000 20034",
+    "language": "gu-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "29ZCZCG6383Y1ZV",
+    "name": "Gadag Glass Bottles",
+    "state_code": "29",
+    "default_rate": 18,
+    "phone": "+91 90000 20008",
+    "language": "kn-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "32XPPFW5577C1ZE",
+    "name": "Wayanad Pepper Society",
+    "state_code": "32",
+    "default_rate": 5,
+    "phone": "+91 90000 20039",
+    "language": "ml-IN",
+    "filing": "monthly"
+  },
+  {
+    "gstin": "24VLGFK7624I1Z1",
+    "name": "Kalol Printing Inks",
+    "state_code": "24",
+    "default_rate": 18,
+    "phone": "+91 90000 20035",
+    "language": "gu-IN",
+    "filing": "monthly"
+  }
+]

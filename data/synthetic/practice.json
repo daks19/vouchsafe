@@ -1,0 +1,261 @@
+[
+  {
+    "slug": "sri-lakshmi",
+    "folder": ".",
+    "trade_name": "Sri Lakshmi Agro Traders"
+  },
+  {
+    "slug": "kaveri-textiles",
+    "trade_name": "Kaveri Textiles",
+    "legal_name": "S. Murugan (proprietor)",
+    "city": "Erode",
+    "state_code": "33",
+    "scheme": "regular_monthly",
+    "language": "ta-IN",
+    "receiver": "Selvi (receives goods at the shop)",
+    "seed": 101,
+    "clean": 7,
+    "problems": [
+      "not_filed_will_file",
+      "portal_only",
+      "amount_mismatch",
+      "portal_only",
+      "not_filed_silent"
+    ]
+  },
+  {
+    "slug": "nandini-medicals",
+    "trade_name": "Nandini Medicals",
+    "legal_name": "Vinay Patil (proprietor)",
+    "city": "Hubballi",
+    "state_code": "29",
+    "scheme": "regular_qrmp",
+    "language": "kn-IN",
+    "receiver": "Shruti (receives goods at the shop)",
+    "seed": 102,
+    "clean": 8,
+    "problems": [
+      "portal_only",
+      "not_filed_will_file",
+      "portal_only",
+      "amount_mismatch"
+    ]
+  },
+  {
+    "slug": "shree-balaji-hardware",
+    "trade_name": "Shree Balaji Hardware",
+    "legal_name": "Ramesh Jain (proprietor)",
+    "city": "Indore",
+    "state_code": "23",
+    "scheme": "regular_monthly",
+    "language": "hi-IN",
+    "receiver": "Sunil (receives goods at the shop)",
+    "seed": 103,
+    "clean": 9,
+    "problems": [
+      "cancelled",
+      "portal_only",
+      "not_filed_will_file",
+      "portal_only"
+    ]
+  },
+  {
+    "slug": "godavari-rice-mill",
+    "trade_name": "Godavari Rice Mill",
+    "legal_name": "K. Venkata Rao (proprietor)",
+    "city": "Rajahmundry",
+    "state_code": "37",
+    "scheme": "regular_monthly",
+    "language": "te-IN",
+    "receiver": "Lakshmi (receives goods at the shop)",
+    "seed": 104,
+    "clean": 10,
+    "problems": [
+      "portal_only",
+      "not_filed_will_file",
+      "portal_only",
+      "amount_mismatch",
+      "portal_only",
+      "not_filed_silent",
+      "portal_only"
+    ]
+  },
+  {
+    "slug": "sahyadri-auto-parts",
+    "trade_name": "Sahyadri Auto Parts",
+    "legal_name": "Sanjay Pawar (proprietor)",
+    "city": "Kolhapur",
+    "state_code": "27",
+    "scheme": "regular_qrmp",
+    "language": "mr-IN",
+    "receiver": "Ganesh (receives goods at the shop)",
+    "seed": 105,
+    "clean": 6,
+    "problems": [
+      "not_filed_will_file",
+      "portal_only",
+      "amount_mismatch"
+    ]
+  },
+  {
+    "slug": "sabarmati-packaging",
+    "trade_name": "Sabarmati Packaging",
+    "legal_name": "Hiren Shah (proprietor)",
+    "city": "Ahmedabad",
+    "state_code": "24",
+    "scheme": "regular_monthly",
+    "language": "gu-IN",
+    "receiver": "Jignesh (receives goods at the shop)",
+    "seed": 106,
+    "clean": 7,
+    "problems": [
+      "portal_only",
+      "not_filed_will_file",
+      "portal_only",
+      "amount_mismatch",
+      "portal_only"
+    ]
+  },
+  {
+    "slug": "periyar-spices",
+    "trade_name": "Periyar Spices",
+    "legal_name": "Thomas Mathew (proprietor)",
+    "city": "Kochi",
+    "state_code": "32",
+    "scheme": "regular_qrmp",
+    "language": "ml-IN",
+    "receiver": "Bindu (receives goods at the shop)",
+    "seed": 107,
+    "clean": 8,
+    "problems": [
+      "not_filed_will_file",
+      "portal_only",
+      "amount_mismatch"
+    ]
+  },
+  {
+    "slug": "hooghly-electricals",
+    "trade_name": "Hooghly Electricals",
+    "legal_name": "Subrata Ghosh (proprietor)",
+    "city": "Howrah",
+    "state_code": "19",
+    "scheme": "regular_monthly",
+    "language": "bn-IN",
+    "receiver": "Pintu (receives goods at the shop)",
+    "seed": 108,
+    "clean": 9,
+    "problems": [
+      "portal_only",
+      "cancelled",
+      "portal_only",
+      "not_filed_will_file"
+    ]
+  },
+  {
+    "slug": "cuttack-agro-centre",
+    "trade_name": "Cuttack Agro Centre",
+    "legal_name": "Prakash Mohanty (proprietor)",
+    "city": "Cuttack",
+    "state_code": "21",
+    "scheme": "regular_qrmp",
+    "language": "od-IN",
+    "receiver": "Bapi (receives goods at the shop)",
+    "seed": 109,
+    "clean": 10,
+    "problems": [
+      "not_filed_will_file",
+      "portal_only",
+      "amount_mismatch",
+      "portal_only"
+    ]
+  },
+  {
+    "slug": "punjab-tractor-spares",
+    "trade_name": "Punjab Tractor Spares",
+    "legal_name": "Gurpreet Singh (proprietor)",
+    "city": "Ludhiana",
+    "state_code": "03",
+    "scheme": "regular_monthly",
+    "language": "pa-IN",
+    "receiver": "Harjit (receives goods at the shop)",
+    "seed": 110,
+    "clean": 6,
+    "problems": [
+      "portal_only",
+      "not_filed_will_file",
+      "portal_only",
+      "amount_mismatch"
+    ]
+  },
+  {
+    "slug": "charminar-bangles",
+    "trade_name": "Charminar Bangles",
+    "legal_name": "Mohammed Saleem (proprietor)",
+    "city": "Hyderabad",
+    "state_code": "36",
+    "scheme": "regular_qrmp",
+    "language": "te-IN",
+    "receiver": "Ayesha (receives goods at the shop)",
+    "seed": 111,
+    "clean": 7,
+    "problems": [
+      "not_filed_will_file",
+      "portal_only"
+    ]
+  },
+  {
+    "slug": "ganga-stationers",
+    "trade_name": "Ganga Stationers",
+    "legal_name": "Alok Mishra (proprietor)",
+    "city": "Varanasi",
+    "state_code": "09",
+    "scheme": "regular_monthly",
+    "language": "hi-IN",
+    "receiver": "Rinku (receives goods at the shop)",
+    "seed": 112,
+    "clean": 8,
+    "problems": [
+      "portal_only",
+      "not_filed_will_file",
+      "portal_only",
+      "amount_mismatch",
+      "portal_only",
+      "not_filed_silent"
+    ]
+  },
+  {
+    "slug": "konkan-fisheries-supply",
+    "trade_name": "Konkan Fisheries Supply",
+    "legal_name": "Vishwas Sawant (proprietor)",
+    "city": "Ratnagiri",
+    "state_code": "27",
+    "scheme": "regular_monthly",
+    "language": "mr-IN",
+    "receiver": "Prakash (receives goods at the shop)",
+    "seed": 113,
+    "clean": 9,
+    "problems": [
+      "not_filed_will_file",
+      "portal_only"
+    ]
+  },
+  {
+    "slug": "yamuna-steel-traders",
+    "trade_name": "Yamuna Steel Traders",
+    "legal_name": "Naveen Goel (proprietor)",
+    "city": "Delhi",
+    "state_code": "07",
+    "scheme": "regular_qrmp",
+    "language": "hi-IN",
+    "receiver": "Raju (receives goods at the shop)",
+    "seed": 114,
+    "clean": 10,
+    "problems": [
+      "cancelled",
+      "not_filed_will_file",
+      "portal_only",
+      "amount_mismatch",
+      "portal_only"
+    ]
+  }
+]

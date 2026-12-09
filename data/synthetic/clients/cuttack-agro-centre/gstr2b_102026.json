@@ -1,0 +1,265 @@
+{
+  "_simulated": "SIMULATED GSTR-2B for a fictional taxpayer. Not from the GST portal.",
+  "data": {
+    "gstin": "21IHOPP8373R1Z5",
+    "rtnprd": "102026",
+    "version": "1.0",
+    "gendt": "14-11-2026",
+    "docdata": {
+      "b2b": [
+        {
+          "ctin": "21GKHPC6291A1ZM",
+          "trdnm": "Choudwar Transport",
+          "supfildt": "13-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "CT/6401",
+              "typ": "R",
+              "dt": "27-10-2026",
+              "val": "35577.00",
+              "pos": "21",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "30150",
+              "igst": "0",
+              "cgst": "2713.50",
+              "sgst": "2713.50",
+              "cess": "0"
+            },
+            {
+              "inum": "CT/3305",
+              "typ": "R",
+              "dt": "13-10-2026",
+              "val": "89857.00",
+              "pos": "21",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "76150",
+              "igst": "0",
+              "cgst": "6853.50",
+              "sgst": "6853.50",
+              "cess": "0"
+            },
+            {
+              "inum": "CT/9310",
+              "typ": "R",
+              "dt": "27-10-2026",
+              "val": "71803.00",
+              "pos": "21",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "60850",
+              "igst": "0",
+              "cgst": "5476.50",
+              "sgst": "5476.50",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "21AIJPK2192K1Z9",
+          "trdnm": "Kalahandi Fertiliser Depot",
+          "supfildt": "12-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "KFD/8002",
+              "typ": "R",
+              "dt": "17-10-2026",
+              "val": "35227.50",
+              "pos": "21",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "33550",
+              "igst": "0",
+              "cgst": "838.75",
+              "sgst": "838.75",
+              "cess": "0"
+            },
+            {
+              "inum": "KFD/1507",
+              "typ": "R",
+              "dt": "23-10-2026",
+              "val": "21892.50",
+              "pos": "21",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "20850",
+              "igst": "0",
+              "cgst": "521.25",
+              "sgst": "521.25",
+              "cess": "0"
+            },
+            {
+              "inum": "KFD/5512",
+              "typ": "R",
+              "dt": "19-10-2026",
+              "val": "52080.00",
+              "pos": "21",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "49600",
+              "igst": "0",
+              "cgst": "1240.00",
+              "sgst": "1240.00",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "23NDGCM7291F1ZW",
+          "trdnm": "Malwa Steel Fasteners",
+          "supfildt": "11-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "MSF/3203",
+              "typ": "R",
+              "dt": "21-10-2026",
+              "val": "65431.00",
+              "pos": "21",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "55450",
+              "igst": "9981.00",
+              "cgst": "0",
+              "sgst": "0",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "21BWWPP2778R1ZC",
+          "trdnm": "Puri Gunny Traders",
+          "supfildt": "11-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "PGT/8904",
+              "typ": "R",
+              "dt": "07-10-2026",
+              "val": "38325.00",
+              "pos": "21",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "36500",
+              "igst": "0",
+              "cgst": "912.50",
+              "sgst": "912.50",
+              "cess": "0"
+            },
+            {
+              "inum": "PGT/2806",
+              "typ": "R",
+              "dt": "14-10-2026",
+              "val": "49980.00",
+              "pos": "21",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "47600",
+              "igst": "0",
+              "cgst": "1190.00",
+              "sgst": "1190.00",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "21ZELFM9405E1ZL",
+          "trdnm": "Mahanadi Seeds",
+          "supfildt": "11-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "MS/9108",
+              "typ": "R",
+              "dt": "16-10-2026",
+              "val": "43890.00",
+              "pos": "21",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "41800",
+              "igst": "0",
+              "cgst": "1045.00",
+              "sgst": "1045.00",
+              "cess": "0"
+            },
+            {
+              "inum": "MS/7114",
+              "typ": "R",
+              "dt": "10-10-2026",
+              "val": "10237.50",
+              "pos": "21",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "9750",
+              "igst": "0",
+              "cgst": "243.75",
+              "sgst": "243.75",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "27UKNPR2431I1ZC",
+          "trdnm": "Ratnagiri Ice Factory",
+          "supfildt": "12-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "RIF/9809",
+              "typ": "R",
+              "dt": "07-10-2026",
+              "val": "30712.50",
+              "pos": "21",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "29250",
+              "igst": "1462.50",
+              "cgst": "0",
+              "sgst": "0",
+              "cess": "0"
+            }
+          ]
+        },
+        {
+          "ctin": "21PCHFB7176R1ZF",
+          "trdnm": "Balasore Sprayers",
+          "supfildt": "12-11-2026",
+          "supprd": "102026",
+          "inv": [
+            {
+              "inum": "BS/1313",
+              "typ": "R",
+              "dt": "26-10-2026",
+              "val": "71036.00",
+              "pos": "21",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "60200",
+              "igst": "0",
+              "cgst": "5418.00",
+              "sgst": "5418.00",
+              "cess": "0"
+            }
+          ]
+        }
+      ],
+      "cdnr": []
+    }
+  }
+}
