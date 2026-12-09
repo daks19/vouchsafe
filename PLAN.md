@@ -130,6 +130,14 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-09 (Phase H2: work queue and navigation) · Dakshan
+
+- Today leads with what can be opened (`openable`, `scope` in `/api/today`); filters in the address (`route.js`:
+  `splitHash`, `setHashParam`, `safeDecode`); Portfolio `why` and `link`; the *More* menu (native popover) and Ctrl K
+  (`search.js`, `aliases.js`) in `Shell.jsx`. `npm test` runs the frontend tests. 500 tests. Stacked on #80.
+- **Not checked:** real mode in the browser; a screen reader on the search list.
+- **Next:** H3 (the case first on a phone), from `docs/superpowers/plans/2026-12-09-ui-upgrades.md`.
+
 ### 2026-12-09 (Phase H1: one set of money words) · Dakshan
 
 - New plan for the UI and workflow upgrades: `docs/superpowers/plans/2026-12-09-ui-upgrades.md` (phases H1 to H7,
