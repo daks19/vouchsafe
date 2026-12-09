@@ -109,7 +109,6 @@ function Workspace({ account }) {
   // the next case waiting on the CA or owner, other than the one on screen (the queue's own order)
   const mine = cases.find((c) => c.case_id !== selectedId && ['waiting_approval', 'waiting_ca', 'needs_retry'].includes(c.status));
   const nextHref = mine ? caseHref(mine.case_id) : null;
-  const client = clients.find((c) => c.active);
   const count = (...s) => cases.filter((c) => s.includes(c.status)).length;
 
   return (
@@ -149,7 +148,6 @@ function Workspace({ account }) {
           <span aria-hidden="true" className="grid h-8 w-8 place-items-center rounded-lg bg-accent-600 font-display text-lg font-bold text-white">V</span>
           <h1 className="text-xl font-display font-bold text-gray-900 focus:outline-none">Vouchsafe <span className="font-medium text-gray-400">CA workspace</span></h1>
         </div>
-        {demo && client && <p className="text-sm text-gray-600 border-l border-gray-200 pl-4">Client: <span className="font-semibold text-gray-900">{client.name}</span></p>}
         {account && <ClientSwitcher account={account} />}
         <div className="ml-auto flex items-center gap-3">
           {data && <span className="rounded-full border border-gray-200 bg-gray-50 px-2.5 py-1 text-xs font-semibold text-gray-600">

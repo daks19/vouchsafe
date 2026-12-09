@@ -5,6 +5,11 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Changed
+- **Client context and Reconciliation.** Every client page shows one line under the menu: client · period (`MM-YYYY`) ·
+  the language messages go out in, linking to Settings (Today and Portfolio span clients, so they have none).
+  *Reconciliation* has a bar chart of invoices by result with a data-table toggle; a bar filters the table and the
+  address (`#reconcile?status=...`) keeps the choice. The *Bill inbox* has "A bill already reviewed", which opens a
+  bill's review.
 - **Tool pages.** A supplier's page lists its problem bills side by side (invoice, book GST, GSTR-2B GST, held back)
   and the latest contact; one message per case, so one approval per text. *Deadlines* rows name the client and the rule
   card version, and a past date says Vouchsafe does not know if it was filed. A case with a supplier GSTIN and tax shows
