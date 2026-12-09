@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import re
+from urllib.parse import quote
 from datetime import date
 from decimal import Decimal
 
@@ -95,7 +96,43 @@ def answer(question: str, ctx: dict, live: bool) -> dict:
     allowed = _figures(ctx)
     if not guard.check(text, allowed).ok:  # every figure is ctx's own, so this only trips on a bug here
         text, links = "I can't answer that from this client's figures.", []
-    return {"intent": intent, "text": text, "links": links, "suggest": SUGGEST if intent == "other" else []}
+    sources, rows = _extras(intent, ctx, case)
+    if text.startswith("I can't answer that from"):
+        sources, rows = [], None
+    return {"intent": intent, "text": text, "links": links, "suggest": SUGGEST if intent == "other" else [],
+            "sources": sources, "rows": rows, "scope": {"period": f"{ctx['period'][:2]}-{ctx['period'][2:]}"}}
+
+
+def _table(columns: list[str], rows: list[list[str]], hrefs: list[str | None]) -> dict:
+    return {"columns": columns, "rows": rows, "hrefs": hrefs}
+
+
+def _extras(intent: str, ctx: dict, cs) -> tuple[list[dict], dict | None]:
+    """The records an answer rests on, and its rows as a small table. Every value is already in `ctx`."""
+    page = lambda label, href: {"label": label, "href": href, "kind": "page"}
+    if intent == "needs_me":
+        mine = [c for c in ctx["cases"] if c["status"] in YOU]
+        rows = [[c["title"], c["reason"], rupees(c["stake"]) if c["stake"] is not None else "–"] for c in mine[:5]]
+        return ([{"label": c["title"], "href": c["href"], "kind": "case"} for c in mine[:5]],
+                _table(["Supplier and invoice", "Why", "GST at stake"], rows, [c["href"] for c in mine[:5]]) if rows else None)
+    if intent == "missing":
+        m = ctx["missing"][:6]
+        rows = [[f"{x['supplier']}", x["invoice_no"], rupees(x["tax"])] for x in m]
+        return ([page("Still missing", "#missing")],
+                _table(["Supplier", "Invoice", "GST"], rows, [f"#missing?row={quote(x['invoice_no'], safe='/')}" for x in m]) if rows else None)
+    if intent == "due":
+        return [{"label": "Rule: GST filing calendar", "href": "#deadlines", "kind": "rule"}], None
+    if intent == "open_total":
+        parts = ctx.get("parts") or {}
+        names = {"held": "Held back", "portal_only": "On the portal, no bill"}
+        rows = [[names[k], _n(v["bills"], "bill"), rupees(v["gst"])] for k, v in parts.items() if v["bills"]]
+        return ([page("Return pack", "#return-pack")],
+                _table(["What", "Bills", "GST"], rows, [None] * len(rows)) if rows else None)
+    if intent == "claim":
+        return [page("Return pack", "#return-pack")], None
+    if intent == "case":
+        return [{"label": c["title"], "href": c["href"], "kind": "case"} for c in (cs or [])[:3]], None
+    return [], None  # act, other: no record backs it
 
 
 def _figures(ctx: dict) -> list:

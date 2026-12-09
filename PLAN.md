@@ -130,6 +130,14 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-09 (Phase H5: Ask during real work) · Dakshan
+
+- `assistant.answer()` returns `sources`, `rows`, `scope`; `Ask.jsx` (suggestions by page via `askSuggest.js`, Retry,
+  request ids, table, sources); `DataTable` `rowKey` and `?row=`. 503 tests. Stacked on #83.
+- **Not checked:** real mode Ask against a signed-in client; screen reader on the answer announcements; the
+  *Answered in {language}* line in non-English answers (it names the answer language only).
+- **Next:** H6 (motion and rules), from the plan.
+
 ### 2026-12-09 (Phase H4: first use) · Dakshan
 
 - Landing (`FIRST_CASE`, guarded by a test), sign-in heading and Today welcome line, bill-photo summary card, W1 quick
