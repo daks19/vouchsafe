@@ -35,7 +35,7 @@ from pydantic import BaseModel, Field
 from gstagent import audit_api, conversations_api, deadlines_api, reconcile_api, rules_api, suppliers_api
 from gstagent import assistant, ca_queue, credit, data, extract, gstin, guard, impact, language, llm, meter, owner, portfolio, readback
 from gstagent import today as today_page
-from gstagent import trace
+from gstagent import gstr3b, trace
 from gstagent.agent import cases as agent_cases, demo, reply
 from gstagent.rules.logic import rupees
 from gstagent.agent.graph import RULES, Agent, _dd, _event, ca_problem, filed_diffs, guard_demo
@@ -974,6 +974,12 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         """Every money total and the bills behind it (see `credit`): one name and one figure for each."""
         with lock:
             return credit.jsonable(money())
+
+    @app.get("/api/gstr3b")
+    def get_gstr3b():
+        """A GSTR-3B draft: Table 4 from the Return pack figures; every other table says what data it needs."""
+        with lock:
+            return credit.jsonable(gstr3b.draft(money(), shop.period))
 
     @app.get("/api/impact")
     def get_impact():

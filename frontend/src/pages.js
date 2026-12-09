@@ -1,8 +1,8 @@
 // Every page, once: the menu, the routes and Ctrl K search read this list. A new page is one line.
 // mode: 'demo' | 'real' | 'both'. No component: the client workspace, which App renders itself.
-import { AlertCircle, ArrowLeftRight, Route, Briefcase, CalendarDays, Camera, FileCheck2, Fingerprint, Gauge, Gavel, Inbox, Percent, Settings as Cog, ListChecks, MessageSquare, Smartphone, Sun, Truck, Users } from 'lucide-react';
+import { AlertCircle, ArrowLeftRight, FileSpreadsheet, Route, Briefcase, CalendarDays, Camera, FileCheck2, Fingerprint, Gauge, Gavel, Inbox, Percent, Settings as Cog, ListChecks, MessageSquare, Smartphone, Sun, Truck, Users } from 'lucide-react';
 import OwnerView from './pages/OwnerView';
-import { Audit, Bills, Conversations, Deadlines, Eway, Impact, Ims, Missing, Notices, Portfolio, Reconcile, ReturnPack, Settings, Suppliers, Tds, Trace } from './pages/data';
+import { Audit, Bills, Conversations, Deadlines, Eway, Impact, Ims, Missing, Notices, Portfolio, Reconcile, ReturnPack, Gstr3b, Settings, Suppliers, Tds, Trace } from './pages/data';
 import Today from './pages/Today';
 
 export const PAGES = [
@@ -16,6 +16,7 @@ export const PAGES = [
   { path: 'ims', title: 'IMS board', group: 'Client', mode: 'both', icon: Inbox, component: Ims },
   { path: 'suppliers', title: 'Vendor chase', group: 'Client', mode: 'both', icon: Users, component: Suppliers },
   { path: 'return-pack', title: 'Return pack', group: 'Client', mode: 'both', icon: FileCheck2, component: ReturnPack },
+  { path: 'gstr3b', title: 'GSTR-3B draft', group: 'Client', mode: 'both', icon: FileSpreadsheet, component: Gstr3b },
   { path: 'deadlines', title: 'Deadlines', group: 'Client', mode: 'both', icon: CalendarDays, component: Deadlines },
   { path: 'notices', title: '37A and notices', group: 'Tools', mode: 'both', icon: Gavel, component: Notices },
   { path: 'eway', title: 'E-way bill', group: 'Tools', mode: 'both', icon: Truck, component: Eway },

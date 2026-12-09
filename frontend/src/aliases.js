@@ -3,6 +3,7 @@ export const ALIASES = {
   reconcile: ['2B', 'GSTR-2B', 'match', 'books'],
   missing: ['2B', 'not in 2B', 'missing bills'],
   'return-pack': ['ITC', '3B', 'GSTR-3B', 'claim', 'read-back', 'credit'],
+  gstr3b: ['3B', 'GSTR-3B', 'table 4', '4A', 'return', 'draft'],
   deadlines: ['3B', 'due', 'calendar', 'late fee'],
   ims: ['IMS', 'accept', 'reject', 'pending'],
   notices: ['37A', 'DRC', 'notice', 'interest'],

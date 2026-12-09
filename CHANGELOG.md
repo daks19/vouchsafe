@@ -30,6 +30,11 @@ All notable changes to this project. Newest first. Dates are when the work lande
 - **Case history says who or what caused each line**: Shop replied, Reading of the reply, Bill photo, Message sent,
   Owner, CA, Portal (simulated), Vouchsafe, each in its own colour, so a shop's reply, a bill photo and the CA's
   decision never look alike.
+- **GSTR-3B draft** (Client → GSTR-3B draft). The form's Table 4 rows: 4(A)(5) "All other ITC" is the Return pack's
+  Ready to claim, split by IGST/CGST/SGST, and opens its bills; 4(C) is shown before reversals; every other row says
+  "No data in Vouchsafe" instead of a number. Below it, what is not in 4(A)(5) and why, and tables 3.1 to 6.1 with the
+  data each needs (the sales register for outward supply). CSV and Print on each table. Nothing is filed
+  (`gstr3b.py`, `GET /api/gstr3b`).
 
 ### Changed
 - **The demo date is 19 Nov 2026, the day before October's GSTR-3B is due** (was 26 Nov, when most clients read
