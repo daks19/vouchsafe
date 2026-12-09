@@ -5,6 +5,9 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Added
+- **Slow first opens say so.** On the public demo, Today's first load and a client's first case can take several
+  seconds while that client's month is set up. Today now says "Loading every client's cases…" and a case says
+  "Opening the case…" with a spinner, instead of an empty panel that looked broken.
 - **Every client speaks its own language in the demo.** Each client's messages are recorded in that client's
   language, and the sample shop's in every language the app serves, so the offline demo never falls back to
   English. The landing page's phone shows a real

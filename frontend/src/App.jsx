@@ -210,7 +210,13 @@ function Workspace({ account }) {
                           onAskOwner={() => act(async () => { await caseAction(selectedId, 'ask-owner'); return "Sent to the owner's phone: they tap Send or Don't send."; })}
                           onDecide={on('decide')} onRetry={() => on('retry')()} onCheck={() => on('check')({ run: data?.run })}
                           nextHref={nextHref} />
-            : <div className="flex flex-col items-center gap-3 py-10 text-center text-gray-500">
+            : selectedId && !error  // on an error the alert says why; no endless spinner
+              ? <div role="status" className="flex flex-col items-center gap-3 py-10 text-center text-gray-600">  {/* a client's first open sets up its month: seconds, not a blank */}
+                  <Loader2 aria-hidden="true" className="h-8 w-8 animate-spin text-accent-700 motion-reduce:animate-none" />
+                  <p className="text-base font-medium">Opening the case…</p>
+                  <p className="text-sm">The first time you open a client, setting up its month takes a few seconds.</p>
+                </div>
+              : <div className="flex flex-col items-center gap-3 py-10 text-center text-gray-500">
                 <span aria-hidden="true" className="grid h-12 w-12 place-items-center rounded-full bg-accent-100 text-accent-700"><MousePointerClick className="w-6 h-6" /></span>
                 <p className="text-base font-medium">Select a case to see what it is waiting for.</p>
               </div>}
