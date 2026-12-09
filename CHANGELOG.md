@@ -5,6 +5,15 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Changed
+- **First use.** The landing page has one heading and one main action, *Follow invoice CP/7781*, which opens that sample
+  case; *Explore the CA workspace* goes to Today. The phone shows every message at once with the note *Recorded
+  translation (30 Nov 2026), fictional bill*; the floating phone, the glow and the scroll reveal are gone, and the
+  "three people" row is folded into the steps (each names who acts). Sign-in has one heading and Today says once
+  *Signed in as …, N decisions you can open*. A bill photo ends with a summary (fields read, GSTIN check, links to
+  review the bill, open the case, add another photo); on the sample case the quick replies say what each one does.
+  Empty lists say what to do next, a search with no hits says so and offers *Clear search*, and a failed load shows
+  *Try again*. Adding a client defaults to last month and shows the state code read from the GSTIN; the file steps
+  are numbered 1 to 3.
 - **The case first, on a phone.** A case link opens the case before any scrolling, with *← Back to the cases*; Back
   returns to the filter you had (`#cases?show=you`). The tools under the queue (bills not chased, IMS list, costs)
   sit in one closed *More for this client* section. Each case says whose move it is with an icon and words (you, the

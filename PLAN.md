@@ -130,6 +130,15 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-09 (Phase H4: first use) · Dakshan
+
+- Landing (`FIRST_CASE`, guarded by a test), sign-in heading and Today welcome line, bill-photo summary card, W1 quick
+  reply notes, DataTable `emptyAction` and "No rows match", `Page` `retry`, client setup defaults and steps. 502 tests.
+  Stacked on #82.
+- **Not checked:** the 14-step demo guide clicked through (its buttons are not in the folded section); client file
+  uploads end to end in real mode (not changed, the screens before them were).
+- **Next:** H5 (Ask), from the plan.
+
 ### 2026-12-09 (Phase H3: the case first) · Dakshan
 
 - Phone opens the case first, Back keeps the filter (`#cases?show=`); tools folded; `nextStep().turn/blocked`, status
