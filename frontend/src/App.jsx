@@ -34,7 +34,12 @@ function Workspace({ account }) {
   const [error, setError] = useState(null);
   const [toast, setToast] = useState(null);
   const [busy, setBusy] = useState(false);
-  const [guide, setGuide] = useState(null);  // the demo guide's step, or null when closed
+  // the demo guide's step, or null when closed; kept for the tab, since its cases are on several clients
+  const [guide, setGuideState] = useState(() => { const g = sessionStorage.getItem('guide'); return g === null ? null : Number(g); });
+  const setGuide = (g) => {
+    if (g === null) { sessionStorage.removeItem('guide'); sessionStorage.removeItem('guide-picks'); } else sessionStorage.setItem('guide', g);
+    setGuideState(g);
+  };
   const [proof, setProof] = useState(false);
   const showParam = () => { const g = splitHash(window.location.hash).params.get('show'); return GROUPS[g] ? g : null; };
   const [group, setGroupState] = useState(() => showParam() ?? 'all');  // the case list's filter; the tiles set it too
@@ -128,8 +133,7 @@ function Workspace({ account }) {
           {data?.llm && <span className="text-amber-800"> · Last AI answer: {data.llm}</span>}
         </span>
       </div>
-      {guide !== null && <DemoGuide step={guide} setStep={setGuide} onClose={() => setGuide(null)}
-                                    onSelect={select} caseIds={cases.map((c) => c.case_id)} />}
+      {guide !== null && <DemoGuide step={guide} setStep={setGuide} onClose={() => setGuide(null)} />}
       {proof && <Proof onClose={() => setProof(false)} />}
       {error && <div role="alert" className="bg-red-50 text-red-700 text-sm px-6 py-2">{error}</div>}
       {busy && (
@@ -326,7 +330,7 @@ export default function App() {
   const real = mode === 'real';
   if (real && !me) return <SignIn onDone={() => { window.location.hash = 'today'; load(); }} />;
   const pages = PAGES.filter((p) => p.mode === 'both' || p.mode === (real ? 'real' : 'demo'));
-  const page = pages.find((p) => p.path === routeFor(hash, real));
+  const page = pages.find((p) => p.path === routeFor(hash, real && !sample));  // the sample practice opens on the landing page
   // the public demo opens on the landing page (the back button returns to it)
   if ((!real || sample) && !page) return <Landing />;
   const shell = (children, current = page?.path ?? 'cases') => <Shell pages={pages} current={current}>{children}</Shell>;

@@ -57,6 +57,7 @@ export const uploadBill = (file) => call('/api/bills', { method: 'POST', headers
 export const getReadback = () => call('/api/readback');
 export const getImsList = () => call('/api/ims-list');
 export const getProof = () => call('/api/proof');
+export const getSamples = () => call('/api/demo/samples');
 export const getCosts = () => call('/api/costs');
 export const getOwner = (lang) => call(lang ? `/api/owner?lang=${lang}` : '/api/owner');
 export const ownerAudio = (card, lang) => route(`/api/owner/speak?card=${id(card)}&lang=${lang}`);

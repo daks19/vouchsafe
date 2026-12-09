@@ -1,20 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, Check, FileSearch, Mic, ShieldCheck, Volume2 } from 'lucide-react';
-import { getProof } from '../api';
+import { getProof, getSamples } from '../api';
 import Proof from './Proof';
 
-// The sample shop's W1 case (data/synthetic): the one the landing page opens. tests/test_dashboard.py guards the id.
-export const FIRST_CASE = 'W1:29CHCFC7955B1Z0|CP/7781';
-const FIRST_HREF = `#case/0/${encodeURIComponent(FIRST_CASE)}`;
+// The main buttons open the CA's day across the whole sample practice, not one case.
+const OPEN_HREF = '#today';
 
-// The same question the demo sends to the shop, in the translations recorded on 30 Nov 2026
-// (docs/native-check-texts.md, message A); the reply is the answer word each message offers.
-const ASK = {
-  English: { lang: 'en', text: 'Chamundi Packaging invoice CP/7781 dated 01-10-2026 for ₹73,160 is on the GST portal, but we have no bill for it. Did this order arrive? Reply: arrived, still coming, or never ordered.', reply: 'Arrived.' },
-  'हिन्दी': { lang: 'hi', text: 'चामुंडी पैकेजिंग का इनवॉइस CP/7781 दिनांक 01-10-2026, ₹73,160 का, GST पोर्टल पर दिख रहा है, लेकिन हमारे पास इसका कोई bill नहीं है। क्या यह ऑर्डर आ गया है? जवाब दें: आया, अभी आ रहा है, या कभी ऑर्डर नहीं किया।', reply: 'आया।' },
-  'தமிழ்': { lang: 'ta', text: 'Chamundi Packaging இன் CP/7781 தேதியிட்ட 01-10-2026 க்கான ₹73,160 மதிப்புள்ள invoice GST portal-லில் உள்ளது, ஆனால் எங்களிடம் இதற்கான bill இல்லை. இந்த order வந்துவிட்டதா? பதில் அளிக்கவும்: வந்துவிட்டது, இன்னும் வருகிறது, அல்லது order செய்யப்படவில்லை.', reply: 'வந்துவிட்டது.' },
-  'ಕನ್ನಡ': { lang: 'kn', text: 'ಚಾಮುಂಡಿ ಪ್ಯಾಕೇಜಿಂಗ್ ಅವರ ಇನ್ವಾಯ್ಸ್ CP/7781, ದಿನಾಂಕ 01-10-2026, ಮೊತ್ತ ₹73,160 GST ಪೋರ್ಟಲ್‌ನಲ್ಲಿದೆ, ಆದರೆ ನಮ್ಮ ಬಳಿ ಇದರ ಬಿಲ್ ಇಲ್ಲ. ಈ ಆರ್ಡರ್ ಬಂದಿದೆಯಾ? ದಯವಿಟ್ಟು ಉತ್ತರಿಸಿ: ಬಂದಿದೆ, ಇನ್ನೂ ಬರುತ್ತಿದೆ, ಅಥವಾ ಆರ್ಡರ್ ಮಾಡಿಲ್ಲ.', reply: 'ಬಂದಿದೆ.' },
-};
 // Every language a message can go out in (gstagent/language.py), by its own name.
 const LANGUAGES = ['English', 'हिन्दी', 'বাংলা', 'తెలుగు', 'मराठी', 'தமிழ்', 'ગુજરાતી', 'ಕನ್ನಡ', 'മലയാളം', 'ଓଡ଼ିଆ', 'ਪੰਜਾਬੀ'];
 
@@ -25,43 +16,47 @@ const STEPS = [
   ['A person decides', 'The owner and the CA', 'The owner approves every message; the CA decides in IMS with the evidence. Vouchsafe never files or pays.'],
 ];
 
+// Each language tab: the first question a client of the sample practice served in that language asks its shop.
 function Phone() {
-  const names = Object.keys(ASK);
-  const [lang, setLang] = useState('தமிழ்');
-  const a = ASK[lang];
+  const [all, setAll] = useState([]);
+  const [lang, setLang] = useState('ta-IN');
+  useEffect(() => { getSamples().then(setAll).catch(() => {}); }, []);
+  if (!all.length) return <div className="skeleton h-[480px] w-full max-w-[360px] justify-self-center rounded-[2rem]" aria-hidden="true" />;
+  const a = all.find((x) => x.lang === lang) || all[0];
+  const short = a.lang.slice(0, 2);
   return (
     <div className="w-full max-w-[360px] justify-self-center">
       <div role="group" aria-label="Show the question in" className="mb-3 flex flex-wrap justify-center gap-1.5">
-        {names.map((n) => (
-          <button key={n} type="button" onClick={() => setLang(n)} aria-pressed={n === lang}
-                  className={`rounded-full px-3 py-1 text-sm font-semibold ${n === lang ? 'bg-accent-700 text-white' : 'bg-white text-gray-700 border border-gray-200 hover:border-gray-300'}`}>
-            {n}
+        {all.map((x, i) => (
+          <button key={x.lang} type="button" onClick={() => setLang(x.lang)} aria-pressed={x.lang === a.lang}
+                  className={`rounded-full px-3 py-1 text-sm font-semibold ${x.lang === a.lang ? 'bg-accent-700 text-white' : 'bg-white text-gray-700 border border-gray-200 hover:border-gray-300'}`}>
+            <span lang={x.lang.slice(0, 2)}>{LANGUAGES[i]}</span>
           </button>
         ))}
       </div>
       <figure className="rounded-[2rem] border-[6px] border-gray-800 bg-gray-800 shadow-xl" aria-label="A question to shop staff, and their reply">
         <div className="rounded-t-[1.6rem] bg-[#1F5E57] px-4 py-3 text-white">
-          <p className="text-sm font-semibold leading-tight">Manju · receives goods at the shop</p>
-          <p className="text-xs text-emerald-100">Telegram · sample shop, fictional bill</p>
+          <p className="text-sm font-semibold leading-tight">{a.to.replace(' (', ' · ').replace(')', '')}</p>
+          <p className="text-xs text-emerald-100">Telegram · {a.client}, a fictional client</p>
         </div>
         <ol className="min-h-[340px] space-y-2 rounded-b-[1.6rem] bg-[#ECE5DA] px-3 py-4">
           <li className="flex justify-end">
             <div className="max-w-[88%] rounded-2xl rounded-tr-sm bg-[#D7F2DA] px-3 py-2 text-sm text-gray-900 shadow-sm">
-              <p lang={a.lang} className="[overflow-wrap:anywhere]">{a.text}</p>
+              <p lang={short} className="[overflow-wrap:anywhere]">{a.text}</p>
               <p className="mt-1 flex items-center justify-end gap-1 text-[11px] text-gray-500"><Volume2 className="h-3 w-3" aria-hidden="true" />voice note · 10:42</p>
             </div>
           </li>
           <li className="flex justify-start">
             <div className="rounded-2xl rounded-tl-sm bg-white px-3 py-2 text-sm text-gray-900 shadow-sm">
-              <p lang={a.lang}>{a.reply}</p>
+              <p lang={short}>{a.reply}</p>
               <p className="mt-1 flex items-center justify-end gap-1 text-[11px] text-gray-500"><Mic className="h-3 w-3" aria-hidden="true" />voice reply, transcribed · 10:44</p>
             </div>
           </li>
-          <li className="text-center"><span className="inline-block rounded-full bg-white/80 px-3 py-1 text-xs font-semibold text-gray-700">Read as: arrived. Vouchsafe asks for the bill photo</span></li>
-          <li className="text-center"><span className="inline-flex items-center gap-1 rounded-full bg-emerald-700 px-3 py-1 text-xs font-semibold text-white"><Check className="h-3 w-3" aria-hidden="true" />Bill photo received and matched</span></li>
+          <li className="text-center"><span className="inline-block rounded-full bg-white/80 px-3 py-1 text-xs font-semibold text-gray-700">Read as: never ordered. Never rejected by itself</span></li>
+          <li className="text-center"><span className="inline-flex items-center gap-1 rounded-full bg-emerald-700 px-3 py-1 text-xs font-semibold text-white"><Check className="h-3 w-3" aria-hidden="true" />Sent to the CA to decide in IMS</span></li>
         </ol>
       </figure>
-      <p className="mt-2 text-center text-xs text-gray-600">Recorded translation (30 Nov 2026), fictional bill</p>
+      <p className="mt-2 text-center text-xs text-gray-600">Recorded translation, fictional bill</p>
     </div>
   );
 }
@@ -101,9 +96,9 @@ function Numbers({ onProof }) {
 export default function Landing() {
   const [proof, setProof] = useState(false);
   const open = (
-    <a href={FIRST_HREF}
+    <a href={OPEN_HREF}
        className="inline-flex items-center gap-2 rounded-lg bg-accent-700 px-5 py-3 font-semibold text-white shadow-sm hover:bg-accent-800">
-      Follow invoice CP/7781<ArrowRight className="h-4 w-4" aria-hidden="true" />
+      Open the CA's day<ArrowRight className="h-4 w-4" aria-hidden="true" />
     </a>
   );
   return (
@@ -119,7 +114,7 @@ export default function Landing() {
             <a href="#languages" className="hover:text-gray-900">Languages</a>
             <a href="#proof" className="hover:text-gray-900">Proof</a>
           </div>
-          <a href={FIRST_HREF} className="rounded-lg bg-accent-700 px-3 py-2 text-sm font-semibold text-white hover:bg-accent-800">Follow invoice CP/7781</a>
+          <a href={OPEN_HREF} className="rounded-lg bg-accent-700 px-3 py-2 text-sm font-semibold text-white hover:bg-accent-800">Open the CA's day</a>
         </nav>
       </header>
 
@@ -136,7 +131,7 @@ export default function Landing() {
             </p>
             <div className="flex flex-wrap items-center gap-3">
               {open}
-              <a href="#today" className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-5 py-3 font-semibold text-gray-800 hover:border-gray-400">Explore the CA workspace</a>
+              <a href="#cases" className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-5 py-3 font-semibold text-gray-800 hover:border-gray-400">Explore a client's cases</a>
             </div>
             <p className="flex items-center gap-1.5 text-sm text-gray-500"><ShieldCheck className="h-4 w-4" aria-hidden="true" />Sample shop, fictional data, no sign-in. The GST portal is simulated.</p>
           </div>
@@ -172,11 +167,11 @@ export default function Landing() {
         <section className="bg-accent-900 text-white">
           <div className="mx-auto flex max-w-6xl flex-col items-start gap-4 px-4 py-14 sm:px-6 md:flex-row md:items-center md:justify-between">
             <div>
-              <h2 className="text-2xl font-display font-bold">Walk a month of a real-looking shop in five minutes.</h2>
+              <h2 className="text-2xl font-display font-bold">Run a month of a sample CA practice: 15 clients, 10 languages.</h2>
               <p className="mt-1 text-accent-100">The demo guide points at the next button at every step.</p>
             </div>
-            <a href={FIRST_HREF} className="inline-flex items-center gap-2 rounded-lg bg-white px-5 py-3 font-semibold text-accent-900 hover:bg-accent-50">
-              Follow invoice CP/7781<ArrowRight className="h-4 w-4" aria-hidden="true" />
+            <a href={OPEN_HREF} className="inline-flex items-center gap-2 rounded-lg bg-white px-5 py-3 font-semibold text-accent-900 hover:bg-accent-50">
+              Open the CA's day<ArrowRight className="h-4 w-4" aria-hidden="true" />
             </a>
           </div>
         </section>

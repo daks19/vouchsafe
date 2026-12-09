@@ -616,22 +616,13 @@ export function Audit() {
   );
 }
 
-export function Conversations({ demo }) {
+export function Conversations() {
   const { data, error, loading, load } = useData('/api/conversations');
-  const none = data && data.messages.length === 0;
   return (
     <Page title="Conversations" sub="Every message sent and reply heard, across cases." error={error} retry={load}>
-      <DataTable name="conversations" loading={loading} rows={data?.messages ?? []} empty="No messages yet. Approve a question on a case; it and every reply show here." emptyAction={{ label: 'Open the cases', href: '#cases' }}
+      <DataTable name="conversations" loading={loading} rows={data?.messages ?? []} empty="No messages yet. Approve a question on a case; it and every reply show here." emptyAction={{ label: 'Open the CA\'s day', href: '#today' }}
                  columns={[col('at', 'When', undefined, { render: (r) => when(r.at) }), col('person', 'Person'), col('language', 'Language'), col('direction', 'Direction'),
                    col('text', 'Message', undefined, { render: (r) => <span>{r.text} {caseLink(r)}</span> })]} />
-      {none && (
-        <section aria-labelledby="conv-example" className="card space-y-2 p-4 text-sm text-gray-900">
-          <h2 id="conv-example" className="font-bold">Example, recorded 30 Nov 2026, fictional</h2>
-          <p><b>Vouchsafe, to Manju (receives goods at the shop):</b> “Chamundi Packaging invoice CP/7781 dated 01-10-2026 for ₹73,160 is on the GST portal, but we have no bill for it. Did this order arrive?”</p>
-          <p><b>Manju replied (voice, Tamil):</b> “வந்துவிட்டது.” <b>Read as:</b> arrived. Vouchsafe then asks for the bill photo.</p>
-          {demo && <a className="font-semibold text-accent-700 underline" href={`#case/0/${encodeURIComponent('W1:29CHCFC7955B1Z0|CP/7781')}`}>Open invoice CP/7781</a>}
-        </section>
-      )}
     </Page>
   );
 }
