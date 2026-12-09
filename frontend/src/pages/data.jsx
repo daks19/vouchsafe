@@ -139,14 +139,21 @@ function Summary({ lines, tab, setTab }) {
 
 export function Reconcile() {
   const { data, error, loading, load } = useData('/api/reconcile');
-  const [tab, setTab] = useState('all');
+  useHash();  // Back re-renders; a bar or a tab rewrites ?status= (setHashParam) and bumps tick
+  const [, setTick] = useState(0);
+  const asked = splitHash(window.location.hash).params.get('status');
+  const tab = TABS.some(([k]) => k === asked) ? asked : 'all';
+  const setTab = (k) => { setHashParam('status', k, 'all'); setTick((n) => n + 1); };
   const rows = data?.rows ?? [];
+  const bars = TABS.slice(1).map(([k, label]) => ({ key: k, label, value: rows.filter((r) => r.status === k).length })).filter((b) => b.value > 0);
   const side = (k, f, label, show) => col(`${k}.${f}`, label, (r) => r[k]?.[f], { render: (r) => (
     <span className={r.differs.includes(f) ? 'rounded bg-amber-100 px-1 font-semibold text-amber-900' : ''}>
       {r[k] ? <span className="whitespace-nowrap">{show(r[k][f])}</span> : '–'}{r.differs.includes(f) && <span className="sr-only"> (differs)</span>}
     </span>) });
   return (
     <Page title="Reconciliation" sub="The shop's purchase register beside GSTR-2B. Only what differs is highlighted." error={error} retry={load}>
+      {rows.length > 0 && <BarChart title={`Invoices by result, ${data.period.replace(/^(\d\d)(\d{4})$/, '$1-$2')}`} sub="Pick a bar to list those invoices." group="Result" unit="invoices"
+                                    rows={bars} picked={tab === 'all' ? null : tab} onPick={(k) => setTab(k ?? 'all')} />}
       {data?.summary && <Summary lines={data.summary} tab={tab} setTab={setTab} />}
       <div className="no-print flex flex-wrap gap-2" role="group" aria-label="Show">
         {TABS.map(([k, label]) => (
@@ -475,10 +482,11 @@ function BillInbox() {
     setBusy(true);
     try { await fn(); } catch (e) { setError(e.message); } finally { setBusy(false); load(); }
   };
-  const sample = (name) => act(async () => {
+  const read = async (name) => {
     const r = await fetch(route(`/api/bills/samples/${name}`));
     await uploadBill(new File([await r.blob()], `${name}.png`, { type: 'image/png' }));
-  });
+  };
+  const sample = (name) => act(() => read(name));
   return (
     <Page title="Bill inbox" sub="Every bill photo from the shop, and what came of it. Unclear fields stay blank." error={error} retry={load}>
       <BillUpload busy={busy} act={act} onOpen={() => {}} />
@@ -489,6 +497,12 @@ function BillInbox() {
             <button key={x.name} type="button" disabled={busy} onClick={() => sample(x.name)}
                     className="min-h-8 rounded-full border border-gray-400 px-3 text-sm text-gray-800 hover:bg-gray-50 disabled:opacity-50">{x.label}</button>
           ))}
+          <button type="button" disabled={busy} onClick={() => act(async () => {
+            const latest = data.bills.find((b) => b.photo_id);
+            if (!latest) await read('chamundi_matches_2b');
+            const id = latest?.photo_id ?? (await call('/api/bills')).bills.find((b) => b.photo_id)?.photo_id;
+            if (id) window.location.hash = `#bill/${encodeURIComponent(id)}`;
+          })} className="min-h-8 rounded-full border border-gray-400 px-3 text-sm text-gray-800 hover:bg-gray-50 disabled:opacity-50">A bill already reviewed</button>
         </div>
       )}
       <DataTable name="bill-inbox" loading={loading} rows={data?.bills ?? []} empty="No bill photos yet. Add a photo or try a sample above."

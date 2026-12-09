@@ -130,6 +130,16 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-09 (Phase H7c: session line, reconcile chart) · Dakshan
+
+- `SessionLine` in the shell, `BarChart` + `?status=` on Reconciliation, "A bill already reviewed" in the bill inbox.
+  506 tests. Stacked on #87. **Phase H is built (H1 to H7).**
+- **Not built:** "A bill we haven't labelled" (needs an unlabelled synthetic photo; `data/accuracy` is not in the repo
+  and the offline demo can only read recorded fixtures) and the human correction shown on a reviewed bill (there is
+  no correction record in the code yet). Both need new data, not a page change.
+- **Not checked:** real mode; the session line's language after a Settings change on a phone.
+- **Next:** Dakshan merges #72 to #88 in order, then a click-through of the 14-step demo guide.
+
 ### 2026-12-09 (Phase H7b: tool pages) · Dakshan
 
 - Supplier problems and latest contact (`suppliers_api.page`), deadline rule card and client (`deadlines_api`), 37A

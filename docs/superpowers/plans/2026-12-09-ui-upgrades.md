@@ -17,7 +17,7 @@ Everything else extends existing components.
 `/home/dakshan/Projects/GAVS/gpt/Vouchsafe-live-UI-review-2026-12-09.md` (both outside the repo; the review names
 other teams' products: **never copy those names into the repo, commits or PRs**).
 
-**Phases left: 1** (H7; H1 to H6 are done). Each is one branch and one PR. Do them in order.
+**Phases left: 0** (H1 to H7 are built; see the PLAN.md progress log for what was left out). Each is one branch and one PR. Do them in order.
 
 ## Before H2 (Dakshan)
 
