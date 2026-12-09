@@ -137,8 +137,10 @@ left, and what the next person should do first. Keep each entry to a few lines; 
   the demo date (26 Nov 2026). Built on real mode (`make_real_app(..., practice=...)`), workspaces in demo mode.
 - Each client starts mid-month: `practice.json` `start` says how far each case is moved, through the workspace's own
   buttons (`practice.start_up`). Reset puts the whole practice back. A day passing works for any shop's supplier.
-- Limits: 12 live copies (the idlest over 15 min makes room, else "busy"), 10 a day per address, dropped after 2 h
-  idle. Measured: a copy is about 17 MB and 1 s to build; `main()` warms a new copy in the background.
+- Limits: 12 live copies (when full, the copy clicked least recently makes room; its tab reloads into a fresh one),
+  10 a day per address, dropped after 2 h without a click (polling doesn't count). Measured: a copy is about 17 MB
+  and 1 s to build; `main()` warms a new copy in the background, and a build never holds up other visitors (4 warming
+  at once: slowest other request 139 ms).
 - Stage (`--channel telegram`): the start-up never messages the phone; a reply goes to the case asked last.
 - **Hold the merge for phase 3:** the landing page, demo guide and Conversations still link to the sample's fixed
   case ids. New clients' messages are in English until phase 3 records their translations.
