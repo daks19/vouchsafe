@@ -17,7 +17,7 @@ Everything else extends existing components.
 `/home/dakshan/Projects/GAVS/gpt/Vouchsafe-live-UI-review-2026-12-09.md` (both outside the repo; the review names
 other teams' products: **never copy those names into the repo, commits or PRs**).
 
-**Phases left: 4** (H4 to H7; H1 to H3 are done). Each is one branch and one PR. Do them in order.
+**Phases left: 3** (H5 to H7; H1 to H4 are done). Each is one branch and one PR. Do them in order.
 
 ## Before H2 (Dakshan)
 
@@ -135,78 +135,12 @@ yet); the guide's details section is `open` while the demo guide runs; `nextStep
 
 ---
 
-## Phase H4: First use, sign-in and end states (branch `dakshan/first-use`)
+## Phase H4: First use, sign-in and end states (done: branch `dakshan/first-use`, stacked on H3)
 
-Done when: the landing page has one heading and one main action that opens CP/7781; sign-in, a bill photo and the
-sample case each end with what happened and where to go next; empty, filtered-empty, loading and error states have
-their own words and a next action.
-
-### Task H4.1: Landing page
-
-**Files:** `frontend/src/components/Landing.jsx`, `frontend/src/App.jsx` (the `onOpen` prop), `tests/test_dashboard.py`
-
-- Constant `FIRST_CASE = 'W1:29CHCFC7955B1Z0|CP/7781'` (comment: the sample shop's W1 case, `data/synthetic`). Main
-  button "Follow invoice CP/7781" → `#case/0/${encodeURIComponent(FIRST_CASE)}`; second, plain link "Explore the CA
-  workspace" → `#today`. The header and the closing band use the same main action.
-- One `h1`. Remove: `.hero-glow`, `animate-float`, every `data-reveal` and `reveal-group` and their
-  IntersectionObserver, the "Three people, one case" icon-card row (fold who acts into "How a case moves": each step
-  names who does it: Vouchsafe, the shop or supplier, the owner, the CA).
-- Phone: every message shows at once (no timers); a caption "Recorded translation (30 Nov 2026), fictional bill".
-  Keep the language buttons.
-- Keep the accuracy figures (from `/api/proof`) with their dataset named next to them.
-- [ ] **Step 1:** Test (Python): the demo app's `/api/cases` contains a case with id `FIRST_CASE` (guards the link).
-- [ ] **Step 2:** FAIL only if the id differs; then fix the constant. **Step 3:** Implement the page.
-- [ ] **Step 4:** Browser 1366 and 390: one `h1` (`document.querySelectorAll('h1').length === 1`), the button opens
-  the case. **Step 5:** Commit: `git commit -m "Landing: one heading, one action that opens a real sample case"`.
-
-### Task H4.2: Sign-in and its end state
-
-**Files:** `frontend/src/components/SignIn.jsx`, `frontend/src/App.jsx`, `frontend/src/pages/Today.jsx`
-
-- One `h1` ("Sign in to Vouchsafe" / "Create your account"); Sign in is the only filled button; "Create an account"
-  is a link-style button. Inputs keep `autoComplete` (`email`, `current-password`, `new-password`).
-- After sign-in: go to `#today`; Today shows once (sessionStorage flag) a `role="status"` line "Signed in as {name}.
-  {openable} decisions you can open." with a close button.
-- [ ] **Step 1:** Implement. **Step 2:** Real mode browser check. **Step 3:** Commit.
-
-### Task H4.3: Bill photo end state, and the sample case's choice
-
-**Files:** `frontend/src/components/BillUpload.jsx`, `frontend/src/components/DemoControls.jsx`
-
-- After an upload, a summary card (`role="status"`): what happened (the existing outcome sentence), fields read and
-  how many unclear, the GSTIN check, then links: "Review the bill" (`#bill/<id>` when the response has one), "Open the
-  case" (when `case_id` or `matched_case`), "Add another photo".
-- DemoControls on a W1 case: under the quick replies, one fixed line each: Arrived → "asks the shop for the bill
-  photo"; Never ordered → "goes to the CA to decide; nothing is rejected by itself"; Still coming → "checks again
-  later". The reply that arrives shows the original words beside how it was read (already in history: make sure the
-  PhoneChat bubble shows both).
-- [ ] **Step 1:** Implement. **Step 2:** Browser: upload each of the three samples; each ends with its summary and
-  working links. **Step 3:** Commit.
-
-### Task H4.4: Empty, filtered-empty, loading and error states
-
-**Files:** `frontend/src/components/table/DataTable.jsx`, `frontend/src/pages/data.jsx`
-
-**Interfaces:** DataTable gains `emptyAction?: { label, href }`; when a search hides every row it shows "No rows match
-“{q}”." with a "Clear search" button; `Page` errors show `role="alert"` with a "Try again" button that reloads that
-page's data.
-- Copy (one sentence + action): Bill inbox "No bill photos yet." → "Add a photo or try a sample below"; Still missing
-  "Every bill in the books is in GSTR-2B." → "See Reconciliation"; Vendor chase "No supplier has a problem bill this
-  month." → "See Reconciliation"; Conversations "No messages yet. Approve a question on a case; it and every reply
-  show here." → "Open the cases"; IMS "No invoices in IMS for this period."; Audit "Nothing recorded yet."
-- [ ] **Step 1:** Implement. **Step 2:** Browser: search `zzz` on three pages; stop the server once to see the error
-  state and Try again. **Step 3:** Commit.
-
-### Task H4.5: Client setup shows its steps and prefills what is safe (real mode)
-
-**Files:** `frontend/src/components/ClientSetup.jsx`
-
-- AddClient: the month defaults to last month (`MM-YYYY`, editable, visible); after a valid GSTIN, show "State:
-  {code}" read from its first two digits (shown, not a separate input).
-- ClientFiles: "Step {n} of 3" with a check per file already uploaded (GSTR-2B, purchase register, bill photos are
-  optional and say so), counted from the client's own state the page already has.
-- [ ] **Step 1:** Implement. **Step 2:** Real mode: add a fictional client end to end. **Step 3:** Commit, then
-  PLAN/CHANGELOG/AGENTS, push, PR "First use: one sample case, clear end states".
+Built as written. Differences: the bill-photo summary links "Open the case" and no longer opens the case by itself;
+the GSTIN line says "passed its check-digit test" only when a bill was made (a bill exists only after the checks);
+`Page` takes `retry` and every `useData` page passes its `load`; H4.1 also deleted the reveal, glow and float CSS
+(H6 need not). Landing and sign-in keep their entry fade-in (`animate-fade-in-up`): H6 decides.
 
 ---
 

@@ -3,6 +3,9 @@ import { CalendarClock, RotateCcw, MessageSquare } from 'lucide-react';
 
 // One tap per answer the shop can give, so anyone can play the person at the shop without a phone.
 const QUICK = ['Arrived', 'Still coming', 'Never ordered', 'Let me check'];
+// What each quick reply does on a case about a portal invoice with no bill (fixed words, no AI).
+const AFTER = { Arrived: 'asks the shop for the bill photo', 'Never ordered': 'goes to the CA to decide; nothing is rejected by itself',
+                'Still coming': 'checks again later' };
 
 // Rehearsal helpers, clearly marked. On stage the reply comes from the phone instead.
 export default function DemoControls({ detail, busy, onDay, onReply, onReset, demo = true }) {
@@ -19,6 +22,11 @@ export default function DemoControls({ detail, busy, onDay, onReply, onReset, de
           <span className="flex flex-wrap gap-1.5" role="group" aria-label="Answer as the person at the shop">
             {QUICK.map((q) => <button key={q} type="button" className={btn} disabled={busy} onClick={() => onReply(q)}>{q}</button>)}
           </span>
+        )}
+        {demo && type === 'reply' && detail.workflow === 'W1' && (
+          <ul className="basis-full space-y-0.5 text-xs text-gray-700">
+            {Object.entries(AFTER).map(([q, what]) => <li key={q}><b>{q}</b> {what}.</li>)}
+          </ul>
         )}
         {type === 'reply' && (
           <form className="flex gap-2 flex-1" onSubmit={(e) => { e.preventDefault(); onReply(text); setText(''); }}>

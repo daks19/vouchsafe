@@ -10,7 +10,7 @@ const cell = (v) => {
 };
 const tool = 'inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-gray-400 bg-white px-3 text-sm font-semibold text-gray-800 hover:bg-gray-50';
 
-export default function DataTable({ columns, rows, name, empty = 'Nothing here.', onOpen, openLabel = 'Open', loading }) {
+export default function DataTable({ columns, rows, name, empty = 'Nothing here.', emptyAction, onOpen, openLabel = 'Open', loading }) {
   const [sort, setSort] = useState(null);  // [key, 1 | -1]
   const [query, setQuery] = useState('');
   const q = query.trim().toLowerCase();
@@ -67,7 +67,11 @@ export default function DataTable({ columns, rows, name, empty = 'Nothing here.'
       {!shown.length && (loading
         ? <div className="space-y-3 p-4" role="status"><span className="sr-only">Loading…</span>
             {[0, 1, 2, 3].map((i) => <div key={i} aria-hidden="true" className="skeleton h-4" style={{ width: `${90 - i * 12}%` }} />)}</div>
-        : <p className="p-4 text-sm text-gray-600">{empty}</p>)}
+        : q && rows.length
+          ? <p className="flex flex-wrap items-center gap-3 p-4 text-sm text-gray-700">No rows match “{query.trim()}”.
+              <button type="button" className="min-h-8 font-semibold text-accent-700 underline" onClick={() => setQuery('')}>Clear search</button></p>
+          : <p className="flex flex-wrap items-center gap-3 p-4 text-sm text-gray-700">{empty}
+              {emptyAction && <a href={emptyAction.href} className="font-semibold text-accent-700 underline">{emptyAction.label}</a>}</p>)}
     </div>
   );
 }

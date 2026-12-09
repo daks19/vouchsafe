@@ -1,7 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowRight, BadgeCheck, Check, FileSearch, Mic, ShieldCheck, Store, UserRoundCheck, Volume2 } from 'lucide-react';
+import { ArrowRight, Check, FileSearch, Mic, ShieldCheck, Volume2 } from 'lucide-react';
 import { getProof } from '../api';
 import Proof from './Proof';
+
+// The sample shop's W1 case (data/synthetic): the one the landing page opens. tests/test_dashboard.py guards the id.
+export const FIRST_CASE = 'W1:29CHCFC7955B1Z0|CP/7781';
+const FIRST_HREF = `#case/0/${encodeURIComponent(FIRST_CASE)}`;
 
 // The same question the demo sends to the shop, in the translations recorded on 30 Nov 2026
 // (docs/native-check-texts.md, message A); the reply is the answer word each message offers.
@@ -14,29 +18,17 @@ const ASK = {
 // Every language a message can go out in (gstagent/language.py), by its own name.
 const LANGUAGES = ['English', 'हिन्दी', 'বাংলা', 'తెలుగు', 'मराठी', 'தமிழ்', 'ગુજરાતી', 'ಕನ್ನಡ', 'മലയാളം', 'ଓଡ଼ିଆ', 'ਪੰਜਾਬੀ'];
 
-const PEOPLE = [
-  [Store, 'The shop', 'Staff who received the goods get one short question on their phone, in their language, with a voice note. They answer out loud.'],
-  [UserRoundCheck, 'The owner', 'Approves every message before it goes, and hears what is being filed in their name before the CA files it.'],
-  [BadgeCheck, 'The CA', 'Gets each mismatch with the answers and the evidence, and makes the call. Vouchsafe never files or pays.'],
-];
 const STEPS = [
-  ['Bills meet the portal', 'Bill photos and the purchase register are matched to GSTR-2B by tested rule cards.'],
-  ['A mismatch becomes a case', 'Missing bill, wrong amount, supplier not filed, registration cancelled: each one is a case with its deadline.'],
-  ['The right person is asked', 'On Telegram, in their own language, by voice. Their reply moves the case on.'],
-  ['A person decides', 'The owner approves, the CA decides in IMS. Every step is kept as evidence.'],
+  ['Bills meet the portal', 'Vouchsafe', 'Bill photos and the purchase register are matched to GSTR-2B by tested rule cards.'],
+  ['A mismatch becomes a case', 'Vouchsafe', 'Missing bill, wrong amount, supplier not filed, registration cancelled: each one is a case with its deadline.'],
+  ['The right person is asked', 'The shop or the supplier', 'On Telegram, in their own language, by voice. Their reply moves the case on.'],
+  ['A person decides', 'The owner and the CA', 'The owner approves every message; the CA decides in IMS with the evidence. Vouchsafe never files or pays.'],
 ];
 
 function Phone() {
   const names = Object.keys(ASK);
   const [lang, setLang] = useState('தமிழ்');
-  const [shown, setShown] = useState(0);
-  useEffect(() => {
-    setShown(0);
-    const ts = [1, 2, 3].map((n) => setTimeout(() => setShown(n), n * 900));
-    return () => ts.forEach(clearTimeout);
-  }, [lang]);
   const a = ASK[lang];
-  const show = (n) => (shown >= n ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2') + ' transition duration-500 motion-reduce:opacity-100 motion-reduce:translate-y-0';
   return (
     <div className="w-full max-w-[360px] justify-self-center">
       <div role="group" aria-label="Show the question in" className="mb-3 flex flex-wrap justify-center gap-1.5">
@@ -59,16 +51,17 @@ function Phone() {
               <p className="mt-1 flex items-center justify-end gap-1 text-[11px] text-gray-500"><Volume2 className="h-3 w-3" aria-hidden="true" />voice note · 10:42</p>
             </div>
           </li>
-          <li className={`flex justify-start ${show(1)}`}>
+          <li className="flex justify-start">
             <div className="rounded-2xl rounded-tl-sm bg-white px-3 py-2 text-sm text-gray-900 shadow-sm">
               <p lang={a.lang}>{a.reply}</p>
               <p className="mt-1 flex items-center justify-end gap-1 text-[11px] text-gray-500"><Mic className="h-3 w-3" aria-hidden="true" />voice reply, transcribed · 10:44</p>
             </div>
           </li>
-          <li className={`text-center ${show(2)}`}><span className="inline-block rounded-full bg-white/80 px-3 py-1 text-xs font-semibold text-gray-700">Read as: arrived. Vouchsafe asks for the bill photo</span></li>
-          <li className={`text-center ${show(3)}`}><span className="inline-flex items-center gap-1 rounded-full bg-emerald-700 px-3 py-1 text-xs font-semibold text-white"><Check className="h-3 w-3" aria-hidden="true" />Bill photo received and matched</span></li>
+          <li className="text-center"><span className="inline-block rounded-full bg-white/80 px-3 py-1 text-xs font-semibold text-gray-700">Read as: arrived. Vouchsafe asks for the bill photo</span></li>
+          <li className="text-center"><span className="inline-flex items-center gap-1 rounded-full bg-emerald-700 px-3 py-1 text-xs font-semibold text-white"><Check className="h-3 w-3" aria-hidden="true" />Bill photo received and matched</span></li>
         </ol>
       </figure>
+      <p className="mt-2 text-center text-xs text-gray-600">Recorded translation (30 Nov 2026), fictional bill</p>
     </div>
   );
 }
@@ -78,7 +71,7 @@ function Numbers({ onProof }) {
   useEffect(() => { getProof().then(setP).catch(() => {}); }, []);
   const s = p?.accuracy?.standard, h = p?.accuracy?.hard;
   const tiles = p ? [
-    s && [`${s.silent_errors} of ${s.bills}`, 'silent errors on printed bill photos', `${s.fields_right} of ${s.fields} fields read right`],
+    s && [`${s.silent_errors} of ${s.bills}`, 'silent errors on printed bill photos (the 40-photo standard set)', `${s.fields_right} of ${s.fields} fields read right`],
     h && [`${h.silent_errors} vs ${h.baseline_silent_errors ?? '—'}`, 'silent errors on 40 harder photos', 'with our checks, vs a plain AI reader'],
     [`${p.cards.length}`, 'rule cards with dates and citations', `${p.examples} worked examples, each run as a test`],
     [`${LANGUAGES.length}`, 'languages, text and voice', 'chosen by the person, never assumed'],
@@ -105,22 +98,13 @@ function Numbers({ onProof }) {
 }
 
 // The first screen of the public demo: what Vouchsafe does, in ten seconds, then into the sample workspace.
-export default function Landing({ onOpen }) {
+export default function Landing() {
   const [proof, setProof] = useState(false);
-  useEffect(() => {  // reveal each marked block once it scrolls into view
-    const els = document.querySelectorAll('[data-reveal], .reveal-group');
-    if (!('IntersectionObserver' in window)) { els.forEach((e) => e.classList.add('is-in')); return undefined; }
-    const io = new IntersectionObserver((seen) => seen.forEach((e) => {
-      if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); }
-    }), { rootMargin: '0px 0px -8% 0px' });
-    els.forEach((e) => io.observe(e));
-    return () => io.disconnect();
-  }, []);
   const open = (
-    <button type="button" onClick={onOpen}
-            className="inline-flex items-center gap-2 rounded-lg bg-accent-700 px-5 py-3 font-semibold text-white shadow-sm hover:-translate-y-0.5 hover:bg-accent-800 hover:shadow-accent">
-      Open the demo<ArrowRight className="h-4 w-4" aria-hidden="true" />
-    </button>
+    <a href={FIRST_HREF}
+       className="inline-flex items-center gap-2 rounded-lg bg-accent-700 px-5 py-3 font-semibold text-white shadow-sm hover:bg-accent-800">
+      Follow invoice CP/7781<ArrowRight className="h-4 w-4" aria-hidden="true" />
+    </a>
   );
   return (
     <div className="min-h-screen">
@@ -135,12 +119,11 @@ export default function Landing({ onOpen }) {
             <a href="#languages" className="hover:text-gray-900">Languages</a>
             <a href="#proof" className="hover:text-gray-900">Proof</a>
           </div>
-          <button type="button" onClick={onOpen} className="rounded-lg bg-accent-700 px-3 py-2 text-sm font-semibold text-white hover:bg-accent-800">Open the demo</button>
+          <a href={FIRST_HREF} className="rounded-lg bg-accent-700 px-3 py-2 text-sm font-semibold text-white hover:bg-accent-800">Follow invoice CP/7781</a>
         </nav>
       </header>
 
       <main id="top">
-        <div className="hero-glow">
         <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:py-20">
           <div className="space-y-6 animate-fade-in-up">
             <p className="text-xs font-bold uppercase tracking-[0.15em] text-accent-700">GST input credit for small shops and their CA</p>
@@ -153,36 +136,21 @@ export default function Landing({ onOpen }) {
             </p>
             <div className="flex flex-wrap items-center gap-3">
               {open}
-              <a href="#proof" className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-5 py-3 font-semibold text-gray-800 hover:border-gray-400">See the numbers</a>
+              <a href="#today" className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-5 py-3 font-semibold text-gray-800 hover:border-gray-400">Explore the CA workspace</a>
             </div>
             <p className="flex items-center gap-1.5 text-sm text-gray-500"><ShieldCheck className="h-4 w-4" aria-hidden="true" />Sample shop, fictional data, no sign-in. The GST portal is simulated.</p>
           </div>
-          <div className="animate-float"><Phone /></div>
-        </section>
-        </div>
-
-        <section aria-labelledby="people-h" className="border-y border-gray-200 bg-white">
-          <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-            <h2 id="people-h" data-reveal className="text-2xl font-display font-bold text-gray-900 sm:text-3xl">Three people, one case</h2>
-            <div className="reveal-group mt-6 grid gap-4 md:grid-cols-3">
-              {PEOPLE.map(([Icon, title, text]) => (
-                <div key={title} className="rounded-xl border border-gray-200 p-5">
-                  <span aria-hidden="true" className="grid h-10 w-10 place-items-center rounded-lg bg-accent-100 text-accent-700"><Icon className="h-5 w-5" /></span>
-                  <h3 className="mt-3 font-semibold text-gray-900">{title}</h3>
-                  <p className="mt-1 text-sm text-gray-600">{text}</p>
-                </div>
-              ))}
-            </div>
-          </div>
+          <Phone />
         </section>
 
         <section id="how" aria-labelledby="how-h" className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-          <h2 id="how-h" data-reveal className="text-2xl font-display font-bold text-gray-900 sm:text-3xl">How a case moves</h2>
-          <ol className="reveal-group mt-6 grid gap-4 md:grid-cols-4">
-            {STEPS.map(([title, text], i) => (
+          <h2 id="how-h" className="text-2xl font-display font-bold text-gray-900 sm:text-3xl">How a case moves</h2>
+          <ol className="mt-6 grid gap-4 md:grid-cols-4">
+            {STEPS.map(([title, who, text], i) => (
               <li key={title} className="card p-5">
                 <span className="grid h-8 w-8 place-items-center rounded-full bg-accent-700 text-sm font-bold text-white tabular-nums">{i + 1}</span>
                 <h3 className="mt-3 font-semibold text-gray-900">{title}</h3>
+                <p className="text-xs font-semibold text-accent-700">{who}</p>
                 <p className="mt-1 text-sm text-gray-600">{text}</p>
               </li>
             ))}
@@ -191,9 +159,9 @@ export default function Landing({ onOpen }) {
 
         <section id="languages" aria-labelledby="lang-h" className="border-y border-gray-200 bg-white">
           <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-            <h2 id="lang-h" data-reveal className="text-2xl font-display font-bold text-gray-900 sm:text-3xl">Every message in the reader's own language</h2>
+            <h2 id="lang-h" className="text-2xl font-display font-bold text-gray-900 sm:text-3xl">Every message in the reader's own language</h2>
             <p className="mt-2 max-w-2xl text-gray-600">Each person picks their language once. Text and voice notes go out in it, and every translation is checked to carry exactly the same figures as the English.</p>
-            <ul className="reveal-group mt-6 flex flex-wrap gap-2">
+            <ul className="mt-6 flex flex-wrap gap-2">
               {LANGUAGES.map((l) => <li key={l} className="rounded-full border border-gray-200 bg-[#F7F8F5] px-4 py-2 text-lg text-gray-900">{l}</li>)}
             </ul>
           </div>
@@ -207,9 +175,9 @@ export default function Landing({ onOpen }) {
               <h2 className="text-2xl font-display font-bold">Walk a month of a real-looking shop in five minutes.</h2>
               <p className="mt-1 text-accent-100">The demo guide points at the next button at every step.</p>
             </div>
-            <button type="button" onClick={onOpen} className="inline-flex items-center gap-2 rounded-lg bg-white px-5 py-3 font-semibold text-accent-900 hover:bg-accent-50">
-              Open the demo<ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </button>
+            <a href={FIRST_HREF} className="inline-flex items-center gap-2 rounded-lg bg-white px-5 py-3 font-semibold text-accent-900 hover:bg-accent-50">
+              Follow invoice CP/7781<ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </a>
           </div>
         </section>
       </main>

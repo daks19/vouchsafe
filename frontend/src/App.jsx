@@ -314,11 +314,11 @@ export default function App() {
   if (error) return <p role="alert" className="p-6 text-red-700">{error}</p>;
   if (mode === null || (mode === 'real' && me === undefined)) return <p className="p-6 text-gray-500">Loading…</p>;
   const real = mode === 'real';
-  if (real && !me) return <SignIn onDone={load} />;
+  if (real && !me) return <SignIn onDone={() => { window.location.hash = 'today'; load(); }} />;
   const pages = PAGES.filter((p) => p.mode === 'both' || p.mode === (real ? 'real' : 'demo'));
   const page = pages.find((p) => p.path === routeFor(hash, real));
   // the public demo opens on the landing page (the back button returns to it)
-  if (!real && !page) return <Landing onOpen={() => { window.location.hash = 'demo'; window.scrollTo(0, 0); }} />;
+  if (!real && !page) return <Landing />;
   const shell = (children, current = page?.path ?? 'cases') => <Shell pages={pages} current={current}>{children}</Shell>;
   if (page?.component) return shell(<page.component key={clientId} demo={!real} />);  // another client: fresh data
   if (!real) return shell(<Workspace />);
