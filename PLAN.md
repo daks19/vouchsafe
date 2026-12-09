@@ -27,6 +27,32 @@ our prepared list (no GSP access). Real data never goes through the free Gemini 
 
 **Phases left: 3** (build: 4).
 
+## Phases G1–G4: deeper cases, returns, team, landing (10 Dec 2026)
+
+More depth on the work the CA already does in Vouchsafe, the returns and e-way pieces the problem statement names,
+and a better first look. Every phase ends in a merged PR, a browser click-through and a CHANGELOG entry.
+
+**Phases left: 4** (G1 to G4). Owner column: put your name before you start.
+
+| Phase | What | Done when | Size | Owner | Status |
+|---|---|---|---|---|---|
+| **G1** | **Trace this bill**: one page per invoice with photo → books row → GSTR-2B → question → reply (who, language, time) → CA decision → return pack line → audit event, each linked | Opening a W1, W2 and W3 case's trace shows every step that happened, in order, with its source; a missing step says "not yet" | Small–medium | | Not started |
+| | **More bill checks**: quantity × rate, line totals against the bill total, amount in words, HSN against GST rate, duplicate bill, e-way bill needed (over ₹50,000) | Each check shows pass / fail / can't tell on the bill review; tested on the 40-photo synthetic set | Small | | Not started |
+| | **Credit held by age**: on Vendor chase, each supplier's held input credit in 0–30 / 31–60 / 61+ days; a bucket opens its bills | Buckets add up to the supplier's held total; clicking one lists exactly those bills | Small | | Not started |
+| | **Installable app**: manifest, icon, service worker | "Install" works on Android Chrome and desktop Chrome/Brave; opens the demo full-screen | Small | | Not started |
+| | **Rest of the click-through findings**: Ask's at-stake table adds the portal-only line and a total (#3); E-way names its three checks, a result for each, "Try a sample trip" (#9); landing "Follow this invoice" under the phone (#10); samples tied to their own shop and a failed read keeps the filename and the failed check (#2); case history says which event caused each result (#8) | Each item reproduced first, fixed, and checked in the browser | Small each | | Not started |
+| **G2** | **GSTR-3B draft**: the form's numbered tables, Table 4 (ITC) from the return pack figures, each figure opening its bills, a downloadable summary; parts we don't have data for are labelled, not guessed | Table 4 totals equal the return pack; every other table says what data it needs; nothing is "filed" | Medium | | Not started |
+| | **GSTR-1**: only once a sales register exists (none in the sample data); until then the page says so | — | Later | | Not started |
+| | **Draft e-way bill from a bill**: prefilled from the bill, vehicle / PIN / HSN / distance checked with the `ewb.*` rule cards, validity worked out, a SIMULATED number and portal-format JSON | A bill over ₹50,000 gives a draft that passes the checks; a wrong vehicle number or PIN is caught; the number is marked SIMULATED. This covers the problem statement's "held consignments" | Medium | | Not started |
+| **G3** | **Team and roles**: Settings → Team, invite an article assistant; roles CA / assistant / owner; only the CA approves outward actions | An assistant can work cases but their Approve is refused (tested); the audit trail names who did what | Medium | | Not started |
+| | **Bring your books**: upload the purchase register and GSTR-2B with a preview of accepted and skipped rows, the first error per file and the fix, before anything replaces the month | A bad period or a malformed row is explained and nothing changes until the CA confirms; a clean file opens cases | Medium | | Not started |
+| **G4** | **Landing redesign** with original motion: the phone's question becomes a case card, the card becomes the CA's decision, an audit stamp lands on it; GSAP ScrollTrigger + Lenis on the landing only, plainer motion inside the app; a static frame and reading order with reduced motion | Lighthouse performance ≥ 90 on mobile; reduced motion shows the static frame; the story reads with JavaScript off | Medium–large | | Not started |
+| | **App UI pass**: tables, empty states, sidebar and Today | Each page checked at 1914 px and 375 px; no squeezed columns; contrast AA | Medium | | Not started |
+
+**Not building** (a full accounting suite: weeks of work, and not what Vouchsafe is for): sales and
+purchase vouchers, receipts and payments, expenses, stock / batches / BOM / production, chart of accounts, journals,
+day book, P&L, balance sheet, trial balance, receivables ageing.
+
 ## Milestones
 
 | Due | Milestone | Done when | Status | Owner |
