@@ -5,6 +5,9 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Added
+- **Landing page depth**: a soft light behind the phone and a faint dot grid on the first screen, the phone floats
+  slowly, the section titles and cards below rise into place as they scroll into view, and *Open the demo* lifts on
+  hover. Nothing moves under reduced motion, and printing shows everything.
 - **Motion**: pages fade in; tiles, cards and the Today work queue arrive one after another (40 ms apart); chart bars
   grow from zero to their count; table rows tint under the pointer. All of it stops under the system's reduced-motion
   setting. CSS only, no new library.

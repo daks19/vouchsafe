@@ -107,9 +107,18 @@ function Numbers({ onProof }) {
 // The first screen of the public demo: what Vouchsafe does, in ten seconds, then into the sample workspace.
 export default function Landing({ onOpen }) {
   const [proof, setProof] = useState(false);
+  useEffect(() => {  // reveal each marked block once it scrolls into view
+    const els = document.querySelectorAll('[data-reveal], .reveal-group');
+    if (!('IntersectionObserver' in window)) { els.forEach((e) => e.classList.add('is-in')); return undefined; }
+    const io = new IntersectionObserver((seen) => seen.forEach((e) => {
+      if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); }
+    }), { rootMargin: '0px 0px -8% 0px' });
+    els.forEach((e) => io.observe(e));
+    return () => io.disconnect();
+  }, []);
   const open = (
     <button type="button" onClick={onOpen}
-            className="inline-flex items-center gap-2 rounded-lg bg-accent-700 px-5 py-3 font-semibold text-white shadow-sm hover:bg-accent-800">
+            className="inline-flex items-center gap-2 rounded-lg bg-accent-700 px-5 py-3 font-semibold text-white shadow-sm hover:-translate-y-0.5 hover:bg-accent-800 hover:shadow-accent">
       Open the demo<ArrowRight className="h-4 w-4" aria-hidden="true" />
     </button>
   );
@@ -131,6 +140,7 @@ export default function Landing({ onOpen }) {
       </header>
 
       <main id="top">
+        <div className="hero-glow">
         <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:py-20">
           <div className="space-y-6 animate-fade-in-up">
             <p className="text-xs font-bold uppercase tracking-[0.15em] text-accent-700">GST input credit for small shops and their CA</p>
@@ -147,13 +157,14 @@ export default function Landing({ onOpen }) {
             </div>
             <p className="flex items-center gap-1.5 text-sm text-gray-500"><ShieldCheck className="h-4 w-4" aria-hidden="true" />Sample shop, fictional data, no sign-in. The GST portal is simulated.</p>
           </div>
-          <Phone />
+          <div className="animate-float"><Phone /></div>
         </section>
+        </div>
 
         <section aria-labelledby="people-h" className="border-y border-gray-200 bg-white">
           <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-            <h2 id="people-h" className="text-2xl font-display font-bold text-gray-900 sm:text-3xl">Three people, one case</h2>
-            <div className="mt-6 grid gap-4 md:grid-cols-3">
+            <h2 id="people-h" data-reveal className="text-2xl font-display font-bold text-gray-900 sm:text-3xl">Three people, one case</h2>
+            <div className="reveal-group mt-6 grid gap-4 md:grid-cols-3">
               {PEOPLE.map(([Icon, title, text]) => (
                 <div key={title} className="rounded-xl border border-gray-200 p-5">
                   <span aria-hidden="true" className="grid h-10 w-10 place-items-center rounded-lg bg-accent-100 text-accent-700"><Icon className="h-5 w-5" /></span>
@@ -166,8 +177,8 @@ export default function Landing({ onOpen }) {
         </section>
 
         <section id="how" aria-labelledby="how-h" className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-          <h2 id="how-h" className="text-2xl font-display font-bold text-gray-900 sm:text-3xl">How a case moves</h2>
-          <ol className="mt-6 grid gap-4 md:grid-cols-4">
+          <h2 id="how-h" data-reveal className="text-2xl font-display font-bold text-gray-900 sm:text-3xl">How a case moves</h2>
+          <ol className="reveal-group mt-6 grid gap-4 md:grid-cols-4">
             {STEPS.map(([title, text], i) => (
               <li key={title} className="card p-5">
                 <span className="grid h-8 w-8 place-items-center rounded-full bg-accent-700 text-sm font-bold text-white tabular-nums">{i + 1}</span>
@@ -180,9 +191,9 @@ export default function Landing({ onOpen }) {
 
         <section id="languages" aria-labelledby="lang-h" className="border-y border-gray-200 bg-white">
           <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-            <h2 id="lang-h" className="text-2xl font-display font-bold text-gray-900 sm:text-3xl">Every message in the reader's own language</h2>
+            <h2 id="lang-h" data-reveal className="text-2xl font-display font-bold text-gray-900 sm:text-3xl">Every message in the reader's own language</h2>
             <p className="mt-2 max-w-2xl text-gray-600">Each person picks their language once. Text and voice notes go out in it, and every translation is checked to carry exactly the same figures as the English.</p>
-            <ul className="mt-6 flex flex-wrap gap-2">
+            <ul className="reveal-group mt-6 flex flex-wrap gap-2">
               {LANGUAGES.map((l) => <li key={l} className="rounded-full border border-gray-200 bg-[#F7F8F5] px-4 py-2 text-lg text-gray-900">{l}</li>)}
             </ul>
           </div>
