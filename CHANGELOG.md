@@ -19,6 +19,10 @@ All notable changes to this project. Newest first. Dates are when the work lande
   books (duplicate), HSN has enough digits (new card `gst.hsn_digits`, Notification 78/2020-CT), e-way bill needed
   (new card `ewb.threshold`, Rule 138: over ₹50,000; within a state, "check the state's limit"), usual GST rate.
   On the 40 synthetic photos nothing fails and the e-way answer matches each bill's true total (`bill_checks.py`).
+- **Installable app.** A manifest, icons and a service worker: Chrome and Brave offer "Install", and the installed
+  app opens the CA's day full-screen. The service worker never caches `/api/` (cases, money and sign-in are always
+  fresh); pages are network first, with the last copy when offline. Checked in headless Chromium: no installability
+  errors.
 
 ### Changed
 - **The demo date is 19 Nov 2026, the day before October's GSTR-3B is due** (was 26 Nov, when most clients read
