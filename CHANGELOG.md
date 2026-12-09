@@ -27,6 +27,9 @@ All notable changes to this project. Newest first. Dates are when the work lande
   to Sri Lakshmi Agro Traders, so only that client offers them (elsewhere they only failed "made out to this shop").
   A photo that fails its checks keeps its file name and shows the failed check in its own words, with how to send a
   clearer one.
+- **Case history says who or what caused each line**: Shop replied, Reading of the reply, Bill photo, Message sent,
+  Owner, CA, Portal (simulated), Vouchsafe, each in its own colour, so a shop's reply, a bill photo and the CA's
+  decision never look alike.
 
 ### Changed
 - **The demo date is 19 Nov 2026, the day before October's GSTR-3B is due** (was 26 Nov, when most clients read

@@ -6,7 +6,7 @@ import DecisionPanel from './DecisionPanel';
 import PhoneChat from './PhoneChat';
 import LiveRegion from './LiveRegion';
 import Journey from './Journey';
-import { BTN, amountOf, dmy, historyLine, issueOf, nameOf, nextStep } from './caseWords';
+import { BTN, amountOf, dmy, historyLine, issueOf, nameOf, nextStep, sourceOf } from './caseWords';
 import { DOCUMENT, LANGUAGE, STATUS, TURN, WORKFLOW, istDate, istTime, htmlLang } from '../status';
 
 const H = ({ children, id }) => <h3 id={id} className="text-xs font-bold uppercase tracking-[0.15em] text-gray-600 mb-2">{children}</h3>;
@@ -102,7 +102,7 @@ function Approval({ w, busy, onApprove, onAskOwner, channel, caseId, demo }) {
 
 export default function CaseDetail({ detail: d, busy, onApprove, onAskOwner, onDecide, onRetry, onCheck, channel, demo = true, nextHref = null }) {
   const f = d.facts, w = d.waiting, step = nextStep(d), amount = amountOf(f);
-  const history = d.timeline.map((e) => ({ at: e.at, text: historyLine(e, f) })).filter((x) => x.text);
+  const history = d.timeline.map((e) => ({ at: e.at, text: historyLine(e, f), source: sourceOf(e) })).filter((x) => x.text);
 
   // After any change (an action here, or a reply arriving by phone), say what happened and who moves next.
   // If the button that was pressed is gone, focus goes to the next step's heading rather than the top of the page.
@@ -183,6 +183,7 @@ export default function CaseDetail({ detail: d, busy, onApprove, onAskOwner, onD
           {history.map((x, i) => (
             <li key={i} className="flex gap-3">
               <time className="shrink-0 font-mono text-xs leading-5 text-gray-600" dateTime={x.at} title="Indian time (IST)">{istTime(x.at).slice(0, 5)}</time>
+              <span className={`shrink-0 self-start rounded px-1.5 text-[11px] font-semibold leading-5 ${x.source[1]}`}>{x.source[0]}</span>
               <span className="[overflow-wrap:anywhere]">{x.text}</span>
             </li>
           ))}

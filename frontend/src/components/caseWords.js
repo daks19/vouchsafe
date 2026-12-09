@@ -79,6 +79,19 @@ export function historyLine(e, f = {}) {
   }
 }
 
+// Who or what caused each line of a case's history, so a shop's reply, a bill photo and the CA's decision never
+// look alike: [label, colours]. The AI only reads a reply; the reading is labelled as such, never as the shop.
+const SOURCE = {
+  'shop.replied': ['Shop replied', 'bg-amber-100 text-amber-900'], 'supplier.replied': ['Supplier replied', 'bg-amber-100 text-amber-900'],
+  'reply.understood': ['Reading of the reply', 'bg-violet-100 text-violet-900'], 'bill.received': ['Bill photo', 'bg-emerald-100 text-emerald-900'],
+  'shop.asked': ['Message sent', 'bg-sky-100 text-sky-900'], 'supplier.messaged': ['Message sent', 'bg-sky-100 text-sky-900'],
+  'event.received': ['Demo', 'bg-gray-100 text-gray-700'],
+};
+const BY_WHO = { owner: ['Owner', 'bg-indigo-100 text-indigo-900'], CA: ['CA', 'bg-accent-100 text-accent-900'], ca: ['CA', 'bg-accent-100 text-accent-900'],
+  ims: ['Portal (simulated)', 'bg-cyan-100 text-cyan-900'], portal: ['Portal (simulated)', 'bg-cyan-100 text-cyan-900'] };
+export const sourceOf = (e) => SOURCE[e.kind] ?? (e.kind === 'ca.handoff' ? ['Vouchsafe', 'bg-gray-100 text-gray-700']
+  : BY_WHO[e.kind.split('.')[0]] ?? ['Vouchsafe', 'bg-gray-100 text-gray-700']);
+
 // One primary button per case; everything else outlined. Both are at least 40px tall (WCAG 2.5.8 asks 24).
 export const BTN = {
   primary: 'inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-accent-600 px-4 py-2 text-sm font-semibold text-white hover:bg-accent-700 disabled:opacity-50',
