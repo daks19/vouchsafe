@@ -65,7 +65,8 @@ export function Portfolio({ demo }) {
   const asked = splitHash(window.location.hash).params.get('priority');
   const pick = PRIORITY[asked] ? asked : null;  // an unknown value shows every client
   const setPick = (k) => { setHashParam('priority', k ?? '', ''); setTick((n) => n + 1); };
-  useEffect(() => { getPortfolio().then(setData).catch((e) => setError(e.message)); }, []);
+  const load = () => getPortfolio().then((d) => { setData(d); setError(null); }).catch((e) => setError(e.message));
+  useEffect(() => { load(); }, []);  // eslint-disable-line react-hooks/exhaustive-deps
   const w = (k, label) => col(k, label, (r) => r.waiting?.[k], { right: true });
   const t = data?.tiles;
   const rows = (data?.clients ?? []).filter((r) => !pick || r.priority === pick);
