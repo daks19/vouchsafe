@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { BadgeCheck, CheckCircle2, FolderUp, LogOut, Users, Loader2, MousePointerClick, Plus, Presentation, ShieldAlert } from 'lucide-react';
-import { addSampleClient, caseAction, caseHref, getCase, getCases, getClients, getMe, getMode, getMyClients, post, setWorkspace, signOut } from './api';
+import { addSampleClient, caseAction, caseHref, getCase, getCases, getClients, getMe, getMode, getMyClients, post, resetPractice, setWorkspace, signOut, startDemo } from './api';
 import SignIn from './components/SignIn';
 import Landing from './components/Landing';
 import { AddClient, ClientFiles } from './components/ClientSetup';
@@ -26,7 +26,7 @@ const POLL_MS = 2000;
 
 // One client's workspace. `account` is set in real mode (signed-in CA); the demo has none.
 function Workspace({ account }) {
-  const demo = !account;
+  const demo = !account || account.sample;  // the sample practice keeps the demo's buttons
   const [data, setData] = useState(null);
   const [clients, setClients] = useState([]);
   const [selectedId, setSelectedId] = useState(() => caseFromHash()?.case ?? null);
@@ -78,7 +78,7 @@ function Workspace({ account }) {
     }
   }, [selectedId, account]);
 
-  useEffect(() => { if (demo) getClients().then(setClients).catch((e) => setError(e.message)); }, [demo]);
+  useEffect(() => { if (!account) getClients().then(setClients).catch((e) => setError(e.message)); }, [account]);
   useEffect(() => {
     refresh();
     const t = setInterval(refresh, POLL_MS);
@@ -123,7 +123,7 @@ function Workspace({ account }) {
         <span><b>SIMULATED:</b> {account?.client?.kind === 'client'
             ? 'mock GST portal; apply IMS actions on the real portal by hand.' : 'mock GST portal and fictional data.'}{' '}
           {!data ? 'Loading…'
-            : data.channel === 'telegram' ? (account ? 'Telegram messages are real and go only to people linked on the People page.' : 'Telegram messages are real and go only to the demo chat.')
+            : data.channel === 'telegram' ? (account && !account.sample ? 'Telegram messages are real and go only to people linked on the People page.' : 'Telegram messages are real and go only to the demo chat.')
             : 'Messages are simulated.'}
           {data?.llm && <span className="text-amber-800"> · Last AI answer: {data.llm}</span>}
         </span>
@@ -156,7 +156,7 @@ function Workspace({ account }) {
         {account && <ClientSwitcher account={account} />}
         <div className="ml-auto flex items-center gap-3">
           {data && <span className="rounded-full border border-gray-200 bg-gray-50 px-2.5 py-1 text-xs font-semibold text-gray-600">
-            {account ? 'Real mode' : data.channel === 'telegram' ? 'Live: Telegram demo chat' : 'Offline demo'}</span>}
+            {account && !account.sample ? 'Real mode' : data.channel === 'telegram' ? 'Live: Telegram demo chat' : 'Offline demo'}</span>}
           <button type="button" onClick={() => setProof(true)}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-semibold text-gray-700 hover:bg-gray-50">
             <BadgeCheck className="w-4 h-4" />Proof
@@ -172,7 +172,7 @@ function Workspace({ account }) {
       </header>
       <div className={`px-6 pt-5 ${selectedId && guide === null ? 'max-[899px]:hidden' : ''}`}><PageHeader title="Cases" sub="Each case is a bill where the shop's books and the GST portal don't agree." /></div>
       <main className={`p-6 grid gap-5 grid-cols-1 animate-fade-in-up min-[900px]:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] ${demo ? 'min-[1440px]:grid-cols-[224px_minmax(0,1.2fr)_minmax(0,1fr)]' : ''}`}>
-        {demo && <div className="hidden min-[1440px]:block"><ClientList clients={clients} /></div>}
+        {!account && <div className="hidden min-[1440px]:block"><ClientList clients={clients} /></div>}
         <section className={`space-y-5 ${selectedId && guide === null ? 'max-[899px]:hidden' : ''}`} aria-label="Cases">
           <Readiness resolved={data?.readiness.resolved ?? 0} total={data?.readiness.total ?? 0} loading={!data}>
           <div className="grid grid-cols-4 gap-3">
@@ -212,7 +212,7 @@ function Workspace({ account }) {
               </div>}
           <DemoControls detail={detail} busy={busy} demo={demo}
                         onDay={() => on('day')({ run: data?.run })} onReply={(text) => on('reply')({ text, run: data?.run })}
-                        onReset={() => window.confirm('Start every case over?') && act(async () => { await post('/api/reset'); setDetail(null); setSelectedId(null); })} />
+                        onReset={() => window.confirm(account?.sample ? 'Start every client of the practice over?' : 'Start every case over?') && act(async () => { await (account?.sample ? resetPractice() : post('/api/reset')); setDetail(null); setSelectedId(null); })} />
         </section>
       </main>
     </div>
@@ -229,15 +229,18 @@ function ClientSwitcher({ account }) {
               onChange={(e) => account.onSwitch(Number(e.target.value))}>
         {account.clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
       </select>
-      {account.client?.ready && <button type="button" className={pill} onClick={account.onPeople}><Users className="w-4 h-4" />People</button>}
-      {account.client?.kind === 'client' && <button type="button" className={pill} onClick={account.onFiles}><FolderUp className="w-4 h-4" />Files</button>}
-      <button type="button" className={pill} onClick={account.onAddClient}><Plus className="w-4 h-4" />Add client</button>
-      <button type="button" className={pill} onClick={account.onAddSample}><Plus className="w-4 h-4" />Sample client</button>
+      {!account.sample && <>  {/* the sample practice is fixed: no people to link, no files, no new clients */}
+        {account.client?.ready && <button type="button" className={pill} onClick={account.onPeople}><Users className="w-4 h-4" />People</button>}
+        {account.client?.kind === 'client' && <button type="button" className={pill} onClick={account.onFiles}><FolderUp className="w-4 h-4" />Files</button>}
+        <button type="button" className={pill} onClick={account.onAddClient}><Plus className="w-4 h-4" />Add client</button>
+        <button type="button" className={pill} onClick={account.onAddSample}><Plus className="w-4 h-4" />Sample client</button>
+      </>}
     </div>
   );
 }
 
 function AccountMenu({ account }) {
+  if (account.sample) return <span className="text-sm text-gray-600">Sample practice (fictional)</span>;
   return (
     <span className="flex items-center gap-2 text-sm text-gray-600">
       <span className="hidden sm:inline">{account.me.name}</span>
@@ -274,6 +277,7 @@ export default function App() {
   const [view, setView] = useState(null);   // null: the client's cases; 'add': new client; 'files': its uploads
   const [version, setVersion] = useState(0); // new files restart the client's workspace on the server
   const [error, setError] = useState(null);
+  const [sample, setSample] = useState(false);  // the public demo: a private copy of the sample practice
   const hash = useHash();  // '#today', or '#case/<client>/<case>' from the Today page
 
   const choose = (id, list = clients) => {
@@ -282,10 +286,12 @@ export default function App() {
   };
   const load = async () => {
     try {
-      const m = (await getMode()).mode;
-      setMode(m);
+      const got = await getMode();
+      const m = got.mode;
+      setMode(m); setSample(Boolean(got.sample));
       if (m !== 'real') return;
-      const u = await getMe().catch((e) => { if (e.status === 401) return null; throw e; });
+      let u = await getMe().catch((e) => { if (e.status === 401) return null; throw e; });
+      if (!u && got.sample) { await startDemo(); u = await getMe(); }  // no sign-in: this visitor's own practice
       setMe(u);
       if (!u) return;
       const cs = await getMyClients();
@@ -305,7 +311,7 @@ export default function App() {
   const signedOut = () => { setWorkspace(null); setClientId(null); setClients([]); setView(null); setMe(null); };
   const added = (c) => { const list = [...clients.filter((x) => x.id !== c.id), c]; setClients(list); choose(c.id, list); };
   const account = me && {
-    me, clients, clientId, client: clients.find((c) => c.id === clientId),
+    sample, me, clients, clientId, client: clients.find((c) => c.id === clientId),
     onSwitch: (id) => choose(id), onSignedOut: signedOut,
     onSignOut: () => signOut().finally(signedOut),
     onAddClient: () => setView('add'),
@@ -321,9 +327,9 @@ export default function App() {
   const pages = PAGES.filter((p) => p.mode === 'both' || p.mode === (real ? 'real' : 'demo'));
   const page = pages.find((p) => p.path === routeFor(hash, real));
   // the public demo opens on the landing page (the back button returns to it)
-  if (!real && !page) return <Landing />;
+  if ((!real || sample) && !page) return <Landing />;
   const shell = (children, current = page?.path ?? 'cases') => <Shell pages={pages} current={current}>{children}</Shell>;
-  if (page?.component) return shell(<page.component key={clientId} demo={!real} />);  // another client: fresh data
+  if (page?.component) return shell(<page.component key={clientId} demo={!real || sample} />);  // another client: fresh data
   if (!real) return shell(<Workspace />);
   if (view === 'add') return shell(
     <><Bar account={account} /><AddClient onAdded={added} onCancel={() => (clientId == null ? setView(null) : choose(clientId))} /></>

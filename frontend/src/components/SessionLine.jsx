@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { call } from '../api';
+import { call, clientOnScreen } from '../api';
 import { useHash } from '../pages/Today';
 
 // Which client's books, which month and which language messages go out in; one click to Settings to change.
 export default function SessionLine() {
   const hash = useHash();
   const [b, setB] = useState(null);
-  useEffect(() => { call('/api/settings').then((d) => setB(d.business)).catch(() => setB(null)); }, [hash]);
+  const client = clientOnScreen();  // a case opened from Today switches client after the address changes
+  useEffect(() => { call('/api/settings').then((d) => setB(d.business)).catch(() => setB(null)); }, [hash, client]);
   if (!b) return null;
   const period = b.period.replace(/^(\d\d)(\d{4})$/, '$1-$2');
   return (
