@@ -130,6 +130,14 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-09 (Phase H7a: records pages) · Dakshan
+
+- Who acts, IMS panel context (`/api/ims` rows carry `case_id`, `recommendation`, `last_reply` for W1 cases), audit
+  columns and filters, conversations example. 504 tests. Stacked on #85.
+- **Not checked:** real mode; the IMS "reason required before saving" is the server's existing check (Reject and
+  Pending), not a new field rule.
+- **Next:** H7b (`dakshan/page-fixes-tools`), then H7c.
+
 ### 2026-12-09 (Phase H6: motion and rules) · Dakshan
 
 - Tokens, removals, dialog/popover enter and leave, one reduced-motion block (`index.css`); `Badge` lost `pulse`.

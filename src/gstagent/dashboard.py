@@ -952,7 +952,14 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         records = data.portal_records_from_2b(shop.gstr2b())
         r = portal.get("/mock-gstn/ims", params={"gstin": shop.profile.gstin, "rtnprd": shop.period})
         r.raise_for_status()
-        return {"_simulated": True, "rows": reconcile_api.ims_rows(r.json()["records"], records, s["ims_queue"])}
+        rows = reconcile_api.ims_rows(r.json()["records"], records, s["ims_queue"])
+        advice = {x["case_id"]: x["reason"] for x in recon_rows() if x.get("case_id")}
+        for row in rows:  # what the CA needs beside the choice: the case, its latest reply and the matcher's advice
+            cid = f"W1:{row['key']}"
+            if cid in s["cases"]:
+                said = [e for e in view(cid)["timeline"] if e["kind"] == "shop.replied"]
+                row.update({"case_id": cid, "recommendation": advice.get(cid), "last_reply": said[-1]["summary"] if said else None})
+        return {"_simulated": True, "rows": rows}
 
     @app.get("/api/ims")
     def get_ims():

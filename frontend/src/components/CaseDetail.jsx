@@ -158,7 +158,7 @@ export default function CaseDetail({ detail: d, busy, onApprove, onAskOwner, onD
           <div className="animate-pop space-y-2 text-sm">
             <p className="flex items-center gap-1.5 font-semibold">{React.createElement(STATUS[d.status]?.icon ?? CheckCircle2, { className: 'h-4 w-4', 'aria-hidden': 'true' })}{d.status === 'declined' ? 'Declined: nothing was sent.' : 'Case closed.'}</p>
             <p className="flex flex-wrap gap-x-4 gap-y-1">
-              <a className="font-semibold text-accent-700 underline" href="#audit">See it in the audit trail</a>
+              <a className="font-semibold text-accent-700 underline" href={`#audit?case=${encodeURIComponent(d.case_id)}`}>See it in the audit trail</a>
               {d.workflow === 'W3' && <button type="button" className="font-semibold text-accent-700 underline" onClick={() => window.print()}>Print the evidence pack</button>}
               {nextHref ? <a className={`${BTN.primary} no-underline`} href={nextHref}>Next case that needs you</a>
                 : <span>Nothing else needs you. <a className="font-semibold text-accent-700 underline" href="#today">Back to Today</a></span>}

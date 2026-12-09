@@ -1,6 +1,7 @@
 // The data pages: each is a list or a rule form over what the server computes.
 import React, { useCallback, useEffect, useState } from 'react';
 import { call, caseHref, clientOnScreen, getMode, getPortfolio, getReadback, post, route, uploadBill } from '../api';
+import { Scale, Store, Truck } from 'lucide-react';
 import BillUpload from '../components/BillUpload';
 import People from '../components/People';
 import DataTable from '../components/table/DataTable';
@@ -161,10 +162,14 @@ export function Reconcile() {
         side('books', 'invoice_no', 'Books: invoice', (v) => v), side('books', 'date', 'Books: date', dmy), side('books', 'tax', 'Books: GST', money),
         side('gstr2b', 'invoice_no', '2B: invoice', (v) => v), side('gstr2b', 'date', '2B: date', dmy), side('gstr2b', 'tax', '2B: GST', money),
         col('at_risk', 'Held back', (r) => (/^0(\.0+)?$/.test(r.at_risk) ? null : r.at_risk), { right: true, render: (r) => (/^0(\.0+)?$/.test(r.at_risk) ? '' : money(r.at_risk)) }),
-        col('reason', 'Why', undefined, { render: (r) => <span>{r.reason} {caseLink(r)}</span> })]} />
+        col('reason', 'Why', undefined, { render: (r) => <span>{r.reason}{r.status === 'duplicate_in_books' && ' The copy is never claimed.'} {caseLink(r)}</span> })]} />
     </Page>
   );
 }
+
+const WHO_DID = { owner: 'Owner', CA: 'CA', ca: 'CA', ims: 'CA', shop: 'Shop', bill: 'Shop', supplier: 'Supplier' };
+const whoOf = (r) => WHO_DID[r.kind.split('.')[0]] ?? 'Vouchsafe';
+const invoiceOf = (r) => (r.case_id?.includes('|') ? r.case_id.split('|')[1] : /\b[A-Z]{2,4}\/\d+\b/.exec(r.summary)?.[0] ?? '');
 
 const IMS = { NO_ACTION: 'No action', ACCEPTED: 'Accept', REJECTED: 'Reject', PENDING: 'Pending' };
 
@@ -186,6 +191,13 @@ export function Ims() {
       {open && (
         <SidePanel title={`${open.trdnm} ${open.inum}`} onClose={() => setOpen(null)}>
           <p className="text-sm text-gray-700">GST {money(open.tax)} · now: {IMS[open.action]}</p>
+          {open.case_id && (
+            <dl className="mt-2 space-y-1 rounded-lg bg-gray-50 p-3 text-sm text-gray-800">
+              <div><dt className="inline font-semibold">Latest reply: </dt><dd className="inline">{open.last_reply ? `“${open.last_reply}”` : 'none yet'}</dd></div>
+              {open.recommendation && <div><dt className="inline font-semibold">Advice: </dt><dd className="inline">{open.recommendation}</dd></div>}
+              <a className="font-semibold text-accent-700 underline" href={caseHref(open.case_id)}>Open the case</a>
+            </dl>
+          )}
           <label className="mt-3 block text-sm font-semibold text-gray-800">Reason (needed for Reject and Pending)
             <input className="form-input-base mt-1 w-full" value={reason} onChange={(e) => setReason(e.target.value)} />
           </label>
@@ -294,6 +306,7 @@ function Rules({ title, sub, pick }) {
 export const Eway = () => <Rules key="eway" title="E-way bill checks" sub="The five e-way bill rule cards." pick={(id) => id.startsWith('ewb.')} />;
 export const Notices = () => <Rules key="notices" title="Rule 37A and notices" sub="Reversal dates, the DRC-01C check and which section applies. For the CA to read, not advice." pick={(id) => ['itc.rule_37a', 'gst.drc01c_trigger', 'demand.section'].includes(id)} />;
 
+const WHO = { missing_in_books: [Store, 'Shop'], missing_in_2b: [Truck, 'Supplier'], amount_mismatch: [Truck, 'Supplier'], duplicate_in_books: [Scale, 'CA'] };
 const TODO = { missing_in_books: 'Get the bill from the shop', missing_in_2b: 'Supplier has to report it', amount_mismatch: 'Supplier or shop has to correct it', duplicate_in_books: 'Remove the second entry' };
 
 const FIELD = { supplier_name: 'Supplier', supplier_gstin: 'Supplier GSTIN', buyer_gstin: 'Buyer GSTIN', doc_type: 'Document type',
@@ -413,8 +426,8 @@ export function Missing() {
   const rows = (data?.rows ?? []).filter((r) => TODO[r.status]);
   return (
     <Page title="Still missing this month" sub="What is left before the books and GSTR-2B agree." error={error} retry={load}>
-      <DataTable name="still-missing" loading={loading} rows={rows} rowKey={(r) => (r.books ?? r.gstr2b).invoice_no} empty="Every bill in the books is in GSTR-2B." emptyAction={{ label: 'See Reconciliation', href: '#reconcile' }} columns={[col('todo', 'To do', (r) => TODO[r.status]), col('supplier', 'Supplier'),
-        col('invoice', 'Invoice', (r) => (r.books ?? r.gstr2b).invoice_no), amount('tax', 'GST', (r) => (r.books ?? r.gstr2b).tax), col('case', 'Case', (r) => r.case_id ?? '', { render: caseLink })]} />
+      <DataTable name="still-missing" loading={loading} rows={rows} rowKey={(r) => (r.books ?? r.gstr2b).invoice_no} empty="Every bill in the books is in GSTR-2B." emptyAction={{ label: 'See Reconciliation', href: '#reconcile' }} columns={[col('todo', 'To do', (r) => TODO[r.status]), col('who', 'Who acts', (r) => WHO[r.status][1], { render: (r) => { const [Icon, who] = WHO[r.status]; return <span className="inline-flex items-center gap-1"><Icon aria-hidden="true" className="h-4 w-4" />{who}</span>; } }), col('supplier', 'Supplier'),
+        col('invoice', 'Invoice', (r) => (r.books ?? r.gstr2b).invoice_no, { render: (r) => { const n = (r.books ?? r.gstr2b).invoice_no; return r.status === 'duplicate_in_books' ? <a className="font-semibold text-accent-700 underline" href={`#reconcile?row=${n}`}>{n}</a> : n; } }), amount('tax', 'GST', (r) => (r.books ?? r.gstr2b).tax), col('case', 'Case', (r) => r.case_id ?? '', { render: caseLink })]} />
     </Page>
   );
 }
@@ -469,6 +482,10 @@ export function ReturnPack() {
 export function Audit() {
   const { data, error, loading, load } = useData('/api/audit');
   const [said, setSaid] = useState('');
+  const [who, setWho] = useState('All');
+  useHash();
+  const asked = splitHash(window.location.hash).params.get('case');  // from a case's "See it in the audit trail"
+  const rows = (data?.events ?? []).filter((r) => (!asked || r.case_id === asked) && (who === 'All' || whoOf(r) === who));
   const check = async (file) => {
     try {
       const copy = JSON.parse(await file.text());
@@ -482,25 +499,46 @@ export function Audit() {
     URL.revokeObjectURL(url);
   };
   return (
-    <Page title="Audit trail" sub="Every event, each carrying the fingerprint of the one before." error={error} retry={load}
+    <Page title="Audit trail" sub="Every event, each carrying the fingerprint of the one before. Verifying a copy shows the history was not edited since it was exported; it does not show that a figure is right." error={error} retry={load}
           actions={<>
             <button type="button" className={btn} disabled={!data} onClick={download}>Download</button>
             <label className={`${btn} inline-flex cursor-pointer items-center focus-within:outline-2`}>Verify a copy<input type="file" accept="application/json" className="sr-only" onChange={(e) => e.target.files[0] && check(e.target.files[0])} /></label>
           </>}>
       <p role="status" className="text-sm font-semibold text-gray-900">{said}</p>
       {data && <p className="text-xs text-gray-600">Fingerprint: <span className="break-all font-mono">{data.fingerprint}</span></p>}
-      <DataTable name="audit" loading={loading} rows={data?.events ?? []} empty="Nothing recorded yet." columns={[col('at', 'When', undefined, { render: (r) => when(r.at) }), col('case_id', 'Case'), col('kind', 'What', undefined, { render: (r) => historyLine(r) ?? r.summary }), col('summary', 'As recorded')]} />
+      {asked && <p className="text-sm text-gray-800">Showing one case: <span className="font-mono">{asked}</span>. <a className="font-semibold text-accent-700 underline" href="#audit">Show every case</a></p>}
+      <div role="group" aria-label="Who" className="no-print flex flex-wrap gap-2">
+        {['All', ...Object.values(WHO_DID).filter((v, i, a) => a.indexOf(v) === i)].map((w) => (
+          <button key={w} type="button" aria-pressed={who === w} onClick={() => setWho(w)}
+                  className={`min-h-8 rounded-full border px-3 text-sm font-semibold ${who === w ? 'border-accent-600 bg-accent-600 text-white' : 'border-gray-400 bg-white text-gray-800'}`}>{w}</button>
+        ))}
+      </div>
+      <DataTable name="audit" loading={loading} rows={rows} empty="Nothing recorded yet." columns={[
+        col('at', 'When', undefined, { render: (r) => when(r.at) }), col('who', 'Who', whoOf), col('kind', 'Action', (r) => historyLine(r) ?? r.summary),
+        col('invoice', 'Invoice', invoiceOf, { render: (r) => (r.case_id ? <a className="font-semibold text-accent-700 underline" href={caseHref(r.case_id)}>{invoiceOf(r) || r.case_id}</a> : '') }),
+        col('summary', 'Reason', (r) => r.summary),
+        col('hash', 'Fingerprint', (r) => r.hash, { render: (r) => <details><summary className="cursor-pointer text-xs font-semibold text-accent-700">Show</summary>
+          <p className="mt-1 break-all font-mono text-xs">{r.hash}</p><p className="text-xs text-gray-600">after <span className="break-all font-mono">{r.prev.slice(0, 12)}…</span></p></details> })]} />
     </Page>
   );
 }
 
-export function Conversations() {
+export function Conversations({ demo }) {
   const { data, error, loading, load } = useData('/api/conversations');
+  const none = data && data.messages.length === 0;
   return (
     <Page title="Conversations" sub="Every message sent and reply heard, across cases." error={error} retry={load}>
       <DataTable name="conversations" loading={loading} rows={data?.messages ?? []} empty="No messages yet. Approve a question on a case; it and every reply show here." emptyAction={{ label: 'Open the cases', href: '#cases' }}
                  columns={[col('at', 'When', undefined, { render: (r) => when(r.at) }), col('person', 'Person'), col('language', 'Language'), col('direction', 'Direction'),
                    col('text', 'Message', undefined, { render: (r) => <span>{r.text} {caseLink(r)}</span> })]} />
+      {none && (
+        <section aria-labelledby="conv-example" className="card space-y-2 p-4 text-sm text-gray-900">
+          <h2 id="conv-example" className="font-bold">Example, recorded 30 Nov 2026, fictional</h2>
+          <p><b>Vouchsafe, to Manju (receives goods at the shop):</b> “Chamundi Packaging invoice CP/7781 dated 01-10-2026 for ₹73,160 is on the GST portal, but we have no bill for it. Did this order arrive?”</p>
+          <p><b>Manju replied (voice, Tamil):</b> “வந்துவிட்டது.” <b>Read as:</b> arrived. Vouchsafe then asks for the bill photo.</p>
+          {demo && <a className="font-semibold text-accent-700 underline" href={`#case/0/${encodeURIComponent('W1:29CHCFC7955B1Z0|CP/7781')}`}>Open invoice CP/7781</a>}
+        </section>
+      )}
     </Page>
   );
 }

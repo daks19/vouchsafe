@@ -500,3 +500,13 @@ def test_the_landing_page_links_a_case_that_exists():
     from gstagent import dashboard
     ids = [c["case_id"] for c in TestClient(dashboard.make_app()).get("/api/cases").json()["cases"]]
     assert "W1:29CHCFC7955B1Z0|CP/7781" in ids  # FIRST_CASE in frontend/src/components/Landing.jsx
+
+
+def test_the_ims_row_of_a_case_carries_its_advice_and_latest_reply(client):
+    row = next(r for r in client.get("/api/ims").json()["rows"] if r["key"] == W1[3:])
+    assert row["case_id"] == W1 and row["last_reply"] is None
+    assert row["recommendation"].startswith("Unrecognised purchase") and "IMS Pending" in row["recommendation"]
+    to_ca(client)
+    row = next(r for r in client.get("/api/ims").json()["rows"] if r["key"] == W1[3:])
+    assert row["last_reply"]  # what the shop said, in its own words
+    assert "case_id" not in client.get("/api/ims").json()["rows"][0]  # a record with no case has no advice
