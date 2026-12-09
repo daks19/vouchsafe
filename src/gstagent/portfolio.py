@@ -38,13 +38,36 @@ def row(name: str, statuses: list[str] | None, scheme: str, state_code: str, per
     due = gstr3b_due(scheme, state_code, period)
     out = {"name": name, "period": period, "scheme": scheme, "state_code": state_code,
            "gstr3b_due": due.isoformat() if due else None, "days_left": (due - today).days if due else None, **extra}
+    out.setdefault("link", None)  # where the client opens; None: counted only, nothing to open
     if statuses is None:
-        return {**out, "cases": None, "waiting": None, "resolved": None, "open_by_type": None, "priority": "unopened"}
+        return {**out, "cases": None, "waiting": None, "resolved": None, "open_by_type": None, "priority": "unopened",
+                "why": WHY["unopened"]}
     c = Counter(WAITING_ON.get(s, "done" if s in DONE else "you") for s in statuses)
     types = Counter(w for w, s in zip(workflows or [], statuses) if s not in DONE)
     out = {**out, "cases": len(statuses), "resolved": c["done"], "open_by_type": {w: types[w] for w in TYPES},
            "waiting": {"you": c["you"], "shop": c["shop"], "supplier": c["supplier"]}}
-    return {**out, "priority": priority(out)}
+    p = priority(out)
+    return {**out, "priority": p, "why": why(p, out)}
+
+
+WHY = {"unopened": "Not opened since the server restarted", "clear": "No open cases"}
+
+
+def why(p: str, r: dict) -> str:
+    """One fixed line saying why the client has this priority (no AI)."""
+    you, others, days = r["waiting"]["you"], r["waiting"]["shop"] + r["waiting"]["supplier"], r["days_left"]
+    n = lambda k, w: f"{k} {w}{'' if k == 1 else 's'}"
+    needs = f"{n(you, 'case')} {'needs' if you == 1 else 'need'} you"
+    if p == "overdue":
+        y, m, d = r["gstr3b_due"].split("-")
+        return f"GSTR-3B was due {d}-{m}-{y}; {needs}"
+    if p == "this_week":
+        return f"GSTR-3B due {'today' if days == 0 else 'in ' + n(days, 'day')}; {needs}"
+    if p == "needs_you":
+        return needs
+    if p == "waiting":
+        return f"{n(others, 'case')} {'waits' if others == 1 else 'wait'} on the shop or suppliers"
+    return WHY["clear"]
 
 
 def priority(r: dict) -> str:

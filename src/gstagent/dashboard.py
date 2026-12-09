@@ -442,7 +442,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
             cases_now = app.state.today()
             mine = portfolio.row(shop.profile.trade_name or shop.profile.legal_name, [st for _, st, _ in cases_now],
                                  shop.profile.scheme.value, shop.profile.state_code, shop.period, shop.today,
-                                 [v["workflow"] for v, _, _ in cases_now], lang=lang, sample=False, open=True)
+                                 [v["workflow"] for v, _, _ in cases_now], lang=lang, sample=False, open=True, link="#cases")
         rows = portfolio.ranked([mine] + portfolio.sample_clients(shop.period, shop.today))
         return {"today": shop.today.isoformat(), "clients": rows, **portfolio.board(rows)}
 
@@ -454,7 +454,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
             cases_now = app.state.today()
             mine = portfolio.row(shop.profile.trade_name or shop.profile.legal_name, [st for _, st, _ in cases_now],
                                  shop.profile.scheme.value, shop.profile.state_code, shop.period, shop.today,
-                                 [v["workflow"] for v, _, _ in cases_now], lang=lang, sample=False, open=True)
+                                 [v["workflow"] for v, _, _ in cases_now], lang=lang, sample=False, open=True, link="#cases")
         rows = portfolio.ranked([mine] + portfolio.sample_clients(shop.period, shop.today))
         return today_page.build(rows, [(mine, cases_now)], shop.today)
 
