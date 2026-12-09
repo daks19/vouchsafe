@@ -4,6 +4,10 @@ All notable changes to this project. Newest first. Dates are when the work lande
 
 ## [Unreleased]
 
+### Fixed
+- **Portfolio opened to a blank page** (it called a retry function it didn't have). It loads again, and its error
+  state's Retry works.
+
 ### Changed
 - **Client context and Reconciliation.** Every client page shows one line under the menu: client · period (`MM-YYYY`) ·
   the language messages go out in, linking to Settings (Today and Portfolio span clients, so they have none).
