@@ -27,6 +27,45 @@ our prepared list (no GSP access). Real data never goes through the free Gemini 
 
 **Phases left: 3** (build: 4).
 
+## Closing the gap with Lekha and Kosh (10 Dec 2026)
+
+Lekha (`reference-repos/lekha-compliance-agent`) has about 30 pages to our 19, but about two-thirds of them are a
+full accounting system built before the hackathon. Kosh (`reference-repos/Kosh-AI`) is close to us in scope and wins
+on its landing page and polish. We adapt the Lekha ideas that deepen the agent-and-CA story, and redesign our landing
+and UI with original motion. Every phase ends in a merged PR, a browser click-through and a CHANGELOG entry.
+
+**Gap phases left: 4** (G1 to G4). Owner column: put your name before you start.
+
+| Phase | What | Done when | Size | Owner | Status |
+|---|---|---|---|---|---|
+| **G1** | **Trace this bill** (Lekha's batch trace): one page per invoice with photo → books row → GSTR-2B → question → reply (who, language, time) → CA decision → return pack line → audit event, each linked | Opening a W1, W2 and W3 case's trace shows every step that happened, in order, with its source; a missing step says "not yet" | Small–medium | | Not started |
+| | **More bill checks** (Lekha's bill inbox): quantity × rate, line totals against the bill total, amount in words, HSN against GST rate, duplicate bill, e-way bill needed (over ₹50,000) | Each check shows pass / fail / can't tell on the bill review; tested on the 40-photo synthetic set | Small | | Not started |
+| | **Credit held by age** (Lekha's payables ageing): on Vendor chase, each supplier's held input credit in 0–30 / 31–60 / 61+ days; a bucket opens its bills | Buckets add up to the supplier's held total; clicking one lists exactly those bills | Small | | Not started |
+| | **Installable app** (Lekha ships Android and Windows): manifest, icon, service worker | "Install" works on Android Chrome and desktop Chrome/Brave; opens the demo full-screen | Small | | Not started |
+| | **Rest of ChatGPT's click-through audit** (`gpt/Vouchsafe-8018-control-audit.md`): Ask's at-stake table adds the portal-only line and a total (#3); E-way names its three checks, a result for each, "Try a sample trip" (#9); landing "Follow this invoice" under the phone (#10); samples tied to their own shop and a failed read keeps the filename and the failed check (#2); case history says which event caused each result (#8) | Each item reproduced first, fixed, and checked in the browser | Small each | | Not started |
+| **G2** | **GSTR-3B draft** (Lekha's form-shaped returns): the form's numbered tables, Table 4 (ITC) from the return pack figures, each figure opening its bills, a downloadable summary; parts we don't have data for are labelled, not guessed | Table 4 totals equal the return pack; every other table says what data it needs; nothing is "filed" | Medium | | Not started |
+| | **GSTR-1**: only once a sales register exists (none in the sample data); until then the page says so | — | Later | | Not started |
+| | **Draft e-way bill from a bill** (Lekha drafts from the invoice): prefilled from the bill, vehicle / PIN / HSN / distance checked with the `ewb.*` rule cards, validity worked out, a SIMULATED number and portal-format JSON | A bill over ₹50,000 gives a draft that passes the checks; a wrong vehicle number or PIN is caught; the number is marked SIMULATED. This covers the problem statement's "held consignments" | Medium | | Not started |
+| **G3** | **Team and roles** (Lekha's team page and `gst.file` permission): Settings → Team, invite an article assistant; roles CA / assistant / owner; only the CA approves outward actions | An assistant can work cases but their Approve is refused (tested); the audit trail names who did what | Medium | | Not started |
+| | **Bring your books** (Lekha's "Move from Tally"): upload the purchase register and GSTR-2B with a preview of accepted and skipped rows, the first error per file and the fix, before anything replaces the month | A bad period or a malformed row is explained and nothing changes until the CA confirms; a clean file opens cases | Medium | | Not started |
+| **G4** | **Landing redesign** with original motion: the phone's question becomes a case card, the card becomes the CA's decision, an audit stamp lands on it; GSAP ScrollTrigger + Lenis on the landing only, plainer motion inside the app; a static frame and reading order with reduced motion | Lighthouse performance ≥ 90 on mobile; reduced motion shows the static frame; the story reads with JavaScript off | Medium–large | | Not started |
+| | **App UI pass**: tables, empty states, sidebar and Today from current references (below) | Each page checked at 1914 px and 375 px; no squeezed columns; contrast AA | Medium | | Not started |
+
+**Not building** (Lekha's accounting suite; weeks of work and it turns us into a Tally rival, not our pitch): sales and
+purchase vouchers, receipts and payments, expenses, stock / batches / BOM / production, chart of accounts, journals,
+day book, P&L, balance sheet, trial balance, receivables ageing.
+
+**References for G4** (study the techniques; never copy a rival's look):
+- Kosh's landing: `reference-repos/Kosh-AI/apps/ca-workbench-web/components/landing/Landing.tsx` + `landing.css`
+  (about 370 lines), a 220-frame scroll-scrubbed hero in `public/hero/`, and the reasoning in
+  `reference-repos/Kosh-AI/DESIGN_DIRECTION.md` ("Motion signature", "Domain metaphor"). Tools: GSAP ScrollTrigger + Lenis.
+- Libraries (React 19 + Tailwind v4): GSAP (gsap.com), Lenis (lenis.darkroom.engineering), Motion (motion.dev);
+  copy-paste sections from Magic UI (magicui.design), Aceternity UI (ui.aceternity.com), React Bits (reactbits.dev);
+  app blocks from shadcn/ui blocks (ui.shadcn.com/blocks), Origin UI, 21st.dev.
+- Galleries: Godly (godly.website), Land-book, Lapa Ninja, SaaS Landing Page, Awwwards (landing pages);
+  Mobbin and Refero (real app screens: tables, empty states, onboarding).
+- The local `ui-ux-pro-max` agent skill has GSAP motion presets and a style library.
+
 ## Milestones
 
 | Due | Milestone | Done when | Status | Owner |
