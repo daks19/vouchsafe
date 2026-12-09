@@ -66,7 +66,7 @@ export function historyLine(e, f = {}) {
     case 'ca.handoff': return 'Handed to the CA';
     case 'ca.decided': return `CA chose: ${CHOICE[s.split(/[:;( ]/)[0]] ?? s}`;
     case 'ca.decision_refused': return `Decision not saved: ${s}`;
-    case 'ims.ca_saved': case 'ims.pending_saved': return `Saved in IMS: ${s} (simulated)`;
+    case 'ims.ca_saved': case 'ims.pending_saved': return `Saved in IMS: ${s} (simulated portal)`;
     case 'ims.save_failed': return `The portal refused the IMS save: ${s}`;
     case 'event.received': return s === 'day_passed' ? 'A day passed (demo)' : null;
     case 'portal.checked': {

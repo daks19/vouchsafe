@@ -5,6 +5,12 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Changed
+- **Records pages.** *Still missing* shows who acts on each row (shop, supplier or CA) and the duplicate links to
+  Reconciliation with both entries marked ("The copy is never claimed"). The *IMS board* Decide panel shows the shop's
+  latest reply and the matcher's advice for that invoice, with a link to the case; saved IMS events say "(simulated
+  portal)". The *Audit trail* has When, Who, Action, Invoice, Reason columns, filters by case (a closed case links
+  there) and by who, a hash per row under *Show*, and a line saying what verifying proves and what it does not. An
+  empty *Conversations* page shows one example marked "Example, recorded 30 Nov 2026, fictional".
 - **Motion only where state changes.** One set of motion tokens (`--ease-out`, `--dur-quick/base/slow/exit`) in
   `index.css` drives every transition. Removed: the pulsing badge, the glow ring, the demo guide's endless pulse (it
   pulses twice, then stays outlined) and staggered entry on page wrappers (only the Today queue keeps it, 30 ms
