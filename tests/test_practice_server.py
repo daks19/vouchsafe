@@ -46,3 +46,120 @@ def test_will_file_supplier_files_on_day_one():
     ws.post(f"/api/cases/{cid}/approve", json={"approve": True, "sha256": w["sha256"]})
     ws.post(f"/api/cases/{cid}/day", json={"run": run})
     assert statuses(ws)[cid] != "waiting_supplier"
+
+
+# ---- the practice app: one private practice per visitor ---------------------------------------------------------
+
+import functools  # noqa: E402
+
+from gstagent import workspaces  # noqa: E402
+from gstagent.workspaces import make_real_app  # noqa: E402
+
+
+def practice_app(var):
+    return make_real_app(var, functools.partial(make_app), practice=PRACTICE)
+
+
+def visitor(app) -> TestClient:
+    c = TestClient(app)
+    assert c.post("/api/demo/start").status_code == 200
+    return c
+
+
+def ids(c: TestClient) -> dict[str, int]:
+    return {x["name"]: x["id"] for x in c.get("/api/clients").json()}
+
+
+def case_rows(c: TestClient, client_id: int) -> dict[str, str]:
+    return {r["case_id"]: r["status"] for r in c.get(f"/api/w/{client_id}/cases").json()["cases"]}
+
+
+def approve_first(c: TestClient, client_id: int) -> str:
+    cid = next(k for k, v in case_rows(c, client_id).items() if v == "waiting_approval")
+    w = c.get(f"/api/w/{client_id}/cases/{cid}").json()["waiting"]
+    assert c.post(f"/api/w/{client_id}/cases/{cid}/approve", json={"approve": True, "sha256": w["sha256"]}).status_code == 200
+    return cid
+
+
+def test_start_gives_a_practice_of_15(tmp_path):
+    c = TestClient(practice_app(tmp_path))
+    assert c.get("/api/mode").json() == {"mode": "real", "sample": True, "signup_code": False}
+    assert c.get("/api/me").status_code == 401
+    assert c.post("/api/demo/start").status_code == 200
+    names = list(ids(c))
+    assert len(names) == 15 and names[0].startswith("Sri Lakshmi") and "Kaveri Textiles" in names
+
+
+def test_two_visitors_never_share_clicks(tmp_path):
+    app = practice_app(tmp_path)
+    a, b = visitor(app), visitor(app)
+    cid = approve_first(a, ids(a)["Kaveri Textiles"])
+    assert case_rows(a, ids(a)["Kaveri Textiles"])[cid] != "waiting_approval"
+    assert case_rows(b, ids(b)["Kaveri Textiles"])[cid] == "waiting_approval"
+    assert b.get(f"/api/w/{ids(a)['Kaveri Textiles']}/cases").status_code == 404  # not b's client
+
+
+def test_every_client_opens_and_today_spans_the_practice(tmp_path):
+    c = visitor(practice_app(tmp_path))
+    for name, client_id in ids(c).items():
+        assert case_rows(c, client_id), name
+    today = c.get("/api/today").json()
+    assert today["today"] == "2026-11-26"
+    assert len({x["client"] for x in today["needs_you"]}) >= 3
+    rows = c.get("/api/portfolio").json()["clients"]
+    assert len(rows) == 15 and all(r["cases"] and r["link"] for r in rows)
+
+
+def test_account_actions_refused(tmp_path):
+    c = visitor(practice_app(tmp_path))
+    kaveri = ids(c)["Kaveri Textiles"]
+    for method, path, body in (("post", "/api/auth/signup", {"email": "a@ca.in", "name": "CA", "password": "longpass1"}),
+                               ("post", "/api/auth/signin", {"email": "a@ca.in", "password": "longpass1"}),
+                               ("post", "/api/clients", {"trade_name": "X", "gstin": "x", "period": "102026",
+                                                         "language": "hi-IN", "receiver": "R"}),
+                               ("put", f"/api/clients/{kaveri}/gstr2b", None),
+                               ("put", f"/api/clients/{kaveri}/books", None),
+                               ("post", f"/api/clients/{kaveri}/cancelled", {"gstin": "x", "effective_from": "2026-07-01"}),
+                               ("delete", f"/api/clients/{kaveri}/people/owner", None),
+                               ("post", "/api/clients/sample", None)):
+        r = getattr(c, method)(path, **({"json": body} if body else {}))
+        assert r.status_code == 403, (path, r.status_code)
+
+
+def test_reset_restores_start_up(tmp_path):
+    c = visitor(practice_app(tmp_path))
+    sri = ids(c)[next(n for n in ids(c) if n.startswith("Sri Lakshmi"))]
+    before = case_rows(c, sri)
+    cid = approve_first(c, sri)
+    assert case_rows(c, sri)[cid] != before[cid]
+    assert c.post("/api/demo/reset").status_code == 200
+    assert case_rows(c, sri) == before
+
+
+def test_full_demo_drops_the_idlest_or_says_busy(tmp_path, monkeypatch):
+    now = [1000.0]
+    monkeypatch.setattr(workspaces, "clock", lambda: now[0])
+    monkeypatch.setattr(workspaces, "MAX_PRACTICES", 1)
+    app = practice_app(tmp_path)
+    first = visitor(app)
+    assert TestClient(app).post("/api/demo/start").status_code == 503  # the first is in use
+    now[0] += 16 * 60
+    second = visitor(app)
+    assert first.get("/api/me").status_code == 401 and second.get("/api/me").status_code == 200
+
+
+def test_idle_practice_is_dropped(tmp_path, monkeypatch):
+    now = [1000.0]
+    monkeypatch.setattr(workspaces, "clock", lambda: now[0])
+    app = practice_app(tmp_path)
+    old = visitor(app)
+    now[0] += workspaces.IDLE + 1
+    visitor(app)
+    assert old.get("/api/me").status_code == 401
+
+
+def test_one_address_gets_ten_practices_a_day(tmp_path):
+    app = practice_app(tmp_path)
+    for _ in range(workspaces.PER_IP):
+        visitor(app)
+    assert TestClient(app).post("/api/demo/start").status_code == 429

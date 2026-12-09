@@ -115,6 +115,21 @@ class Store:
                         "WHERE s.token_hash = ? AND s.expires > ?", _token_hash(token), time.time())
         return dict(row) if row else None
 
+    def add_visitor(self, name: str) -> int:
+        """A demo visitor: no email of theirs and no password, so only its session cookie signs it in."""
+        return self._write("INSERT INTO users (email, name, pw_hash, created) VALUES (?, ?, ?, ?)",
+                           f"visitor-{secrets.token_hex(8)}@demo.invalid", name, "!", time.time())
+
+    def drop_user(self, user_id: int) -> None:
+        """A user, their sessions, their clients and those clients' Telegram links, gone."""
+        with self.lock, self.conn:
+            ids = [r[0] for r in self.conn.execute("SELECT id FROM clients WHERE user_id = ?", (user_id,))]
+            for table in ("invites", "links", "sent"):
+                self.conn.executemany(f"DELETE FROM {table} WHERE client_id = ?", [(i,) for i in ids])
+            self.conn.execute("DELETE FROM clients WHERE user_id = ?", (user_id,))
+            self.conn.execute("DELETE FROM sessions WHERE user_id = ?", (user_id,))
+            self.conn.execute("DELETE FROM users WHERE id = ?", (user_id,))
+
     def end_session(self, token: str | None) -> None:
         if token:
             self._write("DELETE FROM sessions WHERE token_hash = ?", _token_hash(token))
