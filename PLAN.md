@@ -162,6 +162,17 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-11 (night, UI pass) · Dakshan
+- Branch `dakshan/ui-upgrade`, on top of `dakshan/landing-page` (#106): **merge #106 first**, then this one.
+- Frontend files now follow the menu (`pages/work|client|tools|records`, `components/shell|case|landing|clients|bills|demo|ui`);
+  `pages/data.jsx` is gone. Each client page opens with a summary band (one sentence, key figures, how the rows
+  split); Today opens with the morning in one line; Conversations show as threads; an empty Bill inbox explains the
+  four steps; a drafted e-way bill prints as a paper slip; on a phone Today's first decision is above the fold; menu
+  pages load on first open. Server: `/api/suppliers` gains `totals`, conversation messages carry `lang`.
+- 669 tests, 4 frontend tests and the build pass; every page clicked through at 1440 and 390 px with no console errors.
+- Unverified: screen reader; the bands on a client with no data at all in real mode; Lighthouse after the split.
+- Next: review and merge #106, then this PR; click through the public demo.
+
 ### 2026-12-10 (hand-off) · Dakshan
 - Brought README, DEMO and this plan up to date with today's work. 668 tests, 4 frontend tests and the build pass.
 - **All of 10 Dec's work is still uncommitted** on `dakshan/landing-page` (from `df30ea5`); the public demo does not
