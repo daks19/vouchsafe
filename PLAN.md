@@ -41,9 +41,9 @@ and a better first look. Every phase ends in a merged PR, a browser click-throug
 | | **Credit held by age**: on Vendor chase, each supplier's held input credit in 0–30 / 31–60 / 61+ days; a bucket opens its bills | Buckets add up to the supplier's held total; clicking one lists exactly those bills | Small | Dakshan | Done 10 Dec (`dakshan/g1-trace`) |
 | | **Installable app**: manifest, icon, service worker | "Install" works on Android Chrome and desktop Chrome/Brave; opens the demo full-screen | Small | Dakshan | Done 10 Dec: no installability errors in headless Chromium; not yet tried on a phone |
 | | **Rest of the click-through findings**: Ask's at-stake table adds the portal-only line and a total (#3); E-way names its three checks, a result for each, "Try a sample trip" (#9); landing "Follow this invoice" under the phone (#10); samples tied to their own shop and a failed read keeps the filename and the failed check (#2); case history says which event caused each result (#8) | Each item reproduced first, fixed, and checked in the browser | Small each | Dakshan | Done 10 Dec (#3, #9, #10 in `dakshan/before-recording`; #2, #8 in `dakshan/g1-trace`) |
-| **G2** | **GSTR-3B draft**: the form's numbered tables, Table 4 (ITC) from the return pack figures, each figure opening its bills, a downloadable summary; parts we don't have data for are labelled, not guessed | Table 4 totals equal the return pack; every other table says what data it needs; nothing is "filed" | Medium | | Not started |
-| | **GSTR-1**: only once a sales register exists (none in the sample data); until then the page says so | — | Later | | Not started |
-| | **Draft e-way bill from a bill**: prefilled from the bill, vehicle / PIN / HSN / distance checked with the `ewb.*` rule cards, validity worked out, a SIMULATED number and portal-format JSON | A bill over ₹50,000 gives a draft that passes the checks; a wrong vehicle number or PIN is caught; the number is marked SIMULATED. This covers the problem statement's "held consignments" | Medium | | Not started |
+| **G2** | **GSTR-3B draft**: the form's numbered tables, Table 4 (ITC) from the return pack figures, each figure opening its bills, a downloadable summary; parts we don't have data for are labelled, not guessed | Table 4 totals equal the return pack; every other table says what data it needs; nothing is "filed" | Medium | Dakshan | Done 10 Dec (`dakshan/g2-returns`) |
+| | **GSTR-1**: only once a sales register exists (none in the sample data); until then the page says so | — | Later | | The GSTR-3B draft names the sales register as what tables 3.1–3.2 and 6.1 need |
+| | **Draft e-way bill from a bill**: prefilled from the bill, vehicle / PIN / HSN / distance checked with the `ewb.*` rule cards, validity worked out, a SIMULATED number and portal-format JSON | A bill over ₹50,000 gives a draft that passes the checks; a wrong vehicle number or PIN is caught; the number is marked SIMULATED. This covers the problem statement's "held consignments" | Medium | Dakshan | Done 10 Dec (`dakshan/g2-returns`) |
 | **G3** | **Team and roles**: Settings → Team, invite an article assistant; roles CA / assistant / owner; only the CA approves outward actions | An assistant can work cases but their Approve is refused (tested); the audit trail names who did what | Medium | | Not started |
 | | **Bring your books**: upload the purchase register and GSTR-2B with a preview of accepted and skipped rows, the first error per file and the fix, before anything replaces the month | A bad period or a malformed row is explained and nothing changes until the CA confirms; a clean file opens cases | Medium | | Not started |
 | **G4** | **Landing redesign** with original motion: the phone's question becomes a case card, the card becomes the CA's decision, an audit stamp lands on it; GSAP ScrollTrigger + Lenis on the landing only, plainer motion inside the app; a static frame and reading order with reduced motion | Lighthouse performance ≥ 90 on mobile; reduced motion shows the static frame; the story reads with JavaScript off | Medium–large | | Not started |
@@ -155,6 +155,15 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
+
+### 2026-12-10 (G2) · Dakshan
+
+- Branch `dakshan/g2-returns` (on top of `dakshan/g1-trace`): GSTR-3B draft (Table 4(A)(5) = Return pack Ready to
+  claim, other lines labelled "No data in Vouchsafe", tables 3.1–6.1 say what they need); draft an e-way bill from a
+  bill with three new cards (`ewb.vehicle_no`, `ewb.pin`, `ewb.distance`), all marked verify before release except PIN.
+- **Not checked:** the bulk-upload JSON against the portal's own schema validator (field names follow the NIC bulk
+  format as we know it); the 10% over PIN-to-PIN distance check (needs the portal's distance).
+- GSTR-1 stays "later": no sales register in the data.
 
 ### 2026-12-10 (G1) · Dakshan
 

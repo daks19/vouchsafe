@@ -1,0 +1,14 @@
+id: ewb.pin
+version: 1
+title: PIN code on an e-way bill
+effective_from: 2018-04-01
+selects_on: the date the e-way bill is generated
+params: {pattern: '^[1-9][0-9]{5}$'}
+citations:
+  - "Form GST EWB-01 Part A: place of dispatch and place of delivery, with PIN code"
+  - "India Post: a PIN code has six digits and never starts with 0"
+notes: The portal also checks that the PIN belongs to the state given; that needs India Post's PIN list and is left to the portal.
+examples:
+  - {name: Mysuru, as_of: 2026-11-19, inputs: {pin: "570001"}, expect: {valid: true}}
+  - {name: five digits, as_of: 2026-11-19, inputs: {pin: "57001"}, expect: {valid: false}}
+  - {name: starts with zero, as_of: 2026-11-19, inputs: {pin: "070001"}, expect: {valid: false}}

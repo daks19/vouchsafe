@@ -30,6 +30,16 @@ All notable changes to this project. Newest first. Dates are when the work lande
 - **Case history says who or what caused each line**: Shop replied, Reading of the reply, Bill photo, Message sent,
   Owner, CA, Portal (simulated), Vouchsafe, each in its own colour, so a shop's reply, a bill photo and the CA's
   decision never look alike.
+- **GSTR-3B draft** (Client → GSTR-3B draft). The form's Table 4 rows: 4(A)(5) "All other ITC" is the Return pack's
+  Ready to claim, split by IGST/CGST/SGST, and opens its bills; 4(C) is shown before reversals; every other row says
+  "No data in Vouchsafe" instead of a number. Below it, what is not in 4(A)(5) and why, and tables 3.1 to 6.1 with the
+  data each needs (the sales register for outward supply). CSV and Print on each table. Nothing is filed
+  (`gstr3b.py`, `GET /api/gstr3b`).
+- **Draft an e-way bill from a bill** (Tools → E-way bill). Pick a purchase bill (largest first, each marked whether
+  it needed one), add HSN, vehicle, PINs and distance; every field is checked by a rule card, the validity is worked
+  out, and only when nothing fails a 12-digit number marked SIMULATED and the portal's bulk-upload JSON (exact
+  decimals) are given. For goods held without one: the shop, as the buyer, may make it (Rule 138(1)). New cards:
+  `ewb.vehicle_no@1`, `ewb.pin@1`, `ewb.distance@1` (`ewaybill.py`, `GET /api/eway/bills`, `POST /api/eway/draft`).
 
 ### Changed
 - **The demo date is 19 Nov 2026, the day before October's GSTR-3B is due** (was 26 Nov, when most clients read
