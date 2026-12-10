@@ -198,6 +198,15 @@ def test_opening_the_same_case_twice_does_nothing(portal):
     assert len(a.open(c)["timeline"]) == 1
 
 
+def test_a_demo_case_history_is_dated_on_the_demo_day_and_the_product_on_today(portal):
+    from datetime import date
+    from gstagent.agent.graph import ist_date, stamp
+    a, c = agent(portal), w1_case()
+    a.open(c)
+    assert {ist_date(e["at"]) for e in a.view(c["case_id"])["timeline"]} == {f"{demo.TODAY:%d-%m-%Y}"}
+    assert ist_date(stamp("x", "y")["at"]) == f"{date.today():%d-%m-%Y}"   # no demo day: the real date
+
+
 def test_number_guard_blocks_a_figure_the_case_did_not_compute():
     s = {"facts": {"supplier": "X", "value": "100"}}
     _draft(s, "message", "Manju", "X for ₹100", then="send")

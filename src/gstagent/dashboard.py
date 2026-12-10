@@ -38,7 +38,7 @@ from gstagent import today as today_page
 from gstagent import ewaybill, gstr3b, trace
 from gstagent.agent import cases as agent_cases, demo, reply
 from gstagent.rules.logic import rupees
-from gstagent.agent.graph import RULES, Agent, _dd, _event, ca_problem, filed_diffs, guard_demo
+from gstagent.agent.graph import RULES, Agent, _dd, ca_problem, stamp, filed_diffs, guard_demo
 from gstagent.channels import live, telegram, voice
 from gstagent.matcher import AMOUNT_TOLERANCE, key, norm_inv, reconcile
 from gstagent.models import BookEntry, MatchStatus
@@ -430,10 +430,12 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         yield
 
     app = FastAPI(title="Vouchsafe CA workspace (SIMULATED)", lifespan=lifespan)
+    demo_day = shop.scenario.get("today") and shop.today  # a demo's history is on its own date; None in the product
+
     def note(case_id: str, kind: str, text: str) -> None:
         """Something that came in for a case without moving it on (e.g. a supplier's message): kept in its history."""
         with lock:
-            s["notes"].setdefault(case_id, []).append(_event(kind, text))
+            s["notes"].setdefault(case_id, []).append(stamp(kind, text, demo_day))
             save()
 
     app.state.on_message = on_message
@@ -543,7 +545,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
             same_run(body.run)
             waiting_for(cid, "reply")
             if request.headers.get(USER_HEADER):  # the CA typed what the shop said: the history says so, and who
-                s["notes"].setdefault(cid, []).append(_event("reply.typed", f"Reply typed in by {who(request)}"))
+                s["notes"].setdefault(cid, []).append(stamp("reply.typed", f"Reply typed in by {who(request)}", demo_day))
                 save()
             return run(lambda: s["agent"].answer(cid, body.text))
 
@@ -711,8 +713,8 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
                 matched = next((f"W1:{m.portal_key}" for m in result.matches
                                 if m.portal_key and f"W1:{m.portal_key}" in s["cases"]), None)
                 if matched:  # the late bill: the W1 case's own history says it came
-                    s["notes"].setdefault(matched, []).append(_event(
-                        "bill.received", f"Bill photo {result.bill.id} received and matched to this invoice"))
+                    s["notes"].setdefault(matched, []).append(stamp(
+                        "bill.received", f"Bill photo {result.bill.id} received and matched to this invoice", demo_day))
             s["reads"][pid]["rows"] = [q.model_dump(mode="json") for q in result.queue]
             s["reads"][pid]["checklist"] = result.checks
             save()

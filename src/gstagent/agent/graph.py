@@ -79,8 +79,12 @@ def ist_date(iso: str) -> str:
     return datetime.fromisoformat(iso).astimezone(IST).strftime("%d-%m-%Y")
 
 
-def _event(kind: str, summary: str) -> dict:
-    return {"at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "kind": kind, "summary": summary}
+def stamp(kind: str, summary: str, day: date | None = None) -> dict:
+    """A history line, stamped now. `day` is a demo's own date: the stamp moves to it, keeping the time of day."""
+    at = datetime.now(timezone.utc)
+    if day:
+        at += timedelta(days=(day - at.astimezone(IST).date()).days)
+    return {"at": at.isoformat(timespec="seconds"), "kind": kind, "summary": summary}
 
 
 def _dd(iso: str) -> str:
@@ -155,6 +159,9 @@ def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date
 
     def now() -> date:
         return fixed or date.today()
+
+    def _event(kind: str, summary: str) -> dict:  # shadows the module's: a demo's history is on its own date
+        return stamp(kind, summary, fixed)
 
     def draft(*a, **k) -> dict:
         return _draft(*a, gstin=prof.gstin, **k)
