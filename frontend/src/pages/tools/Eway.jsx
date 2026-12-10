@@ -100,7 +100,7 @@ function EwayDraft() {
     a.href = URL.createObjectURL(new Blob([out.json], { type: 'application/json' }));
     a.download = `eway-draft-${out.invoice_no.replace(/[^A-Za-z0-9]+/g, '-')}-SIMULATED.json`; a.click(); URL.revokeObjectURL(a.href);
   };
-  const field = (k, label, extra = {}) => <label className="block text-sm font-semibold text-gray-800">{label}<input required className="form-input-base mt-1 w-full" value={v[k]} onChange={set(k)} {...extra} /></label>;
+  const field = (k, label, extra = {}) => <label className="block text-sm font-semibold text-gray-800">{label}<input required name={k} autoComplete="off" spellCheck={false} className="form-input-base mt-1 w-full" value={v[k]} onChange={set(k)} {...extra} /></label>;
   const NEED = { yes: 'needs one', check_state: "check the state's limit", no: 'under ₹50,000' };
   return (
     <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_24rem]">

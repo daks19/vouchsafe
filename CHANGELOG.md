@@ -71,6 +71,7 @@ All notable changes to this project. Newest first. Dates are when the work lande
 - `itc.rule_37a@2`: same dates; cites the notification that inserted the rule (26/2022-CT).
 
 ### Changed
+- **Pages past the CA's day load when first opened**: the first download is about 60 kB smaller.
 - **Reconciliation's totals table is folded** under the new summary; open it for books, GSTR-2B and the difference.
 - **Frontend files follow the menu.** Pages sit in `pages/work`, `pages/client`, `pages/tools` and `pages/records`,
   one file per page, with shared helpers in `pages/shared.jsx` (the 1,000-line `pages/data.jsx` is gone). Components sit
