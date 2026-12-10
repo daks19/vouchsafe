@@ -1,0 +1,41 @@
+id: gst.hsn_rate
+version: 1
+title: Is the GST rate on a bill one the schedule lists for its HSN code
+effective_from: 2025-09-22
+selects_on: the invoice's time of supply (use invoice date as a proxy)
+params:
+  # total GST rate in percent (the integrated tax rate; CGST + SGST add up to it). Longest matching code wins.
+  rates:
+    "0910": ["5"]            # Schedule I S.42, spices other than fresh
+    "1006": ["5"]            # Schedule I S.48, rice pre-packaged and labelled
+    "1701": ["5"]            # Schedule I S.105-106, cane or beet sugar; jaggery pre-packaged and labelled
+    "3102": ["5", "18"]      # Schedule I S.238 fertiliser; Schedule II S.39 if clearly not for use as fertiliser
+    "3919": ["18"]           # Schedule II S.120, self-adhesive plastic sheets and tape
+    "3923": ["18"]           # Schedule II S.124 and S.200, plastic packing articles, bags and sacks
+    "4819": ["5", "18"]      # Schedule I S.322 cartons and boxes; Schedule II S.185 other goods of 4819
+    "481910": ["5"]
+    "481920": ["5"]
+    "5607": ["5"]            # Schedule I S.355, twine, cordage, ropes including coir
+    "7216": ["18"]           # Schedule II S.269, angles and sections of iron or non-alloy steel
+    "7318": ["18"]           # Schedule II S.296, screws, bolts, nuts, washers
+    "8302": ["18"]           # Schedule II S.377, base metal fittings for furniture and doors
+    "8413": ["5", "18"]      # Schedule I S.425-426 hand pumps, tractor hydraulic pumps; Schedule II S.400
+    "8536": ["18"]           # Schedule II S.508, switches, plugs, sockets and the like
+    "8539": ["18"]           # Schedule II S.511 and the Schedule II catch-all S.639
+    "8544": ["18"]           # Schedule II S.516, insulated wire and cable
+citations:
+  - "Notification 9/2025-Integrated Tax (Rate), 17-09-2025, as corrected 18-09-2025, Schedules I and II (counterpart of 9/2025-Central Tax (Rate))"
+verify_before_release: true
+notes: >
+  Read from the copy published on courier.cbic.gov.in on 10-12-2026. Only the codes listed here are checked; every
+  other code, and any nil rate, answers "unknown". A CA should confirm the table against the current CGST
+  notification and any amendment after it before relying on it. A mismatch asks a person to look; it never rejects.
+examples:
+  - {name: screws at 18, as_of: 2026-10-05, inputs: {hsn: "7318", rates: ["18"]}, expect: {fits: "yes"}}
+  - {name: screws at 5, as_of: 2026-10-05, inputs: {hsn: "7318", rates: ["5"]}, expect: {fits: "no"}}
+  - {name: carton sub-heading is 5 only, as_of: 2026-10-05, inputs: {hsn: "48191010", rates: ["18"]}, expect: {fits: "no"}}
+  - {name: heading alone cannot tell the carton apart, as_of: 2026-10-05, inputs: {hsn: "4819", rates: ["18"]}, expect: {fits: "yes"}}
+  - {name: two codes two rates, as_of: 2026-10-05, inputs: {hsn: "8302, 5607", rates: ["5", "18"]}, expect: {fits: "yes"}}
+  - {name: a rate no code explains, as_of: 2026-10-05, inputs: {hsn: "8302", rates: ["18", "40"]}, expect: {fits: "no"}}
+  - {name: code not in the table, as_of: 2026-10-05, inputs: {hsn: "9999", rates: ["18"]}, expect: {fits: "unknown"}}
+  - {name: nil rate is not checked, as_of: 2026-10-05, inputs: {hsn: "1006", rates: ["0"]}, expect: {fits: "unknown"}}

@@ -55,7 +55,7 @@ docker build -t vouchsafe-demo . && docker run -p 7860:7860 vouchsafe-demo
 
 Fixture bills (`tests/fixtures/bills/`): `nandi_missing_in_2b` (supplier hasn't reported it → ITC at risk),
 `chamundi_matches_2b` (matches the 2B-only record → nothing to review), `kaveri_wrong_split` (IGST inside one
-state → re-snap). Their `.reply.json` files are live Gemini recordings (27 Nov), replayed offline in tests.
+state → re-snap). Their `.reply.json` files are recorded model answers (updated 10 Dec to add item rows), replayed offline in tests.
 
 ## Layout
 
@@ -75,11 +75,19 @@ state → re-snap). Their `.reply.json` files are live Gemini recordings (27 Nov
 | `frontend/` | React 19 + Vite + Tailwind 4 page: client list, readiness meter, exception queue, case detail with approvals, CA decision, the conversation as a phone (`PhoneChat.jsx`), deadlines, proof and audit trail (Indian time). Polls every 2 s. |
 | `src/gstagent/channels/` | Telegram bot (`telegram.py`: the live demo channel), WhatsApp Cloud API (`whatsapp.py`: signed webhook; needs Meta business verification) and Sarvam voice (`voice.py`: text-to-speech, speech-to-text). Prototype sends only to one demo chat. `live.py` runs W1 on them. |
 | `src/gstagent/language.py` | Supported languages (Hindi, Bengali, Telugu, Marathi, Tamil, Gujarati, Kannada, Malayalam, Odia, Punjabi, English), GSTIN/PAN masking, translation. Each message goes out in the recipient's language. |
-| `src/gstagent/llm.py` | The one place that calls an LLM, always for schema-checked JSON. `LLM_PROVIDER` picks Gemini (default, free), Groq (free) or Claude (paid); a busy Gemini falls back to Groq. |
+| `src/gstagent/llm.py` | The one place that calls an LLM, always for schema-checked JSON. `LLM_PROVIDER` picks Gemini (default, free), Groq (free), Claude (paid) or Lyzr (text only; photos go to Gemini); a busy Gemini falls back to Groq. |
 | `src/gstagent/snapshots.py` | What GSTR-2B showed about a bill's supplier, timestamped and hashed (W3 evidence). |
 | `src/gstagent/matcher.py` | Bills vs GSTR-2B in 4 tiers (exact, normalised, fuzzy, anchored), with a plain reason on every row. |
 | `src/gstagent/guard.py` | Number guard: blocks any message containing a figure (or a lakh/crore word) the case did not compute; `same_figures` checks a translation carries exactly the draft's figures. Translations get figures as tokens, never the numbers. |
 | `src/gstagent/readback.py` | Owner's read-back before filing: what matches, what's held back and why, computed in Python; the translation must carry the same numbers. |
+| `src/gstagent/today.py`, `portfolio.py` | What needs the CA now across every client; the client list with who each waits on. |
+| `src/gstagent/credit.py` | Every money total computed once, so the Return pack, Owner view, Cases and Ask never disagree. |
+| `src/gstagent/trace.py` | One case from the bill to the audit trail, each step with its source. |
+| `src/gstagent/bill_checks.py` | The bill review's checklist: pass, fail, check or can't tell. |
+| `src/gstagent/gstr3b.py`, `ewaybill.py` | A GSTR-3B draft and a draft e-way bill from figures we already have; nothing is filed. |
+| `src/gstagent/owner.py` | The shop owner's phone page, in their language. |
+| `src/gstagent/assistant.py` | Ask: the CA's questions about one client's month, answered only from computed figures. |
+| `src/gstagent/practice.py` | The public demo's sample practice: fictional clients part way through the month. |
 | `src/gstagent/mock_gstn/` | **Simulated** GST portal: GSTR-2B (GSP-documented JSON shape), IMS view/save, "supplier files GSTR-1A" trigger. |
 | `src/gstagent/synth/` | Synthetic data generator with seeded scenarios. |
 | `data/synthetic/` | Generated data for a fictional QRMP trader in Mysuru, period 10/2026. |
@@ -103,18 +111,24 @@ state → re-snap). Their `.reply.json` files are live Gemini recordings (27 Nov
 | `gst.filing_calendar` | 1 | Monthly 11th/20th; QRMP IFF 13th, PMT-06 25th, 3B 22nd/24th; composition CMP-08 18th |
 | `ims.treatment` | 1 (Oct 2024), 2 (Oct 2025) | No action = deemed accepted at GSTR-2B generation; Pending is never deemed accepted later (stays until acted on or 16(4)); credit notes may be Pending from Oct-2025 period; BoE accept/pending only; reverse-charge records are outside IMS |
 | `gst.tax_split` | 1 | Same state → CGST + SGST in equal halves; different states → IGST only (IGST Act s.5, 7, 8; CGST Act s.9). SEZ/imports not detected, so a mismatch is a review |
-| `gst.rate_check` | 1 (to 21 Sep 2025), 2 (from 22 Sep 2025) | Judged on the invoice's own date; never auto-reject |
+| `gst.rate_check` | 1 (to 21 Sep 2025), 2 (to 31 Jan 2026), 3 (from Feb 2026, *verify*) | Judged on the invoice's own date; never auto-reject. v3: 28% is no longer a rate |
+| `gst.hsn_rate` | 1 (*verify*) | Is the rate one the schedule lists for the HSN code; 17 codes, others say "can't tell"; nil rates not checked |
+| `gst.hsn_digits` | 1 | Enough HSN digits on a B2B invoice |
+| `gst.late_fee` | 1 (*verify*) | Late fee and interest for a late GSTR-3B (s.47, s.50) |
+| `itc.amount_mismatch` | 1 (*verify*) | Supplier reported a different amount: claim what GSTR-2B shows, the rest waits |
 | `itc.time_limit_16_4` | 1 | 30 November after the financial year, or the annual return date if earlier (pass `annual_return_filed_on`). With `filing_scheme`, also the last GSTR-3B that can carry the claim: October's for monthly filers (due 20 Nov), the Jul–Sep quarter's for QRMP filers (due 22/24 Oct) |
 | `itc.gstr1a_flow` | 2 (*verify*) | A GSTR-1A record shows in IMS once saved; its ITC lands in the GSTR-2B of the period whose GSTR-1 due date (11th, or 13th for quarterly) it beats, Rule 60(7)(iia). v1 used the 14th |
 | `itc.evidence_pack` | 1, 2 (*verify*) | *Shaurya Alloys* para 103(vi): proof such as invoices, e-way bills, transport receipts, weighbridge slips, stock and consumption records (examples, not a checklist; no score). v2 lists bank payment and toll receipts as other useful proof. Binding only in Punjab, Haryana and Chandigarh; never a guarantee |
 | `itc.supplier_reported` | 1 (to Sep 2022), 2 (adds 16(2)(ba) from Oct 2022) | ITC at risk if the supplier has not reported, or if the ITC is restricted under Section 38; reporting is never treated as proof of payment |
-| `itc.rule_37a` | 1 (*verify*) | Supplier's GSTR-3B missing on 30 Sep after the FY → reverse by 30 Nov, re-avail when filed; a year-end check, not a payment detector |
+| `itc.rule_37a` | 1, 2 (*verify*; v2 corrects the notification cited) | Supplier's GSTR-3B missing on 30 Sep after the FY → reverse by 30 Nov, re-avail when filed; a year-end check, not a payment detector |
 | `demand.section` | 1 (to Oct 2024), 2 (from Nov 2024, *verify*) | Demands for FY 2024-25 onwards under Section 74A; earlier years under 73/74 |
 | `gst.drc01c_trigger` | 1 | More than ₹25 lakh **and** more than 20% (Council minutes, not rule text) |
 | `ewb.number_format` | 1 (12 digits), 2 (14 digits, from 1 Jan 2027, *announced*) | The live "rules keep changing" demo |
 | `ewb.validity` | 1 (100 km/day), 2 (200 km/day from 2021) | Midnight-of-next-day counting |
 | `ewb.extension` | 1, 2 (adds 360-day cap from 2025) | 8 hours after expiry (rule); 8 hours before (portal) |
 | `ewb.doc_age` | 1 | No EWB for documents older than 180 days (from 2025) |
+| `ewb.threshold` | 1 (*verify*) | A consignment over ₹50,000 needs an e-way bill |
+| `ewb.vehicle_no`, `ewb.pin`, `ewb.distance` | 1 (vehicle and distance *verify*) | Format checks for a draft e-way bill |
 | `ewb.circular_64` | 1 | Minor errors (para 5(a)-(f)); output is a draft for a professional |
 | `tds.deductor_gate` | 1 | Individual/HUF deducts only above ₹1 crore (business) / ₹50 lakh (profession) last year |
 | `tds.contractor` | 1 | ₹30,000 / ₹1,00,000; 1% / 2% / 20% no PAN; base excludes GST |
@@ -158,14 +172,15 @@ dashboard's small UI parts are adapted from IPO SHERPA, built by members of this
 | Schema as single source of truth; deterministic checks with citation and fix steps; seeded demo data; "professional signs off" gate | IPO SHERPA (cjagadheesh/Automated-IPO-Drafter) | `models.py`, rule cards with citations, `synth/`, approval model |
 | Dashboard UI kit (card, badge, stat tile, theme), readiness arc, audit-trail layout | IPO SHERPA (same team) | `frontend/src/components/ui/`, `Readiness.jsx`, `Timeline.jsx`, `index.css`; SEBI/ICDR wording removed |
 | Tiered reconciliation with a reason per row | KedarDamale/Automated-Reconcillation | `matcher.py` (4 tiers, stdlib only) |
-| Degrade gracefully when services fail | DoAideAi/GSTBot | Planned for the agent loop |
+| Degrade gracefully when services fail | DoAideAi/GSTBot | `llm.py` falls back between providers; the offline demo replays recorded answers |
 | GSTIN position-14 OCR repair | TrustBill AI (IJERT, May 2026) | `gstin.py`, but only when the checksum passes and never for D/C GSTINs |
 | "No model ever produces a figure" | Pucca (idea credit; source not found) | `guard.py` |
 
 ## Simulated or not yet built
 
 - **GST portal**: simulated (`mock_gstn`). Real GSTN/GSP access is not available to student teams.
-- **E-way bill portal, e-invoice IRP**: not yet; mock with NIC field names next.
+- **E-way bill portal, e-invoice IRP**: no portal connection. Vouchsafe drafts an e-way bill with a number marked
+  SIMULATED and portal-format JSON; nothing is generated on the real portal.
 - **Messages to the shop and suppliers**: simulated; the agent records them in each case's outbox. On the
   dashboard with `--channel telegram`, only the shop's (W1) messages go out for real, to the demo chat.
 - **IMS actions** (Accept / Pending / Reject): saved on the mock portal only, on the CA's click.

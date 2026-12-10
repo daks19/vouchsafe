@@ -1,58 +1,78 @@
 {
   "supplier_name": {
     "value": "CHAMUNDI PACKAGING",
-    "confidence": 1.0
+    "confidence": 0.99
   },
   "supplier_gstin": {
     "value": "29CHCFC7955B1Z0",
-    "confidence": 1.0
+    "confidence": 0.99
   },
   "buyer_gstin": {
     "value": "29KEMPR1791C1ZW",
-    "confidence": 1.0
+    "confidence": 0.99
   },
   "doc_type": {
     "value": "INV",
-    "confidence": 1.0
+    "confidence": 0.95
   },
   "invoice_no": {
     "value": "CP/7781",
-    "confidence": 1.0
+    "confidence": 0.99
   },
   "invoice_date": {
     "value": "2026-10-01",
-    "confidence": 1.0
+    "confidence": 0.99
+  },
+  "invoice_date_printed": {
+    "value": "01-10-2026",
+    "confidence": 0.99
   },
   "place_of_supply": {
     "value": "29",
-    "confidence": 1.0
+    "confidence": 0.95
   },
   "hsn": {
-    "value": "4819, 3919",
-    "confidence": 1.0
+    "value": "4819,3919",
+    "confidence": 0.99
   },
   "taxable_value": {
     "value": "62000.00",
-    "confidence": 1.0
+    "confidence": 0.99
   },
   "rate": {
     "value": "18",
-    "confidence": 1.0
+    "confidence": 0.99
   },
   "igst": {
     "value": "0",
-    "confidence": 1.0
+    "confidence": 0.95
   },
   "cgst": {
     "value": "5580.00",
-    "confidence": 1.0
+    "confidence": 0.99
   },
   "sgst": {
     "value": "5580.00",
-    "confidence": 1.0
+    "confidence": 0.99
   },
   "total": {
     "value": "73160.00",
-    "confidence": 1.0
+    "confidence": 0.99
+  },
+  "rates": {
+    "value": "18",
+    "confidence": 0.99
+  },
+  "other_charges": {
+    "value": "0",
+    "confidence": 0.95
+  },
+  "item_lines": {
+    "value": "2000|25.00|50000.00;400|30.00|12000.00",
+    "confidence": 0.99
+  },
+  "amount_in_words": {
+    "value": "Rupees Seventy Three Thousand One Hundred Sixty Only",
+    "confidence": 0.99
   }
 }

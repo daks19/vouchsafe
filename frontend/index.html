@@ -7,10 +7,44 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="description" content="Vouchsafe prepares GST questions and evidence for a chartered accountant and a small shop, in the shop's language. A person approves and files." />
     <title>Vouchsafe: CA workspace</title>
   </head>
   <body class="bg-gray-50">
     <div id="root"></div>
+    <!-- The landing page's story for a browser with JavaScript off; React never shows it. tests/test_landing.py keeps it true. -->
+    <noscript>
+      <main class="mx-auto max-w-2xl px-4 py-8 text-gray-900">
+        <p class="font-display text-lg font-bold">Vouchsafe</p>
+        <h1 class="mt-6 font-display text-4xl font-extrabold leading-tight text-accent-900">Did this order arrive?</h1>
+        <p class="mt-3 text-lg text-gray-700">The GST portal shows a purchase with no bill. We ask the shop; the CA decides.</p>
+        <p class="mt-4 rounded-lg border border-gray-400 bg-white px-4 py-3 font-semibold">The working demo needs JavaScript. Turn it on and reload to open the CA's day. Here is what it does.</p>
+
+        <section class="mt-8 border-t border-gray-300 pt-5">
+          <h2 class="font-display text-2xl font-bold">On the counter</h2>
+          <p class="mt-2 text-gray-700">Vouchsafe finds an invoice on GSTR-2B, finds no bill for it in the books, and opens a case with its deadline.</p>
+          <p class="mt-3 rounded-sm border border-gray-200 bg-white px-4 py-3">Chamundi Packaging, invoice <span class="font-mono font-semibold">CP/7781</span>, 1 Oct 2026, ₹73,160. GST portal (simulated). No bill at the shop.</p>
+        </section>
+
+        <section class="mt-6 border-t border-gray-300 pt-5">
+          <h2 class="font-display text-2xl font-bold">On the phone</h2>
+          <p class="mt-2 text-gray-700">A person approves the exact message first. The shop answers by voice or text, in the language that person chose. The same question in three of them:</p>
+          <div class="mt-3 space-y-2 text-sm">
+            <p lang="hi" class="rounded-lg bg-accent-50 px-3 py-2 leading-[1.7]">चामुंडी पैकेजिंग का इनवॉइस CP/7781 दिनांक 01-10-2026, ₹73,160 का, GST पोर्टल पर दिख रहा है, लेकिन हमारे पास इसका कोई bill नहीं है। क्या यह ऑर्डर आ गया है? जवाब दें: आया, अभी आ रहा है, या कभी ऑर्डर नहीं किया।</p>
+            <p lang="ta" class="rounded-lg bg-accent-50 px-3 py-2 leading-[1.7]">Chamundi Packaging-ன் CP/7781 எண் கொண்ட இன்வாய்ஸ் தேதி 01-10-2026, தொகை ₹73,160, GST போர்ட்டலில் உள்ளது. ஆனால் எங்களிடம் இதற்கான பில் இல்லை. இந்த ஆர்டர் வந்துவிட்டதா? பதிலளிக்கவும்: வந்துவிட்டது, இன்னும் வருகிறது, அல்லது ஆர்டர் செய்யப்படவில்லை.</p>
+            <p lang="kn" class="rounded-lg bg-accent-50 px-3 py-2 leading-[1.7]">ಚಾಮುಂಡಿ ಪ್ಯಾಕೇಜಿಂಗ್ ಅವರ ಇನ್ವಾಯ್ಸ್ CP/7781, ದಿನಾಂಕ 01-10-2026, ಮೊತ್ತ ₹73,160 GST ಪೋರ್ಟಲ್‌ನಲ್ಲಿದೆ, ಆದರೆ ನಮ್ಮ ಬಳಿ ಇದರ ಬಿಲ್ ಇಲ್ಲ. ಈ ಆರ್ಡರ್ ಬಂದಿದೆಯಾ? ದಯವಿಟ್ಟು ಉತ್ತರಿಸಿ: ಬಂದಿದೆ, ಇನ್ನೂ ಬರುತ್ತಿದೆ, ಅಥವಾ ಆರ್ಡರ್ ಮಾಡಿಲ್ಲ.</p>
+          </div>
+        </section>
+
+        <section class="mt-6 border-t border-gray-300 pt-5">
+          <h2 class="font-display text-2xl font-bold">In the CA's case</h2>
+          <p class="mt-2 text-gray-700">The CA reads the shop's own words beside the evidence and decides. Vouchsafe prepares; a person files, and no money moves.</p>
+        </section>
+
+        <p class="mt-6 border-t border-gray-300 pt-5 text-gray-700">Messages go out in 11 languages: <span lang="en">English</span>, <span lang="hi">हिन्दी</span>, <span lang="bn">বাংলা</span>, <span lang="te">తెలుగు</span>, <span lang="mr">मराठी</span>, <span lang="ta">தமிழ்</span>, <span lang="gu">ગુજરાતી</span>, <span lang="kn">ಕನ್ನಡ</span>, <span lang="ml">മലയാളം</span>, <span lang="or">ଓଡ଼ିଆ</span>, <span lang="pa">ਪੰਜਾਬੀ</span>.</p>
+        <p class="mt-4 text-sm text-gray-600">All data is fictional and the GST portal is simulated.</p>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

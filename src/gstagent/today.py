@@ -47,6 +47,25 @@ def reason(v: dict, status: str) -> str:
     return f"Waiting for the supplier to fix it: {why}."
 
 
+def action(v: dict, status: str) -> str:
+    """The button's words: what the person finds on opening the case."""
+    wf, w = v["workflow"], v.get("waiting") or {}
+    replied = any(e["kind"] == "shop.replied" for e in v["timeline"])
+    if status == "needs_retry":
+        return "Try the step again"
+    if status in ("waiting_ca", "waiting_approval"):
+        if wf == "W3":
+            return "Review evidence"
+        if wf == "W1" and replied:
+            return "Review shop reply"
+        if status == "waiting_ca":
+            return "Check amounts" if v["facts"].get("problem") == "amount_mismatch" else "Check missing bill"
+        if w.get("action") == "ca_handoff":
+            return "Review hand-off"
+        return "Review question" if wf == "W1" else "Review supplier message"
+    return "See the question" if status == "waiting_reply" else "See portal checks"
+
+
 def item(client: dict, v: dict, status: str) -> dict:
     """One case for the Today page: who, which bill, how much, why, and the link that opens it. `amount` is the
     exact Decimal as text (JSON would turn a Decimal into a float)."""
@@ -59,7 +78,7 @@ def item(client: dict, v: dict, status: str) -> dict:
             "supplier": f.get("supplier"), "invoice_no": f.get("invoice_no"),
             "amount": str(money) if money is not None else None, "amount_label": label, "amount_text": rupees(money) if money is not None else None,
             "reason": reason(v, status), "days_left": client["days_left"], "link": link(cid, v["case_id"]),
-            "language": client.get("language")}
+            "language": client.get("language"), "action": action(v, status), "period": client.get("period")}
 
 
 # how a reply was read, in the words the case page uses (frontend caseWords.js READ_AS)

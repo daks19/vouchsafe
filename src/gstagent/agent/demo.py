@@ -45,7 +45,22 @@ REPLIES = {
     "od-IN": "ନା ଭାଇ, ଏହି ଅର୍ଡର ଆମେ ଦେଇନାହୁଁ।",
     "pa-IN": "ਨਹੀਂ ਜੀ, ਇਹ ਆਰਡਰ ਅਸੀਂ ਦਿੱਤਾ ਹੀ ਨਹੀਂ ਸੀ।",
 }
-SCRIPTED = {r: "never_ordered" for r in REPLIES.values()}  # offline stand-in for Claude reading the reply
+# The other two answers, per language, for the landing page's "try a reply". Not yet checked by native speakers.
+ARRIVED = {
+    "en-IN": "Yes, it has arrived.", "hi-IN": "हाँ भैया, माल आ गया है।", "bn-IN": "হ্যাঁ দাদা, মাল এসে গেছে।",
+    "te-IN": "అవును సార్, సరుకు వచ్చింది.", "mr-IN": "हो साहेब, माल आला आहे.", "ta-IN": "ஆமா சார், சரக்கு வந்துவிட்டது.",
+    "gu-IN": "હા ભાઈ, માલ આવી ગયો છે.", "kn-IN": "ಹೌದು ಸಾರ್, ಮಾಲು ಬಂದಿದೆ.", "ml-IN": "അതെ സാർ, സാധനം എത്തി.",
+    "od-IN": "ହଁ ଭାଇ, ମାଲ୍ ଆସିଗଲାଣି।", "pa-IN": "ਹਾਂ ਜੀ, ਮਾਲ ਆ ਗਿਆ ਹੈ।",
+}
+STILL_COMING = {
+    "en-IN": "Not yet, it is still on the way.", "hi-IN": "अभी नहीं आया, रास्ते में है।", "bn-IN": "এখনও আসেনি, রাস্তায় আছে।",
+    "te-IN": "ఇంకా రాలేదు, దారిలో ఉంది.", "mr-IN": "अजून आला नाही, वाटेत आहे.", "ta-IN": "இன்னும் வரவில்லை, வழியில் இருக்கிறது.",
+    "gu-IN": "હજી આવ્યો નથી, રસ્તામાં છે.", "kn-IN": "ಇನ್ನೂ ಬಂದಿಲ್ಲ, ದಾರಿಯಲ್ಲಿದೆ.", "ml-IN": "ഇതുവരെ വന്നിട്ടില്ല, വഴിയിലാണ്.",
+    "od-IN": "ଏପର୍ଯ୍ୟନ୍ତ ଆସିନାହିଁ, ବାଟରେ ଅଛି।", "pa-IN": "ਅਜੇ ਨਹੀਂ ਆਇਆ, ਰਸਤੇ ਵਿੱਚ ਹੈ।",
+}
+# offline stand-in for Claude reading the reply
+SCRIPTED = {r: answer for answer, by_lang in (("never_ordered", REPLIES), ("arrived", ARRIVED),
+                                              ("still_coming", STILL_COMING)) for r in by_lang.values()}
 # Offline, a typed reply is read by the three answer words the question itself offers (English), checked in this
 # order so "not yet arrived" is still coming. shortcut: English only; the live LLM reads any language.
 OFFLINE_WORDS = (("returned", ("returned", " back", "return")),

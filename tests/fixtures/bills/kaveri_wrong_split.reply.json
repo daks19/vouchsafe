@@ -1,58 +1,78 @@
 {
   "supplier_name": {
     "value": "KAVERI PLASTICS",
-    "confidence": 1.0
+    "confidence": 0.99
   },
   "supplier_gstin": {
     "value": "29SDHCK2013S1ZF",
-    "confidence": 1.0
+    "confidence": 0.99
   },
   "buyer_gstin": {
     "value": "29KEMPR1791C1ZW",
-    "confidence": 1.0
+    "confidence": 0.99
   },
   "doc_type": {
     "value": "INV",
-    "confidence": 1.0
+    "confidence": 0.99
   },
   "invoice_no": {
     "value": "KP/1102",
-    "confidence": 1.0
+    "confidence": 0.99
   },
   "invoice_date": {
     "value": "2026-10-20",
-    "confidence": 1.0
+    "confidence": 0.99
+  },
+  "invoice_date_printed": {
+    "value": "20-10-2026",
+    "confidence": 0.99
   },
   "place_of_supply": {
     "value": "29",
-    "confidence": 1.0
+    "confidence": 0.99
   },
   "hsn": {
     "value": "3923",
-    "confidence": 1.0
+    "confidence": 0.99
   },
   "taxable_value": {
     "value": "8000.00",
-    "confidence": 1.0
+    "confidence": 0.99
   },
   "rate": {
     "value": "18",
-    "confidence": 1.0
+    "confidence": 0.99
   },
   "igst": {
     "value": "1440.00",
-    "confidence": 1.0
+    "confidence": 0.99
   },
   "cgst": {
     "value": "0",
-    "confidence": 1.0
+    "confidence": 0.99
   },
   "sgst": {
     "value": "0",
-    "confidence": 1.0
+    "confidence": 0.99
   },
   "total": {
     "value": "9440.00",
-    "confidence": 1.0
+    "confidence": 0.99
+  },
+  "rates": {
+    "value": "18",
+    "confidence": 0.99
+  },
+  "other_charges": {
+    "value": "0",
+    "confidence": 0.99
+  },
+  "item_lines": {
+    "value": "500|16.00|8000.00",
+    "confidence": 0.99
+  },
+  "amount_in_words": {
+    "value": "Rupees Nine Thousand Four Hundred Forty Only",
+    "confidence": 0.99
   }
 }

@@ -40,3 +40,12 @@ def test_same_figures_catches_a_dropped_added_or_repeated_figure():
     assert not same_figures(en, "CP/7781 dated 01-10-2026")                  # amount dropped
     assert not same_figures(en, en + " (₹73,160)")                           # repeated
     assert not same_figures(en, en + " ₹5 lakh")                             # scale word added
+
+
+def test_a_name_that_starts_like_lakh_is_not_a_figure():
+    # Lakshmi and "target" (lakshya) in scripts where they begin with the same letters as the word for lakh
+    for name in ("ಲಕ್ಷ್ಮಿ ಟ್ರೇಡರ್ಸ್", "లక్ష్మి ట్రేడర్స్", "লক্ষ্মী ট্রেডার্স", "ଲକ୍ଷ୍ମୀ", "லட்சுமி டிரேடர்ஸ்", "ಲಕ್ಷ್ಯ", "லட்சியம்"):
+        assert check(name, []).ok, name
+    # the amount words are still caught, alone or joined to what follows
+    for spelled in ("ಒಂದು ಲಕ್ಷ ರೂಪಾಯಿ", "ಲಕ್ಷಗಟ್ಟಲೆ", "రెండు లక్షలు", "এক লক্ষ টাকা", "ஒரு லட்சம்", "லட்சக்கணக்கில்"):
+        assert not check(spelled, []).ok, spelled

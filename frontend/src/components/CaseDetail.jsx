@@ -6,7 +6,7 @@ import DecisionPanel from './DecisionPanel';
 import PhoneChat from './PhoneChat';
 import LiveRegion from './LiveRegion';
 import Journey from './Journey';
-import { BTN, amountOf, dmy, historyLine, issueOf, nameOf, nextStep, sourceOf } from './caseWords';
+import { BTN, READ_AS, amountOf, dmy, historyLine, issueOf, nameOf, nextStep, sourceOf } from './caseWords';
 import { DOCUMENT, LANGUAGE, STATUS, TURN, WORKFLOW, istDate, istTime, htmlLang } from '../status';
 
 const H = ({ children, id }) => <h3 id={id} className="text-xs font-bold uppercase tracking-[0.15em] text-gray-600 mb-2">{children}</h3>;
@@ -19,8 +19,11 @@ const TONE = {
   done: 'border-gray-200 bg-white text-gray-900',
 };
 
+// The stamp's colour follows the status words: green when settled, blue while others have it, red while it needs a person.
+const STAMP = { resolved: 'stamp-done', declined: 'stamp-wait', waiting_reply: 'stamp-wait', waiting_supplier: 'stamp-wait' };
+
 // Stage demo: the AI "changes" one amount; the real number guard blocks it. The case is untouched.
-function GuardTest({ caseId, translated }) {
+function GuardTest({ caseId, translated, lang }) {
   const [g, setG] = useState(null);
   const [err, setErr] = useState(null);
   const run = () => guardTest(caseId).then((r) => { setErr(null); setG(r); }).catch((e) => setErr(e.message));
@@ -33,8 +36,9 @@ function GuardTest({ caseId, translated }) {
       {err && <p className="text-xs text-red-700">{err}</p>}
       {g && (
         <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-900 space-y-1" role="status">
+          {g.blocked && <p aria-hidden="true" className="float-right"><span className="stamp stamp-in">Blocked</span></p>}
           <p className="font-semibold">{g.blocked ? `Blocked: ${g.fake} is not a figure this case computed (the real one is ${g.real}).` : 'Not blocked.'}</p>
-          <p className="text-red-800 whitespace-pre-line [overflow-wrap:anywhere]">{g.text}</p>
+          <p className="text-red-800 whitespace-pre-line [overflow-wrap:anywhere]" lang={htmlLang(translated ? lang : 'en-IN')}>{g.text}</p>
           <p>{translated ? 'A translation like this is never sent: the checked English goes instead.' : 'A draft like this never reaches anyone: the agent stops before asking for approval.'} {g.approval_still_valid ? '' : "And the owner's yes wouldn't count: it is tied to the exact text shown."}</p>
         </div>
       )}
@@ -65,8 +69,8 @@ function HistoryFingerprint({ caseId, n }) {
 }
 
 // What is being approved, and the buttons. The label of the first button is what the demo guide points at.
-function Approval({ w, busy, onApprove, onAskOwner, channel, caseId, demo }) {
-  const phone = !demo && w.action === 'message' && phoneOf(w.to);  // never in the demo: its numbers are made up
+function Approval({ w, also, can, busy, onApprove, onAskOwner, channel, caseId, demo }) {
+  const phone = can && !demo && w.action === 'message' && phoneOf(w.to);  // never in the demo: its numbers are made up
   const byHand = () => {  // open WhatsApp with the text filled in; the person presses Send there
     window.open(`https://wa.me/${phone}?text=${encodeURIComponent(w.text)}`, '_blank', 'noopener');
     onApprove(true, w.sha256, { by_hand: true });
@@ -77,9 +81,12 @@ function Approval({ w, busy, onApprove, onAskOwner, channel, caseId, demo }) {
         {w.action === 'message' ? `Message to ${nameOf(w.to)}` : w.action === 'ca_handoff' ? 'Note handing the case to the CA' : `Action: ${w.to}`}
         <span className="font-normal"> · {LANGUAGE[w.lang] ?? w.lang}</span>
       </p>
-      <p className="text-sm text-gray-900 whitespace-pre-line [overflow-wrap:anywhere] bg-white rounded-lg p-3 border border-gray-300 max-h-72 overflow-y-auto print:max-h-none print:overflow-visible"
-         tabIndex={0} aria-label="Exact text being approved" lang={htmlLang(w.lang)}>{w.text}</p>
-      <div className="sticky bottom-0 z-10 flex flex-wrap gap-2 bg-amber-50 py-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] print:static">
+      {also?.length > 0 && <p className="text-sm font-semibold">This one message also covers {also.join(', ')}. Your answer applies to all of them, and it is sent once.</p>}
+      <div className="slip-wrap"><div className="slip">
+        <p className="text-base leading-[1.8] whitespace-pre-line [overflow-wrap:anywhere] max-h-72 overflow-y-auto print:max-h-none print:overflow-visible"
+           tabIndex={0} aria-label="Exact text being approved" lang={htmlLang(w.lang)}>{w.text}</p>
+      </div></div>
+      {can && <div className="sticky bottom-0 z-10 flex flex-wrap gap-2 bg-amber-50 py-1 max-[639px]:bottom-[4.5rem] pb-[max(0.25rem,env(safe-area-inset-bottom))] print:static">
         <button type="button" disabled={busy} onClick={() => onApprove(true, w.sha256)} className={`${BTN.primary} whitespace-nowrap`}>
           {busy ? <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Send className="w-4 h-4" aria-hidden="true" />}{w.approver === 'CA' ? 'Approve as CA' : w.action === 'ca_handoff' ? 'Send to the CA (owner approves)' : demo ? 'Approve as owner (demo)' : 'Approve (the owner agreed)'}
         </button>
@@ -94,13 +101,40 @@ function Approval({ w, busy, onApprove, onAskOwner, channel, caseId, demo }) {
             <MessageCircle className="w-4 h-4" aria-hidden="true" />Approve and send it yourself on WhatsApp
           </button>
         )}
-      </div>
-      {demo && <GuardTest key={w.sha256} caseId={caseId} translated={Boolean(w.text_en && w.text_en !== w.text)} />}
+      </div>}
+      {can && demo && <GuardTest key={w.sha256} caseId={caseId} translated={Boolean(w.text_en && w.text_en !== w.text)} lang={w.lang} />}
     </div>
   );
 }
 
-export default function CaseDetail({ detail: d, busy, onApprove, onAskOwner, onDecide, onRetry, onCheck, channel, demo = true, nextHref = null }) {
+// Three different things, kept apart: what the person said, how Vouchsafe read it, and what the CA chose.
+function Said({ d }) {
+  const t = d.timeline;
+  const i = t.map((e) => e.kind).findLastIndex((k) => k === 'shop.replied' || k === 'supplier.replied');
+  if (i < 0) return null;
+  const e = t[i], shop = e.kind === 'shop.replied';
+  const read = t.slice(i + 1).find((x) => x.kind === 'reply.understood')?.summary;
+  const decided = t.findLast((x) => x.kind === 'ca.decided');
+  const who = shop ? nameOf(d.facts.receiver ?? d.facts.to) ?? 'The shop' : d.facts.supplier;
+  const row = 'grid gap-x-3 py-2 sm:grid-cols-[9rem_minmax(0,1fr)]';
+  return (
+    <section aria-labelledby="said-h">
+      <h3 id="said-h" className="folder-tab">{who} said{d.voice_replies.includes(e.summary) ? ' (voice note, written out)'
+        : t.slice(i + 1).some((x) => x.summary?.startsWith('Reply typed in by')) ? ' (typed in on this page)' : ''}</h3>
+      <div className="folder"><div className="rounded-md bg-white px-4 py-3">
+      <blockquote className="text-2xl font-bold leading-relaxed text-gray-900 [overflow-wrap:anywhere]" lang={htmlLang(d.outbox.at(-1)?.lang)}>{e.summary}</blockquote>
+      <dl className="mt-2 divide-y divide-gray-100 text-sm">
+        <div className={row}><dt className="text-gray-600">Vouchsafe read it as</dt>
+          <dd className="font-semibold text-gray-900">{!shop ? 'Not read by AI: kept for the CA' : read ? READ_AS[read] ?? read : 'Not read yet'}</dd></div>
+        <div className={row}><dt className="text-gray-600">CA's decision</dt>
+          <dd className="font-semibold text-gray-900">{decided ? historyLine(decided, d.facts).replace('CA chose: ', '') : 'Not made yet. A reply alone never rejects an invoice.'}</dd></div>
+      </dl>
+      </div></div>
+    </section>
+  );
+}
+
+export default function CaseDetail({ detail: d, busy, onApprove, onAskOwner, onDecide, onRetry, onCheck, channel, demo = true, nextHref = null, controls = null }) {
   const f = d.facts, w = d.waiting, step = nextStep(d), amount = amountOf(f);
   const history = d.timeline.map((e) => ({ at: e.at, text: historyLine(e, f), source: sourceOf(e) })).filter((x) => x.text);
 
@@ -136,42 +170,58 @@ export default function CaseDetail({ detail: d, busy, onApprove, onAskOwner, onD
         </div>
       )}
 
-      <div className="space-y-1">
-        <h2 className="text-xl font-display font-bold text-gray-900">{issueOf(d)}</h2>
-        <p className="text-base text-gray-900">
-          <span className="font-semibold">{f.supplier ?? f.ctin}</span>{f.invoice_no ? ` · invoice ${f.invoice_no}` : ''}
-          {f.invoice_date ? ` · dated ${dmy(f.invoice_date)}` : ''}
-        </p>
-        {amount && <p className="text-base font-semibold tabular-nums text-gray-900">{amount}</p>}
-        <p className="text-xs text-gray-600">{WORKFLOW[d.workflow]?.label ?? d.workflow} · {d.workflow}{f.assisted && ` · assisted by ${f.assisted}`}</p>
-        <p className="flex flex-wrap gap-x-4 text-sm"><a className="font-semibold text-accent-700 underline" href={`#trace?case=${encodeURIComponent(d.case_id)}`}>Trace this bill</a>
-          {f.ctin && f.tax && <a className="font-semibold text-accent-700 underline" href={`#notices?case=${encodeURIComponent(d.case_id)}`}>Check 37A for this bill</a>}</p>
+      <div className="space-y-2">
+        <h2 className="text-xl font-display font-bold leading-snug text-gray-900">{issueOf(d)}</h2>
+        {/* the invoice, drawn the same way wherever it goes: its number top left */}
+        <div className="slip-wrap">
+          <div className="slip slip-tight">
+            <p className="flex min-h-8 flex-wrap items-center justify-between gap-x-3">
+              <span className="flex flex-wrap items-baseline gap-x-2">
+                <span className="font-mono text-base font-bold text-accent-700">{f.invoice_no ?? `GSTIN ${f.ctin}`}</span>
+                <span className="text-xs text-gray-600">{WORKFLOW[d.workflow]?.label ?? d.workflow}{f.assisted && ` · assisted by ${f.assisted}`}</span>
+              </span>
+              <span key={d.status} className={`stamp stamp-in ${STAMP[d.status] ?? ''}`}>{STATUS[d.status]?.label ?? d.status}</span>
+            </p>
+            <p className="rule-dashed mt-1 flex flex-wrap items-baseline justify-between gap-x-3 pt-1">
+              <span className="font-display text-lg font-bold">{f.supplier ?? f.ctin}</span>
+              {f.invoice_date && <span className="text-sm text-gray-600">dated {dmy(f.invoice_date)}</span>}
+            </p>
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+              <p className="text-base font-semibold tabular-nums">{amount}</p>
+              <p className="no-print flex flex-wrap gap-x-3 text-sm"><a className="font-semibold text-accent-700 underline" href={`#trace?case=${encodeURIComponent(d.case_id)}`}>Trace this bill</a>
+                {f.ctin && f.tax && <a className="font-semibold text-accent-700 underline" href={`#notices?case=${encodeURIComponent(d.case_id)}`}>Check 37A for this bill</a>}</p>
+            </div>
+          </div>
+        </div>
       </div>
 
       <Journey detail={d} />
 
+      <Said d={d} />
+
       <section aria-labelledby="next-step" className={`rounded-xl border p-4 space-y-3 ${TONE[step.tone]}`}>
-        <h3 id="next-step" ref={nextRef} tabIndex={-1} className="flex items-center gap-2 text-lg font-bold focus:outline-none focus-visible:outline-2 focus-visible:outline-accent-600">
+        <h3 id="next-step" ref={nextRef} tabIndex={-1} className={`flex items-center gap-2 text-lg font-bold focus:outline-none focus-visible:outline-2 focus-visible:outline-accent-600 ${w?.type === 'ca_decision' ? 'no-print' : ''}`}>
           {TURN[step.turn] && React.createElement(TURN[step.turn].icon, { className: 'h-5 w-5 shrink-0', 'aria-hidden': 'true' })}{step.who}
         </h3>
         {step.blocked && <p className="flex items-center gap-1.5 text-sm font-semibold text-red-800"><AlertTriangle aria-hidden="true" className="h-4 w-4" />Blocked: {step.blocked}</p>}
-        {step.why && !step.blocked && <p className="text-sm">{step.why}</p>}
+        {step.why && !step.blocked && <p className={`text-sm ${w?.type === 'ca_decision' ? 'no-print' : ''}`}>{step.why}</p>}
         {step.tone === 'done' && (
           <div className="animate-pop space-y-2 text-sm">
-            <p className="flex items-center gap-1.5 font-semibold">{React.createElement(STATUS[d.status]?.icon ?? CheckCircle2, { className: 'h-4 w-4', 'aria-hidden': 'true' })}{d.status === 'declined' ? 'Declined: nothing was sent.' : 'Case closed.'}</p>
+            <p className="flex flex-wrap items-center gap-1.5 font-semibold">{React.createElement(STATUS[d.status]?.icon ?? CheckCircle2, { className: 'h-4 w-4', 'aria-hidden': 'true' })}{d.status === 'declined' ? 'Nothing was sent: ' : 'Recorded for '}{f.invoice_no ? `${f.invoice_no}, ` : ''}{f.supplier} (simulated portal)</p>
             <p className="flex flex-wrap gap-x-4 gap-y-1">
-              <a className="font-semibold text-accent-700 underline" href={`#audit?case=${encodeURIComponent(d.case_id)}`}>See it in the audit trail</a>
+              <a className="font-semibold text-accent-700 underline" href={`#audit?case=${encodeURIComponent(d.case_id)}`}>See {f.invoice_no ?? 'this case'} in the audit trail</a>
               {d.workflow === 'W3' && <button type="button" className="font-semibold text-accent-700 underline" onClick={() => window.print()}>Print the evidence pack</button>}
               {nextHref ? <a className={`${BTN.primary} no-underline`} href={nextHref}>Next case that needs you</a>
                 : <span>Nothing else needs you. <a className="font-semibold text-accent-700 underline" href="#today">Back to Today</a></span>}
             </p>
           </div>
         )}
-        {w?.type === 'approval' && <Approval w={w} busy={busy} onApprove={onApprove} onAskOwner={onAskOwner} channel={channel} caseId={d.case_id} demo={demo} />}
-        {w?.type === 'ca_decision' && <DecisionPanel key={w.sha256} waiting={w} busy={busy} onDecide={onDecide} />}
+        {w?.type === 'approval' && <Approval w={w} also={d.also} can={d.can_approve !== false} busy={busy} onApprove={onApprove} onAskOwner={onAskOwner} channel={channel} caseId={d.case_id} demo={demo} />}
+        {w?.type === 'ca_decision' && d.can_approve !== false && <DecisionPanel key={w.sha256} waiting={w} busy={busy} onDecide={onDecide} />}
         {w?.type === 'event' && onCheck && (
           <button type="button" disabled={busy} onClick={onCheck} className={BTN.primary}><RefreshCw className="w-4 h-4" aria-hidden="true" />Check again</button>
         )}
+        {controls}
         {d.status === 'needs_retry' && (
           <button type="button" disabled={busy} onClick={onRetry} className={BTN.primary}><RotateCw className="w-4 h-4" aria-hidden="true" />Try again</button>
         )}

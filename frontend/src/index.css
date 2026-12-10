@@ -1,6 +1,6 @@
 /* Theme adapted from IPO SHERPA (frontend/src/index.css): colours, type scale, card and input styles. */
 /* ─── Google Fonts ─────────────────────────────────────────── */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Noto+Sans:wght@400;600;700&family=Noto+Sans+Bengali&family=Noto+Sans+Devanagari&family=Noto+Sans+Gujarati&family=Noto+Sans+Gurmukhi&family=Noto+Sans+Kannada&family=Noto+Sans+Malayalam&family=Noto+Sans+Oriya&family=Noto+Sans+Tamil&family=Noto+Sans+Telugu&family=Outfit:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@300;400;500;600;700;800&family=Noto+Sans:wght@400;600;700&family=Noto+Sans+Bengali&family=Noto+Sans+Devanagari&family=Noto+Sans+Gujarati&family=Noto+Sans+Gurmukhi&family=Noto+Sans+Kannada&family=Noto+Sans+Malayalam&family=Noto+Sans+Oriya&family=Noto+Sans+Tamil&family=Noto+Sans+Telugu&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
 @import "tailwindcss";
 
@@ -42,6 +42,20 @@
   --color-alabaster-200: #D9DCD6;
   --color-alabaster-300: #C2C6BD;
 
+  /* Paper: Tailwind's greys and white, warmed, so every page sits on the same paper as the landing page.
+     Text steps (500-900) stay at 4.5:1 or better on the paper background. */
+  --color-white:    #FFFDF8;
+  --color-gray-50:  #F9F5EB;
+  --color-gray-100: #F0E9D9;
+  --color-gray-200: #E2D9C3;
+  --color-gray-300: #CFC4A9;
+  --color-gray-400: #A39A83;
+  --color-gray-500: #6B6350;
+  --color-gray-600: #575041;
+  --color-gray-700: #433E32;
+  --color-gray-800: #2A2A25;
+  --color-gray-900: #17222B;
+
   /* Surface system (light) */
   --color-surface-0:   #ffffff;
   --color-surface-50:  #f8fafc;
@@ -76,10 +90,16 @@
   --color-indigo-500: #6366f1;
   --color-indigo-600: #4f46e5;
 
+  /* Corners: controls 10px, grouped surfaces 14px, so nested corners sit inside each other */
+  --radius-lg: 0.625rem;
+  --radius-xl: 0.875rem;
+
   /* Typography */
-  --font-sans:    'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-display: 'Outfit', sans-serif;
-  --font-mono:    'JetBrains Mono', monospace;
+  /* the device's own face first; the Indic faces catch regional text that carries no lang mark */
+  --font-sans:    -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, 'Noto Sans Devanagari', 'Noto Sans Bengali',
+    'Noto Sans Tamil', 'Noto Sans Telugu', 'Noto Sans Kannada', 'Noto Sans Malayalam', 'Noto Sans Gujarati', 'Noto Sans Gurmukhi', 'Noto Sans Oriya', sans-serif;
+  --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;  /* headings and the big figures only */
+  --font-mono:    ui-monospace, 'SF Mono', 'JetBrains Mono', monospace;
 
   /* Soft elevation — small, layered, low-opacity shadows only.
      These tokens were previously only defined in the (inert) legacy
@@ -93,17 +113,22 @@
 }
 
 /* ─── Base ──────────────────────────────────────────────────── */
+:root { --paper: #F6F1E6; --counter: #E8DDC4; --ink: #17222B; --stamp: #9B2C1F; }
+@layer base {
+  h1, h2 { font-family: var(--font-display); font-optical-sizing: auto; }
+}
 body {
-  /* A neutral off-white: the blue accent and status colours carry the colour. */
-  background-color: #F6F7F9;
-  color: #1F2937;
+  background-color: var(--paper);  /* grouped content sits on this; surfaces are a lighter sheet */
+  color: var(--ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   min-height: 100vh;
-  font-size: 14px;
-  line-height: 1.6;
+  font-size: 15px;
+  line-height: 1.5;
 }
+/* a phone is held closer and tapped: the whole type scale steps up (15px body text becomes 17) */
+@media (max-width: 639px) { html { font-size: 106.25%; } body { font-size: 17px; } }
 
 /* ─── Typography scale ───────────────────────────────────────
    Named scale so pages can move off scattered arbitrary text-[Npx]
@@ -150,10 +175,9 @@ body {
 
 /* ─── Premium Glassmorphism & Cards ─────────────────────────── */
 .card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.03), 0 1px 2px -1px rgba(15, 23, 42, 0.03);
-  border-radius: 16px;
+  background: var(--color-white);
+  border: 1px solid var(--color-gray-200);  /* a sheet on the desk: an edge, no shadow */
+  border-radius: 10px;
   transition: box-shadow var(--dur-base) var(--ease-out), border-color var(--dur-base) var(--ease-out);
 }
 
@@ -186,9 +210,9 @@ body {
 /* ─── Form Input System (Elevated Light) ───────────────────── */
 .form-input-base {
   width: 100%;
-  background: #ffffff;
-  border: 1.5px solid #e2e8f0;
-  border-radius: 12px;
+  background: var(--color-white);
+  border: 1.5px solid var(--color-gray-300);
+  border-radius: 10px;
   padding: 10px 14px;
   font-size: 14px;
   line-height: 1.55;
@@ -457,6 +481,9 @@ circle {
   #case-print { position: absolute; inset: 0 auto auto 0; width: 100%; }
   #case-print .print-only { display: block; }
   #case-print .no-print, #case-print button, #case-print input { display: none !important; }
+  /* the slip prints as a plain ruled box: its shadow and torn edge turn to grey smudges on paper */
+  #case-print .slip-wrap { filter: none; }
+  #case-print .slip { mask: none; border: 1px solid #999; }
   /* printing the IMS list instead of the open case */
   body.print-ims #case-print, body.print-ims #case-print * { visibility: hidden; }
   body.print-ims #ims-list, body.print-ims #ims-list * { visibility: visible; }
@@ -464,6 +491,24 @@ circle {
   body.print-ims #ims-list .no-print { display: none !important; }
 }
 
+/* ─── Navigation material: translucent only on bars that float over content, never behind body text ─── */
+.material { background-color: rgba(255, 253, 248, 0.86); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%); }
+@media (prefers-reduced-transparency: reduce) { .material { background-color: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; } }
+@media (prefers-contrast: more) {
+  .material { background-color: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .card { border-color: rgba(60, 60, 67, 0.55); }
+  .text-gray-500, .text-gray-600 { color: #1f2937; }
+}
+/* the first Tab stop: off screen until it has the focus */
+.skip { position: fixed; left: 0.5rem; top: -6rem; z-index: 60; background: var(--color-accent-800); color: var(--color-white);
+  padding: 0.6rem 1rem; border-radius: 0.6rem; font-weight: 700; }
+.skip:focus { top: 0.5rem; }
+
+/* ─── Touch: every control is at least 44px under a finger ─── */
+@media (pointer: coarse), (max-width: 639px) {
+  :is(button, select, summary, [role="tab"], a[class*="min-h-"]):not([class*="min-h-12"]) { min-height: 44px !important; }
+  :is(button, summary) { min-width: 44px; }
+}
 /* ─── Interaction states: one focus ring, a small press, numbers that line up ─── */
 /* the bill-photo label wraps a hidden file input, so the label shows its focus */
 button:focus-visible, [role="tab"]:focus-visible, label:has(> input.sr-only:focus-visible) {
@@ -524,7 +569,55 @@ dialog::backdrop { transition: opacity var(--dur-base) var(--ease-out); }
   .vt-page main.animate-fade-in-up, .vt-case .animate-fade-in-up { animation: none; }
 }
 
+/* ─── The paper trail: landing page, and the invoice on a case ───
+   Warm paper, ink, rubber stamps; a serif only for headings. Flat colour, no gradients as decoration. */
+.serif { font-family: 'Fraunces', Georgia, 'Times New Roman', serif; font-optical-sizing: auto; letter-spacing: -0.015em; }
+
+/* a delivery slip: scalloped where it was torn from the pad */
+.slip-wrap { filter: drop-shadow(0 1px 1px rgb(60 45 15 / 0.18)) drop-shadow(0 18px 22px rgb(60 45 15 / 0.2)); }
+.slip {
+  background: #FFFDF6; color: var(--ink); padding: 0.9rem 1.25rem 1.1rem;
+  mask: radial-gradient(circle 5px at 50% 0, #0000 98%, #000) 0 0 / 18px 51% repeat-x,
+        radial-gradient(circle 5px at 50% 100%, #0000 98%, #000) 0 100% / 18px 51% repeat-x;
+}
+.slip-tight { padding: 0.5rem 1rem 0.65rem; }  /* on a case, where the Approve button must stay in view */
+.slip-tight .stamp { rotate: 4deg; font-size: 0.7rem; }  /* nearly level, so it never covers the lines under it */
+.rule-dashed { border-top: 1px dashed #A89F89; }
+
+/* a rubber stamp: the words carry the meaning, the colour only draws the eye */
+.stamp {
+  display: inline-block; color: var(--stamp); border: 2px solid currentColor; outline: 1px solid currentColor; outline-offset: 2px;
+  border-radius: 4px; padding: 0.1rem 0.6rem; font-size: 0.8rem; font-weight: 800; letter-spacing: 0.14em;
+  text-transform: uppercase; transform: rotate(-7deg); white-space: nowrap; background: rgb(255 253 246 / 0.7);
+}
+/* spaced capitals break Indian scripts apart, so a stamp in one is set plainly */
+.stamp[lang]:not([lang|="en"]) { letter-spacing: 0; text-transform: none; font-size: 0.95rem; white-space: normal; }
+.stamp-done { color: #1F5C3A; }
+.stamp-wait { color: var(--color-accent-700); }
+.stamp-in { animation: stamp-in 380ms var(--ease-out) both; }
+@keyframes stamp-in { from { opacity: 0; transform: rotate(-16deg) scale(1.8); } }
+
+.handset { background: #131B22; border-radius: 2rem; padding: 0.5rem; box-shadow: 0 24px 40px -24px rgb(10 15 20 / 0.6); }
+.screen { background: #EFE9DC; color: var(--ink); border-radius: 1.55rem; padding: 0.75rem; }
+.folder-tab { display: inline-block; background: #E4CB8F; color: #3D2F0B; border-radius: 0.6rem 0.6rem 0 0; padding: 0.3rem 1rem; font-size: 0.8rem; font-weight: 700; }
+.folder { background: #E4CB8F; border-radius: 0 0.6rem 0.6rem 0.6rem; padding: 0.5rem; }
+
+/* the one invoice that travels: on the counter large and a little askew, then clipped above the phone, then the file */
+.stage { height: 39rem; }  /* position: sticky comes from the markup; it also anchors the layers inside */
+.stage-slip { position: absolute; top: 0; left: 50%; width: 22rem; transform-origin: top center; z-index: 2; transition: transform 650ms var(--ease-out); }
+.stage[data-stage="0"] .stage-slip { transform: translate(-50%, 7rem) rotate(-2.5deg) scale(1.12); }
+.stage[data-stage="1"] .stage-slip { transform: translate(-50%, 0) rotate(1.5deg) scale(0.74); }
+.stage[data-stage="2"] .stage-slip { transform: translate(-50%, 0) rotate(-0.8deg) scale(0.74); }
+.stage-panel { position: absolute; top: 11.75rem; left: 50%; width: min(24rem, 100%); transform: translateX(-50%); transition: opacity 300ms var(--ease-out), transform 450ms var(--ease-out), visibility 300ms; }
+.stage-panel[data-on="false"] { opacity: 0; visibility: hidden; transform: translate(-50%, 2rem); }
+/* unseen but still reachable by Tab, which then brings it up */
+.stage-answers[data-on="false"] { visibility: visible; pointer-events: none; }
+
 /* ─── Reduced motion: last in the file, so nothing above can override it ───── */
+/* the landing slip when its language changes: the new invoice fades in where the old one was */
+.slip-swap { animation: slip-swap var(--dur-base) var(--ease-out); }
+@keyframes slip-swap { from { opacity: 0; } }
+
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after {
     animation-duration: 0.01ms !important; animation-iteration-count: 1 !important;

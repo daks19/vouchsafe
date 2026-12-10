@@ -20,7 +20,7 @@ our prepared list (no GSP access). Real data never goes through the free Gemini 
 |---|---|---|---|---|---|
 | 1 | **Accounts** | A CA signs up and signs in; every page and API call needs a signed-in CA; a CA sees and changes only their own clients and cases (tested); users, clients and cases are saved in SQLite and survive a restart; real mode and demo mode are separate, and demo-only buttons (*A day passes*, *Approve as owner (demo)*, the guard demo, the demo guide) show only in demo mode; the public demo still opens straight into demo mode; a visitor who isn't signed in sees a landing page (what Vouchsafe does, *Sign in*, *Create account*, *Try the demo*) | — | Done 2 Dec (#39) | Dakshan |
 | 2 | **Client setup** | A signed-in CA adds a client (trade name, GSTIN checked, language, period, who receives goods with their language); uploads that client's GSTR-2B JSON, purchase register (CSV) and bill photos from the screen; Vouchsafe matches them and opens the W1/W2/W3 cases; bad files get a plain error, never a crash; tested with the sample files | — | Done 2 Dec (#40) | Dakshan |
-| 3 | **Real messaging** | Each person to ask (staff, owner, supplier) gets a Telegram link from the client page; tapping it links their chat; questions go to that chat in their language, and replies come back to the right case; the owner approves from the dashboard; nothing reaches a chat that wasn't linked; tested offline with recorded replies; `LLM_PROVIDER=lyzr` runs reply reading and translation on Lyzr (the hackathon's AI partner), still through the number guard, falling back if Lyzr is down | A Lyzr account and API key (for the Lyzr option) | Done 2 Dec (#41); Telegram checked live on a phone; Lyzr not yet (no key) | Dakshan |
+| 3 | **Real messaging** | Each person to ask (staff, owner, supplier) gets a Telegram link from the client page; tapping it links their chat; questions go to that chat in their language, and replies come back to the right case; the owner approves from the dashboard; nothing reaches a chat that wasn't linked; tested offline with recorded replies; `LLM_PROVIDER=lyzr` runs reply reading and translation on Lyzr (the hackathon's AI partner), still through the number guard, falling back if Lyzr is down | A Lyzr account and API key (for the Lyzr option) | Done 2 Dec (#41); Telegram checked live on a phone; Lyzr checked live 10 Dec | Dakshan |
 | 4 | **Go live** | Runs on an always-on host with saved storage and a daily backup; live keys only in the host's settings; HTTPS; the real-data checks (paid AI key, consent) hold; sign-up limited to invited CAs; a restart loses nothing | Host account and payment; a paid AI key | Started: invite-only sign-up (`SIGNUP_CODES`), paid-key gate hardened, no free-tier fallback with real data (`shai/real-month`). Host, backup not started | |
 | 5 | **Field run** | One real CA runs one real client through all of it (upload, questions to real staff, replies, CA decisions, read-back), following [docs/field-run.md](docs/field-run.md) and filling its two sheets; everything that broke is fixed; the slide numbers and the CA's price choice written up | The CA and the shop, with signed consent | Not started | |
 | 6 | **Freeze and submit** | Build frozen on `main`; video recorded; deck updated with the field-run result; README says what is real and what is manual (GST portal) | Recording, submitting | Not started | |
@@ -32,12 +32,12 @@ our prepared list (no GSP access). Real data never goes through the free Gemini 
 More depth on the work the CA already does in Vouchsafe, the returns and e-way pieces the problem statement names,
 and a better first look. Every phase ends in a merged PR, a browser click-through and a CHANGELOG entry.
 
-**Phases left: 4** (G1 to G4). Owner column: put your name before you start.
+**Phases left: 1** (G4: speed score, app UI pass on a real phone). Owner column: put your name before you start.
 
 | Phase | What | Done when | Size | Owner | Status |
 |---|---|---|---|---|---|
 | **G1** | **Trace this bill**: one page per invoice with photo → books row → GSTR-2B → question → reply (who, language, time) → CA decision → return pack line → audit event, each linked | Opening a W1, W2 and W3 case's trace shows every step that happened, in order, with its source; a missing step says "not yet" | Small–medium | Dakshan | Done 10 Dec (`dakshan/g1-trace`) |
-| | **More bill checks**: quantity × rate, line totals against the bill total, amount in words, HSN against GST rate, duplicate bill, e-way bill needed (over ₹50,000) | Each check shows pass / fail / can't tell on the bill review; tested on the 40-photo synthetic set | Small | Dakshan | Partly done 10 Dec: duplicate, HSN digits, e-way needed, usual rate, plus the existing checks as a checklist. **Left:** quantity × rate, line totals and amount in words need the reader to extract line items and the amount in words (a prompt change, then a fresh live run on the 40 photos); HSN against the GST rate needs a checked HSN→rate table |
+| | **More bill checks**: quantity × rate, line totals against the bill total, amount in words, HSN against GST rate, duplicate bill, e-way bill needed (over ₹50,000) | Each check shows pass / fail / can't tell on the bill review; tested on the 40-photo synthetic set | Small | Dakshan | Done 10 Dec. A CA should confirm the 17-code HSN table; nil rates not checked |
 | | **Credit held by age**: on Vendor chase, each supplier's held input credit in 0–30 / 31–60 / 61+ days; a bucket opens its bills | Buckets add up to the supplier's held total; clicking one lists exactly those bills | Small | Dakshan | Done 10 Dec (`dakshan/g1-trace`) |
 | | **Installable app**: manifest, icon, service worker | "Install" works on Android Chrome and desktop Chrome/Brave; opens the demo full-screen | Small | Dakshan | Done 10 Dec: no installability errors in headless Chromium; not yet tried on a phone |
 | | **Rest of the click-through findings**: Ask's at-stake table adds the portal-only line and a total (#3); E-way names its three checks, a result for each, "Try a sample trip" (#9); landing "Follow this invoice" under the phone (#10); samples tied to their own shop and a failed read keeps the filename and the failed check (#2); case history says which event caused each result (#8) | Each item reproduced first, fixed, and checked in the browser | Small each | Dakshan | Done 10 Dec (#3, #9, #10 in `dakshan/before-recording`; #2, #8 in `dakshan/g1-trace`) |
@@ -46,8 +46,8 @@ and a better first look. Every phase ends in a merged PR, a browser click-throug
 | | **Draft e-way bill from a bill**: prefilled from the bill, vehicle / PIN / HSN / distance checked with the `ewb.*` rule cards, validity worked out, a SIMULATED number and portal-format JSON | A bill over ₹50,000 gives a draft that passes the checks; a wrong vehicle number or PIN is caught; the number is marked SIMULATED. This covers the problem statement's "held consignments" | Medium | Dakshan | Done 10 Dec (`dakshan/g2-returns`) |
 | **G3** | **Team and roles**: Settings → Team, invite an article assistant; roles CA / assistant / owner; only the CA approves outward actions | An assistant can work cases but their Approve is refused (tested); the audit trail names who did what | Medium | Dakshan | Done 10 Dec (`dakshan/g3-team`) |
 | | **Bring your books**: upload the purchase register and GSTR-2B with a preview of accepted and skipped rows, the first error per file and the fix, before anything replaces the month | A bad period or a malformed row is explained and nothing changes until the CA confirms; a clean file opens cases | Medium | Dakshan | Done 10 Dec (`dakshan/g3-team`) |
-| **G4** | **Landing redesign** with original motion: the phone's question becomes a case card, the card becomes the CA's decision, an audit stamp lands on it; GSAP ScrollTrigger + Lenis on the landing only, plainer motion inside the app; a static frame and reading order with reduced motion | Lighthouse performance ≥ 90 on mobile; reduced motion shows the static frame; the story reads with JavaScript off | Medium–large | | Not started |
-| | **App UI pass**: tables, empty states, sidebar and Today | Each page checked at 1914 px and 375 px; no squeezed columns; contrast AA | Medium | | Not started |
+| **G4** | **Landing redesign** with original motion: the phone's question becomes a case card, the card becomes the CA's decision, an audit stamp lands on it; GSAP ScrollTrigger + Lenis on the landing only, plainer motion inside the app; a static frame and reading order with reduced motion | Lighthouse performance ≥ 90 on mobile; reduced motion shows the static frame; the story reads with JavaScript off | Medium–large | Dakshan | Page redesigned (10 Dec): the slip moves between three stages on scroll (plain CSS, no GSAP or Lenis), stills with reduced motion, reads without JavaScript. Largest paint 2.7 s on a throttled phone (own measure, before the heading font). **Left:** a Lighthouse score |
+| | **App UI pass**: tables, empty states, sidebar and Today | Each page checked at 1914 px and 375 px; no squeezed columns; contrast AA | Medium | Dakshan | Done headless 10 Dec; **left:** a real phone and Safari |
 
 **Not building** (a full accounting suite: weeks of work, and not what Vouchsafe is for): sales and
 purchase vouchers, receipts and payments, expenses, stock / batches / BOM / production, chart of accounts, journals,
@@ -59,7 +59,7 @@ day book, P&L, balance sheet, trial balance, receivables ageing.
 |---|---|---|---|---|
 | 29 Nov | **P0 pipeline** | Bill photo → Claude fields → validators → matcher → CA-queue exception with reason and cited rule (synthetic data) | Done; fixtures are live Gemini recordings (27 Nov) | Dakshan |
 | 3 Dec | **Agent + three workflows** | LangGraph loop runs W1, W2, W3 end to end on the mock portal, twice in a row, with approval pauses | Built, merged (PR #1); live run passed in Hindi, Tamil, Telugu (26 Nov) | Dakshan |
-| 7 Dec | **Real channels** | Question and Sarvam voice reply in Hindi, Tamil, Telugu, Kannada, English and the other supported languages on a low-cost Android, through a Telegram bot (WhatsApp is locked, see Known gaps) | Tamil: all four W1 replies passed live and timed (30 Nov). Hindi: live LLM run passed, text only (30 Nov). Kannada and the rest not run live | Dakshan |
+| 7 Dec | **Real channels** | Question and Sarvam voice reply in Hindi, Tamil, Telugu, Kannada, English and the other supported languages on a low-cost Android, through a Telegram bot (WhatsApp is locked, see Known gaps) | Tamil: all four W1 replies passed live and timed (30 Nov). Hindi: live LLM run passed, text only (30 Nov). Kannada: typed replies and synthetic voice passed live (10 Dec). A real person's Kannada voice and the other languages not run | Dakshan |
 | 10 Dec | **CA dashboard + accuracy** | Dashboard shows each case with replies and proof; extraction accuracy measured on 20–40 real bills | Dashboard built and rehearsed live (28 Nov). Synthetic accuracy run: 40/40 bills, 600/600 fields. Real bills not started | Dakshan |
 | 12 Dec | **Hardening** | Demo script rehearsed, video recorded, README says what is simulated and what was reused | `docs/DEMO.md` with extra moments; timed live rehearsal 30 Nov; public demo live (https://vouchsafe-demo.onrender.com); video not recorded | Dakshan |
 | 13 Dec | **Prototype submitted** | | | Dakshan |
@@ -73,7 +73,7 @@ From 1 Dec Dakshan leads the build; Sachin's started tasks moved to him (see the
 | When | Task | Owner | Status |
 |---|---|---|---|
 | 29 Nov | Live rehearsal of `docs/DEMO.md` with the phone: "never ordered" by voice, photo upload clicked through the page | Dakshan | Done 30 Nov: all steps passed (see Progress log) |
-| 30 Nov – 2 Dec | Hindi and Kannada live runs; fix what breaks | Dakshan | Hindi text run passed 30 Nov; Kannada not run |
+| 30 Nov – 2 Dec | Hindi and Kannada live runs; fix what breaks | Dakshan | Hindi text run passed 30 Nov; Kannada typed and synthetic voice passed 10 Dec; no real Kannada speaker yet |
 | 3–6 Dec | Owner's read-back before filing ("what is being filed in your name", in their language, through `guard.check()`) | Dakshan | Built 29 Nov (dashboard card) |
 | As bills arrive | Score real bills against the labels (`gstagent.accuracy` reading a labels file) | Dakshan | |
 | From 29 Nov | Collect 20–40 real bills, each with **written consent**; label each in `docs/bill-labels-template.csv` | Dakshan | Consent form drafted (`docs/bill-consent-form.md`, 29 Nov); no bills yet |
@@ -82,7 +82,7 @@ From 1 Dec Dakshan leads the build; Sachin's started tasks moved to him (see the
 | Anytime | Native speakers to check the Hindi, Kannada and Tamil messages | Dakshan | Started 29 Nov: sheet in `docs/native-check.md`; live translations in `docs/native-check-texts.md` (30 Nov) |
 | By 13 Dec | CA field comparison: send the CA and shop asks, run 12 real no-bill cases (`docs/real-cases.md`), one results page + slide | Dakshan | Asks drafted; consent Part 2 ready; loader built. Not sent |
 | Before the deck | Decide the price: AI + voice cost ≈ ₹13 per shop a month vs ₹20 per client at ₹499/25 | Dakshan | Open |
-| Before 9 Dec | Phone session: café path live on Telegram (timed), pull the Wi-Fi mid-run, print the W3 evidence pack once | Dakshan | Open |
+| Before 9 Dec | Phone session: café path live on Telegram (timed), pull the Wi-Fi mid-run, print the W3 evidence pack once | Dakshan | Open (the pack was checked as a PDF 10 Dec, not on paper) |
 | Anytime | W2 amount mismatch: books vs portal side by side, the differing cells highlighted | Dakshan | Done 1 Dec (#35) |
 | Anytime | Why 2 of 6 Telegram sends took ~50 s (text first, then the voice upload); needs the bot keys and the demo chat | *open* | Not started |
 | 9–10 Dec | Full rehearsals; a helper holds the phone as Manju (or Dakshan plays both) | Dakshan | |
@@ -119,7 +119,7 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
       English beside it for the owner; replies understood in any Indian language. 11 languages in `language.py`.
 - [ ] Run the demo with `--live` in several languages (e.g. `--lang hi-IN`, `ta-IN`, `te-IN`) so the LLM really
       translates and reads replies; have native speakers check the messages and the demo replies (needs a key).
-- [ ] Group a supplier's open W2 cases into one message (today: one message per bill).
+- [x] Group a supplier's open W2 cases into one message (10 Dec).
 
 ## Later milestones, in short
 
@@ -145,16 +145,88 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
   deck matches the synthetic data; no code change. Say "farm supplies and hardware", not "hardware trader".
 - Groq reads bills worse than Gemini (1 of 3 fully right on 27 Nov); it is only the backup. `claude` (paid) is
   untested live.
-- Lyzr AI credits: terms unknown. Keep LangGraph unless Lyzr becomes a requirement.
+- Lyzr works for text (10 Dec; about 0.72 credits for all the testing); credit terms unknown. LangGraph stays.
 - Cards marked `verify_before_release: true` need checking against primary text (CBIC/GSTN) before 27 Dec.
 - 2 of 6 live Telegram sends took ~50 s (the others 7–11 s); Sarvam speech is 3–4 s, so it is Telegram. Cause unknown.
-- The W3 print layout has not been checked on paper.
+- The W3 evidence pack was checked as a PDF (10 Dec), not on paper, and not after a CA decision.
+- No dark appearance. Not tried on Safari, Firefox, a screen reader or (since the redesign) a real phone.
+- The demo's recorded translations still use the wording from before the 10 Dec AI tuning.
+- On reload a few pages ask for data once without the client in the address (404), then correctly.
+- A delivery question names the owner as approver, but with team roles only the CA can approve.
+- Gemini's free tier rate-limits after about 15 quick calls.
+- A visitor's first load on the public demo can take 20–30 s right after a deploy.
 - The public demo (Render free tier) sleeps after ~15 minutes idle; the first visit then takes up to a minute.
 
 ## Progress log
 
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
+
+### 2026-12-10 (hand-off) · Dakshan
+- Brought README, DEMO and this plan up to date with today's work. 668 tests, 4 frontend tests and the build pass.
+- **All of 10 Dec's work is still uncommitted** on `dakshan/landing-page` (from `df30ea5`); the public demo does not
+  have it.
+- Next: commit, pull request, merge, click through the public demo. Then the CA and shop asks, native speakers, a
+  real-phone session, and the submission by 13 Dec.
+
+### 2026-12-10 (keyboard and print) · Dakshan
+- Tabbed through landing, Today, a case and the owner view with real key presses; printed a cancelled-registration
+  pack to PDF. Fixed the pack's false "not applicable" lines, the unreachable reply buttons, and added a skip button.
+- Unverified: a screen reader; the data pages by keyboard; a pack printed after the CA's decision; a real printer.
+- Next: commit and open a pull request (waiting for the owner's yes).
+
+### 2026-12-10 (owner view) · Dakshan
+- Restyled `OwnerView.jsx`; added a visible "Sent / Not sent" stamp (reuses the recorded labels, no new strings).
+- Tried Send in Telugu and Don't send in Kannada, with one and two drafts, at 390 and 1366 wide. Not tried: the
+  read-back card after the CA prepares it, "Listen" (needs live voice).
+- Next: commit and open a pull request (waiting for the owner's yes), then keyboard and print checks.
+
+### 2026-12-10 (the look inside the app) · Dakshan
+- Warmed Tailwind's greys and white in `index.css` (so every page changed), serif for headings, restyled Today rows and
+  the case page (`CaseDetail.jsx`). No change to routing, approvals or data.
+- Clicked one case through approve, shop reply, hand-off and CA decision at 1366 wide; checked Today and a Tamil case
+  at 390; spot-checked Reconciliation and Owner view. "Approve" stays on screen at 1366 x 768.
+- Unverified: the printed evidence pack, keyboard-only pass, load speed, the other data pages one by one.
+- Next: owner view and client pages if the owner wants them restyled; dark appearance not started.
+
+### 2026-12-10 (landing look) · Dakshan
+- Redesigned the landing page (`Landing.jsx`, the landing block in `index.css`); added `demo.ARRIVED` and
+  `demo.STILL_COMING` for the "try a reply" buttons. The 33 sample replies read as intended on a live model; the
+  offline demo reads them too (tested).
+- Checked in a browser at 1440, 1366 and 390 wide, and with reduced motion. 668 tests pass.
+- Unverified: native wording; load speed with the new heading font (no Lighthouse run); keyboard-only pass.
+- Next: the owner's view of the new look, then carry it into Today and the case page. No dark appearance yet.
+
+### 2026-12-10 (open items) · Dakshan
+
+- **Changed:** line, total and words checks; HSN rate card; one message per supplier; non-approvers see "Waiting for
+  the CA"; landing without JavaScript; translation and number-guard fixes; two rule cards corrected from official
+  text ([legal-check.md](docs/legal-check.md) section 4). Live Kannada: typed replies 6 of 6 read right, synthetic
+  voice 2 of 2. **Not committed.**
+- **Lyzr run live (later the same day):** translations in kn/hi/ta, 18 of 18 typed replies and 5 of 5 Ask questions
+  right, 3 to 7 s a call, 0.72 credits for all the testing. One fix: line breaks inside Lyzr's JSON.
+- **AI wording tuned:** through Lyzr, 24 of 24 hard replies and 10 of 10 new ones, 10 of 10 Ask questions, 19 of 20
+  translations on the first try. Gemini's free tier hit its rate limit after about 15 quick calls, so it was checked
+  on a dozen replies only. The recorded demo messages are still from the old wording.
+- **Not checked:** a real person's voice, a Lighthouse score, a real phone, native speakers on the new wording.
+- **Noticed:** on reload the app asks for a few pages' data once without the client in the address (404), then again
+  correctly. Older than this work.
+- **Next:** review and commit; then native speakers, CA ask, real bills, phone session.
+
+### 2026-12-10 (UI pass over every page) · Dakshan
+Fewer choices per screen; invoice-first Today, cases, search and reconciliation; phone bottom bar, one type scale,
+44px controls; owner accounts open on the owner view (631 tests, frontend tests and build pass; checked headless at
+1440, 390 and 360px in the offline practice). **Not committed.** **Unchecked:** a real phone, Safari, a real-mode
+owner sign-in in a browser. **Not done:** dark appearance. **Next:** review, commit, PR, then click through the demo.
+
+### 2026-12-10 (landing page) · Dakshan
+
+- **Changed:** new `Landing.jsx` (one invoice slip, per language; real case link); `/api/demo/samples` also sends
+  supplier, invoice number, date and value. Checked at 1440×900, 390×844 and 360 px in all 11 languages, by keyboard,
+  with reduced motion and with the samples blocked.
+- **Not checked:** on a real phone; the follow → approve → reply → decision → audit walk (those pages are unchanged).
+- **Noticed:** a W1 draft names the owner as approver, but with team roles only the CA can approve.
+- **Next:** review the page; then Today and the case page.
 
 ### 2026-12-10 (demo-day history) · Dakshan
 

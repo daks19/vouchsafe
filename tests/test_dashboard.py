@@ -505,3 +505,44 @@ def test_the_ims_row_of_a_case_carries_its_advice_and_latest_reply(client):
     row = next(r for r in client.get("/api/ims").json()["rows"] if r["key"] == W1[3:])
     assert row["last_reply"]  # what the shop said, in its own words
     assert "case_id" not in client.get("/api/ims").json()["rows"][0]  # a record with no case has no advice
+
+
+# --- one supplier, one message ------------------------------------------------------------------------------------
+BE1, BE2 = "W2:B029", "W2:B030"  # two bills from Bharath Electricals that it has not reported
+
+
+def test_two_bills_of_one_supplier_share_one_message(client):
+    first, second = case(client, BE1)["waiting"], case(client, BE2)["waiting"]
+    assert first["sha256"] == second["sha256"]  # the same exact text, so one approval can cover both
+    assert "BE/6074" in first["text_en" if first["text_en"] else "text"] and "BE/5633" in (first["text_en"] or first["text"])
+    assert case(client, BE1)["also"] == ["BE/5633"] and case(client, BE2)["also"] == ["BE/6074"]
+    assert case(client, W1)["also"] == []
+
+
+def test_approving_one_covers_both_and_sends_once(client):
+    approve(client, BE1)
+    assert statuses(client)[BE1] == statuses(client)[BE2] == "waiting_supplier"
+    sent = [m for m in client.get("/api/conversations").json()["messages"]
+            if m["direction"] == "sent" and m["case_id"] in (BE1, BE2)]
+    assert [m["case_id"] for m in sent] == [BE1]
+    assert any("in one message with BE/6074" in e["summary"] for e in case(client, BE2)["timeline"])
+
+
+def test_declining_the_shared_message_declines_both(client):
+    approve(client, BE2, yes=False)
+    assert statuses(client)[BE1] == statuses(client)[BE2] == "declined"
+
+
+def test_a_follow_up_asks_about_its_own_bill_only(client):
+    approve(client, BE2)
+    for _ in range(3):  # "Check again" while the supplier has not filed
+        client.post(f"/api/cases/{BE2}/check", json={"run": run_id(client)})
+    approve(client, BE2)  # the hand-off
+    decide(client, BE2, "follow_up")
+    w = case(client, BE2)["waiting"]
+    assert "BE/5633" in (w["text_en"] or w["text"]) and "BE/6074" not in (w["text_en"] or w["text"])
+
+
+def test_the_owner_sees_the_shared_message_once(client):
+    drafts = [c for c in client.get("/api/owner?lang=en-IN").json()["cards"] if c.get("case_id") in (BE1, BE2)]
+    assert len(drafts) == 1 and drafts[0]["invoice_no"] == "BE/5633, BE/6074"

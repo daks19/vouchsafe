@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { splitHash } from '../../route';
+import { setHashParam, splitHash } from '../../route';
 import { ArrowDown, ArrowUp, Download, Printer, Search } from 'lucide-react';
 
 // One list: native table, search, a sort button in each header, CSV export and Print. A row can open a side panel.
@@ -11,9 +11,20 @@ const cell = (v) => {
 };
 const tool = 'inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-gray-400 bg-white px-3 text-sm font-semibold text-gray-800 hover:bg-gray-50';
 
-export default function DataTable({ columns, rows, name, empty = 'Nothing here.', emptyAction, rowKey, onOpen, openLabel = 'Open', loading }) {
+// `detail(row)`: the row opens in place to show more; Escape closes it and returns to its button.
+export default function DataTable({ columns, rows, name, empty = 'Nothing here.', emptyAction, rowKey, onOpen, openLabel = 'Open', loading, detail, detailLabel = 'Compare' }) {
   const [sort, setSort] = useState(null);  // [key, 1 | -1]
-  const [query, setQuery] = useState('');
+  // the search lives in the address (?q=), so Back returns to the same rows
+  const [query, setTyped] = useState(() => splitHash(window.location.hash).params.get('q') ?? '');
+  const setQuery = (v) => { setTyped(v); setHashParam('q', v, ''); };
+  const [open, setOpen] = useState(null);
+  const shut = (e) => {
+    if (e.key !== 'Escape' || !open) return;
+    e.stopPropagation();
+    const row = e.target.closest('tr');
+    (row.dataset.detail ? row.previousElementSibling : row).querySelector('[aria-expanded]')?.focus();
+    setOpen(null);
+  };
   const q = query.trim().toLowerCase();
   const linked = rowKey ? splitHash(window.location.hash).params.get('row') : null;  // #missing?row=BE/6074: a row Ask pointed at
   const mark = useRef(null);
@@ -34,15 +45,21 @@ export default function DataTable({ columns, rows, name, empty = 'Nothing here.'
     URL.revokeObjectURL(url);
   };
 
+  // nothing to list: say so, without an empty table and its tools
+  if (!rows.length && !loading) return (
+    <div className="card flex flex-wrap items-center gap-3 p-4 text-sm text-gray-700">{empty}
+      {emptyAction && <a href={emptyAction.href} className="font-semibold text-accent-700 underline">{emptyAction.label}</a>}</div>
+  );
+
   return (
     <div className="card overflow-hidden" aria-busy={loading}>
       <div className="no-print flex flex-wrap items-center gap-2 p-3">
-        <label className="relative min-w-40 flex-1 max-w-xs">
+        {rows.length > 8 && <><label className="relative min-w-40 flex-1 max-w-xs">
           <span className="sr-only">Search</span>
           <Search aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
           <input className="form-input-base w-full py-1.5 text-sm" style={{ paddingLeft: '2rem' }} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search" />
         </label>
-        <span className="text-sm text-gray-600" role="status">{shown.length} of {rows.length}</span>
+        <span className="text-sm text-gray-600" role="status">{shown.length} of {rows.length}</span></>}
         <button type="button" className={`${tool} ml-auto`} onClick={csv}><Download aria-hidden="true" className="h-4 w-4" />CSV</button>
         <button type="button" className={tool} onClick={() => window.print()}><Printer aria-hidden="true" className="h-4 w-4" />Print</button>
       </div>
@@ -62,16 +79,21 @@ export default function DataTable({ columns, rows, name, empty = 'Nothing here.'
                 );
               })}
               {onOpen && <th className="no-print px-3 py-2"><span className="sr-only">{openLabel}</span></th>}
+              {detail && <th className="no-print px-3 py-2"><span className="sr-only">{detailLabel}</span></th>}
             </tr>
           </thead>
-          <tbody>
+          <tbody onKeyDown={detail ? shut : undefined}>
             {shown.map((r, i) => (
-              <tr key={i} ref={linked && rowKey(r) === linked ? mark : undefined} tabIndex={linked && rowKey(r) === linked ? -1 : undefined}
+              <React.Fragment key={i}>
+              <tr ref={linked && rowKey(r) === linked ? mark : undefined} tabIndex={linked && rowKey(r) === linked ? -1 : undefined}
                   aria-current={linked && rowKey(r) === linked ? 'true' : undefined}
                   className={`border-t border-gray-100 align-top focus:outline-2 focus:outline-accent-600 ${linked && rowKey(r) === linked ? 'bg-accent-50' : ''}`}>
                 {columns.map((c) => <td key={c.key} className={`px-3 py-2 ${c.right ? 'text-right' : ''}`}>{c.render ? c.render(r) : c.value(r)}</td>)}
                 {onOpen && <td className="no-print px-3 py-2 text-right"><button type="button" className={tool} onClick={() => onOpen(r)}>{openLabel}</button></td>}
+                {detail && <td className="no-print px-3 py-2 text-right"><button type="button" className={tool} aria-expanded={open === r} onClick={() => setOpen(open === r ? null : r)}>{open === r ? 'Close' : detailLabel}</button></td>}
               </tr>
+              {detail && open === r && <tr data-detail="1" className="bg-accent-50"><td colSpan={columns.length + 1 + (onOpen ? 1 : 0)} className="animate-fade-in-up px-3 py-3">{detail(r)}</td></tr>}
+              </React.Fragment>
             ))}
           </tbody>
         </table>

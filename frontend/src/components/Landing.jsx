@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from 'react';
-import { ArrowRight, Check, FileSearch, Mic, ShieldCheck, Volume2 } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { FileSearch } from 'lucide-react';
 import { getMyClients, getProof, getSamples } from '../api';
 import Proof from './Proof';
+import { rupees } from './caseWords';
 
 // The main buttons open the CA's day across the whole sample practice, not one case.
 const OPEN_HREF = '#today';
@@ -12,185 +13,333 @@ const NAMES = { 'en-IN': 'English', 'hi-IN': 'हिन्दी', 'bn-IN': 'ব
 const LANGUAGES = Object.values(NAMES);
 const tag = (code) => code.slice(0, 2).replace('od', 'or');  // the HTML language tag: Odia is "or"
 
-const STEPS = [
-  ['Bills meet the portal', 'Vouchsafe', 'Bill photos and the purchase register are matched to GSTR-2B by tested rule cards.'],
-  ['A mismatch becomes a case', 'Vouchsafe', 'Missing bill, wrong amount, supplier not filed, registration cancelled: each one is a case with its deadline.'],
-  ['The right person is asked', 'The shop or the supplier', 'On Telegram, in their own language, by voice. Their reply moves the case on.'],
-  ['A person decides', 'The owner and the CA', 'The owner approves every message; the CA decides in IMS with the evidence. Vouchsafe never files or pays.'],
-];
+const day = (iso) => new Date(`${iso}T00:00:00+05:30`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
 
-// Opens the phone's case in this visitor's own copy of the practice (client ids differ per copy); else the CA's day.
-async function follow(e, a) {
-  e.preventDefault();
-  const c = await getMyClients().then((cs) => cs.find((x) => x.name === a.client)).catch(() => null);
-  window.location.hash = c ? `#case/${c.id}/${encodeURIComponent(a.case_id)}` : OPEN_HREF;
+const primary = 'inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-accent-800 px-5 font-semibold text-white hover:bg-accent-900';
+const secondary = 'min-h-12 items-center justify-center rounded-lg border border-[#8E8570] px-5 font-semibold text-[#17222B] hover:bg-white';
+const wrap = 'mx-auto max-w-6xl px-4 sm:px-6';
+
+// What each answer leads to, as the agent really routes it (agent/graph.py). Every message and IMS action still
+// waits for a person.
+const ANSWERS = {
+  arrived: { label: 'Arrived', read: 'goods arrived', next: 'Drafts a request for the bill photo', waits: "a person's approval", stamp: 'Arrived' },
+  still_coming: { label: 'Still coming', read: 'still coming', next: 'Proposes “Pending” in IMS', waits: "the CA's approval", stamp: 'On its way' },
+  never_ordered: { label: 'Never ordered', read: 'never ordered', next: 'Hands the case to the CA. Nothing is rejected on its own', waits: "the CA's decision", stamp: 'CA to decide' },
+};
+
+// The sample questions, the one shown, and the address of its case in this visitor's own copy of the practice.
+function useSample() {
+  const [all, setAll] = useState(null);  // null: loading
+  const [clients, setClients] = useState(null);
+  const [lang, setLang] = useState(() => sessionStorage.getItem('vs_landing_lang') || 'en-IN');  // English first: no regional language is the default
+  const [choice, setChoice] = useState('never_ordered');
+  useEffect(() => {
+    getSamples().then(setAll).catch(() => setAll([]));
+    getMyClients().then(setClients).catch(() => setClients([]));
+  }, []);
+  const a = all?.find((x) => x.lang === lang) || all?.[0];
+  // client ids differ per copy, so the link is built here; a real link opens in a new tab like any other
+  const client = a && clients?.find((x) => x.name === a.client);
+  return {
+    all, a, choice, setChoice, href: client ? `#case/${client.id}/${encodeURIComponent(a.case_id)}` : null,
+    loading: all === null || clients === null,
+    pick: (code) => { sessionStorage.setItem('vs_landing_lang', code); setLang(code); },
+  };
 }
 
-// Each language tab: the first question a client of the sample practice served in that language asks its shop.
-function Phone() {
-  const [all, setAll] = useState([]);
-  const [lang, setLang] = useState('en-IN');  // English first: no regional language is the default
-  const [failed, setFailed] = useState(false);
-  useEffect(() => { getSamples().then(setAll).catch(() => setFailed(true)); }, []);
-  if (failed) return null;  // no samples (a folder of real cases, or an error): the page reads fine without the phone
-  if (!all.length) return <div className="skeleton h-[480px] w-full max-w-[360px] justify-self-center rounded-[2rem]" aria-hidden="true" />;
-  const a = all.find((x) => x.lang === lang) || all[0];
-  const short = tag(a.lang);
+// The invoice itself, the one object the page follows. Its number is always top left.
+function Slip({ a, stamp }) {
   return (
-    <div className="w-full max-w-[360px] justify-self-center">
-      <div role="group" aria-label="Show the question in" className="mb-3 flex flex-wrap justify-center gap-1.5">
-        {all.map((x) => (
-          <button key={x.lang} type="button" onClick={() => setLang(x.lang)} aria-pressed={x.lang === a.lang}
-                  className={`rounded-full px-3 py-1 text-sm font-semibold ${x.lang === a.lang ? 'bg-accent-700 text-white' : 'bg-white text-gray-700 border border-gray-200 hover:border-gray-300'}`}>
-            <span lang={tag(x.lang)}>{NAMES[x.lang] ?? x.lang}</span>
-          </button>
-        ))}
+    <div className="slip-wrap">
+      <div className="slip">
+        <p className="flex flex-wrap items-baseline justify-between gap-x-3 pb-2">
+          <span className="font-mono text-base font-bold text-accent-700">{a.invoice_no}</span>
+          <span className="text-xs text-[#5B5443]">GST portal (simulated)</span>
+        </p>
+        <p className="serif rule-dashed pt-2 text-2xl font-bold leading-tight">{a.supplier}</p>
+        <p className="mt-1 text-sm text-[#5B5443]">{day(a.invoice_date)}, billed to {a.client} (fictional)</p>
+        <p className="rule-dashed mt-3 flex items-baseline justify-between gap-4 pt-3">
+          <span className="text-sm">Invoice amount</span>
+          <span className="serif text-3xl font-bold tabular-nums">{rupees(a.value)}</span>
+        </p>
+        <p className="mt-2 flex min-h-8 justify-end"><span key={stamp} className="stamp stamp-in">{stamp}</span></p>
       </div>
-      <figure className="rounded-[2rem] border-[6px] border-gray-800 bg-gray-800 shadow-xl" aria-label="A question to shop staff, and their reply">
-        <div className="rounded-t-[1.6rem] bg-[#1F5E57] px-4 py-3 text-white">
-          <p className="text-sm font-semibold leading-tight">{a.to.replace(' (', ' · ').replace(')', '')}</p>
-          <p className="text-xs text-emerald-100">Telegram · {a.client}, a fictional client</p>
-        </div>
-        <ol className="min-h-[340px] space-y-2 rounded-b-[1.6rem] bg-[#ECE5DA] px-3 py-4">
-          <li className="flex justify-end">
-            <div className="max-w-[88%] rounded-2xl rounded-tr-sm bg-[#D7F2DA] px-3 py-2 text-sm text-gray-900 shadow-sm">
-              <p lang={short} className="[overflow-wrap:anywhere]">{a.text}</p>
-              <p className="mt-1 flex items-center justify-end gap-1 text-[11px] text-gray-500"><Volume2 className="h-3 w-3" aria-hidden="true" />voice note · 10:42</p>
-            </div>
-          </li>
-          <li className="flex justify-start">
-            <div className="rounded-2xl rounded-tl-sm bg-white px-3 py-2 text-sm text-gray-900 shadow-sm">
-              <p lang={short}>{a.reply}</p>
-              <p className="mt-1 flex items-center justify-end gap-1 text-[11px] text-gray-500"><Mic className="h-3 w-3" aria-hidden="true" />voice reply, transcribed · 10:44</p>
-            </div>
-          </li>
-          <li className="text-center"><span className="inline-block rounded-full bg-white/80 px-3 py-1 text-xs font-semibold text-gray-700">Read as: never ordered. Never rejected by itself</span></li>
-          <li className="text-center"><span className="inline-flex items-center gap-1 rounded-full bg-emerald-700 px-3 py-1 text-xs font-semibold text-white"><Check className="h-3 w-3" aria-hidden="true" />Sent to the CA to decide in IMS</span></li>
-        </ol>
-      </figure>
-      <p className="mt-2 text-center text-xs text-gray-600">Recorded translation, fictional bill</p>
-      {a.case_id && <a href={OPEN_HREF} onClick={(e) => follow(e, a)} className="mt-3 flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-accent-700 bg-white px-4 font-semibold text-accent-700 hover:bg-accent-50">
-        Follow this invoice<ArrowRight className="h-4 w-4" aria-hidden="true" /></a>}
     </div>
+  );
+}
+
+// The shop's phone: the question in that person's language, and the three answers the visitor can try.
+function Phone({ a, choice, setChoice }) {
+  const name = a.to.split(' (')[0];
+  return (
+    <div className="handset">
+      <div className="screen">
+        <p className="mb-2 text-xs font-semibold text-[#5B5443]">{name}'s phone (receives goods at the shop)</p>
+        <p lang={tag(a.lang)} className="mr-4 rounded-2xl rounded-tl-sm bg-white px-3 py-2 text-sm leading-[1.7] [overflow-wrap:anywhere]">{a.text}</p>
+        {setChoice && (
+          <>
+            <p lang={tag(a.lang)} className="ml-8 mt-2 rounded-2xl rounded-tr-sm bg-accent-100 px-3 py-2 text-sm font-semibold leading-[1.7] [overflow-wrap:anywhere]" aria-live="polite">{a.replies[choice]}</p>
+            <p className="mt-3 text-xs font-semibold text-[#5B5443]">Answer as {name}:</p>
+            <div className="mt-1 grid grid-cols-3 gap-1.5" role="group" aria-label={`Answer as ${name}`}>
+              {Object.entries(ANSWERS).map(([key, v]) => (
+                <button key={key} type="button" aria-pressed={choice === key} onClick={() => setChoice(key)}
+                        className={`min-h-11 rounded-xl border px-1 text-[0.8rem] font-semibold leading-tight ${choice === key ? 'border-accent-800 bg-accent-800 text-white' : 'border-[#8E8570] bg-white'}`}>{v.label}</button>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// What the CA sees: the shop's words, the reading of them, and what is waiting, each kept apart.
+function CaseFace({ a, choice }) {
+  const name = a.to.split(' (')[0];
+  const v = ANSWERS[choice];
+  return (
+    <div className="text-[#17222B]">
+      <span className="folder-tab">The CA's file · {a.invoice_no}</span>
+      <div className="folder">
+        <div className="rounded-md bg-white px-4 py-3">
+          <p className="text-sm text-[#5B5443]">{name} said</p>
+          <p lang={tag(a.lang)} className="mt-1 text-xl font-bold leading-relaxed [overflow-wrap:anywhere]">{a.replies[choice]}</p>
+          <dl className="mt-3 divide-y divide-gray-200 border-t border-gray-200 text-sm">
+            {[['Vouchsafe read it as', v.read], ['What it does next', v.next], ['Waiting for', v.waits]].map(([k, val]) => (
+              <div key={k} className="flex justify-between gap-4 py-2"><dt className="shrink-0 text-[#5B5443]">{k}</dt><dd className="text-right font-semibold">{val}</dd></div>
+            ))}
+          </dl>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// The hero: the slip on the counter, the question leaving for the phone.
+function Counter({ a }) {
+  return (
+    <figure key={a.lang} aria-label={`Invoice ${a.invoice_no} and the question to the shop`} className="slip-swap relative mx-auto w-full min-w-0 max-w-md rounded-3xl bg-[var(--counter)] px-4 pb-5 pt-7 sm:px-8">
+      <div className="-rotate-2"><Slip a={a} stamp="No bill at the shop" /></div>
+      <div className="mt-4 rotate-1 sm:ml-6"><Phone a={a} /></div>
+    </figure>
+  );
+}
+
+// Every language by its own name, all of them in view.
+function Languages({ all, lang, pick }) {
+  return (
+    <div className="border-y border-[#CFC4A9]">
+      <div className={`${wrap} flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:gap-3`}>
+        <span id="lang-l" className="shrink-0 text-sm text-[#5B5443]">The shop reads it in</span>
+        <div role="group" aria-labelledby="lang-l" className="flex min-w-0 flex-wrap gap-2">
+          {all.map((x) => (
+            <button key={x.lang} type="button" lang={tag(x.lang)} aria-pressed={x.lang === lang} onClick={() => pick(x.lang)}
+                    className={`min-h-11 shrink-0 rounded-full border px-3.5 text-sm font-semibold ${x.lang === lang ? 'border-[#17222B] bg-[#17222B] text-white' : 'border-[#B9AE93] bg-transparent hover:bg-white'}`}>{NAMES[x.lang] ?? x.lang}</button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// The invoice in three places. On a wide screen one slip stays on stage and moves as the words scroll past it; on a
+// phone, or when less motion is asked for, each step simply shows its own still.
+const STAGES = [
+  ['On the counter', (a) => `Vouchsafe finds ${a.invoice_no} on GSTR-2B, finds no bill for it in the books, and opens a case with its deadline.`],
+  ['On the phone', () => 'A person approves the exact message first. The shop answers by voice or text, in the language that person chose. Try an answer.'],
+  ["In the CA's case", () => "The CA reads the shop's own words beside the evidence and decides. Vouchsafe prepares; a person files, and no money moves."],
+];
+
+function Journey({ a, choice, setChoice }) {
+  const [on, setOn] = useState(0);
+  const steps = useRef([]);
+  useEffect(() => {
+    const seen = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && setOn(Number(e.target.dataset.i))), { rootMargin: '-45% 0px -45% 0px' });
+    steps.current.forEach((el) => el && seen.observe(el));
+    return () => seen.disconnect();
+  }, []);
+  const stamp = ['No bill at the shop', 'Shop asked', ANSWERS[choice].stamp];
+  const still = [
+    <Slip a={a} stamp={stamp[0]} />,
+    <Phone a={a} choice={choice} setChoice={setChoice} />,
+    <CaseFace a={a} choice={choice} />,
+  ];
+  return (
+    <div className="mt-8 grid gap-x-16 lg:grid-cols-2">
+      {/* with less motion there is no stage, so a wide screen shows the three stills side by side */}
+      <ol className="lg:motion-reduce:col-span-2 lg:motion-reduce:grid lg:motion-reduce:grid-cols-3 lg:motion-reduce:items-start lg:motion-reduce:gap-8">
+        {STAGES.map(([title, text], i) => (
+          <li key={title} ref={(el) => { steps.current[i] = el; }} data-i={i} className="border-t border-white/25 py-6 lg:motion-safe:min-h-[75vh]">
+            <p className="font-mono text-sm text-accent-200">{i + 1} of 3</p>
+            <h3 className="serif mt-1 text-3xl font-bold">{title}</h3>
+            <p className="mt-3 max-w-md text-lg leading-relaxed text-accent-100">{text(a)}</p>
+            <div className="mt-5 max-w-sm lg:motion-safe:hidden">{still[i]}</div>
+          </li>
+        ))}
+      </ol>
+      <div className="hidden lg:motion-safe:block">
+        <div className="stage sticky top-24" data-stage={on}>
+          <div className="stage-slip"><Slip a={a} stamp={stamp[on]} /></div>
+          <div className="stage-panel stage-answers" data-on={on === 1}
+               onFocus={(e) => { if (e.target.matches(':focus-visible')) { setOn(1); steps.current[1].scrollIntoView({ block: 'center' }); } }}>
+            <Phone a={a} choice={choice} setChoice={setChoice} />
+          </div>
+          <div className="stage-panel" data-on={on === 2}><CaseFace a={a} choice={choice} /></div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// The proof that it asks first: the approved words, and what happens if a figure in them is changed.
+function Asks({ a }) {
+  const [changed, setChanged] = useState(false);
+  const real = rupees(a.value), fake = rupees(Number(a.value) + 5000);
+  const parts = a.text.split(real);
+  return (
+    <section aria-labelledby="asks-h" className={`${wrap} grid gap-x-16 gap-y-8 py-16 sm:py-24 lg:grid-cols-2 lg:items-center`}>
+      <div>
+        <h2 id="asks-h" className="serif text-4xl font-bold">It asks before it sends</h2>
+        <p className="mt-3 max-w-md text-lg leading-relaxed">A person approves these exact words. Every figure in them comes from the books and the portal, never from the AI.</p>
+        <button type="button" aria-pressed={changed} onClick={() => setChanged(!changed)} className={`mt-5 inline-flex ${secondary}`}>
+          {changed ? 'Put the amount back' : 'What if the AI changed the amount?'}
+        </button>
+        <p className="mt-3 max-w-md text-sm text-[#5B5443]">An example of the number check that runs on every message in the app.</p>
+      </div>
+      <div className="slip-wrap max-w-md justify-self-center lg:justify-self-end">
+        <div className="slip">
+          <p lang={tag(a.lang)} className="py-2 text-base leading-[1.8] [overflow-wrap:anywhere]">
+            {parts.map((p, i) => (
+              <React.Fragment key={i}>
+                {i > 0 && (changed ? <mark className="rounded bg-[#F6D5D0] px-1 font-bold text-[var(--stamp)]">{fake}</mark> : <strong>{real}</strong>)}
+                {p}
+              </React.Fragment>
+            ))}
+          </p>
+          <p role="status" className="rule-dashed mt-2 flex min-h-12 items-center justify-between gap-4 pt-3 text-sm">
+            <span>{changed ? `Not sent: ${fake} is not a figure of this case.` : 'Waiting for approval. Nothing is sent yet.'}</span>
+            <span key={String(changed)} className="stamp stamp-in">{changed ? 'Blocked' : 'Your OK?'}</span>
+          </p>
+        </div>
+      </div>
+    </section>
   );
 }
 
 function Numbers({ onProof }) {
   const [p, setP] = useState(null);
-  useEffect(() => { getProof().then(setP).catch(() => {}); }, []);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => { getProof().then(setP).catch(() => setFailed(true)); }, []);
   const s = p?.accuracy?.standard, h = p?.accuracy?.hard;
-  const tiles = p ? [
-    s && [`${s.silent_errors} of ${s.bills}`, 'silent errors on printed bill photos (the 40-photo standard set)', `${s.fields_right} of ${s.fields} fields read right`],
-    h && [`${h.silent_errors} vs ${h.baseline_silent_errors ?? '—'}`, 'silent errors on 40 harder photos', 'with our checks, vs a plain AI reader'],
+  const rows = p ? [
+    s && [`${s.silent_errors} of ${s.bills}`, 'silent errors on printed bill photos', `${s.fields_right} of ${s.fields} fields read right`],
+    h && [`${h.silent_errors} vs ${h.baseline_silent_errors ?? '—'}`, 'silent errors on 40 harder photos', 'with our checks, against a plain AI reader'],
     [`${p.cards.length}`, 'rule cards with dates and citations', `${p.examples} worked examples, each run as a test`],
     [`${LANGUAGES.length}`, 'languages, text and voice', 'chosen by the person, never assumed'],
   ].filter(Boolean) : [];
   return (
-    <section id="proof" aria-labelledby="proof-h" className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-      <p className="text-xs font-bold uppercase tracking-[0.15em] text-accent-700">Measured, not promised</p>
-      <h2 id="proof-h" className="mt-2 text-2xl font-display font-bold text-gray-900 sm:text-3xl">What you can check yourself</h2>
-      <p className="mt-2 max-w-2xl text-gray-600">A silent error is a wrong field that nothing stopped. Every bill here is fictional; the numbers come from the code, live.</p>
-      <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {(tiles.length ? tiles : [0, 1, 2, 3].map(() => null)).map((t, i) => (
-          <div key={i} className="card p-5">
-            {t ? (<><p className="text-3xl font-display font-bold text-gray-900 tabular-nums">{t[0]}</p>
-                    <p className="mt-1 font-semibold text-gray-900">{t[1]}</p><p className="text-sm text-gray-600">{t[2]}</p></>)
-               : <div className="skeleton h-20 rounded" aria-hidden="true" />}
-          </div>
-        ))}
+    <section id="proof" aria-labelledby="proof-h" className="border-t border-[#CFC4A9] bg-[#FFFDF6]">
+      <div className={`${wrap} py-16 sm:py-20`}>
+        <h2 id="proof-h" className="serif scroll-mt-16 text-4xl font-bold">What you can check yourself</h2>
+        <p className="mt-2 max-w-2xl text-[#5B5443]">A silent error is a wrong field that nothing stopped. Every bill is fictional.</p>
+        {failed ? <p role="alert" className="mt-6">The figures could not be loaded. Reload the page to try again.</p> : (
+          <dl className="mt-8 border-b border-[#CFC4A9]">
+            {(rows.length ? rows : [0, 1, 2, 3].map(() => null)).map((r, i) => (
+              <div key={i} className="grid items-baseline gap-x-6 border-t border-[#CFC4A9] py-4 sm:grid-cols-[10rem_1fr_1fr]">
+                {r ? (<><dt className="order-2 font-semibold">{r[1]}</dt>
+                        <dd className="serif order-1 text-3xl font-bold tabular-nums text-accent-800">{r[0]}</dd>
+                        <dd className="order-3 text-sm text-[#5B5443]">{r[2]}</dd></>)
+                   : <div className="skeleton h-10 rounded sm:col-span-3" aria-hidden="true" />}
+              </div>
+            ))}
+          </dl>
+        )}
+        <button type="button" onClick={onProof} className="mt-4 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-accent-700 underline">
+          <FileSearch className="h-4 w-4" aria-hidden="true" />What is real and what is simulated
+        </button>
       </div>
-      <button type="button" onClick={onProof} className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-accent-700 underline">
-        <FileSearch className="h-4 w-4" aria-hidden="true" />What is real and what is simulated
-      </button>
     </section>
   );
 }
 
-// The first screen of the public demo: what Vouchsafe does, in ten seconds, then into the sample workspace.
+// The first screen of the public demo: one invoice, from the question to the person who decides it.
 export default function Landing() {
   const [proof, setProof] = useState(false);
-  const open = (
-    <a href={OPEN_HREF}
-       className="inline-flex items-center gap-2 rounded-lg bg-accent-700 px-5 py-3 font-semibold text-white shadow-sm hover:bg-accent-800">
-      Open the CA's day<ArrowRight className="h-4 w-4" aria-hidden="true" />
-    </a>
+  const { all, a, href, loading, pick, choice, setChoice } = useSample();
+  const follow = href && (
+    <a href={href} className={primary}>Follow invoice {a.invoice_no}</a>
   );
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-20 border-b border-gray-200 bg-white">
-        <nav className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6" aria-label="Main">
-          <a href="#top" className="flex items-center gap-2">
-            <span aria-hidden="true" className="grid h-8 w-8 place-items-center rounded-lg bg-accent-700 font-display font-bold text-white">V</span>
-            <span className="font-display text-lg font-bold text-gray-900">Vouchsafe</span>
+      <header className="sticky top-0 z-20 border-b border-[#CFC4A9] bg-[var(--paper)]">
+        <nav className={`${wrap} flex items-center justify-between gap-3 py-2`} aria-label="Main">
+          <a href="#top" className="flex min-h-11 items-center gap-2">
+            <span aria-hidden="true" className="serif grid h-8 w-8 place-items-center rounded-lg bg-accent-800 text-lg font-bold text-white">V</span>
+            <span className="serif text-xl font-bold">Vouchsafe</span>
           </a>
-          <div className="hidden items-center gap-5 text-sm font-medium text-gray-700 sm:flex">
-            <a href="#how" className="hover:text-gray-900">How it works</a>
-            <a href="#languages" className="hover:text-gray-900">Languages</a>
-            <a href="#proof" className="hover:text-gray-900">Proof</a>
+          <div className="ml-auto hidden items-center gap-6 text-sm font-medium sm:flex">
+            <a href="#how" className="inline-flex min-h-11 items-center hover:underline">One invoice</a>
+            <a href="#proof" className="inline-flex min-h-11 items-center hover:underline">Proof</a>
           </div>
-          <a href={OPEN_HREF} className="rounded-lg bg-accent-700 px-3 py-2 text-sm font-semibold text-white hover:bg-accent-800">Open the CA's day</a>
+          <a href={OPEN_HREF} className="inline-flex min-h-11 items-center rounded-lg border border-[#8E8570] px-3 text-sm font-semibold hover:bg-white sm:ml-3">Open the CA's day</a>
         </nav>
       </header>
 
       <main id="top">
-        <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:py-20">
-          <div className="space-y-6 animate-fade-in-up">
-            <p className="text-xs font-bold uppercase tracking-[0.15em] text-accent-700">GST input credit for small shops and their CA</p>
-            <h1 className="text-4xl font-display font-bold leading-tight text-gray-900 sm:text-5xl">
-              When the bills and the GST portal disagree, Vouchsafe asks the right person, in their language.
-            </h1>
-            <p className="max-w-xl text-lg text-gray-600">
-              The shop answers by voice. The owner approves. The CA decides with the evidence in front of them.
-              Vouchsafe prepares; a person files.
-            </p>
-            <div className="flex flex-wrap items-center gap-3">
-              {open}
-              <a href="#cases" className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-5 py-3 font-semibold text-gray-800 hover:border-gray-400">Explore a client's cases</a>
+        <section aria-labelledby="hero-h">
+          {/* The phone reading order keeps the invoice action with its question. */}
+          <div className={`${wrap} grid content-center gap-x-16 gap-y-5 py-6 sm:py-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:py-14`}>
+            <div className="min-w-0 lg:col-start-1 lg:row-start-1 lg:self-end">
+              <h1 id="hero-h" className="serif text-[3.25rem] font-bold leading-[0.98] sm:text-7xl lg:text-[5.75rem]">Did this order arrive?</h1>
+              <p className="mt-4 max-w-lg text-lg leading-relaxed sm:mt-6 sm:text-xl">The GST portal shows a purchase with no bill. We ask the shop; the CA decides.</p>
             </div>
-            <p className="flex items-center gap-1.5 text-sm text-gray-500"><ShieldCheck className="h-4 w-4" aria-hidden="true" />Sample shop, fictional data, no sign-in. The GST portal is simulated.</p>
-          </div>
-          <Phone />
-        </section>
-
-        <section id="how" aria-labelledby="how-h" className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-          <h2 id="how-h" className="text-2xl font-display font-bold text-gray-900 sm:text-3xl">How a case moves</h2>
-          <ol className="mt-6 grid gap-4 md:grid-cols-4">
-            {STEPS.map(([title, who, text], i) => (
-              <li key={title} className="card p-5">
-                <span className="grid h-8 w-8 place-items-center rounded-full bg-accent-700 text-sm font-bold text-white tabular-nums">{i + 1}</span>
-                <h3 className="mt-3 font-semibold text-gray-900">{title}</h3>
-                <p className="text-xs font-semibold text-accent-700">{who}</p>
-                <p className="mt-1 text-sm text-gray-600">{text}</p>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        <section id="languages" aria-labelledby="lang-h" className="border-y border-gray-200 bg-white">
-          <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-            <h2 id="lang-h" className="text-2xl font-display font-bold text-gray-900 sm:text-3xl">Every message in the reader's own language</h2>
-            <p className="mt-2 max-w-2xl text-gray-600">Each person picks their language once. Text and voice notes go out in it, and every translation is checked to carry exactly the same figures as the English.</p>
-            <ul className="mt-6 flex flex-wrap gap-2">
-              {LANGUAGES.map((l) => <li key={l} className="rounded-full border border-gray-200 bg-[#F7F8F5] px-4 py-2 text-lg text-gray-900">{l}</li>)}
-            </ul>
+            <div className="min-w-0 lg:col-start-1 lg:row-start-2 lg:self-start">
+              <div className="flex min-h-12 flex-col gap-3 sm:flex-row sm:items-center">
+                {loading ? <span className="skeleton h-12 w-60 rounded-lg" aria-hidden="true" /> : follow || <a href={OPEN_HREF} className={primary}>Open the CA's day</a>}
+                {!loading && follow && <a href={OPEN_HREF} className={`hidden sm:inline-flex ${secondary}`}>Open the CA's day</a>}
+              </div>
+              {!loading && !follow && <p className="mt-3 text-sm">The sample invoice could not be loaded. Today has every case.</p>}
+              <p className="mt-4 text-sm text-[#5B5443]">No sign-in. All data is fictional and the GST portal is simulated.</p>
+            </div>
+            <div className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-center">
+              {all === null ? <div className="skeleton mx-auto h-[520px] w-full max-w-md rounded-3xl" aria-hidden="true" />
+                : a && <Counter a={a} />}
+            </div>
           </div>
         </section>
+
+        {a && <Languages all={all} lang={a.lang} pick={pick} />}
+
+        <section id="how" aria-labelledby="how-h" className="scroll-mt-16 bg-[#102636] text-white">
+          <div className={`${wrap} py-16 sm:py-20`}>
+            <h2 id="how-h" className="serif text-4xl font-bold sm:text-5xl">One invoice, three places</h2>
+            {a ? <Journey a={a} choice={choice} setChoice={setChoice} /> : all === null ? <div className="skeleton mt-8 h-64 rounded" aria-hidden="true" />
+              : <p className="mt-4">The sample invoice could not be loaded. Reload to try again.</p>}
+            {a && href && <p className="py-4"><a href={href} className="inline-flex min-h-12 items-center rounded-lg bg-white px-5 font-semibold text-accent-900 hover:bg-accent-100">Follow invoice {a.invoice_no}</a></p>}
+            <p className="border-t border-white/25 pt-5 text-accent-100">
+              The same case handles a wrong amount, a supplier who has not filed, or a cancelled registration. Messages go out in {LANGUAGES.length} languages:{' '}
+              {Object.entries(NAMES).map(([code, name], i) => <React.Fragment key={code}>{i > 0 && ', '}<span lang={tag(code)}>{name}</span></React.Fragment>)}.
+            </p>
+          </div>
+        </section>
+
+        {a && <Asks key={a.lang} a={a} />}
 
         <Numbers onProof={() => setProof(true)} />
 
-        <section className="bg-accent-900 text-white">
-          <div className="mx-auto flex max-w-6xl flex-col items-start gap-4 px-4 py-14 sm:px-6 md:flex-row md:items-center md:justify-between">
+        <section aria-labelledby="try-h" className="bg-accent-900 text-white">
+          <div className={`${wrap} flex flex-col items-start gap-5 py-14 md:flex-row md:items-center md:justify-between`}>
             <div>
-              <h2 className="text-2xl font-display font-bold">Run a month of a sample CA practice: 15 clients across 13 states.</h2>
+              <h2 id="try-h" className="serif text-3xl font-bold">Run a month of a sample CA practice: 15 clients across 13 states.</h2>
               <p className="mt-1 text-accent-100">The demo guide points at the next button at every step.</p>
             </div>
-            <a href={OPEN_HREF} className="inline-flex items-center gap-2 rounded-lg bg-white px-5 py-3 font-semibold text-accent-900 hover:bg-accent-50">
-              Open the CA's day<ArrowRight className="h-4 w-4" aria-hidden="true" />
+            <a href={OPEN_HREF} className="inline-flex min-h-12 shrink-0 items-center gap-2 rounded-lg bg-white px-5 font-semibold text-accent-900 hover:bg-accent-100">
+              Open the CA's day
             </a>
           </div>
         </section>
       </main>
-      <footer className="mx-auto max-w-6xl px-4 py-6 text-sm text-gray-500 sm:px-6">Vouchsafe prepares. A person approves and files. It never moves money.</footer>
+      <footer className={`${wrap} py-6 text-sm text-[#5B5443]`}>Vouchsafe prepares. A person approves and files. It never moves money.</footer>
       {proof && <Proof onClose={() => setProof(false)} />}
     </div>
   );

@@ -22,7 +22,7 @@ def build(period: str, real: bool, books, money: dict, views: list[dict], status
     ready, held, portal = money["ready"], money["at_stake_parts"]["held"], money["at_stake_parts"]["portal_only"]
     kinds = Counter(v["workflow"] for v in views)
     settled = sum(statuses.get(v["case_id"]) == "resolved" for v in views)
-    sent = [m for v in views for m in v.get("outbox", [])]
+    sent = [m for v in views for m in v.get("outbox", []) if not m.get("grouped")]  # a shared message counts once
     langs = sorted({language.LANGUAGES.get(m["lang"], m["lang"]) for m in sent})
     replies = sum(e["kind"] == "shop.replied" for v in views for e in v.get("timeline", [])) \
         + sum(e.get("kind") == "supplier.replied" for ns in notes.values() for e in ns)

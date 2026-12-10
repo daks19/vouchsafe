@@ -227,3 +227,11 @@ def test_credit_at_risk_by_age_adds_up_and_each_bucket_lists_its_bills():
         # 19 Nov: a bill dated 27 Oct is 23 days old
         ul = c.get("/api/suppliers/Udupi Logistics").json()["problems"][0]
         assert (ul["invoice_no"], ul["age_days"], ul["age"]) == ("UL/131", 23, "0-30")
+
+
+def test_each_reconciled_invoice_carries_its_signed_difference():
+    rows = TestClient(dashboard.make_app()).get("/api/reconcile").json()["rows"]
+    for r in rows:
+        want = Decimal((r["books"] or {}).get("tax", "0")) - Decimal((r["gstr2b"] or {}).get("tax", "0"))
+        assert Decimal(r["diff"]["tax"]) == want, r["supplier"]
+    assert [r["diff"]["tax"] for r in rows if r["status"] == "amount_mismatch"] == ["1620.00"]

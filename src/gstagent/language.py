@@ -91,31 +91,49 @@ def mask_figures(text: str) -> tuple[str, dict[str, str]]:
     return _FIGURE.sub(sub, text), figs
 
 
+class _Unfit(LLMError):
+    """The model answered, but its translation failed a check."""
+
+
 def translate(text: str, lang: str) -> str:
     """English draft -> the recipient's language. Figures and IDs go out as tokens and come back in place, so the
     model never handles a number; anything that looks like a figure outside a token is refused."""
     if lang == "en-IN":
         return text
+    try:
+        return _translate(text, lang)
+    except _Unfit:  # about 1 in 20 live (a figure's token dropped); refused again, the English is shown
+        return _translate(text, lang)
+
+
+def _translate(text: str, lang: str) -> str:
     masked, ids = mask_ids(text)
     masked, figs = mask_figures(masked)
+    name = LANGUAGES.get(lang, lang)
     out = ask_json([{"type": "text", "text": (
-        f"Translate this message into {LANGUAGES.get(lang, lang)}, written in the {LANGUAGES.get(lang, lang)} script "
-        "(not Latin letters), for a small business in India. Use plain, polite, "
-        "everyday words a shopkeeper would use; keep English trade words people say anyway (bill, invoice, GST). "
-        "Every [[...]] token stands for an amount, date, invoice number, form name or ID: keep each token exactly as "
-        "written, once, and never write a number or a number word of your own. Keep the line breaks.\n\n" + masked)}],
+        f"Translate this message into {name} for a small business in India. It is read on a phone and may be read "
+        "aloud. Write it the way a polite shopkeeper talks: short, everyday sentences, not formal or bookish.\n"
+        f"Write every word in the {name} script. That includes English words people say anyway (bill, invoice, order, "
+        f"portal, return, file) and the names of businesses and people: spell them by sound in {name} letters. Only "
+        "GST, GSTIN and IMS stay in English letters.\n"
+        "Every [[...]] token stands for an amount, date, invoice number, form name or ID. Copy each token exactly as "
+        "written and use it exactly once, in the same sentence as in the original; never leave one out, repeat one, or "
+        "write a number or a number word of your own.\n"
+        "Keep the line breaks. Add nothing and drop nothing.\n\n" + masked)}],
         SCHEMA, effort="low")
     try:
         result = json.loads(out)["text"]
     except (json.JSONDecodeError, KeyError) as e:
-        raise LLMError(f"translation was not in the expected shape: {e}") from e
+        raise _Unfit(f"translation was not in the expected shape: {e}") from e
     if any(t not in result for t in ids):
-        raise LLMError("translation dropped a GSTIN/PAN placeholder")
-    if lang in SCRIPTS and not in_script(result, lang):
-        raise LLMError(f"translation is not in the {LANGUAGES[lang]} script")
+        raise _Unfit("translation dropped a GSTIN/PAN placeholder")
+    if lang in SCRIPTS and (not in_script(result, lang) or any(  # not one letter of a third script (seen live)
+            (c.isalpha() and ord(c) > 0x024F or "\u3000" <= c <= "\u303f" or "\uff00" <= c <= "\uffef")  # or its stops
+            and not SCRIPTS[lang][0] <= ord(c) <= SCRIPTS[lang][1] and c not in text for c in result)):
+        raise _Unfit(f"translation is not in the {LANGUAGES[lang]} script")
     if any(result.count(t) != 1 for t in figs):
-        raise LLMError("translation dropped or repeated a figure")
+        raise _Unfit("translation dropped or repeated a figure")
     rest = _TOKEN.sub(" ", result)
     if any(c.isdigit() for c in rest) or guard._scales(rest):
-        raise LLMError("translation wrote a figure of its own")
+        raise _Unfit("translation wrote a figure of its own")
     return unmask(unmask(result, figs), ids)

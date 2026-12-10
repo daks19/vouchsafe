@@ -55,6 +55,8 @@ class CaseState(TypedDict, total=False):
     workflow: str                 # W1 | W2 | W3
     facts: dict                   # plain strings only; also the number guard's allow-list
     bill: dict                    # W2: the bill being chased (BookEntry as JSON)
+    group: list[dict]             # W2: every bill of this supplier, when there are two or more
+    sent_with: str                # the shared message already went out with this invoice's approval
     draft: dict                   # the action waiting for approval
     approved: bool
     by_hand: bool                 # the person sends the approved text themselves (WhatsApp click-to-send)
@@ -124,7 +126,7 @@ def guard_demo(waiting: dict, facts: dict) -> dict | None:
     """Stage demo: what if the AI changed one amount in the text awaiting approval? Runs the real checks on a copy;
     the case itself is untouched. None when the text has no rupee amount."""
     t = waiting["text"]
-    m = re.search(r"₹\s?(\d[\d,]*(?:\.\d+)?)", t)
+    m = re.search(r"₹\s?(\d+(?:,\d+)*(?:\.\d+)?)", t)  # not the comma that may follow the amount
     if not m:
         return None
     fake = rupees(Decimal(m.group(1).replace(",", "")) + 5000)
@@ -166,10 +168,10 @@ def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date
     def draft(*a, **k) -> dict:
         return _draft(*a, gstin=prof.gstin, **k)
 
-    def message(s: CaseState, text: str, after: str, outcome: str | None = None) -> dict:
+    def message(s: CaseState, text: str, after: str, outcome: str | None = None, extra: tuple = ()) -> dict:
         """A message to a person, in their language. The English stays beside it for the owner to check."""
         f = s["facts"]
-        d = draft(s, "message", f["to"], text, then="send", after=after, outcome=outcome)
+        d = draft(s, "message", f["to"], text, then="send", after=after, outcome=outcome, extra=extra)
         lang = f.get("lang", "en-IN")
         name = language.LANGUAGES.get(lang, lang)
         if lang == "en-IN":
@@ -178,7 +180,7 @@ def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date
             t = translate(text, lang)
         except LLMError as e:
             return {**d, "note": f"Shown in English: no {name} version yet ({e})."}
-        if not (guard.check(t, _allowed(s, gstin=prof.gstin)).ok and guard.same_figures(text, t)):  # none added,
+        if not (guard.check(t, _allowed(s, extra, prof.gstin)).ok and guard.same_figures(text, t)):  # none added,
             # changed or dropped
             return {**d, "note": f"Shown in English: the {name} version changed a number."}
         return {**d, "text": t, "text_en": text, "lang": lang}
@@ -202,7 +204,7 @@ def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date
         ok = bool(ans.get("approve")) and ans.get("sha256") == h
         why = "approved" if ok else ("declined" if not ans.get("approve") else "declined (text changed since shown)")
         by = f" by {ans['by']}" if ans.get("by") else ""  # who actually pressed it, and where
-        return {"approved": ok, "by_hand": ok and bool(ans.get("by_hand")),
+        return {"approved": ok, "by_hand": ok and bool(ans.get("by_hand")), "sent_with": ans.get("sent_with") or "",
                 "timeline": [_event(f"{d['approver']}.{why.split()[0]}", f"{d['kind']} {why}{by}")]}
 
     def declined(s: CaseState):
@@ -214,8 +216,11 @@ def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date
         lang = language.LANGUAGES.get(d["lang"], d["lang"])
         item = {"case_id": s["case_id"], "ctin": s["facts"].get("ctin"), "to": d["to"], "lang": d["lang"], "text": d["text"], "text_en": d.get("text_en"),
                 "note": d.get("note"), "sha256": _sha(d), "voice": s["workflow"] == "W1"}  # the shop gets a voice note
-        how = ("sent by hand on WhatsApp by the person who approved it" if s.get("by_hand")
-               else deliver(item) if deliver else "simulated channel")
+        if s.get("sent_with"):  # one message for several bills: it is sent, and counted, only once
+            item["grouped"], how = True, f"in one message with {s['sent_with']}"
+        else:
+            how = ("sent by hand on WhatsApp by the person who approved it" if s.get("by_hand")
+                   else deliver(item) if deliver else "simulated channel")
         return {"outbox": [item], "timeline": [_event(kind, f"Sent to {d['to']} in {lang} ({how})")]}
 
     def done(s: CaseState):
@@ -360,16 +365,27 @@ def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date
                 "timeline": [_event("ims.pending_saved", f"{f['invoice_no']} Pending"), _event("case.closed", "pending")]}
 
     # --- W2: supplier correction -----------------------------------------------------------------
+    def w2_problem(f: dict) -> str:
+        """One bill and what is wrong with it, as the supplier reads it."""
+        what = f"invoice {f['invoice_no']} dated {_dd(f['invoice_date'])}"
+        if f["problem"] == MatchStatus.AMOUNT_MISMATCH.value:
+            return f"{what}: you filed {' and '.join(filed_diffs(f))}."
+        return (f"{what} (taxable {rupees(Decimal(f['taxable']))}, GST {rupees(Decimal(f['tax']))}) is not in our "
+                "GSTR-2B.")
+
     def w2_ask(s: CaseState):
         f = s["facts"]
-        head = (f"Hello. This is {prof.trade_name} (GSTIN {prof.gstin}). Your invoice {f['invoice_no']} "
-                f"dated {_dd(f['invoice_date'])}")
-        if f["problem"] == MatchStatus.AMOUNT_MISMATCH.value:
-            text = f"{head}: you filed {' and '.join(filed_diffs(f))}. Please correct it through GSTR-1A."
-        else:
-            text = (f"{head} (taxable {rupees(Decimal(f['taxable']))}, GST {rupees(Decimal(f['tax']))}) is not in our "
-                    "GSTR-2B. Please report it in your GSTR-1/IFF, or in GSTR-1A if that return is already filed.")
-        return {"draft": message(s, text, after="w2_wait")}
+        head = f"Hello. This is {prof.trade_name} (GSTIN {prof.gstin})."
+        group = s.get("group")
+        # the first ask covers every bill of this supplier; a follow-up is about this bill only
+        if group and not any(e["kind"] == "supplier.messaged" for e in s["timeline"]):
+            text = "\n".join([f"{head} Please check these invoices.", *(f"Your {w2_problem(b)}" for b in group),
+                              "Please report or correct them in your GSTR-1/IFF, or in GSTR-1A if that return is "
+                              "already filed."])
+            return {"draft": message(s, text, after="w2_wait", extra=tuple(v for b in group for v in b.values()))}
+        how = ("Please correct it through GSTR-1A." if f["problem"] == MatchStatus.AMOUNT_MISMATCH.value else
+               "Please report it in your GSTR-1/IFF, or in GSTR-1A if that return is already filed.")
+        return {"draft": message(s, f"{head} Your {w2_problem(f)} {how}", after="w2_wait")}
 
     def w2_wait(s: CaseState):
         ev = interrupt({"type": "event", "waiting_for": "supplier to file GSTR-1A", "checks_done": s["checks"]})
@@ -506,9 +522,30 @@ class Agent:
 
     def open(self, case: dict) -> dict:
         if not self.graph.get_state(self._cfg(case["case_id"])).values:  # never open the same case twice
+            if case.get("group"):
+                case = {**case, "group": self._grouped(case)}
             with meter.on_case(self.meter_prefix + case["case_id"]):
                 self.graph.invoke(case, self._cfg(case["case_id"]))
         return self.view(case["case_id"])
+
+    def _grouped(self, case: dict) -> list[dict]:
+        """The supplier's bills this case's message may list: not one already asked about on its own."""
+        keep = []
+        for bill in case["group"]:
+            seen = self.graph.get_state(self._cfg(bill["case_id"])).values
+            if bill["case_id"] == case["case_id"] or not seen or any(
+                    b["case_id"] == case["case_id"] for b in seen.get("group") or []):
+                keep.append(bill)
+        return keep if len(keep) > 1 else []
+
+    def shared(self, case_id: str) -> list[str]:
+        """Other cases waiting on this case's exact text (one supplier, one message): one answer covers them all."""
+        w = self.view(case_id)["waiting"]
+        if not w or w["type"] != "approval":
+            return []
+        group = self.graph.get_state(self._cfg(case_id)).values.get("group") or []
+        return [b["case_id"] for b in group if b["case_id"] != case_id and (o := self.view(b["case_id"])["waiting"])
+                and o["type"] == "approval" and o["sha256"] == w["sha256"]]
 
     def answer(self, case_id: str, value) -> dict:
         with meter.on_case(self.meter_prefix + case_id):
@@ -519,14 +556,17 @@ class Agent:
                 by_hand: bool = False) -> dict:
         """`sha256` is the hash of the text the person saw; a different one means the page is stale. `by` says who
         pressed it, and where (kept in the case's history). `by_hand`: they send the text themselves, so Vouchsafe
-        records it as sent and sends nothing."""
+        records it as sent and sends nothing. A message shared by several bills is answered once for all and sent once."""
         w = self.view(case_id)["waiting"]
         if not w or w["type"] != "approval":
             raise ValueError(f"{case_id} is not waiting for an approval")
         if sha256 is not None and sha256 != w["sha256"]:
             raise ValueError("the text changed since it was shown")
-        return self.answer(case_id, {"approve": yes, "sha256": w["sha256"], "by_hand": by_hand,
-                                     **({"by": by} if by else {})})
+        others, ans = self.shared(case_id), {"approve": yes, "sha256": w["sha256"], **({"by": by} if by else {})}
+        v = self.answer(case_id, {**ans, "by_hand": by_hand})
+        for other in others:
+            self.answer(other, {**ans, "sent_with": v["facts"]["invoice_no"] if yes else None})
+        return v
 
     def decide(self, case_id: str, choice: str, note: str = "", reason: str = "", not_applicable=(),
                sha256: str | None = None) -> dict:

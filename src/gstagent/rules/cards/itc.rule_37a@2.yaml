@@ -1,0 +1,21 @@
+id: itc.rule_37a
+version: 2
+title: Reverse ITC when the supplier has not filed GSTR-3B for the period (Rule 37A)
+effective_from: 2026-12-10
+selects_on: the check date
+params:
+  supplier_cutoff: {month: 9, day: 30}     # 30 September after the end of the financial year
+  reverse_by: {month: 11, day: 30}         # 30 November after the end of the financial year
+citations:
+  - "CGST Rule 37A, inserted by Notification 26/2022-Central Tax (26-12-2022), in force from its publication; amended by Notification 12/2024-Central Tax (10-07-2024) to count GSTR-1A: credit on an invoice the supplier reported but whose GSTR-3B for that period is not furnished by 30 September after the financial year is reversed by 30 November, and can be re-availed once the supplier files"
+verify_before_release: true
+notes: >-
+  Not a change in the law. Version 1 cited Notification 38/2023 for the insertion; the official text of 26/2022 shows
+  it was that one. effective_from is the day this reading replaced version 1. The rule counts the financial year in
+  which the credit was availed; Vouchsafe counts the invoice's year, which can only ask for the reversal earlier.
+  A year-end mechanism, not a real-time payment check. Filing status never proves tax on one invoice was paid.
+examples:
+  - {name: supplier filed by the cutoff, as_of: 2026-12-10, inputs: {invoice_date: 2025-08-12, supplier_3b_filed_by_cutoff: true, check_date: 2026-12-10},
+     expect: {reversal_required: false, supplier_cutoff: 2026-09-30, reverse_by: 2026-11-30}}
+  - {name: supplier silent past the cutoff, as_of: 2026-12-10, inputs: {invoice_date: 2025-08-12, supplier_3b_filed_by_cutoff: false, check_date: 2026-12-10},
+     expect: {reversal_required: true, reverse_by: 2026-11-30}}

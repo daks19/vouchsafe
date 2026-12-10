@@ -36,6 +36,10 @@ export function amountOf(f) {
 export function nextStep(d) {
   const w = d.waiting;
   if (d.status === 'needs_retry') return { who: 'A step failed', why: 'Nothing was sent. Try the step again.', tone: 'problem', turn: 'problem', blocked: 'Nothing was sent. Try the step again.' };
+  // an assistant or a shop owner reads: the button that would be refused is not offered
+  if (d.can_approve === false && (w?.type === 'approval' || w?.type === 'ca_decision')) {
+    return { who: 'Waiting for the CA', why: w.type === 'approval' ? 'Only the CA approves what goes out. You can read the exact text below.' : 'Only the CA records the IMS decision.', tone: 'others', turn: 'owner' };
+  }
   if (w?.type === 'approval') {
     if (w.approver === 'CA') return { who: 'Your decision', why: 'Read the text below, then approve or decline it.', tone: 'you', turn: 'you' };
     return { who: "Waiting for the owner's approval", turn: 'owner',
@@ -64,7 +68,7 @@ export function historyLine(e, f = {}) {
     case 'shop.replied': return `${nameOf(f.receiver ?? f.to) ?? 'The shop'} replied: “${s}”`;
     case 'reply.understood': return `Read as: ${READ_AS[s] ?? s}`;
     case 'ca.handoff': return 'Handed to the CA';
-    case 'ca.decided': return `CA chose: ${CHOICE[s.split(/[:;( ]/)[0]] ?? s}`;
+    case 'ca.decided': return `CA chose: ${(CHOICE[s.split(/[:;( ]/)[0]] ?? s).replace(/^Record: /, '')}`;
     case 'ca.decision_refused': return `Decision not saved: ${s}`;
     case 'ims.ca_saved': case 'ims.pending_saved': return `Saved in IMS: ${s} (simulated portal)`;
     case 'ims.save_failed': return `The portal refused the IMS save: ${s}`;

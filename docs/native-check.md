@@ -13,6 +13,9 @@ or unnatural. Findings only: Dakshan changes the code.
 - Write findings in the table at the end. No reader's full name or phone number in this file; "Hindi reader 1" is
   enough.
 
+The current texts, including the sentences added on 10 Dec (section F), are in
+[native-check-texts.md](native-check-texts.md).
+
 **What to look for**
 1. Does it mean the same as the English? Anything missing or added?
 2. Are the numbers, dates and invoice numbers exactly the same? (₹73,160, CP/7781, 01-10-2026)

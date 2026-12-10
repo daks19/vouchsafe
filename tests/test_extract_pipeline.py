@@ -134,13 +134,14 @@ def test_wrong_split_never_reaches_matcher():
 
 def test_post_reform_12_percent_flags_rate_review():
     r = run("nandi_missing_in_2b", rate="12", cgst="870.00", sgst="870.00", total="16240.00")
-    assert {q.rule for q in r.queue} == {"itc.supplier_reported@2", "gst.rate_check@2"}
+    assert {q.rule for q in r.queue} == {"itc.supplier_reported@2", "gst.rate_check@3"}
 
 
 def test_bill_already_in_books_is_a_duplicate():
     b = data.load_books()[0]
     r = run("nandi_missing_in_2b", supplier_name=b.supplier_name, supplier_gstin=b.supplier_gstin_raw,
-            invoice_no=b.invoice_no, invoice_date=b.invoice_date.isoformat(), taxable_value=str(b.taxable_value),
+            invoice_no=b.invoice_no, invoice_date=b.invoice_date.isoformat(),
+            invoice_date_printed=b.invoice_date.strftime("%d-%m-%Y"), taxable_value=str(b.taxable_value),
             cgst=str(b.cgst), sgst=str(b.sgst), total=str(b.taxable_value + b.tax))
     assert [q.issue for q in r.queue] == ["Same bill sent twice"]
 

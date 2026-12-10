@@ -86,10 +86,17 @@ def status(period: str, matches: list, bills: dict, cases: list[dict], profile: 
     at_risk = sum((i["amount"] for i in held), Decimal("0"))
     cards.append(_card("money", [MONEY.format(rupees(at_risk))] if at_risk else [NO_MONEY], [at_risk],
                        figure=str(at_risk), money=True))
-    cards.append(_card("waiting", [WAITING.format(len(approvals))] if approvals else [NONE_WAITING], [len(approvals)],
-                       figure=str(len(approvals))))
+    texts: dict[str, list] = {}  # one card per message: a supplier's bills share one
     for cid, w in approvals:
-        cards.append(_card(f"approve:{cid}", [APPROVE], [], case_id=cid, message={
+        texts.setdefault(w["sha256"], []).append((cid, w))
+    cards.append(_card("waiting", [WAITING.format(len(texts))] if texts else [NONE_WAITING], [len(texts)],
+                       figure=str(len(texts))))
+    about = {c["case_id"]: c["facts"] for c in cases}
+    for same in texts.values():
+        cid, w = same[0]
+        f = about.get(cid, {})
+        invoices = ", ".join(sorted(n for c, _ in same if (n := about.get(c, {}).get("invoice_no"))))
+        cards.append(_card(f"approve:{cid}", [APPROVE], [], case_id=cid, invoice_no=invoices or None, supplier=f.get("supplier"), message={
             k: w.get(k) for k in ("text", "text_en", "lang", "to", "action", "note", "sha256")}))
     if shown_readback:
         cards.append(_card("readback", [READBACK], [], confirmed=shown_readback["confirmed"], message={

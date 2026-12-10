@@ -149,7 +149,7 @@
       "portal_only"
     ],
     "start": [
-      "resolved",
+      "asked",
       "resolved",
       "resolved",
       "resolved",
@@ -221,7 +221,7 @@
     ],
     "start": [
       "new",
-      "resolved",
+      "asked",
       "resolved",
       "resolved"
     ]
@@ -315,7 +315,7 @@
     ],
     "start": [
       "asked",
-      "resolved"
+      "asked"
     ]
   },
   {

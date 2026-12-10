@@ -1,8 +1,7 @@
 import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
-import { ArrowRight, CalendarClock, MessageSquareText, ShieldAlert, Store, Truck, UserRound } from 'lucide-react';
+import { CalendarClock, MessageSquareText } from 'lucide-react';
 import { getToday } from '../api';
-import StatTile from '../components/ui/StatTile';
 import { istDate, istTime } from '../status';
 import { routeFor, safeDecode, setHashParam, splitHash } from '../route';
 import { getMe } from '../api';
@@ -44,29 +43,67 @@ const inDays = (n) => (n === 0 ? 'today' : n > 0 ? `in ${n} day${n === 1 ? '' : 
 const cases = (n) => `${n} case${n === 1 ? '' : 's'}`;
 const names = (xs) => (xs.length <= 3 ? xs.join(', ') : `${xs.slice(0, 3).join(', ')} and ${xs.length - 3} more`);
 
-// Each tile is a filter on the work queue: which cases it shows, and what a client counted only contributes.
-const FILTERS = {
-  you: { label: 'Needs you', title: 'Needs you now', key: 'you', empty: 'Nothing needs you right now. When a draft is ready to approve or a case comes back to you, it shows here.' },
-  week: { label: 'Due this week', title: 'Clients with GSTR-3B due this week', key: 'you', empty: 'No GSTR-3B is due in the next 7 days.' },
-  shop: { label: 'Waiting on shop', title: 'Waiting on a shop', key: 'shop', empty: 'No case waits on a shop. Questions you approve show here until the shop answers.' },
-  supplier: { label: 'Waiting on supplier', title: 'Waiting on a supplier', key: 'supplier', empty: 'No case waits on a supplier.' },
+// The queue's views: who has to act. 'week' narrows the CA's own list to the returns due soon.
+const VIEWS = {
+  you: { title: 'Needs your decision', empty: 'Nothing needs you right now. When a draft is ready or a case comes back to you, it shows here.' },
+  shop: { title: 'Waiting for shop', empty: 'No case waits on a shop. Questions you approve show here until the shop answers.' },
+  supplier: { title: 'Waiting for supplier', empty: 'No case waits on a supplier.' },
+  week: { title: 'Needs your decision, GSTR-3B due this week', empty: 'No GSTR-3B is due in the next 7 days.' },
 };
 const COUNTED = { you: 'need you', shop: 'wait on the shop', supplier: 'wait on the supplier' };
 
-const button = 'inline-flex min-h-[2.25rem] items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-600';
+const button = 'inline-flex min-h-10 items-center justify-center whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-600';
 
-const TURN = { you: [UserRound, 'Needs you'], shop: [Store, 'Waiting on shop'], supplier: [Truck, 'Waiting on supplier'] };
+// What happened, without the instruction in front of it ("Approve the message to …: "): the button says what to do.
+const happened = (reason) => { const why = reason.startsWith('A step failed') ? reason : reason.slice(reason.indexOf(': ') + 2); return why[0].toUpperCase() + why.slice(1); };
 
-function Row({ title, money, reason, href, action, turn, days }) {
-  const [Icon, who] = TURN[turn] ?? [];
+// One row answers: which invoice, what happened, and what can I do. The heading above says who acts next.
+// `lead`: the one row to start with. It alone gets the filled button, so it stands out from the rest.
+function Row({ title, sub, amount, label, href, action, lead }) {
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3">
-      <div className="min-w-0 flex-1 basis-60">
-        {(Icon || days != null) && <p className="mb-0.5 flex items-center gap-1 text-xs font-semibold text-gray-700">{Icon && <><Icon aria-hidden="true" className="h-3.5 w-3.5" />{who} · </>}{days != null && `GSTR-3B ${inDays(days)}`}</p>}
-        <p className="text-sm font-semibold text-gray-900">{title}{money && <span className="ml-2 font-normal tabular-nums text-gray-700">{money}</span>}</p>
-        <p className="text-sm text-gray-600">{reason}</p>
+    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_7rem_12.5rem] sm:px-5">
+      <div className="min-w-0">
+        <p className="text-sm font-semibold text-gray-900">{title}</p>
+        <p className="text-sm text-gray-600">{sub}</p>
       </div>
-      {href && <a href={href} className={`${button} bg-accent-600 text-white hover:bg-accent-700`}>{action}<ArrowRight aria-hidden="true" className="h-4 w-4" /></a>}
+      <p className="text-right">{amount && <><span className="block font-display text-lg font-bold leading-tight tabular-nums text-gray-900">{amount}</span><span className="block text-xs text-gray-600">{label}</span></>}</p>
+      {href && <a href={href} className={`${button} col-span-2 sm:col-span-1 ${lead ? 'bg-accent-800 text-white hover:bg-accent-900' : 'border border-gray-300 bg-white text-gray-800 hover:bg-gray-50'}`}>{action}</a>}
+    </li>
+  );
+}
+
+const CaseRow = ({ x, lead }) => (
+  <Row href={x.link} action={x.action} lead={lead}
+       title={x.invoice_no ? <><span className="font-mono text-accent-700">{x.invoice_no}</span>{x.supplier && ` · ${x.supplier}`}</> : x.supplier}
+       sub={`${x.client}. ${happened(x.reason)}`} amount={x.amount_text} label={x.amount_label} />
+);
+
+// items arrive most urgent first; rows that share a due date sit under one heading
+const byDue = (items) => items.reduce((groups, x) => {
+  const last = groups.at(-1);
+  if (last && last.days === x.days_left) last.rows.push(x); else groups.push({ days: x.days_left, rows: [x] });
+  return groups;
+}, []);
+
+function Rows({ items, lead = false }) {
+  return byDue(items).map((g, gi) => (
+    <React.Fragment key={g.days ?? 'none'}>
+      {g.days != null && <h3 className={`border-y border-gray-200 bg-gray-100 px-4 py-1.5 text-xs font-bold uppercase tracking-wide sm:px-5 ${g.days <= 7 ? 'text-[var(--stamp)]' : 'text-gray-700'}`}>GSTR-3B due {g.days === 1 ? 'tomorrow' : inDays(g.days)} ({g.rows.length})</h3>}
+      <ul className="stagger divide-y divide-gray-100">{g.rows.map((x, i) => <CaseRow key={`${x.client_id}:${x.case_id}`} x={x} lead={lead && gi === 0 && i === 0} />)}</ul>
+    </React.Fragment>
+  ));
+}
+
+// One GSTR-3B date and the clients it is due for, each linking to its return pack.
+function Due({ d }) {
+  return (
+    <li className="text-sm">
+      <p className="font-semibold text-gray-900">{day(d.date)} <span className={d.days_left < 0 ? 'text-red-700' : d.days_left <= 7 ? 'text-amber-800' : 'text-gray-600'}>· {inDays(d.days_left)}</span></p>
+      {Object.keys(d.links ?? {}).length > 0 ? (
+        <p className="text-gray-700">Return pack for {d.clients.map((n, i) => <React.Fragment key={n}>{i > 0 && ', '}
+          {d.links[n] ? <a href={d.links[n]} className="font-semibold text-accent-700 underline">{n}</a> : n}</React.Fragment>)}
+          <span className="text-gray-600"> (you file on the portal)</span></p>
+      ) : <p className="text-gray-600">{d.clients.length} client{d.clients.length === 1 ? '' : 's'}: {names(d.clients)}</p>}
     </li>
   );
 }
@@ -76,10 +113,12 @@ export default function Today({ demo }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   useHash();  // a Back or a link re-renders; setHashParam below re-renders through tick
-  const asked = splitHash(window.location.hash).params.get('show');
-  const filter = FILTERS[asked] ? asked : 'you';  // an unknown value falls back to the default
-  const setFilter = (k) => { setHashParam('show', k, 'you'); setTick((n) => n + 1); };
+  const params = splitHash(window.location.hash).params;
+  const asked = params.get('show');
+  const view = VIEWS[asked] ? asked : null;  // null: everything, the CA's own list first
+  const only = Number(params.get('c')) || null;  // one client's rows ('client' would switch the workspace)
   const [, setTick] = useState(0);
+  const set = (k, v) => { setHashParam(k, v ?? '', ''); setTick((n) => n + 1); };
   const [welcome, setWelcome] = useState(null);  // "Signed in as …", shown once after sign-in
   useEffect(() => {
     if (!sessionStorage.getItem('vs-welcome')) return;
@@ -95,28 +134,28 @@ export default function Today({ demo }) {
     return () => clearInterval(t);
   }, []);
 
-  const f = FILTERS[filter];
   const week = new Set(data?.due_this_week ?? []);
-  const inFilter = (client) => filter !== 'week' || week.has(client);
-  const items = !data ? [] : (filter === 'shop' || filter === 'supplier' ? data.waiting.filter((x) => x.waits_on === filter) : data.needs_you)
-    .filter((x) => inFilter(x.client));
-  const counted = (data?.counted_only ?? []).filter((c) => c.waiting?.[f.key] > 0 && inFilter(c.name));
+  const every = data ? [...data.needs_you, ...data.waiting] : [];
+  const clients = [...new Map(every.map((x) => [x.client_id, x.client])).entries()].sort((a, b) => a[1].localeCompare(b[1]));
+  const mine = (x) => !only || x.client_id === only;
+  const lists = {
+    you: (data?.needs_you ?? []).filter(mine),
+    shop: (data?.waiting ?? []).filter((x) => x.waits_on === 'shop' && mine(x)),
+    supplier: (data?.waiting ?? []).filter((x) => x.waits_on === 'supplier' && mine(x)),
+  };
+  lists.week = lists.you.filter((x) => week.has(x.client));
+  const chosen = only && (every.find((x) => x.client_id === only) ?? null);
+  const due = chosen && data.deadlines.find((d) => d.clients.includes(chosen.client));
   const unopened = (data?.counted_only ?? []).filter((c) => c.waiting === null);
-  const t = data?.tiles;
-  const tile = (k) => ({ pressed: filter === k, onClick: () => setFilter(k) });
+  const counted = (key) => (data?.counted_only ?? []).filter((c) => c.waiting?.[key] > 0);
   const next = data?.deadlines.find((d) => d.days_left >= 0);
+  const key = view === 'week' ? 'you' : view ?? 'you';
+  const link = 'font-semibold text-accent-700 underline';
 
   return (
     <div className="min-h-screen">
-      {demo && (
-        <div role="status" className="flex items-center gap-2 border-b border-amber-300 bg-amber-100 px-4 py-2 text-sm text-amber-900 sm:px-6">
-          <ShieldAlert aria-hidden="true" className="h-4 w-4 shrink-0" />
-          <span><b>SIMULATED:</b> mock GST portal and a fictional practice. Every client opens; your clicks change only your own copy.</span>
-        </div>
-      )}
       <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-gray-200 bg-white px-4 py-3 sm:px-6">
-        <span aria-hidden="true" className="grid h-8 w-8 place-items-center rounded-lg bg-accent-600 font-display text-lg font-bold text-white">V</span>
-        <h1 ref={heading} tabIndex={-1} className="font-display text-xl font-bold text-gray-900 focus:outline-none">Today</h1>
+        <h1 ref={heading} tabIndex={-1} className="text-[1.75rem] font-bold leading-tight tracking-tight text-gray-900 focus:outline-none">Today</h1>
         {data && <p className="text-sm text-gray-600">
           {day(data.today)}{demo && ' (demo date)'} · as of {istTime(data.as_of)} IST
         </p>}
@@ -130,58 +169,70 @@ export default function Today({ demo }) {
         </p>
       )}
 
-      <main className="space-y-5 px-4 py-5 sm:px-6" aria-busy={!data}>
-        {data && (
-          <div>
-            <p className="font-display text-2xl font-bold text-gray-900">{data.openable} decision{data.openable === 1 ? '' : 's'} you can open</p>
-            <p className="text-sm text-gray-600">
-              {t.needs_you} need you across {data.scope.clients} client{data.scope.clients === 1 ? '' : 's'}.
-              {data.scope.counted_only > 0 && ` ${data.scope.counted_only} of those clients ${demo ? 'are fictional samples, counted but not open here' : 'are counted from their last visit; open one to see its cases'}.`}
-            </p>
-          </div>
-        )}
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          <StatTile value={t?.needs_you ?? '–'} label="Needs you" tone="warning" strong {...tile('you')} />
-          <StatTile value={t?.due_this_week ?? '–'} label="Due this week" tone="danger" {...tile('week')} />
-          <StatTile value={t?.waiting_shop ?? '–'} label="Waiting on shop" tone="accent" {...tile('shop')} />
-          <StatTile value={t?.waiting_supplier ?? '–'} label="Waiting on supplier" tone="neutral" {...tile('supplier')} />
+      <main className="space-y-4 px-4 py-5 sm:px-6" aria-busy={!data}>
+        {/* the client and period sit above the rows they control */}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <label className="flex items-center gap-2 text-sm font-semibold text-gray-800">Client
+            <select className="form-input-base w-auto py-1.5" value={only ?? ''} onChange={(e) => set('c', e.target.value)}>
+              <option value="">All clients</option>
+              {clients.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+            </select>
+          </label>
+          {chosen && <p className="flex flex-wrap items-center gap-x-4 text-sm text-gray-700">
+            {chosen.period && <span>Period {chosen.period.slice(0, 2)}-{chosen.period.slice(2)}{due && `, GSTR-3B due ${day(due.date)}`}</span>}
+            <a className={link} href={`#reconcile?client=${only}`}>Reconciliation</a><a className={link} href={`#return-pack?client=${only}`}>Return pack</a>
+          </p>}
         </div>
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Show">
+          {[[null, 'Everything'], ['you', 'Needs your decision'], ['week', 'Due this week'], ['shop', 'Waiting for shop'], ['supplier', 'Waiting for supplier']].map(([k, label]) => (
+            <button key={label} type="button" aria-pressed={view === k} onClick={() => set('show', k)}
+                    className={`min-h-10 rounded-full border px-3 text-sm font-semibold ${view === k ? 'border-accent-800 bg-accent-800 text-white' : 'border-gray-400 bg-white text-gray-800 hover:bg-gray-50'}`}>
+              {label}{k && data && <span className="ml-1.5 tabular-nums">{lists[k].length}</span>}
+            </button>
+          ))}
+        </div>
+        {data?.scope.counted_only > 0 && (
+          <p className="text-sm text-gray-600">{data.scope.counted_only} of {data.scope.clients} clients {demo ? 'are fictional samples, counted but not open here' : 'are counted from their last visit; open one to see its cases'}.</p>
+        )}
 
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
-          <section className="card self-start overflow-hidden" aria-labelledby="queue-h">
-            <h2 id="queue-h" className="border-b border-gray-100 px-5 py-3 text-base font-bold text-gray-900">
-              {f.title} <span className="font-normal text-gray-600">({items.length})</span>
-            </h2>
-            {!data ? <p role="status" className="px-5 py-6 text-sm text-gray-600">Loading every client's cases… The first visit takes a few seconds while each client's month is set up.</p>
-              : items.length === 0
-                ? <p className="px-5 py-6 text-sm text-gray-700">{f.empty}{filter === 'week' && next && ` The next one is ${day(next.date)}, ${inDays(next.days_left)}.`}</p>
-                : <ul className="stagger divide-y divide-gray-100">
-                    {items.map((x) => (
-                      <Row key={`${x.client_id}:${x.case_id}`} href={x.link} action="Open case"
-                           title={`${x.client} · ${x.supplier ?? ''}${x.invoice_no ? ` ${x.invoice_no}` : ''}`}
-                           money={x.amount_text && `${x.amount_text} ${x.amount_label}`} reason={x.reason} turn={filter === x.waits_on ? null : x.waits_on /* the list heading already says who */} days={x.days_left} />
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
+          <div className="space-y-4">
+            <section className="card self-start overflow-hidden" aria-labelledby="queue-h">
+              <h2 id="queue-h" className="border-b border-gray-100 px-4 py-3 text-base font-bold text-gray-900 sm:px-5">
+                {VIEWS[view ?? 'you'].title} <span className="font-normal text-gray-600">({lists[view ?? 'you'].length})</span>
+              </h2>
+              {!data ? <p role="status" className="px-5 py-6 text-sm text-gray-600">Loading every client's cases… The first visit takes a few seconds while each client's month is set up.</p>
+                : lists[view ?? 'you'].length > 0 ? <Rows items={lists[view ?? 'you']} lead={key === 'you'} />
+                  : only && every.some((x) => x.client_id !== only)
+                    ? <p className="flex flex-wrap items-center gap-3 px-5 py-6 text-sm text-gray-700">No rows match this client in this view. <button type="button" className={link} onClick={() => set('c', null)}>Show all clients</button></p>
+                    : <p className="px-5 py-6 text-sm text-gray-700">{VIEWS[view ?? 'you'].empty}{view === 'week' && next && ` The next one is ${day(next.date)}, ${inDays(next.days_left)}.`}</p>}
+              {!only && counted(key).length > 0 && (
+                <details className="border-t border-gray-100 px-5 py-3 text-sm">
+                  <summary className="min-h-8 cursor-pointer font-semibold text-gray-800">
+                    Counted, not open here ({counted(key).reduce((n, c) => n + c.waiting[key], 0)} {COUNTED[key]}, {counted(key).length} clients)
+                  </summary>
+                  <ul className="mt-2 divide-y divide-gray-100">
+                    {counted(key).map((c) => (
+                      <Row key={c.name} title={`${c.name} · ${cases(c.waiting[key])} ${COUNTED[key]}`}
+                           sub={c.sample ? 'Fictional sample client: its cases are counted here but not open in the demo.' : 'Open this client to see its cases.'}
+                           href={c.sample ? null : `#case/${c.client_id}/`} action="Open client" />
                     ))}
-                  </ul>}
-            {counted.length > 0 && (
-              <details className="border-t border-gray-100 px-5 py-3 text-sm">
-                <summary className="min-h-8 cursor-pointer font-semibold text-gray-800">
-                  Counted, not open here ({counted.reduce((n, c) => n + c.waiting[f.key], 0)} {COUNTED[f.key]}, {counted.length} clients)
-                </summary>
-                <ul className="mt-2 divide-y divide-gray-100">
-                  {counted.map((c) => (
-                    <Row key={c.name} title={`${c.name} · ${cases(c.waiting[f.key])} ${COUNTED[f.key]}`}
-                         reason={c.sample ? 'Fictional sample client: its cases are counted here but not open in the demo.' : 'Open this client to see its cases.'}
-                         href={c.sample ? null : `#case/${c.client_id}/`} action="Open client" />
-                  ))}
-                </ul>
+                  </ul>
+                </details>
+              )}
+              {unopened.length > 0 && (
+                <p className="border-t border-gray-100 px-5 py-3 text-sm text-gray-600">
+                  Not opened since the server restarted, so not counted: {names(unopened.map((c) => c.name))}. Open a client to count its cases.
+                </p>
+              )}
+            </section>
+            {!view && data && ['shop', 'supplier'].map((k) => (
+              <details key={k} className="card overflow-hidden">
+                <summary className="min-h-12 cursor-pointer px-4 py-3 text-base font-bold text-gray-900 sm:px-5">{VIEWS[k].title} <span className="font-normal text-gray-600">({lists[k].length})</span></summary>
+                {lists[k].length ? <Rows items={lists[k]} /> : <p className="border-t border-gray-100 px-5 py-4 text-sm text-gray-700">{only ? 'None for this client.' : VIEWS[k].empty}</p>}
               </details>
-            )}
-            {unopened.length > 0 && (
-              <p className="border-t border-gray-100 px-5 py-3 text-sm text-gray-600">
-                Not opened since the server restarted, so not counted: {names(unopened.map((c) => c.name))}. Open a client to count its cases.
-              </p>
-            )}
-          </section>
+            ))}
+          </div>
 
           <div className="space-y-5">
             <section className="card p-5" aria-labelledby="dl-h">
@@ -189,27 +240,22 @@ export default function Today({ demo }) {
               <p className="mt-0.5 text-xs text-gray-600">From the filing calendar rule card, for each client’s scheme and state.</p>
               {data && data.deadlines.length === 0 && <p className="mt-3 text-sm text-gray-700">No dates yet: add a client to see its GSTR-3B dates.</p>}
               <ul className="mt-3 space-y-3">
-                {data?.deadlines.map((d) => (
-                  <li key={d.date} className="text-sm">
-                    <p className="font-semibold text-gray-900">{day(d.date)} <span className={d.days_left < 0 ? 'text-red-700' : d.days_left <= 7 ? 'text-amber-800' : 'text-gray-600'}>· {inDays(d.days_left)}</span></p>
-                    {Object.keys(d.links ?? {}).length > 0 ? (
-                      <p className="text-gray-700">Return pack for {d.clients.map((n, i) => <React.Fragment key={n}>{i > 0 && ', '}
-                        {d.links[n] ? <a href={d.links[n]} className="font-semibold text-accent-700 underline">{n}</a> : n}</React.Fragment>)}
-                        <span className="text-gray-600"> (you file on the portal)</span></p>
-                    ) : <p className="text-gray-600">{d.clients.length} client{d.clients.length === 1 ? '' : 's'}: {names(d.clients)}</p>}
-                  </li>
-                ))}
+                {data?.deadlines.slice(0, 1).map((d) => <Due key={d.date} d={d} />)}
               </ul>
+              {data?.deadlines.length > 1 && (
+                <details className="mt-2 text-sm"><summary className="min-h-8 cursor-pointer font-semibold text-gray-800">Later dates ({data.deadlines.length - 1})</summary>
+                  <ul className="mt-2 space-y-3">{data.deadlines.slice(1).map((d) => <Due key={d.date} d={d} />)}</ul></details>
+              )}
             </section>
 
             <section className="card p-5" aria-labelledby="rp-h">
               <h2 id="rp-h" className="flex items-center gap-2 text-base font-bold text-gray-900"><MessageSquareText aria-hidden="true" className="h-4 w-4" />Latest replies</h2>
-              {data && data.replies.length === 0 && <p className="mt-3 text-sm text-gray-700">No replies yet. Approve a question in <b>Needs you</b>; when the shop or supplier answers, it shows here with how it was read.</p>}
+              {data && data.replies.length === 0 && <p className="mt-3 text-sm text-gray-700">No replies yet. Approve a question under <b>Needs your decision</b>; when the shop or supplier answers, it shows here with how it was read.</p>}
               <ul className="mt-3 space-y-4">
                 {data?.replies.slice(0, 3).map((r) => (
                   <li key={`${r.case_id}:${r.at}`} className="text-sm">
                     <p className="text-gray-900"><b>{r.from}</b> <span className="text-gray-600">· {r.client} · {istDate(r.at)} {istTime(r.at).slice(0, 5)}</span></p>
-                    <blockquote className="mt-1 border-l-2 border-gray-300 pl-2 text-gray-800">{r.said}</blockquote>
+                    <blockquote className="mt-1 rounded-lg rounded-tl-sm bg-gray-100 px-3 py-2 text-gray-900 [overflow-wrap:anywhere]">{r.said}</blockquote>
                     <p className="mt-1 text-gray-600">{r.how}. <a href={r.link} className="font-semibold text-accent-700 underline">Open case</a></p>
                   </li>
                 ))}
@@ -226,6 +272,7 @@ export default function Today({ demo }) {
           </div>
         </div>
       </main>
+      {demo && <p className="no-print px-4 py-4 text-xs text-gray-500 sm:px-6">Simulated: mock GST portal and a fictional practice. Every client opens; your clicks change only your own copy.</p>}
     </div>
   );
 }

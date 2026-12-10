@@ -16,6 +16,8 @@ def messages(views: dict[str, dict], people: dict[str, tuple[str, str]]) -> list
         for e in v["timeline"]:
             if e["kind"] in SENT:
                 m = next(sent, None) or {"to": who, "lang": lang, "text": e["summary"]}
+                if m.get("grouped"):
+                    continue  # one message for several bills: listed once, under the bill it went out with
                 out.append({"at": e["at"], "case_id": cid, "person": m["to"], "text": m["text"], "direction": "sent",
                             "language": language.LANGUAGES.get(m["lang"], m["lang"])})
             elif e["kind"] in ("shop.replied", "supplier.replied"):  # a supplier's reply is a note on its case

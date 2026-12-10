@@ -12,7 +12,7 @@ export function rank(entries, query, { group } = {}) {
   const q = query.trim().toLowerCase();
   if (!q) return entries.filter((e) => e.suggest);
   return entries
-    .map((e, i) => ({ e, i, s: Math.max(score(e.label, q), ...e.words.map((w) => score(w, q))) }))
+    .map((e, i) => ({ e, i, s: Math.max(score(e.label, q), ...e.words.filter(Boolean).map((w) => score(w, q))) }))
     .filter((x) => x.s > 0)
     .map((x) => ({ ...x, s: x.s + (x.e.group === group ? 10 : 0) }))
     .sort((a, b) => b.s - a.s || a.i - b.i)

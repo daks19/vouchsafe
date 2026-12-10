@@ -34,7 +34,7 @@ const shown = (v) => (typeof v === 'boolean' ? (v ? 'Yes' : 'No') : Array.isArra
   : String(v).replace(/^(\d{4})-(\d\d)-(\d\d)/, '$3-$2-$1'));  // dates as dd-mm-yyyy
 const kind = (v) => (typeof v === 'boolean' ? 'checkbox' : /^\d{4}-\d\d-\d\d$/.test(v) ? 'date' : /^\d{4}-\d\d-\d\dT/.test(v) ? 'datetime-local' : 'text');
 
-export default function RuleForm({ rule, prefill = null, checks = null, initial = {} }) {
+export default function RuleForm({ rule, prefill = null, checks = null, initial = {}, fold = false }) {
   const shape = Object.assign({}, ...[...rule.examples].reverse().map((e) => e.inputs));  // every input any example uses
   const [values, setValues] = useState(prefill ?? initial);  // a case can fill some fields; they stay visible and editable
   const [on, setOn] = useState(null);
@@ -47,9 +47,9 @@ export default function RuleForm({ rule, prefill = null, checks = null, initial 
     try { setOut(await post(`/api/rules/${rule.id}`, { inputs, on })); setError(null); } catch (x) { setError(x.message); setOut(null); }
   };
 
-  return (
-    <form onSubmit={run} className="card space-y-3 p-4">
-      <h2 className="text-lg font-bold text-gray-900">{rule.title}</h2>
+  const form = (
+    <form onSubmit={run} className={fold ? 'mt-3 space-y-3' : 'card space-y-3 p-4'}>
+      {!fold && <h2 className="text-lg font-bold text-gray-900">{rule.title}</h2>}
       <div className="flex flex-wrap gap-2" role="group" aria-label="Try an example">
         {rule.examples.map((x) => (
           <button key={x.name} type="button" className="min-h-8 rounded-full border border-gray-400 px-3 text-sm text-gray-800 hover:bg-gray-50"
@@ -80,4 +80,5 @@ export default function RuleForm({ rule, prefill = null, checks = null, initial 
       <p className="text-xs text-gray-600">A calculation from a rule card, not legal advice.</p>
     </form>
   );
+  return fold ? <details className="card p-4"><summary className="min-h-8 cursor-pointer text-lg font-bold text-gray-900">{rule.title}</summary>{form}</details> : form;
 }

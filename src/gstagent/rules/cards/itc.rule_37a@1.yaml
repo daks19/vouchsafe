@@ -2,6 +2,7 @@ id: itc.rule_37a
 version: 1
 title: Reverse ITC when the supplier has not filed GSTR-3B for the period (Rule 37A)
 effective_from: 2023-10-01
+effective_to: 2026-12-09
 selects_on: the check date
 params:
   supplier_cutoff: {month: 9, day: 30}     # 30 September after the end of the financial year

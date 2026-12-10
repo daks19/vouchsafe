@@ -20,6 +20,9 @@ def test_an_assistant_works_cases_but_only_the_ca_approves_and_the_history_names
     assert ca.post("/api/team", json={"email": "Priya@CA.in", "role": "assistant"}).json()["members"][0]["joined"] is False
     priya = join(app, "priya@ca.in", "Priya")  # invited: no sign-up code needed
     assert [(c["id"], c["role"]) for c in priya.get("/api/clients").json()] == [(cid, "assistant")]
+    # the case says who may press: the page offers an assistant no button the server would refuse
+    assert priya.get(ws(cid, f"cases/{W1}")).json()["can_approve"] is False
+    assert ca.get(ws(cid, f"cases/{W1}")).json()["can_approve"] is True
     w = priya.get(ws(cid, f"cases/{W1}")).json()["waiting"]
     refused = priya.post(ws(cid, f"cases/{W1}/approve"), json={"approve": True, "sha256": w["sha256"]})
     assert refused.status_code == 403 and "Only the CA approves" in refused.json()["detail"]
@@ -53,6 +56,8 @@ def test_an_owner_sees_only_their_client_and_changes_nothing(tmp_path):
     owner = join(app, "owner@shop.in", "Lakshmi")
     assert [c["id"] for c in owner.get("/api/clients").json()] == [theirs]
     assert owner.get(ws(theirs, "cases")).status_code == 200 and owner.get(ws(other, "cases")).status_code == 404
+    assert {c["role"] for c in owner.get("/api/clients").json()} == {"owner"}  # the app opens their own screen
+    assert owner.get(ws(theirs, "owner")).json()["can_send"] is False and ca.get(ws(theirs, "owner")).json()["can_send"] is True
     w = owner.get(ws(theirs, f"cases/{W1}")).json()["waiting"]
     r = owner.post(ws(theirs, f"cases/{W1}/approve"), json={"approve": True, "sha256": w["sha256"]})
     assert r.status_code == 403 and "read-only" in r.json()["detail"]

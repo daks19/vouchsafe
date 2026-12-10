@@ -1,6 +1,6 @@
 # Native-speaker check: the live translations
 
-For Sachin's sheet [native-check.md](native-check.md). Generated on 30 Nov 2026 with the demo's own translator (`language.translate`, model: gemini gemini-3.5-flash-lite), from a fresh scenario. Fictional data. Translations change a little each run; note this date in the findings table.
+For Sachin's sheet [native-check.md](native-check.md). Generated on 30 Nov 2026 with the demo's own translator (`language.translate`, model: gemini gemini-3.5-flash-lite), from a fresh scenario. Fictional data. Translations change a little each run; note this date in the findings table. Tamil A was translated again on 10 Dec 2026 (the earlier one muddled the date and the invoice number), and E is new that day.
 
 Every translation below passed the number check: exactly the same numbers as the English, none added, changed or dropped. Message C goes to each supplier in their own language; it is translated into all three here so each reader can check it (in the demo, Bharath Electricals gets Hindi and Nandi Hardware Kannada).
 
@@ -20,7 +20,7 @@ Every translation below passed the number check: exactly the same numbers as the
 
 **Tamil**
 
-> Chamundi Packaging இன் CP/7781 தேதியிட்ட 01-10-2026 க்கான ₹73,160 மதிப்புள்ள invoice GST portal-லில் உள்ளது, ஆனால் எங்களிடம் இதற்கான bill இல்லை. இந்த order வந்துவிட்டதா? பதில் அளிக்கவும்: வந்துவிட்டது, இன்னும் வருகிறது, அல்லது order செய்யப்படவில்லை.
+> Chamundi Packaging-ன் CP/7781 எண் கொண்ட இன்வாய்ஸ் தேதி 01-10-2026, தொகை ₹73,160, GST போர்ட்டலில் உள்ளது. ஆனால் எங்களிடம் இதற்கான பில் இல்லை. இந்த ஆர்டர் வந்துவிட்டதா? பதிலளிக்கவும்: வந்துவிட்டது, இன்னும் வருகிறது, அல்லது ஆர்டர் செய்யப்படவில்லை.
 
 ## B. Read-back before filing (to the owner)
 
@@ -96,3 +96,50 @@ Every translation below passed the number check: exactly the same numbers as the
 **Tamil**
 
 > வணக்கம். இது ஸ்ரீ லட்சுமி அக்ரோ டிரேடர்ஸ் (GSTIN 29KEMPR1791C1ZW). எங்களது GSTR-2B-ல் உங்களது BE/6074 தேதியிட்ட 12-10-2026 இன்வாய்ஸ் (கரபபள் தொகை ₹24,000, GST ₹4,320) வரவில்லை. தயவுசெய்து அதை உங்களது GSTR-1/IFF-ல் அல்லது ரிட்டர்ன் ஏற்கனவே பைல் செய்யப்பட்டிருந்தால் GSTR-1A-ல் பதிவு செய்யவும்.
+
+## E. One message for two invoices (to a supplier)
+
+**English**
+
+> Hello. This is Sri Lakshmi Agro Traders (GSTIN 29KEMPR1791C1ZW). Please check these invoices.
+> Your invoice BE/5633 dated 07-10-2026 (taxable ₹12,000, GST ₹2,160) is not in our GSTR-2B.
+> Your invoice BE/6074 dated 12-10-2026 (taxable ₹24,000, GST ₹4,320) is not in our GSTR-2B.
+> Please report or correct them in your GSTR-1/IFF, or in GSTR-1A if that return is already filed.
+
+**Hindi**
+
+> नमस्ते। यह श्री लक्ष्मी एग्रो ट्रेडर्स (GSTIN 29KEMPR1791C1ZW) है। कृपया इन बिलों को देखें।
+> आपका इनवॉइस BE/5633 जिसकी तारीख 07-10-2026 (करयोग्य ₹12,000, GST ₹2,160) हमारे GSTR-2B में नहीं है।
+> आपका इनवॉइस BE/6074 जिसकी तारीख 12-10-2026 (करयोग्य ₹24,000, GST ₹4,320) हमारे GSTR-2B में नहीं है।
+> कृपया इन्हें अपने GSTR-1/IFF में रिपोर्ट या सुधारें, या यदि वह रिटर्न पहले ही फाइल हो चुका है तो GSTR-1A में।
+
+**Kannada**
+
+> ಹಲೋ. ಇದು ಶ್ರೀ ಲಕ್ಷ್ಮಿ ಅಗ್ರೋ ಟ್ರೇಡರ್ಸ್ (GSTIN 29KEMPR1791C1ZW). ದಯವಿಟ್ಟು ಈ ಇನ್‍ವಾಯ್ಸ್‌ಗಳನ್ನು ಪರಿಶೀಲಿಸಿ.
+> ನಿಮ್ಮ ಇನ್‍ವಾಯ್ಸ್ BE/5633 ದಿನಾಂಕ 07-10-2026 (ಟ್ಯಾಕ್ಸಬಲ್ ₹12,000, GST ₹2,160) ನಮ್ಮ GSTR-2Bನಲ್ಲಿ ಇಲ್ಲ.
+> ನಿಮ್ಮ ಇನ್‍ವಾಯ್ಸ್ BE/6074 ದಿನಾಂಕ 12-10-2026 (ಟ್ಯಾಕ್ಸಬಲ್ ₹24,000, GST ₹4,320) ನಮ್ಮ GSTR-2Bನಲ್ಲಿ ಇಲ್ಲ.
+> ದಯವಿಟ್ಟು ನಿಮ್ಮ GSTR-1/IFFನಲ್ಲಿ ಇದನ್ನು ವರದಿ ಮಾಡಿ ಅಥವಾ ಸರಿಪಡಿಸಿ, ಅಥವಾ GSTR-1A ನಲ್ಲಿ, ಆ ರಿಟರ್ನ್ ಈಗಾಗಲೇ ಫೈಲ್ ಆಗಿದ್ದರೆ.
+
+**Tamil**
+
+> வணக்கம். இது ஸ்ரீ லட்சுமி அக்ரோ டிரேடர்ஸ் (GSTIN 29KEMPR1791C1ZW). தயவுசெய்து இந்த இன்வாய்ஸ்களை சரிபார்க்கவும்.
+> தேதி 07-10-2026 உள்ள உங்களது இன்வாய்ஸ் BE/5633 (டாக்ஸபிள் ₹12,000, GST ₹2,160) நமது GSTR-2B-ல் இல்லை.
+> தேதி 12-10-2026 உள்ள உங்களது இன்வாய்ஸ் BE/6074 (டாக்ஸபிள் ₹24,000, GST ₹4,320) நமது GSTR-2B-ல் இல்லை.
+> தயவுசெய்து உங்களது GSTR-1/IFF-ல் இதை தெரிவிக்கவும் அல்லது திருத்தவும், அல்லது அந்த ரிட்டர்ன் ஏற்கனவே பைல் செய்யப்பட்டிருந்தால் GSTR-1A-ல் தெரிவிக்கவும்.
+
+## F. The shop's sample answers (landing page)
+
+Does each sound like something a shopkeeper would actually say?
+
+| Language | "Yes, it has arrived." | "Not yet, it is still on the way." |
+|---|---|---|
+| hi-IN | हाँ भैया, माल आ गया है। | अभी नहीं आया, रास्ते में है। |
+| bn-IN | হ্যাঁ দাদা, মাল এসে গেছে। | এখনও আসেনি, রাস্তায় আছে। |
+| te-IN | అవును సార్, సరుకు వచ్చింది. | ఇంకా రాలేదు, దారిలో ఉంది. |
+| mr-IN | हो साहेब, माल आला आहे. | अजून आला नाही, वाटेत आहे. |
+| ta-IN | ஆமா சார், சரக்கு வந்துவிட்டது. | இன்னும் வரவில்லை, வழியில் இருக்கிறது. |
+| gu-IN | હા ભાઈ, માલ આવી ગયો છે. | હજી આવ્યો નથી, રસ્તામાં છે. |
+| kn-IN | ಹೌದು ಸಾರ್, ಮಾಲು ಬಂದಿದೆ. | ಇನ್ನೂ ಬಂದಿಲ್ಲ, ದಾರಿಯಲ್ಲಿದೆ. |
+| ml-IN | അതെ സാർ, സാധനം എത്തി. | ഇതുവരെ വന്നിട്ടില്ല, വഴിയിലാണ്. |
+| od-IN | ହଁ ଭାଇ, ମାଲ୍ ଆସିଗଲାଣି। | ଏପର୍ଯ୍ୟନ୍ତ ଆସିନାହିଁ, ବାଟରେ ଅଛି। |
+| pa-IN | ਹਾਂ ਜੀ, ਮਾਲ ਆ ਗਿਆ ਹੈ। | ਅਜੇ ਨਹੀਂ ਆਇਆ, ਰਸਤੇ ਵਿੱਚ ਹੈ। |
