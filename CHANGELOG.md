@@ -12,6 +12,8 @@ All notable changes to this project. Newest first. Dates are when the work lande
   GSTR-3B is due, and a bar of where the open cases wait (on you, the shop or suppliers).
 - **An empty Bill inbox shows what happens to a photo** in four steps (read, blanks for what is unclear, the code's
   checks, the GSTR-2B match). In the demo, a client without sample photos links to the one that has them.
+- **A drafted e-way bill prints as paper** beside the form: number (simulated), supplier, invoice, PIN to PIN,
+  vehicle and valid-until date, stamped SIMULATED. Until every check passes the space says there is no number yet.
 - **Conversations read like the phone**: one thread per case, what was sent on one side and the reply on the other,
   each in its own script (messages now carry their language code). The full table stays one click away.
 - **Bill review checks the printed sums.** The reader now also returns each item row and the amount in words; code

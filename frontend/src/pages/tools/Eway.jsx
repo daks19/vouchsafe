@@ -47,7 +47,7 @@ function TripCheck() {
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       <div role="status">{out && <ul className="space-y-1 rounded-lg border border-gray-300 p-3 text-sm text-gray-900">
         {out.map(([name, r]) => { const [tone, word] = tripBadge(name, r);
-          return <li key={name} className="flex flex-wrap items-baseline gap-2"><Badge variant={tone} size="xs">{word}</Badge><span><b>{name}:</b> {r.explanation} <span className="text-gray-600">({r.citations.join(' · ')})</span></span></li>; })}</ul>}</div>
+          return <li key={name} className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-baseline gap-2 [&>:first-child]:justify-self-start"><Badge variant={tone} size="xs">{word}</Badge><span><b>{name}:</b> {r.explanation} <span className="text-gray-600">({r.citations.join(' · ')})</span></span></li>; })}</ul>}</div>
       <p className="text-xs text-gray-600">A calculation from rule cards, not legal advice. The vehicle-number check is under Other e-way checks.</p>
     </form>
   );
@@ -55,6 +55,32 @@ function TripCheck() {
 
 // Draft an e-way bill from a purchase bill (gstagent/ewaybill.py): checked by rule cards, the number SIMULATED.
 const SAMPLE_DRAFT = { hsn: '8413', vehicle_no: 'TN38AB1234', from_pin: '641001', to_pin: '570001', distance_km: '205' };
+// A drafted e-way bill as paper, so the CA sees what would travel with the goods. The number is SIMULATED.
+function EwaySlip({ out, bill, v }) {
+  const row = (label, value) => <div className="flex items-baseline justify-between gap-4 py-1"><dt className="text-sm text-[#5B5443]">{label}</dt><dd className="text-right font-semibold tabular-nums">{value}</dd></div>;
+  return (
+    <div className="slip-wrap">
+      <div className="slip">
+        <p className="flex flex-wrap items-baseline justify-between gap-x-3 pb-2">
+          <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[#5B5443]">E-way bill, Part A</span>
+          <span className="text-xs text-[#5B5443]">Draft · portal simulated</span>
+        </p>
+        <p className="rule-dashed pt-2 font-mono text-2xl font-bold tracking-wider text-accent-700">{out.number}</p>
+        <p className="serif mt-1 text-xl font-bold leading-tight">{bill.supplier}</p>
+        <p className="text-sm text-[#5B5443]">Invoice {out.invoice_no} · {money(bill.value)}</p>
+        <p className="rule-dashed mt-3 flex items-center gap-2 pt-3 font-mono text-lg font-bold">
+          <span>{v.from_pin}</span><span aria-hidden="true" className="h-px flex-1 border-t-2 border-dotted border-[#A89F89]" /><span className="sr-only">to</span><span>{v.to_pin}</span>
+        </p>
+        <dl className="mt-1">
+          {row('Distance', `${v.distance_km} km`)}{row('Vehicle', v.vehicle_no.toUpperCase())}{row('HSN', v.hsn)}
+          {out.validity && row('Valid until', `${dmy(out.validity.valid_through_date)}, midnight`)}
+        </dl>
+        <p className="mt-2 flex min-h-8 justify-end"><span className="stamp stamp-in">Simulated</span></p>
+      </div>
+    </div>
+  );
+}
+
 function EwayDraft() {
   const { data, error: loadError } = useData('/api/eway/bills');
   const [v, setV] = useState({ bill_id: '', hsn: '', vehicle_no: '', from_pin: '', to_pin: '', distance_km: '', generate_on: '' });
@@ -77,6 +103,7 @@ function EwayDraft() {
   const field = (k, label, extra = {}) => <label className="block text-sm font-semibold text-gray-800">{label}<input required className="form-input-base mt-1 w-full" value={v[k]} onChange={set(k)} {...extra} /></label>;
   const NEED = { yes: 'needs one', check_state: "check the state's limit", no: 'under ₹50,000' };
   return (
+    <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_24rem]">
     <form onSubmit={run} className="card space-y-3 p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <h2 className="text-lg font-bold text-gray-900">Draft an e-way bill from a bill</h2>
@@ -101,7 +128,7 @@ function EwayDraft() {
       <div role="status">{out && (
         <div className="space-y-3 rounded-lg border border-gray-300 p-3 text-sm text-gray-900">
           <ul className="space-y-1">{out.checks.map((c) => { const [tone, word] = CHECK_RESULT[c.result];
-            return <li key={c.check} className="flex flex-wrap items-baseline gap-2"><Badge variant={tone} size="xs">{word}</Badge><span><b>{c.label}:</b> {c.why} <span className="text-gray-600">({c.rule})</span></span></li>; })}</ul>
+            return <li key={c.check} className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-baseline gap-2 [&>:first-child]:justify-self-start"><Badge variant={tone} size="xs">{word}</Badge><span><b>{c.label}:</b> {c.why} <span className="text-gray-600">({c.rule})</span></span></li>; })}</ul>
           {out.validity && <p><b>Valid until</b> {dmy(out.validity.valid_through_date)} midnight ({out.validity.days} day{out.validity.days > 1 ? 's' : ''}){out.validity.verify && '; a CA still has to confirm this rule'}.</p>}
           {out.ready ? (
             <div className="space-y-2 rounded-lg bg-amber-50 p-3">
@@ -112,6 +139,15 @@ function EwayDraft() {
           ) : <p className="font-semibold text-red-800">Fix the failed checks above; no draft until every check passes.</p>}
         </div>)}</div>
     </form>
+    <aside className="xl:sticky xl:top-4" aria-label="The draft">
+      {out?.ready && bill ? <EwaySlip out={out} bill={bill} v={v} /> : (
+        <div className="rounded-2xl border-2 border-dashed border-gray-300 p-6 text-center text-sm text-gray-600">
+          <p className="serif text-lg text-gray-800">The draft prints here</p>
+          <p className="mt-1">once every check passes. Until then there is no number, even a simulated one.</p>
+        </div>
+      )}
+    </aside>
+    </div>
   );
 }
 
