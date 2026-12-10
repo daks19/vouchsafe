@@ -51,7 +51,7 @@ def test_cases_follow_the_spec(spec):
     workflows = Counter(c["workflow"] for c in from_matches(ms, shop.books(), records, shop.period, shop=shop))
     assert workflows == Counter(WORKFLOW[k] for k in spec["problems"] if k != "cancelled")
     assert len(shop.cancellations) == spec["problems"].count("cancelled")
-    assert shop.profile.preferred_language == spec["language"] and shop.today == date(2026, 11, 26)
+    assert shop.profile.preferred_language == spec["language"] and shop.today == date(2026, 11, 19)
 
 
 def test_every_gstin_in_the_practice_is_valid_and_one_party():

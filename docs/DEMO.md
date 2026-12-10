@@ -22,7 +22,7 @@ No case is fixed: the speaker picks from **Today**, so any client can be shown.
    Start it 2 minutes before going on: start-up takes 15–20 s when Gemini is busy, and the page won't load until
    it's up.
 5. Open any client and click **Reset scenario** once (it asks first; it resets the whole practice). Today must show
-   14 decisions across the clients on 26 Nov 2026. On stage, only messages the speaker approves reach the phone.
+   14 decisions across the clients on 19 Nov 2026, the day before October's GSTR-3B is due. On stage, only messages the speaker approves reach the phone.
 6. On the phone: Telegram open on the demo chat, volume up, mic allowed.
 7. Have the sample photo `tests/fixtures/bills/nandi_missing_in_2b.png` on the desktop, ready to pick. In this
    mode the AI reads it live (about 10 s).

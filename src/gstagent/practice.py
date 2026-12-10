@@ -114,7 +114,7 @@ def samples() -> list[dict]:
             if first:
                 used.add(spec["slug"])
                 w = ws.get(f"/api/cases/{first}").json()["waiting"]
-                return {"lang": lang, "client": spec["trade_name"], "to": w["to"], "text": w["text"],
+                return {"lang": lang, "client": spec["trade_name"], "case_id": first, "to": w["to"], "text": w["text"],
                         "reply": demo.REPLIES[lang]}
         return None
 

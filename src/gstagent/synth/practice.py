@@ -20,7 +20,7 @@ from gstagent.language import STATE_LANGUAGE
 from gstagent.synth.generate import _gstr2b_json, _j, _pan, _taxes
 
 PERIOD = "102026"
-TODAY = "2026-11-26"           # the demo date every client shares
+TODAY = "2026-11-19"           # the demo date every client shares
 CANCELLED_FROM = "2026-07-01"
 KINDS = ("portal_only", "not_filed_will_file", "not_filed_silent", "amount_mismatch", "cancelled")
 

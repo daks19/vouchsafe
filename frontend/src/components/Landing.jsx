@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, Check, FileSearch, Mic, ShieldCheck, Volume2 } from 'lucide-react';
-import { getProof, getSamples } from '../api';
+import { getMyClients, getProof, getSamples } from '../api';
 import Proof from './Proof';
 
 // The main buttons open the CA's day across the whole sample practice, not one case.
@@ -18,6 +18,13 @@ const STEPS = [
   ['The right person is asked', 'The shop or the supplier', 'On Telegram, in their own language, by voice. Their reply moves the case on.'],
   ['A person decides', 'The owner and the CA', 'The owner approves every message; the CA decides in IMS with the evidence. Vouchsafe never files or pays.'],
 ];
+
+// Opens the phone's case in this visitor's own copy of the practice (client ids differ per copy); else the CA's day.
+async function follow(e, a) {
+  e.preventDefault();
+  const c = await getMyClients().then((cs) => cs.find((x) => x.name === a.client)).catch(() => null);
+  window.location.hash = c ? `#case/${c.id}/${encodeURIComponent(a.case_id)}` : OPEN_HREF;
+}
 
 // Each language tab: the first question a client of the sample practice served in that language asks its shop.
 function Phone() {
@@ -62,6 +69,8 @@ function Phone() {
         </ol>
       </figure>
       <p className="mt-2 text-center text-xs text-gray-600">Recorded translation, fictional bill</p>
+      {a.case_id && <a href={OPEN_HREF} onClick={(e) => follow(e, a)} className="mt-3 flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-accent-700 bg-white px-4 font-semibold text-accent-700 hover:bg-accent-50">
+        Follow this invoice<ArrowRight className="h-4 w-4" aria-hidden="true" /></a>}
     </div>
   );
 }

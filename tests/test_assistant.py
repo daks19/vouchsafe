@@ -23,6 +23,9 @@ def test_common_questions_are_answered_from_the_figures(client):
     assert ask(client, "How much GST is in question?")["text"] == (
         "₹38,637 of GST is at stake on 6 open cases: ₹27,477 held back on 7 bills and ₹11,160 on 1 invoice on the "
         "portal with no shop bill.")  # the same figures as the Cases page, the Return pack and the owner's card
+    rows = ask(client, "How much GST is in question?")["rows"]["rows"]  # each part, then the total the text states
+    assert rows == [["Held back", "7 bills", "₹27,477"], ["On the portal, no bill", "1 invoice", "₹11,160"],
+                    ["Total at stake", "8 lines", "₹38,637"]]
     a = ask(client, "How much can we claim this month?")
     assert "₹1,61,970.50 on 31 bills" in a["text"] and a["links"] == [{"label": "Return pack", "href": "#return-pack"}]
     a = ask(client, "Which bills are missing in GSTR-2B?")
@@ -99,5 +102,5 @@ def test_answers_carry_their_sources_and_rows(client):
     assert len(need["rows"]["rows"]) == len(need["rows"]["hrefs"]) == 5
     assert all(h.startswith("#case/") for h in need["rows"]["hrefs"])
     total = ask(client, "How much GST is in question?")
-    assert [r[2] for r in total["rows"]["rows"]] == ["₹27,477", "₹11,160"]
+    assert [r[2] for r in total["rows"]["rows"]] == ["₹27,477", "₹11,160", "₹38,637"]
     assert total["sources"][0]["href"] == "#return-pack"

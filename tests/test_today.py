@@ -27,16 +27,16 @@ def test_the_demo_morning_lists_the_live_shop_in_full_and_counts_the_others():
     w3 = next(x for x in t["needs_you"] if x["workflow"] == "W3")
     assert w3["amount"] is None and "cancelled from 01-07-2026" in w3["reason"]
     assert len(t["counted_only"]) == 14 and all(c["sample"] for c in t["counted_only"])
-    rows = portfolio.sample_clients("102026", date(2026, 11, 26))
+    rows = portfolio.sample_clients("102026", date(2026, 11, 19))
     assert t["tiles"]["needs_you"] == 6 + sum(r["waiting"]["you"] for r in rows)
     assert t["tiles"]["waiting_shop"] == sum(r["waiting"]["shop"] for r in rows)
-    assert t["tiles"]["due_this_week"] == 0 and t["replies"] == [] and t["as_of"]
+    assert t["tiles"]["due_this_week"] == 8 and t["replies"] == [] and t["as_of"]
 
 
 def test_deadlines_are_the_next_three_gstr3b_dates_from_the_rule_card():
     d = demo().get("/api/today").json()["deadlines"]
-    # 26 Nov: October's monthly GSTR-3B was due 20 Nov (shown, 6 days ago), then November's, then December's
-    assert [(x["date"], x["days_left"]) for x in d] == [("2026-11-20", -6), ("2026-12-20", 24), ("2027-01-20", 55)]
+    # 19 Nov: October's monthly GSTR-3B is due tomorrow (20 Nov), then November's, then December's
+    assert [(x["date"], x["days_left"]) for x in d] == [("2026-11-20", 1), ("2026-12-20", 31), ("2027-01-20", 62)]
     assert "Kaveri Textiles" in d[1]["clients"] and "Sri Lakshmi Agro Traders" not in d[0]["clients"]
     assert all(x["links"] == {} or set(x["links"]) <= set(x["clients"]) for x in d)
     assert not any("Kaveri Textiles" in x["links"] for x in d)  # a counted-only fictional client has no pack to open

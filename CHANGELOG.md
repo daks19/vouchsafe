@@ -4,6 +4,18 @@ All notable changes to this project. Newest first. Dates are when the work lande
 
 ## [Unreleased]
 
+### Changed
+- **The demo date is 19 Nov 2026, the day before October's GSTR-3B is due** (was 26 Nov, when most clients read
+  "GSTR-3B 6 days ago"). Today now shows the deadline coming up, "GSTR-3B in 1 day", and 8 clients due this week.
+- **Ask: "How much is at stake" ends with a total row** that matches the sentence above it (held back + on the
+  portal with no bill); each row opens the Return pack.
+- **E-way: the trip check names its three checks** (number, invoice age, how long it is valid), shows Pass / Fail /
+  "Until <date>" for each, and *Try a sample trip* fills the form with a fictional trip.
+
+### Added
+- **Landing: *Follow this invoice*** under the phone opens the case the phone shows, in the visitor's own copy of the
+  sample practice.
+
 ### Fixed
 - **Bill inbox: looking at an example no longer adds a bill.** "A bill already reviewed" imported the Chamundi sample
   into an empty inbox (a later Chamundi sample then counted as a duplicate). It now only shows when the client has a

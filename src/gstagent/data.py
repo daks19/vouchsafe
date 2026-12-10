@@ -18,7 +18,7 @@ DEFAULT_DIR = Path(os.environ.get("GSTAGENT_DATA", Path(__file__).resolve().pare
 
 # What the data folder is about. The sample shop's values are the defaults; a folder of real cases (see
 # docs/real-cases.md) sets its own in scenario.json.
-SCENARIO = {"period": "102026", "today": "2026-11-26", "receiver": "Manju (receives goods at the shop)",
+SCENARIO = {"period": "102026", "today": "2026-11-19", "receiver": "Manju (receives goods at the shop)",
             "cancelled": ["29CHCFC7955B1Z0", "2026-07-01"], "workflows": ["W1", "W2", "W3"], "real": False}
 if (DEFAULT_DIR / "scenario.json").exists():
     SCENARIO = {**SCENARIO, **json.loads((DEFAULT_DIR / "scenario.json").read_text())}
