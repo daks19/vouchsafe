@@ -5,6 +5,7 @@ import { getToday } from '../../api';
 import { istDate, istTime } from '../../status';
 import { routeFor, safeDecode, setHashParam, splitHash } from '../../route';
 import { getMe } from '../../api';
+import Headline from '../../components/ui/Headline';
 
 const POLL_MS = 10000;
 
@@ -170,6 +171,17 @@ export default function Today({ demo }) {
       )}
 
       <main className="space-y-4 px-4 py-5 sm:px-6" aria-busy={!data}>
+        {data && (() => {
+          const by = new Set(lists.you.map((x) => x.client)).size;
+          const d = only ? due : next;
+          const when = d && (d.days_left === 0 ? 'today' : d.days_left === 1 ? 'tomorrow' : `in ${d.days_left} days`);
+          const lead = `${lists.you.length ? `${lists.you.length} decision${lists.you.length === 1 ? '' : 's'} wait${lists.you.length === 1 ? 's' : ''} for you${only ? '' : ` across ${by} client${by === 1 ? '' : 's'}`}.` : 'Nothing waits for your decision.'}${
+            d ? ` GSTR-3B is due ${when}${only ? '' : ` for ${d.clients.length} client${d.clients.length === 1 ? '' : 's'}`}.` : ''}`;
+          return (
+            <Headline eyebrow={only ? `${chosen?.client ?? 'This client'} · open cases` : `Your practice · ${data.scope.clients} clients`} lead={lead}
+                      split={[['you', 'On you', 'warning'], ['shop', 'On the shop', 'info'], ['supplier', 'On suppliers', 'neutral']].map(([k, label, tone]) => ({ key: k, label, tone, count: lists[k].length }))} />
+          );
+        })()}
         {/* the client and period sit above the rows they control */}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <label className="flex items-center gap-2 text-sm font-semibold text-gray-800">Client

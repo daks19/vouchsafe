@@ -8,6 +8,8 @@ All notable changes to this project. Newest first. Dates are when the work lande
 - **Each client page answers first.** Reconciliation, Still missing, IMS board, Vendor chase, Return pack, Deadlines,
   Audit trail and Conversations open with one plain sentence, their key figures and a bar of how the rows split, before
   the table. Money figures are the server's (`/api/money`, and a new `totals` on `/api/suppliers`).
+- **Today opens with the morning in one line**: how many decisions wait, across how many clients, when the next
+  GSTR-3B is due, and a bar of where the open cases wait (on you, the shop or suppliers).
 - **Conversations read like the phone**: one thread per case, what was sent on one side and the reply on the other,
   each in its own script (messages now carry their language code). The full table stays one click away.
 - **Bill review checks the printed sums.** The reader now also returns each item row and the amount in words; code
