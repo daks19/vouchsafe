@@ -67,3 +67,10 @@ def page(name: str, rows: list[dict], names: dict[str, str], cases: dict[str, di
             "open_cases": open_, "closed_cases": len(mine) - len(open_),
             "open_stake": str(sum((Decimal(c["stake"]) for c in open_ if c["stake"]), Decimal("0"))),
             "messages": ours}
+
+
+def totals(vs: list[dict]) -> dict:
+    """The Vendor chase headline: credit at risk across suppliers, by the invoice's age, and how many have a problem."""
+    return {"at_risk": str(sum((Decimal(v["at_risk"]) for v in vs), Decimal("0"))),
+            "by_age": {k: str(sum((Decimal(v["by_age"][k]["gst"]) for v in vs), Decimal("0"))) for k, _ in AGES},
+            "suppliers": len(vs), "with_problems": sum(1 for v in vs if v["problems"])}

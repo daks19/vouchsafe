@@ -2,10 +2,12 @@ import React, { useEffect, useState } from 'react';
 import { getReadback } from '../../api';
 import DataTable from '../../components/ui/DataTable';
 import { htmlLang } from '../../status';
-import { Page, amount, caseLink, col, date, orDash, useData } from '../shared';
+import Headline from '../../components/ui/Headline';
+import { Page, amount, caseLink, col, date, isZero, money, monthOf, orDash, useData } from '../shared';
 
 export function ReturnPack() {
   const { data, error, loading, load } = useData('/api/reconcile');
+  const { data: m } = useData('/api/money');
   const [back, setBack] = useState(null);
   const [shown, setShown] = useState(null);  // the kind of line whose bills are listed
   useEffect(() => { getReadback().then(setBack).catch(() => setBack(null)); }, []);
@@ -16,6 +18,13 @@ export function ReturnPack() {
             className="font-semibold text-accent-700 underline">{r.bills} {shown === r.kind ? '(hide)' : '(see them)'}</button>) });
   return (
     <Page title="Return pack" sub="The input-credit figures for GSTR-3B, prepared for the CA. Nothing is filed." error={error} retry={load}>
+      {data && m && (() => { const ready = itc.find((l) => l.kind === 'ready'); return (
+        <Headline eyebrow={`${monthOf(data.period)} · for GSTR-3B, Table 4`}
+                  lead={ready?.bills ? `${money(m.ready.gst)} of GST on ${ready.bills} bill${ready.bills === 1 ? '' : 's'} is ready for your CA to claim.` : 'No bill is ready to claim yet.'}
+                  figures={[{ label: 'Ready to claim', value: money(m.ready.gst), tone: 'success' },
+                    ...(isZero(m.held.gst) ? [] : [{ label: 'Held back', value: money(m.held.gst), tone: 'warning' }]),
+                    ...(isZero(m.later.gst) ? [] : [{ label: 'Comes in a later month', value: money(m.later.gst) }])]} />
+      ); })()}
       <section aria-labelledby="rp-3b" className="space-y-2">
         <h2 id="rp-3b" className="font-bold text-gray-900">For GSTR-3B</h2>
         <DataTable name="return-pack" loading={loading} rows={itc.filter((l) => l.kind === 'ready')} columns={[

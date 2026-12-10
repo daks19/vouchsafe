@@ -2,8 +2,10 @@ import React, { useState } from 'react';
 import DataTable from '../../components/ui/DataTable';
 import { useHash } from '../work/Today';
 import { setHashParam, splitHash } from '../../route';
-import { Chips, Page, TABS, caseLink, col, dmy, money, useData } from '../shared';
+import Headline from '../../components/ui/Headline';
+import { Chips, Page, TABS, caseLink, col, dmy, isZero, money, monthOf, plural, useData } from '../shared';
 
+const SPLIT_TONE = { matched: 'success', partly: 'info', amount_mismatch: 'warning', missing_in_2b: 'danger', missing_in_books: 'danger', duplicate_in_books: 'warning' };
 const TONE = { matched: 'bg-emerald-50 text-emerald-800', partly: 'bg-emerald-50 text-emerald-800', amount_mismatch: 'bg-amber-50 text-amber-900',
   missing_in_2b: 'bg-red-50 text-red-800', missing_in_books: 'bg-red-50 text-red-800', duplicate_in_books: 'bg-amber-50 text-amber-900' };
 
@@ -14,9 +16,9 @@ function Summary({ lines, tab, setTab }) {
   const cells = (d) => (<><td className="whitespace-nowrap px-2 py-1 text-right tabular-nums">{d.count}</td>
     <td className="whitespace-nowrap px-2 py-1 text-right tabular-nums">{money(d.taxable)}</td><td className="whitespace-nowrap px-2 py-1 text-right tabular-nums">{money(d.tax)}</td></>);
   return (
-    <section className="card overflow-x-auto p-0" aria-labelledby="summary">
-      <h2 id="summary" className="px-4 pt-3 font-bold text-gray-900">Summary</h2>
-      <p className="px-4 text-xs text-gray-600">Difference = books minus GSTR-2B. Pick a status to see its invoices.</p>
+    <details className="card group overflow-x-auto p-0">
+      <summary className="flex min-h-11 cursor-pointer items-center gap-2 px-4 font-bold text-gray-900">Totals by result: books, GSTR-2B and the difference</summary>
+      <p className="px-4 text-xs text-gray-600">Difference = books minus GSTR-2B. Pick a result to see its invoices.</p>
       <table className="mt-2 w-full text-sm">
         <thead className="text-xs text-gray-700">
           <tr className="border-b border-gray-200"><th className={`${th} text-left`} rowSpan={2}>Status</th>
@@ -36,7 +38,7 @@ function Summary({ lines, tab, setTab }) {
           ))}
         </tbody>
       </table>
-    </section>
+    </details>
   );
 }
 
@@ -64,6 +66,7 @@ function Compare({ r }) {
 
 export function Reconcile() {
   const { data, error, loading, load } = useData('/api/reconcile');
+  const { data: m } = useData('/api/money');
   useHash();  // Back re-renders; a bar or a tab rewrites ?status= (setHashParam) and bumps tick
   const [, setTick] = useState(0);
   const params = splitHash(window.location.hash).params;
@@ -81,6 +84,15 @@ export function Reconcile() {
     </span>) });
   return (
     <Page title="Reconciliation" sub="The shop's purchase register beside GSTR-2B. Only what differs is highlighted." error={error} retry={load}>
+      {data && m && (
+        <Headline eyebrow={`${monthOf(data.period)} · books beside GSTR-2B`}
+                  lead={problems.length ? `${rows.length - problems.length} of ${plural(rows.length, 'invoice')} match GSTR-2B. ${problems.length} need a look.` : `All ${plural(rows.length, 'invoice')} match GSTR-2B.`}
+                  figures={[{ label: 'Ready to claim', value: money(m.ready.gst), tone: 'success', href: '#return-pack' },
+                    ...(isZero(m.held.gst) ? [] : [{ label: 'Held back', value: money(m.held.gst), tone: 'warning', href: '#return-pack' }]),
+                    ...(isZero(m.portal_only.gst) ? [] : [{ label: 'On the portal, no bill', value: money(m.portal_only.gst), tone: 'danger', href: '#missing' }]),
+                    ...(isZero(m.later.gst) ? [] : [{ label: 'Comes in a later month', value: money(m.later.gst) }])]}
+                  split={TABS.filter(([k]) => k !== 'all').map(([k, label]) => ({ key: k, label, tone: SPLIT_TONE[k], count: rows.filter((r) => r.status === k).length }))} />
+      )}
       {data?.summary && <Summary lines={data.summary} tab={tab} setTab={setTab} />}
       <Chips value={tab} onPick={setTab} options={[['attention', 'Needs attention', problems.length], ...TABS.map(([k, label]) => [k, label,
         k === 'all' ? rows.length : rows.filter((r) => r.status === k).length, k === 'partly' ? 'Matched, but the invoice number or date is written differently' : undefined])]} />

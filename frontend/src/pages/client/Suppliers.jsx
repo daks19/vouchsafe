@@ -5,7 +5,8 @@ import { useHash } from '../work/Today';
 import { safeDecode, splitHash } from '../../route';
 import StatTile from '../../components/ui/StatTile';
 import { STATUS, WORKFLOW } from '../../status';
-import { Chips, Page, TABS, amount, btn, caseLink, col, date, money, useData, when } from '../shared';
+import Headline from '../../components/ui/Headline';
+import { Chips, Page, TABS, amount, btn, caseLink, col, date, isZero, money, plural, useData, when } from '../shared';
 
 export function Suppliers() {
   const hash = useHash();
@@ -29,6 +30,12 @@ function VendorChase() {
   const flagged = rows.filter((r) => Number(r.problems));
   return (
     <Page title="Vendor chase list" sub="Credit at risk per supplier and every message sent. A late filing is not a sign of fraud." error={error} retry={load}>
+      {data?.totals && (() => { const t = data.totals; return (
+        <Headline eyebrow="Credit at risk, by how old the bill is"
+                  lead={t.with_problems ? `${t.with_problems} of ${plural(t.suppliers, 'supplier')} ${t.with_problems === 1 ? 'has' : 'have'} a bill that does not match GSTR-2B.` : `All ${plural(t.suppliers, 'supplier')} match GSTR-2B this month.`}
+                  figures={[{ label: 'Credit at risk', value: money(t.at_risk), tone: isZero(t.at_risk) ? undefined : 'warning' },
+                    ...AGES.map(([k, label]) => ({ label, value: isZero(t.by_age[k]) ? '–' : money(t.by_age[k]), tone: k === '61+' && !isZero(t.by_age[k]) ? 'danger' : undefined }))]} />
+      ); })()}
       {flagged.length > 0 && <Chips value={all ? 'all' : 'problem'} onPick={(k) => setAll(k === 'all')} options={[['problem', 'With a problem', flagged.length], ['all', 'All suppliers', rows.length]]} />}
       <DataTable name="suppliers" loading={loading} rows={all ? rows : flagged} empty="No supplier has a problem bill this month." emptyAction={{ label: 'See Reconciliation', href: '#reconcile' }} onOpen={(r) => { window.location.hash = supplierHref(r.supplier); }} openLabel="Open" columns={[
         col('supplier', 'Supplier', undefined, { render: (r) => <a className="font-semibold text-accent-700 underline" href={supplierHref(r.supplier)}>{r.supplier}</a> }),

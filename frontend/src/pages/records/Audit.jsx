@@ -4,7 +4,8 @@ import DataTable from '../../components/ui/DataTable';
 import { historyLine } from '../../components/case/caseWords';
 import { useHash } from '../work/Today';
 import { splitHash } from '../../route';
-import { Page, btn, col, useData, when } from '../shared';
+import Headline from '../../components/ui/Headline';
+import { Page, btn, col, plural, useData, when } from '../shared';
 
 const WHO_DID = { owner: 'Owner', CA: 'CA', ca: 'CA', ims: 'CA', shop: 'Shop', bill: 'Shop', supplier: 'Supplier' };
 // a question sent and a hand-over are Vouchsafe's own steps, whoever they are addressed to
@@ -35,6 +36,12 @@ export function Audit() {
             <button type="button" className={btn} disabled={!data} onClick={download}>Download</button>
             <label className={`${btn} inline-flex cursor-pointer items-center focus-within:outline-2`}>Verify a copy<input type="file" accept="application/json" className="sr-only" onChange={(e) => e.target.files[0] && check(e.target.files[0])} /></label>
           </>}>
+      {data && data.events.length > 0 && (
+        <Headline eyebrow="Audit trail · this client, this month"
+                  lead={`${plural(data.events.length, 'event')}, each chained to the one before. Who did what:`}
+                  split={[['Vouchsafe', 'info'], ['Owner', 'success'], ['CA', 'neutral'], ['Shop', 'warning'], ['Supplier', 'danger']].map(([w, tone]) => (
+                    { key: w, tone, label: w, count: data.events.filter((e) => whoOf(e) === w).length }))} />
+      )}
       <p role="status" className="text-sm font-semibold text-gray-900">{said}</p>
       {data && <p className="text-xs text-gray-600">Fingerprint: <span className="break-all font-mono">{data.fingerprint}</span></p>}
       {asked && <p className="flex flex-wrap gap-x-4 text-base text-gray-900"><b>Invoice {invoiceOf({ case_id: asked, summary: '' }) || '(supplier case)'}</b>

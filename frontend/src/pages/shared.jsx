@@ -8,6 +8,10 @@ import { istDate, istTime } from '../status';
 const inr = (digits) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: digits, maximumFractionDigits: 2 });
 const INR0 = inr(0), INR2 = inr(2);
 export const money = (v) => (v == null ? '' : (/\.\d*[1-9]/.test(String(v)) ? INR2 : INR0).format(v));  // ₹41,439.50, ₹8,100
+// "102026" -> "October 2026"
+export const monthOf = (p) => (p?.length === 6 ? new Date(Number(p.slice(2)), Number(p.slice(0, 2)) - 1, 1).toLocaleString('en-IN', { month: 'long', year: 'numeric' }) : '');
+export const isZero = (v) => v == null || /^-?0(\.0+)?$/.test(String(v));
+export const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 export const dmy = (iso) => iso?.split('-').reverse().join('-') ?? '';
 export const when = (iso) => `${istDate(iso)} ${istTime(iso).slice(0, 5)}`;
 export const btn = 'min-h-8 rounded-lg border border-gray-400 bg-white px-3 text-sm font-semibold text-gray-800 hover:bg-gray-50 disabled:opacity-50';

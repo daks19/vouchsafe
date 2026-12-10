@@ -5,6 +5,11 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Added
+- **Each client page answers first.** Reconciliation, Still missing, IMS board, Vendor chase, Return pack, Deadlines,
+  Audit trail and Conversations open with one plain sentence, their key figures and a bar of how the rows split, before
+  the table. Money figures are the server's (`/api/money`, and a new `totals` on `/api/suppliers`).
+- **Conversations read like the phone**: one thread per case, what was sent on one side and the reply on the other,
+  each in its own script (messages now carry their language code). The full table stays one click away.
 - **Bill review checks the printed sums.** The reader now also returns each item row and the amount in words; code
   checks that quantity × price gives each row, that the rows add up to the taxable value, and that the words match the
   total (English words only; anything unreadable says "Can't tell"). Run on the 40 synthetic photos: 679 of 680
@@ -58,6 +63,7 @@ All notable changes to this project. Newest first. Dates are when the work lande
 - `itc.rule_37a@2`: same dates; cites the notification that inserted the rule (26/2022-CT).
 
 ### Changed
+- **Reconciliation's totals table is folded** under the new summary; open it for books, GSTR-2B and the difference.
 - **Frontend files follow the menu.** Pages sit in `pages/work`, `pages/client`, `pages/tools` and `pages/records`,
   one file per page, with shared helpers in `pages/shared.jsx` (the 1,000-line `pages/data.jsx` is gone). Components sit
   in `components/shell`, `case`, `landing`, `clients`, `bills`, `demo` and `ui`. No change on screen.

@@ -19,8 +19,8 @@ def messages(views: dict[str, dict], people: dict[str, tuple[str, str]]) -> list
                 if m.get("grouped"):
                     continue  # one message for several bills: listed once, under the bill it went out with
                 out.append({"at": e["at"], "case_id": cid, "person": m["to"], "text": m["text"], "direction": "sent",
-                            "language": language.LANGUAGES.get(m["lang"], m["lang"])})
+                            "lang": m["lang"], "language": language.LANGUAGES.get(m["lang"], m["lang"])})
             elif e["kind"] in ("shop.replied", "supplier.replied"):  # a supplier's reply is a note on its case
                 out.append({"at": e["at"], "case_id": cid, "person": who, "text": e["summary"], "direction": "reply",
-                            "language": language.LANGUAGES.get(lang, lang)})
+                            "lang": lang, "language": language.LANGUAGES.get(lang, lang)})
     return sorted(out, key=lambda m: m["at"], reverse=True)

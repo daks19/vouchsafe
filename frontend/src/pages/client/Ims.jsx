@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { caseHref, post } from '../../api';
 import DataTable from '../../components/ui/DataTable';
 import SidePanel from '../../components/ui/SidePanel';
-import { Chips, Page, amount, btn, col, date, money, useData } from '../shared';
+import Headline from '../../components/ui/Headline';
+import { Chips, Page, amount, btn, col, date, money, plural, useData } from '../shared';
 
 const IMS = { NO_ACTION: 'No action', ACCEPTED: 'Accept', REJECTED: 'Reject', PENDING: 'Pending' };
 
@@ -21,6 +22,14 @@ export function Ims() {
   return (
     <Page title="IMS board" sub="Choose per invoice, then push. Pushing is SIMULATED: nothing reaches the real GST portal." error={!open && error} retry={load}
           actions={<button type="button" disabled={!ready} className="min-h-10 rounded-lg bg-accent-600 px-4 text-sm font-semibold text-white disabled:opacity-50" onClick={() => send('/api/ims/push')}>Push {ready} (simulated)</button>}>
+      {data && rows.length > 0 && (
+        <Headline eyebrow="Invoice Management System · simulated portal"
+                  lead={flagged.length ? `${plural(flagged.length, 'invoice')} of ${rows.length} in IMS need${flagged.length === 1 ? 's' : ''} your choice or a push.` : `Nothing to choose: all ${plural(rows.length, 'invoice')} in IMS are as the books say.`}
+                  figures={[{ label: 'Needs a look', value: flagged.length, tone: flagged.length ? 'warning' : undefined },
+                    { label: 'Waiting to push', value: ready, tone: ready ? 'warning' : undefined }]}
+                  split={[['NO_ACTION', 'neutral'], ['ACCEPTED', 'success'], ['PENDING', 'warning'], ['REJECTED', 'danger']].map(([k, tone]) => (
+                    { key: k, tone, label: `${IMS[k] === 'Accept' ? 'Accepted' : IMS[k] === 'Reject' ? 'Rejected' : IMS[k]} on the portal`, count: rows.filter((r) => r.action === k).length }))} />
+      )}
       {flagged.length > 0 && <Chips value={all ? 'all' : 'look'} onPick={(k) => setAll(k === 'all')} options={[['look', 'Needs a look', flagged.length, 'Has an open case, a choice waiting to be pushed, or credit to reduce'], ['all', 'All', rows.length]]} />}
       <DataTable name="ims" loading={loading} rows={everything ? rows : flagged} empty="No invoices in IMS for this period." openLabel="Decide" onOpen={(r) => { setOpen(r); setReason(r.reason ?? ''); setError(null); }} columns={[
         col('trdnm', 'Supplier'), col('inum', 'Invoice'), col('doc_type', 'Type'), date('date', 'Date'), amount('tax', 'GST'),

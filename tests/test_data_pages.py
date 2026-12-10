@@ -53,6 +53,7 @@ def test_audit_chain_notices_an_edit_and_conversations_record_sends():
         c.post(f"/api/cases/{cid}/approve", json={"approve": True, "sha256": w["sha256"]})
         m = c.get("/api/conversations").json()["messages"][0]
         assert (m["person"], m["text"], m["direction"]) == (w["to"], w["text"], "sent")  # the message, to whom it went
+        assert m["lang"].endswith("-IN") and m["language"]  # the code sets the text's script; the name is for people
 
 
 def test_conversations_show_a_suppliers_reply():
@@ -235,3 +236,13 @@ def test_each_reconciled_invoice_carries_its_signed_difference():
         want = Decimal((r["books"] or {}).get("tax", "0")) - Decimal((r["gstr2b"] or {}).get("tax", "0"))
         assert Decimal(r["diff"]["tax"]) == want, r["supplier"]
     assert [r["diff"]["tax"] for r in rows if r["status"] == "amount_mismatch"] == ["1620.00"]
+
+
+def test_vendor_chase_totals_add_up_from_the_suppliers():
+    with TestClient(dashboard.make_app()) as c:
+        got = c.get("/api/suppliers").json()
+        vs, t = got["suppliers"], got["totals"]
+        assert Decimal(t["at_risk"]) == sum(Decimal(v["at_risk"]) for v in vs) > 0
+        assert {k: Decimal(g) for k, g in t["by_age"].items()} == {
+            k: sum(Decimal(v["by_age"][k]["gst"]) for v in vs) for k in ("0-30", "31-60", "61+")}
+        assert t["with_problems"] == sum(1 for v in vs if v["problems"]) and t["suppliers"] == len(vs)
