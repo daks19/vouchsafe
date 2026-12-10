@@ -7,6 +7,7 @@ Explanations are plain language and only contain numbers computed here.
 from __future__ import annotations
 
 import math
+import re
 from datetime import date, datetime, time, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from functools import lru_cache
@@ -416,6 +417,29 @@ def ewb_doc_age(card: RuleCard, i: dict) -> tuple[dict, str]:
     return ({"allowed": ok, "age_days": age},
             f"Document is {age} days old; " + ("e-way bill can be generated." if ok
              else f"e-way bills cannot be generated for documents older than {limit} days."))
+
+
+@rule("ewb.threshold")
+def ewb_threshold(card: RuleCard, i: dict) -> tuple[dict, str]:
+    value, limit = D(i["value"]), D(card.params["limit"])
+    if value <= limit:
+        return {"needed": "no"}, f"Value {rupees(value)} is not over {rupees(limit)}: no e-way bill needed."
+    if i["inter_state"]:
+        return {"needed": "yes"}, (f"Value {rupees(value)} is over {rupees(limit)} and the goods cross a state border: "
+                                   "the supplier needed an e-way bill. Ask for its number.")
+    return {"needed": "check_state"}, (f"Value {rupees(value)} is over {rupees(limit)}, within one state: an e-way bill "
+                                       "was needed unless this state set a higher limit. Check the state's limit.")
+
+
+@rule("gst.hsn_digits")
+def gst_hsn_digits(card: RuleCard, i: dict) -> tuple[dict, str]:
+    codes = [c for c in re.split(r"[,\s/]+", str(i["hsn"])) if c]
+    short = [c for c in codes if not (c.isdigit() and len(c) >= card.params["min_digits"])]
+    if short:
+        return {"ok": False}, (f"HSN {', '.join(short)} is shorter than {card.params['min_digits']} digits; a B2B invoice "
+                               f"needs at least {card.params['min_digits']}.")
+    return {"ok": True}, (f"HSN {', '.join(codes)} has at least {card.params['min_digits']} digits (a supplier with "
+                          f"turnover over {rupees(D(card.params['large_turnover']))} needs {card.params['large_min_digits']}).")
 
 
 def _char_diff(a: str, b: str) -> int:

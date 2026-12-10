@@ -36,11 +36,11 @@ and a better first look. Every phase ends in a merged PR, a browser click-throug
 
 | Phase | What | Done when | Size | Owner | Status |
 |---|---|---|---|---|---|
-| **G1** | **Trace this bill**: one page per invoice with photo → books row → GSTR-2B → question → reply (who, language, time) → CA decision → return pack line → audit event, each linked | Opening a W1, W2 and W3 case's trace shows every step that happened, in order, with its source; a missing step says "not yet" | Small–medium | | Not started |
-| | **More bill checks**: quantity × rate, line totals against the bill total, amount in words, HSN against GST rate, duplicate bill, e-way bill needed (over ₹50,000) | Each check shows pass / fail / can't tell on the bill review; tested on the 40-photo synthetic set | Small | | Not started |
-| | **Credit held by age**: on Vendor chase, each supplier's held input credit in 0–30 / 31–60 / 61+ days; a bucket opens its bills | Buckets add up to the supplier's held total; clicking one lists exactly those bills | Small | | Not started |
-| | **Installable app**: manifest, icon, service worker | "Install" works on Android Chrome and desktop Chrome/Brave; opens the demo full-screen | Small | | Not started |
-| | **Rest of the click-through findings**: Ask's at-stake table adds the portal-only line and a total (#3); E-way names its three checks, a result for each, "Try a sample trip" (#9); landing "Follow this invoice" under the phone (#10); samples tied to their own shop and a failed read keeps the filename and the failed check (#2); case history says which event caused each result (#8) | Each item reproduced first, fixed, and checked in the browser | Small each | Dakshan | #3, #9, #10 done (10 Dec); #2, #8 left |
+| **G1** | **Trace this bill**: one page per invoice with photo → books row → GSTR-2B → question → reply (who, language, time) → CA decision → return pack line → audit event, each linked | Opening a W1, W2 and W3 case's trace shows every step that happened, in order, with its source; a missing step says "not yet" | Small–medium | Dakshan | Done 10 Dec (`dakshan/g1-trace`) |
+| | **More bill checks**: quantity × rate, line totals against the bill total, amount in words, HSN against GST rate, duplicate bill, e-way bill needed (over ₹50,000) | Each check shows pass / fail / can't tell on the bill review; tested on the 40-photo synthetic set | Small | Dakshan | Partly done 10 Dec: duplicate, HSN digits, e-way needed, usual rate, plus the existing checks as a checklist. **Left:** quantity × rate, line totals and amount in words need the reader to extract line items and the amount in words (a prompt change, then a fresh live run on the 40 photos); HSN against the GST rate needs a checked HSN→rate table |
+| | **Credit held by age**: on Vendor chase, each supplier's held input credit in 0–30 / 31–60 / 61+ days; a bucket opens its bills | Buckets add up to the supplier's held total; clicking one lists exactly those bills | Small | Dakshan | Done 10 Dec (`dakshan/g1-trace`) |
+| | **Installable app**: manifest, icon, service worker | "Install" works on Android Chrome and desktop Chrome/Brave; opens the demo full-screen | Small | Dakshan | Done 10 Dec: no installability errors in headless Chromium; not yet tried on a phone |
+| | **Rest of the click-through findings**: Ask's at-stake table adds the portal-only line and a total (#3); E-way names its three checks, a result for each, "Try a sample trip" (#9); landing "Follow this invoice" under the phone (#10); samples tied to their own shop and a failed read keeps the filename and the failed check (#2); case history says which event caused each result (#8) | Each item reproduced first, fixed, and checked in the browser | Small each | Dakshan | Done 10 Dec (#3, #9, #10 in `dakshan/before-recording`; #2, #8 in `dakshan/g1-trace`) |
 | **G2** | **GSTR-3B draft**: the form's numbered tables, Table 4 (ITC) from the return pack figures, each figure opening its bills, a downloadable summary; parts we don't have data for are labelled, not guessed | Table 4 totals equal the return pack; every other table says what data it needs; nothing is "filed" | Medium | | Not started |
 | | **GSTR-1**: only once a sales register exists (none in the sample data); until then the page says so | — | Later | | Not started |
 | | **Draft e-way bill from a bill**: prefilled from the bill, vehicle / PIN / HSN / distance checked with the `ewb.*` rule cards, validity worked out, a SIMULATED number and portal-format JSON | A bill over ₹50,000 gives a draft that passes the checks; a wrong vehicle number or PIN is caught; the number is marked SIMULATED. This covers the problem statement's "held consignments" | Medium | | Not started |
@@ -155,6 +155,18 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
+
+### 2026-12-10 (G1) · Dakshan
+
+- Branch `dakshan/g1-trace` (on top of `dakshan/before-recording`): Trace a bill; credit at risk by age on Vendor chase;
+  the bill review's checklist with two new cards (`gst.hsn_digits`, `ewb.threshold`); installable app; click-through
+  #2 (samples only in their own client, failed photo keeps its file name and failed check) and #8 (who caused each
+  history line).
+- **Not done in G1:** quantity × rate, line totals and amount in words (the reader must extract line items and the
+  amount in words: a prompt change and a fresh live run on the 40 photos, best done with someone watching the
+  accuracy figures); HSN against the GST rate (needs a checked HSN→rate table).
+- **Not checked:** install on a real Android phone; the service worker on Render (HTTPS).
+- **Noticed, not fixed:** case history times are the server's clock (10 Dec), not the demo date (19 Nov).
 
 ### 2026-12-10 (before recording) · Dakshan
 

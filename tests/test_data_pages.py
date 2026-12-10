@@ -104,6 +104,15 @@ def test_bill_inbox_lists_each_photo_with_its_outcome():
         assert c.get("/api/bills/samples/..%2Fpyproject").status_code == 404
 
 
+def test_a_failed_photo_keeps_its_file_name_and_the_check_that_failed():
+    with TestClient(dashboard.make_app()) as c:
+        photo = c.get("/api/bills/samples/kaveri_wrong_split").content
+        c.post("/api/bills", content=photo, headers={"content-type": "image/png", "x-filename": "IMG%2020261019.png"})
+        row = c.get("/api/bills").json()["bills"][0]
+        assert row["filename"] == "IMG 20261019.png" and row["bill_id"] is None
+        assert row["outcome"].startswith("Needs a clearer photo: Supplier and place of supply are both in state 29")
+
+
 def test_a_bill_opens_for_review_with_its_photo_fields_gstin_and_match():
     with TestClient(dashboard.make_app()) as c:
         for s in c.get("/api/bills").json()["samples"]:
@@ -194,7 +203,7 @@ def test_supplier_page_lists_problem_bills_side_by_side_and_the_latest_contact()
     with TestClient(dashboard.make_app()) as c:
         got = c.get(f"/api/suppliers/{quote('Tumkur Steel Works')}").json()
         assert got["problems"] == [{"invoice_no": "TSW/1489", "status": "amount_mismatch", "case_id": "W2:B032",
-                                    "book_gst": "9720.00", "gstr2b_gst": "8100.00", "held": "1620.00"}]
+                                    "book_gst": "9720.00", "gstr2b_gst": "8100.00", "held": "1620.00", "age_days": 24, "age": "0-30"}]
         assert got["latest"] is None  # nothing sent yet
         ok = c.get(f"/api/suppliers/{quote('Sri Ganesh Traders')}").json()
         assert ok["problems"] == [] and ok["latest"] is None
@@ -203,3 +212,18 @@ def test_supplier_page_lists_problem_bills_side_by_side_and_the_latest_contact()
 def test_deadline_rows_name_their_rule_card_and_client():
     got = TestClient(dashboard.make_app()).get("/api/deadlines").json()
     assert got["client"] and all(r["rule"] == "gst.filing_calendar@1" for r in got["rows"])
+
+
+def test_credit_at_risk_by_age_adds_up_and_each_bucket_lists_its_bills():
+    with TestClient(dashboard.make_app()) as c:
+        for v in c.get("/api/suppliers").json()["suppliers"]:
+            ages = v["by_age"]
+            assert list(ages) == ["0-30", "31-60", "61+"]
+            assert sum(Decimal(b["gst"]) for b in ages.values()) == Decimal(v["at_risk"]), v["supplier"]
+            page = c.get(f"/api/suppliers/{v['supplier']}").json()
+            for k, b in ages.items():  # the bucket opens exactly the problem bills of that age
+                assert sorted(b["bills"]) == sorted(p["invoice_no"] for p in page["problems"]
+                                                    if p["age"] == k and Decimal(p["held"])), (v["supplier"], k)
+        # 19 Nov: a bill dated 27 Oct is 23 days old
+        ul = c.get("/api/suppliers/Udupi Logistics").json()["problems"][0]
+        assert (ul["invoice_no"], ul["age_days"], ul["age"]) == ("UL/131", 23, "0-30")

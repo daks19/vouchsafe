@@ -10,6 +10,7 @@ export const ALIASES = {
   tds: ['TDS', 'contractor', 'transporter', 'job work', '194C', '393'],
   suppliers: ['vendor', 'supplier', 'chase'],
   audit: ['log', 'history', 'fingerprint', 'evidence'],
+  trace: ['trace', 'follow', 'invoice', 'bill history', 'journey'],
   conversations: ['messages', 'replies', 'chat'],
   owner: ['owner', 'phone', 'language'],
   bills: ['photo', 'upload', 'bill'],

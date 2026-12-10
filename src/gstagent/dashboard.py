@@ -24,6 +24,7 @@ import threading
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Callable
+from urllib.parse import unquote
 
 import uvicorn
 from fastapi import FastAPI, HTTPException, Request, Response
@@ -34,6 +35,7 @@ from pydantic import BaseModel, Field
 from gstagent import audit_api, conversations_api, deadlines_api, reconcile_api, rules_api, suppliers_api
 from gstagent import assistant, ca_queue, credit, data, extract, gstin, guard, impact, language, llm, meter, owner, portfolio, readback
 from gstagent import today as today_page
+from gstagent import trace
 from gstagent.agent import cases as agent_cases, demo, reply
 from gstagent.rules.logic import rupees
 from gstagent.agent.graph import RULES, Agent, _dd, _event, ca_problem, filed_diffs, guard_demo
@@ -72,6 +74,13 @@ REAL_OR_NOT = [
     ("Messages to suppliers", "Simulated on stage", "In the product they go to each supplier's linked chat."),
     ("Filing and payments", "Never", "Vouchsafe prepares; a person approves and files. It never moves money."),
 ]
+
+
+@functools.cache
+def sample_buyer(photo: Path) -> str | None:
+    """The buyer GSTIN on a sample bill (from its recorded reply), so each client offers only its own samples."""
+    f = photo.with_suffix(".reply.json")
+    return json.loads(f.read_text()).get("buyer_gstin", {}).get("value") if f.is_file() else None
 
 
 def replay_sample(image: bytes, media_type: str) -> str:
@@ -593,6 +602,26 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         return {"case_id": cid, "outcome": v["outcome"], "events": chained, "fingerprint": prev,
                 "how": "sha256(previous hash + the event as sorted JSON), starting from 64 zeros"}
 
+    @app.get("/api/cases/{cid:path}/trace")
+    def trace_case(cid: str):
+        """Trace this bill: the case from the bill to the audit trail, each step with its source (no AI)."""
+        with lock:
+            known(cid)
+            books, records, matches, _ = snapshot()
+            v, c = view(cid), s["cases"][cid]
+            facts = v["facts"] or c["facts"]
+            itc = reconcile_api.itc_table(money())
+            mine = {x["invoice_no"] for row in itc for x in row["list"] if x["case_id"] == cid}
+            ids = {cid.split(":", 1)[1]} if c["workflow"] == "W2" else set()
+            bills = [b for b in books if b.id in ids or (c["workflow"] == "W3" and b.invoice_no in mine)]
+            keys = {m.portal_key for m in matches if m.book_id in {b.id for b in bills} and m.portal_key}
+            if c["workflow"] == "W1":
+                keys = {cid.split(":", 1)[1]}  # a W1 case is named after its GSTR-2B record
+            filed = [r for r in records if key(r) in keys]
+            return {"case_id": cid, "workflow": c["workflow"], "facts": facts, "status": status(cid, v),
+                    "steps": trace.steps(cid, c["workflow"], facts, v["timeline"] + s["notes"].get(cid, []), bills,
+                                         filed, set(s["reads"]), itc)}
+
     @app.get("/api/cases/{cid:path}")
     def one(cid: str):
         with lock:
@@ -618,6 +647,8 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         image = await request.body()
         if not image or len(image) > MAX_PHOTO:
             raise HTTPException(413, "The photo is empty or over 10 MB.")
+        # the photo's own file name, so a failed read can be found and sent again (display only; never a path)
+        filename = unquote(request.headers.get("x-filename", "")).replace("/", "_").replace("\\", "_")[:120] or None
         with lock:
             run_now, seen = s["run"], list(s["seen"])
         try:  # the vision call takes seconds: outside the lock, so the page keeps refreshing
@@ -632,7 +663,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
             at = date.today().isoformat() if mode == "real" else shop.today.isoformat()
             pid = f"IMG{len(s['seen']) + 1:03d}" if result.bill else f"U{len(s['unread']) + 1:03d}"
             s["reads"][pid] = {"at": at, "media_type": media_type, "read": result.read.model_dump(),
-                               "einvoice": result.einvoice}
+                               "einvoice": result.einvoice, "filename": filename}
             if saved:
                 photos_d.mkdir(exist_ok=True)
                 (photos_d / pid).write_bytes(image)
@@ -641,8 +672,8 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
                 while len(s["photos"]) > DEMO_PHOTOS:
                     s["photos"].pop(next(iter(s["photos"])))
             if not result.bill:
-                s["unread"].append({"at": at, "id": pid,
-                                    "issue": result.queue[0].issue if result.queue else "Some fields were unclear"})
+                s["unread"].append({"at": at, "id": pid, "filename": filename,  # the failed check, in its own words
+                                    "issue": result.queue[0].reason if result.queue else "Some fields were unclear"})
             if result.bill:
                 result.bill.id = pid  # another photo may have landed meanwhile
                 for m in result.matches:
@@ -663,6 +694,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
                     s["notes"].setdefault(matched, []).append(_event(
                         "bill.received", f"Bill photo {result.bill.id} received and matched to this invoice"))
             s["reads"][pid]["rows"] = [q.model_dump(mode="json") for q in result.queue]
+            s["reads"][pid]["checklist"] = result.checks
             save()
             if result.bill and saved:
                 known_f.write_text(json.dumps(s["cases"]))
@@ -879,7 +911,8 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
                            for k in extract.FIELDS if r["read"].get(k) is not None],  # older reads lack newer fields
                 "gstin": g and {"gstin": g.gstin, "valid": g.valid, "repaired": g.repaired, "reason": g.reason,
                                 "state_code": g.state_code},
-                "checks": r.get("rows", []), "einvoice": r.get("einvoice"), "outcome": outcome, "case_id": case,
+                "checks": r.get("rows", []), "checklist": r.get("checklist", []), "einvoice": r.get("einvoice"),
+                "outcome": outcome, "case_id": case,
                 "match": m and {"status": m.status.value, "reason": m.reason, "itc_at_risk": str(m.itc_at_risk)},
                 "gstr2b": portal and {"supplier": portal.trdnm, "invoice_no": portal.inum, "date": portal.dt.isoformat(),
                                       "taxable": str(portal.txval), "tax": str(portal.igst + portal.cgst + portal.sgst)}}
@@ -908,13 +941,17 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
                 outcome, case = bill_outcome(b.id, by_bill.get(b.id), skipped)
                 out.append({"bill_id": b.id, "supplier": b.supplier_name, "invoice_no": b.invoice_no,
                             "date": b.invoice_date.isoformat(), "tax": str(b.tax), "outcome": outcome, "case_id": case,
-                            "photo_id": b.id if b.id in s["reads"] else None})
+                            "photo_id": b.id if b.id in s["reads"] else None,
+                            "filename": s["reads"].get(b.id, {}).get("filename")})
             out[:0] = [{"bill_id": None, "supplier": None, "invoice_no": None, "date": u["at"], "tax": None,
-                        "outcome": f"Needs a clearer photo: {u['issue']}", "case_id": None, "photo_id": u.get("id")}
+                        "outcome": f"Needs a clearer photo: {u['issue']}", "case_id": None, "photo_id": u.get("id"),
+                        "filename": u.get("filename")}
                        for u in reversed(s["unread"])]
+        # only the samples made out to this client: another shop's bill would only fail "made out to this shop"
         samples = [{"name": p.stem, "label": p.stem.split("_", 1)[0].title() + ": " +
                     p.stem.split("_", 1)[1].replace("_", " ").replace("2b", "GSTR-2B")}
-                   for p in sorted(SAMPLE_BILLS.glob("*.png"))] if mode == "demo" else []
+                   for p in sorted(SAMPLE_BILLS.glob("*.png"))
+                   if sample_buyer(p) == shop.profile.gstin] if mode == "demo" else []
         return {"bills": out, "samples": samples}
 
     @app.get("/api/bills/samples/{name}")
@@ -1002,7 +1039,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         with lock:
             rows = recon_rows()
             names = {cid: c["facts"].get("supplier", "") for cid, c in s["cases"].items()}
-            return {"suppliers": suppliers_api.vendors(rows, names, s["cases"], {c: view(c) for c in s["cases"]})}
+            return {"suppliers": suppliers_api.vendors(rows, names, s["cases"], {c: view(c) for c in s["cases"]}, today_here())}
 
     def due_rows() -> list[dict]:
         p = shop.profile
@@ -1074,7 +1111,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
                 st = status(cid, v)
                 cases[cid] = {"workflow": c["workflow"], "status": st,
                               "stake": stake(c["workflow"], v["facts"] or c["facts"])}
-            got = suppliers_api.page(name, recon_rows(), names, cases, all_messages())
+            got = suppliers_api.page(name, recon_rows(), names, cases, all_messages(), today_here())
         if got is None:
             raise HTTPException(404, "No bills or cases for that supplier.")
         return got

@@ -315,3 +315,12 @@ def test_the_first_visitor_gets_a_copy_already_built(tmp_path, monkeypatch):
         second.post("/api/demo/start")  # no spare left: a copy of their own, built as before
         second.get("/api/today")
         assert set(ids(second).values()).isdisjoint(ids(first).values()) and len(ids(second)) == 15 and built
+
+
+def test_only_the_shop_on_the_sample_bills_offers_them(tmp_path):
+    """The sample bills are made out to Sri Lakshmi Agro Traders; in another client they would only fail the buyer check."""
+    c = visitor(practice_app(tmp_path))
+    mine = ids(c)
+    lakshmi = next(v for k, v in mine.items() if k.startswith("Sri Lakshmi"))
+    assert len(c.get(f"/api/w/{lakshmi}/bills").json()["samples"]) == 3
+    assert c.get(f"/api/w/{mine['Kaveri Textiles']}/bills").json()["samples"] == []

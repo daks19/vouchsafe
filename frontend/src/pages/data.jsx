@@ -1,7 +1,7 @@
 // The data pages: each is a list or a rule form over what the server computes.
 import React, { useCallback, useEffect, useState } from 'react';
 import { call, caseHref, clientOnScreen, getMode, getPortfolio, getReadback, post, route, uploadBill } from '../api';
-import { Scale, Store, Truck } from 'lucide-react';
+import { Check, Clock, Minus, Scale, Store, Truck } from 'lucide-react';
 import BillUpload from '../components/BillUpload';
 import People from '../components/People';
 import DataTable from '../components/table/DataTable';
@@ -222,11 +222,18 @@ export function Ims() {
 
 export function Suppliers() {
   const hash = useHash();
-  const open = hash.match(/^#supplier\/(.+)$/)?.[1];
-  return open ? <Supplier key={open} name={safeDecode(open) ?? open} /> : <VendorChase />;
+  const { path, params } = splitHash(hash);
+  const open = path.match(/^supplier\/(.+)$/)?.[1];
+  return open ? <Supplier key={hash} name={safeDecode(open) ?? open} age={params.get('age')} /> : <VendorChase />;
 }
 
-const supplierHref = (name) => `#supplier/${encodeURIComponent(name)}`;
+const supplierHref = (name, age) => `#supplier/${encodeURIComponent(name)}${age ? `?age=${age}` : ''}`;
+const AGES = [['0-30', '0–30 days'], ['31-60', '31–60 days'], ['61+', '61+ days']];
+// One age bucket of a supplier's credit at risk; a bucket with bills opens them on the supplier's page.
+const ageCol = ([k, label]) => col(`age-${k}`, label, (r) => Number(r.by_age[k].gst), { right: true, render: (r) => {
+  const b = r.by_age[k];
+  return b.bills.length ? <a className="font-semibold tabular-nums text-accent-700 underline" href={supplierHref(r.supplier, k)}
+    aria-label={`${money(b.gst)} on ${b.bills.length} bill${b.bills.length === 1 ? '' : 's'} ${label} old`}>{money(b.gst)}</a> : <span className="text-gray-500">–</span>; } });
 
 function VendorChase() {
   const { data, error, loading, load } = useData('/api/suppliers');
@@ -235,13 +242,13 @@ function VendorChase() {
       <DataTable name="suppliers" loading={loading} rows={data?.suppliers ?? []} empty="No supplier has a problem bill this month." emptyAction={{ label: 'See Reconciliation', href: '#reconcile' }} onOpen={(r) => { window.location.hash = supplierHref(r.supplier); }} openLabel="Open" columns={[
         col('supplier', 'Supplier', undefined, { render: (r) => <a className="font-semibold text-accent-700 underline" href={supplierHref(r.supplier)}>{r.supplier}</a> }),
         col('status', 'Filing'), col('bills', 'Bills', undefined, { right: true }),
-        col('problems', 'With a problem', undefined, { right: true }), amount('at_risk', 'Credit at risk')]} />
+        col('problems', 'With a problem', undefined, { right: true }), amount('at_risk', 'Credit at risk'), ...AGES.map(ageCol)]} />
     </Page>
   );
 }
 
 // One supplier: their bills, how many GSTR-2B shows, their open cases with the GST at stake, every message.
-function Supplier({ name }) {
+function Supplier({ name, age }) {
   const { data, error, load } = useData(`/api/suppliers/${encodeURIComponent(name)}`);
   const names = Object.fromEntries(TABS);
   return (
@@ -258,7 +265,9 @@ function Supplier({ name }) {
           {data.problems.length > 0 && (
             <section aria-labelledby="sup-problems" className="space-y-2">
               <h2 id="sup-problems" className="font-bold text-gray-900">Bills with a problem</h2>
-              <DataTable name="supplier-problems" rows={data.problems} columns={[col('invoice_no', 'Invoice'),
+              {age && <p className="text-sm text-gray-800">Showing the bills {AGES.find(([k]) => k === age)?.[1] ?? age} old with credit at risk. <a className="font-semibold text-accent-700 underline" href={supplierHref(name)}>Show every problem bill</a></p>}
+              <DataTable name="supplier-problems" rows={age ? data.problems.filter((p) => p.age === age && Number(p.held)) : data.problems} columns={[col('invoice_no', 'Invoice'),
+                col('age_days', 'Days old', undefined, { right: true }),
                 col('status', 'Problem', (r) => names[r.status] ?? r.status), col('book_gst', 'Book GST', (r) => r.book_gst, { right: true, render: (r) => (r.book_gst == null ? '–' : money(r.book_gst)) }),
                 col('gstr2b_gst', 'GSTR-2B GST', (r) => r.gstr2b_gst, { right: true, render: (r) => (r.gstr2b_gst == null ? '–' : money(r.gstr2b_gst)) }),
                 amount('held', 'Held back'), col('case_id', 'Case', (r) => r.case_id ?? '', { render: caseLink })]} />
@@ -423,6 +432,8 @@ export function Notices() {
 const WHO = { missing_in_books: [Store, 'Shop'], missing_in_2b: [Truck, 'Supplier'], amount_mismatch: [Truck, 'Supplier'], duplicate_in_books: [Scale, 'CA'] };
 const TODO = { missing_in_books: 'Get the bill from the shop', missing_in_2b: 'Supplier has to report it', amount_mismatch: 'Supplier or shop has to correct it', duplicate_in_books: 'Remove the second entry' };
 
+const CHECK_RESULT = { pass: ['success', 'Pass'], fail: ['danger', 'Fail'], check: ['warning', 'Check'], cant_tell: ['neutral', "Can't tell"] };
+
 const FIELD = { supplier_name: 'Supplier', supplier_gstin: 'Supplier GSTIN', buyer_gstin: 'Buyer GSTIN', doc_type: 'Document type',
   invoice_no: 'Invoice number', invoice_date: 'Invoice date', invoice_date_printed: 'Date as printed', place_of_supply: 'Place of supply (state code)',
   hsn: 'HSN codes', taxable_value: 'Taxable value', rate: 'GST rate (%)', igst: 'IGST', cgst: 'CGST', sgst: 'SGST', total: 'Grand total',
@@ -464,6 +475,17 @@ function BillReview({ id }) {
                 ))}
               </dl>
             </section>
+            {data.checklist?.length > 0 && (
+              <section className="card p-4" aria-labelledby="checklist">
+                <h2 id="checklist" className="mb-2 font-bold text-gray-900">Checks on this bill</h2>
+                <ul className="space-y-1.5 text-sm">
+                  {data.checklist.map((c) => { const [tone, word] = CHECK_RESULT[c.result];
+                    return <li key={c.check} className="flex items-baseline gap-2"><Badge variant={tone} size="xs">{word}</Badge>
+                      <span><b className="text-gray-900">{c.label}.</b> {c.result !== 'pass' && <span className="text-gray-800">{c.why}</span>}
+                        {c.rule && <span className="text-xs text-gray-600"> ({c.rule})</span>}</span></li>; })}
+                </ul>
+              </section>
+            )}
             <section className="card p-4" aria-labelledby="gstin">
               <h2 id="gstin" className="mb-1 font-bold text-gray-900">GSTIN check</h2>
               {!g ? <p className="text-sm text-gray-700">No supplier GSTIN could be read.</p>
@@ -534,7 +556,9 @@ function BillInbox() {
         </div>
       )}
       <DataTable name="bill-inbox" loading={loading} rows={data?.bills ?? []} empty="No bill photos yet. Add a photo or try a sample above."
-                 columns={[col('outcome', 'What came of it'), col('supplier', 'Supplier', (r) => r.supplier ?? ''), col('invoice_no', 'Invoice', (r) => r.invoice_no ?? ''),
+                 columns={[col('outcome', 'What came of it', undefined, { render: (r) => <span>{r.outcome}
+                   {r.filename && <span className="block text-xs text-gray-600">File: {r.filename}</span>}
+                   {!r.bill_id && <span className="block text-xs text-gray-700">Send a clearer photo with <b>Add a bill photo</b> above.</span>}</span> }), col('supplier', 'Supplier', (r) => r.supplier ?? ''), col('invoice_no', 'Invoice', (r) => r.invoice_no ?? ''),
                    date('date', 'Date'), amount('tax', 'GST'), col('case_id', 'Case', (r) => r.case_id ?? '', { render: caseLink }),
                    col('photo_id', 'Bill', (r) => r.photo_id ?? '', { render: (r) => r.photo_id && <a className="font-semibold text-accent-700 underline" href={`#bill/${encodeURIComponent(r.photo_id)}`}>Review</a> })]} />
     </Page>
@@ -596,6 +620,48 @@ export function ReturnPack() {
           <p lang={htmlLang(back.lang)} className="whitespace-pre-line text-sm text-gray-900">{back.text}</p>
         </section>
       )}
+    </Page>
+  );
+}
+
+const TRACE_STATE = { done: [Check, 'text-emerald-700 bg-emerald-50', 'Done'], no: [Minus, 'text-gray-600 bg-gray-100', 'None'],
+  not_yet: [Clock, 'text-amber-800 bg-amber-50', 'Not yet'] };
+
+// Trace this bill: one case from the bill to the audit trail (#trace?case=...); without a case, the cases to pick from.
+export function Trace() {
+  useHash();
+  const id = splitHash(window.location.hash).params.get('case');
+  const t = useData(id ? `/api/cases/${encodeURIComponent(id)}/trace` : null);
+  const list = useData(id ? null : '/api/cases');
+  const f = t.data?.facts;
+  return (
+    <Page title="Trace a bill" sub="One bill from the photo to the audit trail: each step, when it happened and where it is recorded."
+          error={t.error || list.error} retry={id ? t.load : list.load}
+          actions={id && <a className={`${btn} inline-flex items-center`} href={caseHref(id)}>Open the case</a>}>
+      {!id && list.data && (
+        <ul className="card divide-y divide-gray-100">{list.data.cases.map((c) => (
+          <li key={c.case_id}><a className="flex min-h-11 items-center justify-between gap-3 px-4 py-2 hover:bg-gray-50" href={`#trace?case=${encodeURIComponent(c.case_id)}`}>
+            <span><span className="font-semibold text-gray-900">{c.title ?? c.case_id}</span> <span className="text-xs text-gray-600">{c.workflow}</span></span>
+            <span className="text-sm font-semibold text-accent-700">Trace</span></a></li>))}
+        </ul>)}
+      {t.data && (
+        <>
+          <p className="text-base text-gray-900"><b>{f.supplier ?? f.ctin}</b>{f.invoice_no ? ` · invoice ${f.invoice_no}` : ''}{f.invoice_date ? ` · dated ${dmy(f.invoice_date)}` : ''}
+            <span className="text-sm text-gray-600"> · {WORKFLOW[t.data.workflow]?.label ?? t.data.workflow} ({STATUS[t.data.status]?.label ?? t.data.status})</span></p>
+          <ol className="card divide-y divide-gray-100">
+            {t.data.steps.map((x, i) => { const [Icon, tone, word] = TRACE_STATE[x.state];
+              return (
+                <li key={x.step} className="flex gap-3 px-4 py-3">
+                  <span className={`mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full ${tone}`} title={word}><Icon className="h-4 w-4" aria-hidden="true" /></span>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold text-gray-900">{i + 1}. {x.step} <span className="sr-only">({word})</span>
+                      {x.at && <span className="ml-2 text-xs font-normal text-gray-600">{istDate(x.at)} {istTime(x.at)}</span>}</p>
+                    <p className={`text-sm [overflow-wrap:anywhere] ${x.state === 'done' ? 'text-gray-900' : 'text-gray-700'}`}>{x.text}</p>
+                    <p className="text-xs text-gray-600">Source: {x.href ? <a className="font-semibold text-accent-700 underline" href={x.href}>{x.source}</a> : x.source}</p>
+                  </div>
+                </li>); })}
+          </ol>
+        </>)}
     </Page>
   );
 }

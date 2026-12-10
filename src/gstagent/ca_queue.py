@@ -21,7 +21,7 @@ import anthropic
 from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel
 
-from gstagent import data, einvoice, extract
+from gstagent import bill_checks, data, einvoice, extract
 from gstagent.extract import BillRead
 from gstagent.llm import LLMError, NoCredentials
 from gstagent.matcher import reconcile
@@ -51,6 +51,7 @@ class Result:
     queue: list[QueueItem] = field(default_factory=list)
     matches: list[Match] = field(default_factory=list)  # this bill's matcher results (the dashboard opens cases)
     einvoice: dict | None = None  # what the bill's e-invoice QR confirmed, filled in or contradicted
+    checks: list[dict] = field(default_factory=list)  # bill_checks.checklist: every check, pass / fail / can't tell
 
 
 # status (or matched tier) -> (issue, rule id, recommended action). Never "reject": that is the CA's call.
@@ -108,11 +109,14 @@ def process(image: bytes, media_type: str, call: Callable[[bytes, str], str] = e
                                       rule=t.detail["rule"], citations=t.detail["citations"],
                                       recommended_action=t.detail["action"]))
     if checked.bill is None:
+        result.checks = bill_checks.checklist(read, checked, profile, RULES, None)
         return result
 
     matches = reconcile(shop.books() + list(seen) + [checked.bill], data.portal_records_from_2b(gstr2b), RULES, period_start)
     result.matches = [m for m in matches if m.book_id == bill_id]
     result.queue += [r for m in result.matches if (r := _row(m, period_start))]
+    dup = any(m.status == MatchStatus.DUPLICATE_IN_BOOKS for m in result.matches)
+    result.checks = bill_checks.checklist(read, checked, profile, RULES, dup)
 
     rate = RULES.evaluate("gst.rate_check", checked.bill.invoice_date, rate=checked.bill.rate)
     if rate.value["category"] != "standard":

@@ -4,6 +4,33 @@ All notable changes to this project. Newest first. Dates are when the work lande
 
 ## [Unreleased]
 
+### Added
+- **Trace a bill (Records → Trace a bill, and "Trace this bill" on every case).** One page per case, from the bill to
+  the audit trail: bill photo, purchase register, GSTR-2B (or the supplier's registration for W3), the question
+  (who, language, time), the reply and how it was read (W1) or the supplier's correction on each portal check (W2),
+  the CA's decision, the Return pack line it sits in now, and the audit trail. Each step shows its source and time,
+  and says "Not yet" until it happens. Built only from what is recorded (`trace.py`, `/api/cases/{id}/trace`).
+- **Vendor chase: credit at risk by age.** Three columns per supplier, 0–30, 31–60 and 61+ days since the invoice
+  date, adding up to the supplier's credit at risk. A bucket opens that supplier's bills of that age; the supplier's
+  problem bills show how many days old each is.
+- **Bill review: every check on the bill, with Pass / Fail / Check / Can't tell.** The reading checks (fields, date
+  as printed, buyer GSTIN, supplier GSTIN, tax split, arithmetic, e-invoice QR when there is one) are listed in the
+  order they run; a check after one that stopped the read says "Can't tell", never "Pass". New: not already in the
+  books (duplicate), HSN has enough digits (new card `gst.hsn_digits`, Notification 78/2020-CT), e-way bill needed
+  (new card `ewb.threshold`, Rule 138: over ₹50,000; within a state, "check the state's limit"), usual GST rate.
+  On the 40 synthetic photos nothing fails and the e-way answer matches each bill's true total (`bill_checks.py`).
+- **Installable app.** A manifest, icons and a service worker: Chrome and Brave offer "Install", and the installed
+  app opens the CA's day full-screen. The service worker never caches `/api/` (cases, money and sign-in are always
+  fresh); pages are network first, with the last copy when offline. Checked in headless Chromium: no installability
+  errors.
+- **Bill inbox: samples only where they belong, and a failed photo says why.** The three sample bills are made out
+  to Sri Lakshmi Agro Traders, so only that client offers them (elsewhere they only failed "made out to this shop").
+  A photo that fails its checks keeps its file name and shows the failed check in its own words, with how to send a
+  clearer one.
+- **Case history says who or what caused each line**: Shop replied, Reading of the reply, Bill photo, Message sent,
+  Owner, CA, Portal (simulated), Vouchsafe, each in its own colour, so a shop's reply, a bill photo and the CA's
+  decision never look alike.
+
 ### Changed
 - **The demo date is 19 Nov 2026, the day before October's GSTR-3B is due** (was 26 Nov, when most clients read
   "GSTR-3B 6 days ago"). Today now shows the deadline coming up, "GSTR-3B in 1 day", and 8 clients due this week.
