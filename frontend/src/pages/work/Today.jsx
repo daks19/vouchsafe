@@ -195,10 +195,11 @@ export default function Today({ demo }) {
             <a className={link} href={`#reconcile?client=${only}`}>Reconciliation</a><a className={link} href={`#return-pack?client=${only}`}>Return pack</a>
           </p>}
         </div>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Show">
+        {/* one swipeable row on a phone, so the first decision stays near the top */}
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0" role="group" aria-label="Show">
           {[[null, 'Everything'], ['you', 'Needs your decision'], ['week', 'Due this week'], ['shop', 'Waiting for shop'], ['supplier', 'Waiting for supplier']].map(([k, label]) => (
             <button key={label} type="button" aria-pressed={view === k} onClick={() => set('show', k)}
-                    className={`min-h-10 rounded-full border px-3 text-sm font-semibold ${view === k ? 'border-accent-800 bg-accent-800 text-white' : 'border-gray-400 bg-white text-gray-800 hover:bg-gray-50'}`}>
+                    className={`min-h-10 shrink-0 whitespace-nowrap rounded-full border px-3 text-sm font-semibold ${view === k ? 'border-accent-800 bg-accent-800 text-white' : 'border-gray-400 bg-white text-gray-800 hover:bg-gray-50'}`}>
               {label}{k && data && <span className="ml-1.5 tabular-nums">{lists[k].length}</span>}
             </button>
           ))}
