@@ -156,6 +156,12 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-10 (demo-day history) · Dakshan
+
+- **Changed:** in the demo, case history, the audit trail and reply times are stamped on the demo date (19-11-2026)
+  at the real time of day (`graph.stamp`). The product keeps the real date. Test in `test_agent.py`.
+- **Next:** the landing page and UI polish; then record.
+
 ### 2026-12-10 (G3) · Dakshan
 
 - Branch `dakshan/g3-team` (on top of `dakshan/g2-returns`): team and roles (members table by email; assistant works
@@ -184,7 +190,7 @@ left, and what the next person should do first. Keep each entry to a few lines; 
   amount in words: a prompt change and a fresh live run on the 40 photos, best done with someone watching the
   accuracy figures); HSN against the GST rate (needs a checked HSN→rate table).
 - **Not checked:** install on a real Android phone; the service worker on Render (HTTPS).
-- **Noticed, not fixed:** case history times are the server's clock (10 Dec), not the demo date (19 Nov).
+- **Noticed, fixed later the same day:** case history times were the server's clock (10 Dec), not the demo date (19 Nov).
 
 ### 2026-12-10 (before recording) · Dakshan
 

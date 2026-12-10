@@ -65,6 +65,8 @@ All notable changes to this project. Newest first. Dates are when the work lande
   sample practice.
 
 ### Fixed
+- **Case history is dated on the demo's day.** In the demo every history line, audit row and reply time showed the
+  server's real date; it now shows the demo date (19-11-2026) at the real time of day. The product still uses today.
 - **Bill inbox: looking at an example no longer adds a bill.** "A bill already reviewed" imported the Chamundi sample
   into an empty inbox (a later Chamundi sample then counted as a duplicate). It now only shows when the client has a
   reviewed bill, and only opens it. The sample buttons say they add a bill to this client.
