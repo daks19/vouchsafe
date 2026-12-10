@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
-import { caseHref, route, uploadBill } from '../../api';
+import React, { useEffect, useState } from 'react';
+import { ArrowLeftRight, Camera, ListChecks, ScanText } from 'lucide-react';
+import { caseHref, clientOnScreen, getClients, route, uploadBill } from '../../api';
 import BillUpload from '../../components/bills/BillUpload';
 import DataTable from '../../components/ui/DataTable';
 import { useHash } from '../work/Today';
@@ -103,6 +104,38 @@ export function Bills() {
   return open ? <BillReview key={open} id={safeDecode(open) ?? open} /> : <BillInbox />;
 }
 
+// What happens to a bill photo, shown while the inbox is empty. Each step is something the code really does.
+const STEPS = [
+  [Camera, 'The shop sends a photo', 'Or you add one here. A WhatsApp-style photo is enough.'],
+  [ScanText, 'Each field is read', 'A field that cannot be read stays blank. It never guesses.'],
+  [ListChecks, 'Code checks the bill', 'GSTIN checksum, the tax split, rows × price, the amount in words, the rate for its HSN code.'],
+  [ArrowLeftRight, 'Matched to GSTR-2B', 'A bill the supplier has not reported becomes a case, with the message drafted for approval.'],
+];
+
+function HowItWorks({ elsewhere }) {
+  return (
+    <section className="card p-5" aria-labelledby="how-h">
+      <h2 id="how-h" className="serif text-xl text-gray-900">From a photo to a checked bill</h2>
+      <ol className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {STEPS.map(([Icon, title, body], i) => (
+          <li key={title} className="relative rounded-xl border border-gray-200 bg-gray-50/70 p-4">
+            <span className="absolute right-3 top-2 font-display text-3xl font-bold text-gray-200" aria-hidden="true">{i + 1}</span>
+            <Icon aria-hidden="true" className="h-6 w-6 text-accent-700" />
+            <h3 className="mt-2 font-bold text-gray-900">{title}</h3>
+            <p className="mt-1 text-sm text-gray-700">{body}</p>
+          </li>
+        ))}
+      </ol>
+      {elsewhere && (
+        <p className="mt-4 flex flex-wrap items-center gap-3 text-sm text-gray-800">
+          <span>This client has no sample photos. {elsewhere.name} has some, read and checked offline:</span>
+          <a href={`#bills?client=${elsewhere.id}`} className="inline-flex min-h-10 items-center rounded-lg bg-accent-600 px-4 font-semibold text-white hover:bg-accent-700">Try a sample bill on {elsewhere.name}</a>
+        </p>
+      )}
+    </section>
+  );
+}
+
 function BillInbox() {
   const { data, error, setError, load, loading } = useData('/api/bills');
   const [busy, setBusy] = useState(false);
@@ -116,6 +149,8 @@ function BillInbox() {
   };
   const sample = (name) => act(() => read(name));
   const reviewed = data?.bills.find((b) => b.photo_id);
+  const [elsewhere, setElsewhere] = useState(null);  // the demo client whose sample photos are made out to it
+  useEffect(() => { getClients().then((cs) => setElsewhere(cs.find((c) => c.kind === 'sample' && String(c.id) !== String(clientOnScreen())) ?? null)).catch(() => {}); }, []);
   return (
     <Page title="Bill inbox" sub="Every bill photo from the shop, and what came of it. Unclear fields stay blank." error={error} retry={load}>
       <BillUpload busy={busy} act={act} onOpen={() => {}} />
@@ -132,12 +167,13 @@ function BillInbox() {
           )}
         </div>
       )}
-      <DataTable name="bill-inbox" loading={loading} rows={data?.bills ?? []} empty="No bill photos yet. Add a photo or try a sample above."
+      {data && !data.bills.length && <HowItWorks elsewhere={!data.samples?.length && elsewhere} />}
+      {(!data || data.bills.length > 0) && <DataTable name="bill-inbox" loading={loading} rows={data?.bills ?? []} empty="No bill photos yet. Add a photo or try a sample above."
                  columns={[col('outcome', 'What came of it', undefined, { render: (r) => <span>{r.outcome}
                    {r.filename && <span className="block text-xs text-gray-600">File: {r.filename}</span>}
                    {!r.bill_id && <span className="block text-xs text-gray-700">Send a clearer photo with <b>Add a bill photo</b> above.</span>}</span> }), col('supplier', 'Supplier', (r) => r.supplier ?? ''), col('invoice_no', 'Invoice', (r) => r.invoice_no ?? ''),
                    date('date', 'Date'), amount('tax', 'GST'), col('case_id', 'Case', (r) => r.case_id ?? '', { render: caseLink }),
-                   col('photo_id', 'Bill', (r) => r.photo_id ?? '', { render: (r) => r.photo_id && <a className="font-semibold text-accent-700 underline" href={`#bill/${encodeURIComponent(r.photo_id)}`}>Review</a> })]} />
+                   col('photo_id', 'Bill', (r) => r.photo_id ?? '', { render: (r) => r.photo_id && <a className="font-semibold text-accent-700 underline" href={`#bill/${encodeURIComponent(r.photo_id)}`}>Review</a> })]} />}
     </Page>
   );
 }
