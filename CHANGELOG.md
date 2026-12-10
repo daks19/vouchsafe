@@ -40,6 +40,17 @@ All notable changes to this project. Newest first. Dates are when the work lande
   out, and only when nothing fails a 12-digit number marked SIMULATED and the portal's bulk-upload JSON (exact
   decimals) are given. For goods held without one: the shop, as the buyer, may make it (Rule 138(1)). New cards:
   `ewb.vehicle_no@1`, `ewb.pin@1`, `ewb.distance@1` (`ewaybill.py`, `GET /api/eway/bills`, `POST /api/eway/draft`).
+- **Team and roles** (Settings → Team). A CA adds people by the email they sign in with: an **assistant** works every
+  client but their Approve, decision, ask-owner, read-back send and IMS actions are refused ("Only the CA approves what
+  goes out"); an **owner** sees one client, read-only. An invited email signs up without an invite code. The history
+  names who did each step, with the role. The top bar says when you work as an assistant or in an owner's view. The
+  practice demo can be tried as an assistant and back (`accounts.py` members table, `workspaces.py` router,
+  `dashboard.ca_only`).
+- **Bring your books: see a file before it replaces anything.** Choosing a GSTR-2B or purchase register now shows a
+  preview first: the GSTR-2B's month, invoices, suppliers and GST, or the bills read cleanly, every row with a problem,
+  the first problem and its fix, and the first bills. A wrong month or a bad row is explained and nothing changes;
+  "Use this file" appears only for a clean file and says when it replaces the last one (`?preview=1` on the upload
+  endpoints; `uploads.preview_register`, `uploads.preview_gstr2b`).
 
 ### Changed
 - **The demo date is 19 Nov 2026, the day before October's GSTR-3B is due** (was 26 Nov, when most clients read

@@ -34,6 +34,9 @@ CREATE TABLE IF NOT EXISTS invites (token TEXT PRIMARY KEY, client_id INTEGER NO
                                     label TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS links (client_id INTEGER NOT NULL, person TEXT NOT NULL, chat_id TEXT NOT NULL,
                                   label TEXT NOT NULL, linked REAL NOT NULL, PRIMARY KEY (client_id, person));
+-- a CA's team, by the email the person signs in with: an assistant works every client; an owner sees one, read-only
+CREATE TABLE IF NOT EXISTS members (ca_id INTEGER NOT NULL REFERENCES users(id), email TEXT NOT NULL, role TEXT NOT NULL,
+                                    client_id INTEGER, added REAL NOT NULL, PRIMARY KEY (ca_id, email));
 CREATE TABLE IF NOT EXISTS sent (chat_id TEXT NOT NULL, message_id INTEGER NOT NULL, client_id INTEGER NOT NULL,
                                  case_id TEXT NOT NULL, PRIMARY KEY (chat_id, message_id));
 """
@@ -81,7 +84,8 @@ class Store:
     def sign_up(self, email: str, name: str, password: str, code: str = "") -> int:
         """`code` must be one of the server's invite codes (SIGNUP_CODES, comma-separated) when it has any."""
         codes = [c.strip() for c in os.environ.get("SIGNUP_CODES", "").split(",") if c.strip()]
-        if codes and not any(hmac.compare_digest(code.strip(), c) for c in codes):
+        invited = self._one("SELECT 1 FROM members WHERE email = ?", email.strip().lower()) is not None
+        if codes and not invited and not any(hmac.compare_digest(code.strip(), c) for c in codes):
             raise AccountError("Sign-up needs an invite code. Ask the Vouchsafe team for one.")
         email = email.strip().lower()
         if not EMAIL.match(email):
@@ -128,6 +132,7 @@ class Store:
             for table in ("invites", "links", "sent"):
                 self.conn.executemany(f"DELETE FROM {table} WHERE client_id = ?", [(i,) for i in ids])
             self.conn.execute("DELETE FROM clients WHERE user_id = ?", (user_id,))
+            self.conn.execute("DELETE FROM members WHERE ca_id = ?", (user_id,))
             self.conn.execute("DELETE FROM sessions WHERE user_id = ?", (user_id,))
             self.conn.execute("DELETE FROM users WHERE id = ?", (user_id,))
 
@@ -140,10 +145,14 @@ class Store:
         return self._write("INSERT INTO clients (user_id, name, kind, created) VALUES (?, ?, ?, ?)",
                            user_id, name, kind, time.time())
 
+    # A client this user can open: their own (role "ca"), or a CA's who added their email to the team.
+    _TEAM = ("SELECT c.id, c.name, c.kind, m.role FROM clients c JOIN members m ON m.ca_id = c.user_id "
+             "JOIN users u ON u.email = m.email WHERE u.id = ? AND (m.client_id IS NULL OR m.client_id = c.id)")
+
     def clients_of(self, user_id: int) -> list[dict]:
         with self.lock:
-            rows = self.conn.execute("SELECT id, name, kind FROM clients WHERE user_id = ? ORDER BY id",
-                                     (user_id,)).fetchall()
+            rows = self.conn.execute(f"SELECT id, name, kind, 'ca' AS role FROM clients WHERE user_id = ? "
+                                     f"UNION {self._TEAM} ORDER BY id", (user_id, user_id)).fetchall()
         return [dict(r) for r in rows]
 
     def client_by_id(self, client_id: int) -> dict | None:
@@ -153,8 +162,36 @@ class Store:
 
     def client_of(self, user_id: int, client_id: int) -> dict | None:
         """The client only if it belongs to this CA; another CA's client looks the same as a missing one."""
-        row = self._one("SELECT id, name, kind FROM clients WHERE id = ? AND user_id = ?", client_id, user_id)
+        row = (self._one("SELECT id, name, kind, 'ca' AS role FROM clients WHERE id = ? AND user_id = ?", client_id, user_id)
+               or self._one(f"{self._TEAM} AND c.id = ?", user_id, client_id))
         return dict(row) if row else None
+
+    # --- the CA's team --------------------------------------------------------------------------------------
+    def add_member(self, ca_id: int, email: str, role: str, client_id: int | None = None) -> None:
+        """An assistant works every client but cannot approve; an owner sees one client and changes nothing."""
+        email = email.strip().lower()
+        if not EMAIL.match(email):
+            raise AccountError("Enter a valid email address.")
+        if role not in ("assistant", "owner"):
+            raise AccountError("Pick a role: assistant or owner.")
+        me = self._one("SELECT email FROM users WHERE id = ?", ca_id)
+        if me and me["email"] == email:
+            raise AccountError("That is your own email.")
+        if role == "owner" and self._one("SELECT 1 FROM clients WHERE id = ? AND user_id = ?", client_id, ca_id) is None:
+            raise AccountError("Pick which of your clients this owner sees.")
+        self._write("INSERT OR REPLACE INTO members (ca_id, email, role, client_id, added) VALUES (?, ?, ?, ?, ?)",
+                    ca_id, email, role, client_id if role == "owner" else None, time.time())
+
+    def members_of(self, ca_id: int) -> list[dict]:
+        with self.lock:
+            rows = self.conn.execute(
+                "SELECT m.email, m.role, m.client_id, c.name AS client, u.name, u.id IS NOT NULL AS joined "
+                "FROM members m LEFT JOIN users u ON u.email = m.email LEFT JOIN clients c ON c.id = m.client_id "
+                "WHERE m.ca_id = ? ORDER BY m.added", (ca_id,)).fetchall()
+        return [{**dict(r), "joined": bool(r["joined"])} for r in rows]
+
+    def remove_member(self, ca_id: int, email: str) -> None:
+        self._write("DELETE FROM members WHERE ca_id = ? AND email = ?", ca_id, email.strip().lower())
 
 
     # --- Telegram links ---------------------------------------------------------------------------------------

@@ -9,7 +9,7 @@ export const setWorkspace = (clientId) => { workspace = clientId == null ? null 
 export const clientOnScreen = () => client;  // real mode: the client id the workspace calls go to
 export const tabsKey = () => `vs-tabs-${workspace ?? 'demo'}`;  // each client keeps its own open tabs
 export const caseHref = (caseId) => `#case/${client}/${id(caseId)}`;  // a case of the client on screen
-export const route = (path) => (workspace && !/^\/api\/(auth|me|mode|clients|portfolio|today|demo)\b/.test(path) ? workspace + path.slice(4) : path);
+export const route = (path) => (workspace && !/^\/api\/(auth|me|mode|clients|portfolio|today|demo|team)\b/.test(path) ? workspace + path.slice(4) : path);
 
 export async function call(path, options) {
   const r = await fetch(route(path), options);
@@ -27,6 +27,8 @@ export const post = (path, body) =>
 
 // accounts (real mode)
 export const getMode = () => call('/api/mode');
+export const getTeam = () => call('/api/team');
+export const removeMember = (email) => call(`/api/team/${encodeURIComponent(email)}`, { method: 'DELETE' });
 export const getMe = () => call('/api/me');
 export const signIn = (email, password) => post('/api/auth/signin', { email, password });
 export const signUp = (email, name, password, code) => post('/api/auth/signup', { email, name, password, code });
@@ -41,8 +43,8 @@ export const getPeople = (clientId) => call(`/api/clients/${clientId}/people`);
 export const unlinkPerson = (clientId, person) =>
   call(`/api/clients/${clientId}/people/${encodeURIComponent(person)}`, { method: 'DELETE' });
 export const reportCancelled = (clientId, body) => post(`/api/clients/${clientId}/cancelled`, body);
-export const uploadClientFile = (clientId, kind, file) =>
-  call(`/api/clients/${clientId}/${kind}`, { method: 'PUT', headers: { 'Content-Type': 'application/octet-stream' }, body: file });
+export const uploadClientFile = (clientId, kind, file, preview = false) =>
+  call(`/api/clients/${clientId}/${kind}${preview ? '?preview=1' : ''}`, { method: 'PUT', headers: { 'Content-Type': 'application/octet-stream' }, body: file });
 
 export const getPortfolio = () => call('/api/portfolio');
 export const getToday = () => call('/api/today');  // across every client

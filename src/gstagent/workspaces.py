@@ -33,13 +33,16 @@ from gstagent import today as today_page
 from gstagent.accounts import SESSION_DAYS, AccountError, Store, Throttle
 from gstagent.agent.cases import CAFE_HELPER
 from gstagent.channels import live, telegram
-from gstagent.dashboard import USER_HEADER, proof, shop_only
+from gstagent.dashboard import ROLE_HEADER, USER_HEADER, proof, shop_only
 from gstagent.mock_gstn.app import make_portal
 from gstagent.practice import samples, start_up
-from gstagent.uploads import UploadError, read_gstr2b, read_purchase_register
+from gstagent.uploads import UploadError, preview_gstr2b, preview_register, read_gstr2b, read_purchase_register
 
 log = logging.getLogger("gstagent.workspaces")
 COOKIE = "vs_session"
+AS_COOKIE = "vs_as"  # practice demo only: the visitor tries their own practice as an assistant
+# what an owner (read-only) may still POST: questions and calculations that change nothing
+OWNER_POSTS = ("/api/ask", "/api/rules/", "/api/eway/draft", "/api/audit/verify")
 SAMPLE_NAME = "Sri Lakshmi Agro Traders (sample)"
 MAX_UPLOAD = 20_000_000
 SCHEMES = ("regular_monthly", "regular_qrmp")
@@ -48,6 +51,7 @@ MAX_PRACTICES = 12     # live copies at once, within the demo host's memory; whe
 IDLE = 2 * 3600        # a copy idle this long is dropped
 PER_IP = 10            # new copies one address may start in a day
 SPARE_AFTER = 90       # seconds after a visitor takes the spare copy before the next one is built
+OWNER_READ_ONLY = "An owner's view is read-only: the CA and their assistants make changes."
 FIXED = "The sample practice can't be changed."
 clock = time.time
 NO_PAID_KEY = ("This server has no paid AI key, and a real client's bills never go through a free AI tier. "
@@ -73,6 +77,16 @@ class NewClient(BaseModel):
     language: str    # the language the shop speaks
     receiver: str    # who receives goods at the shop (asked about bills the shop doesn't have)
     scheme: str = "regular_monthly"
+
+
+class Member(BaseModel):
+    email: str
+    role: str                     # assistant | owner
+    client_id: int | None = None  # the one client an owner sees
+
+
+class ActAs(BaseModel):
+    role: str  # ca | assistant
 
 
 class Cancelled(BaseModel):
@@ -233,12 +247,15 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
                 "files": {"gstr2b": shop.gstr2b_file().exists(), "books": (shop.dir / "books.csv").exists()},
                 "cancelled": [{"gstin": g, "effective_from": d} for g, d in shop.cancellations]}
 
-    def own_client(request: Request, client_id: int) -> dict:
+    def own_client(request: Request, client_id: int, looking: bool = False) -> dict:
+        """A client this person may change (`looking`: only check a file against it, which even the sample allows)."""
         client = store.client_of(signed_in(request)["id"], client_id)
         if client is None:
             raise HTTPException(404, "No such client.")
-        if client["kind"] == "sample":
+        if client["kind"] == "sample" and not looking:
             raise HTTPException(409, "The sample client's files can't be changed. Add your own client.")
+        if client["role"] == "owner":
+            raise HTTPException(403, OWNER_READ_ONLY)
         return client
 
     def signed_in(request: Request) -> dict:
@@ -265,7 +282,7 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
         """A practice copy goes: its workspaces closed, its visitor and clients deleted."""
         with practice_lock:
             visits.pop(user_id, None)
-        for c in store.clients_of(user_id):
+        for c in (c for c in store.clients_of(user_id) if c["role"] == "ca"):  # never a team client of another CA
             with spaces_lock:
                 old = spaces.pop(c["id"], None)
                 for k in [k for k in asked if k[0] == c["id"]]:  # questions of a copy that is gone
@@ -596,12 +613,19 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
         return summary(store.client_of(user["id"], cid))
 
     @app.put("/api/clients/{client_id}/gstr2b")
-    async def upload_gstr2b(client_id: int, request: Request):
-        fixed()
-        client = own_client(request, client_id)
+    async def upload_gstr2b(client_id: int, request: Request, preview: bool = False):
+        """With `preview`, what the file would load and nothing written; without, the file replaces the month's."""
+        if not preview:
+            fixed()
+        client = own_client(request, client_id, preview)
         shop, raw = shop_of(client), await request.body()
         if len(raw) > MAX_UPLOAD:
             raise HTTPException(413, "That file is over 20 MB.")
+        if preview:
+            later_ok = shop.gstr2b_file().exists()
+            out = preview_gstr2b(raw, shop.profile.gstin, shop.period, later_ok)
+            replaces = out["ok"] and (shop.dir / f"gstr2b_{out['period']}.json").exists()
+            return {**out, "replaces": replaces}
         try:
             doc = read_gstr2b(raw, shop.profile.gstin, shop.period, later_ok=shop.gstr2b_file().exists())
         except UploadError as e:
@@ -612,12 +636,16 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
         return {**summary(client), "later": doc["data"]["rtnprd"] if later else None}
 
     @app.put("/api/clients/{client_id}/books")
-    async def upload_books(client_id: int, request: Request):
-        fixed()
-        client = own_client(request, client_id)
+    async def upload_books(client_id: int, request: Request, preview: bool = False):
+        """With `preview`, the bills accepted and the rows skipped, nothing written; without, the register is loaded."""
+        if not preview:
+            fixed()
+        client = own_client(request, client_id, preview)
         raw = await request.body()
         if len(raw) > MAX_UPLOAD:
             raise HTTPException(413, "That file is over 20 MB.")
+        if preview:
+            return {**preview_register(raw), "replaces": (shop_of(client).dir / "books.csv").exists()}
         try:
             text, n = read_purchase_register(raw)
         except UploadError as e:
@@ -682,8 +710,46 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
         client = store.client_of(signed_in(request)["id"], client_id)
         if client is None:
             raise HTTPException(404, "No such client.")
+        if client["role"] == "owner":
+            raise HTTPException(403, OWNER_READ_ONLY)
         store.unlink(client_id, person)
         return {"ok": True}
+
+    # --- the CA's team -------------------------------------------------------------------------------------------
+    def team_view(user: dict) -> dict:
+        return {"members": store.members_of(user["id"]), "acting": None,
+                "clients": [{"id": c["id"], "name": c["name"]} for c in store.clients_of(user["id"]) if c["role"] == "ca"]}
+
+    @app.get("/api/team")
+    def team(request: Request):
+        """Who works with this CA: assistants (every client, no approving) and owners (one client, read-only)."""
+        view = team_view(signed_in(request))
+        view["acting"] = request.cookies.get(AS_COOKIE) if practice is not None else None
+        return view
+
+    @app.post("/api/team")
+    def add_member(body: Member, request: Request):
+        user = signed_in(request)
+        store.add_member(user["id"], body.email, body.role, body.client_id)
+        return team_view(user)
+
+    @app.delete("/api/team/{email}")
+    def remove_member(email: str, request: Request):
+        user = signed_in(request)
+        store.remove_member(user["id"], email)
+        return team_view(user)
+
+    @app.post("/api/demo/as")
+    def act_as(body: ActAs, request: Request, response: Response):
+        """Practice demo only: try your own practice as an assistant would see it, and back."""
+        if practice is None:
+            raise HTTPException(404, "Not found")
+        signed_in(request)
+        if body.role == "assistant":
+            response.set_cookie(AS_COOKIE, "assistant", httponly=True, samesite="lax")
+        else:
+            response.delete_cookie(AS_COOKIE)
+        return {"acting": "assistant" if body.role == "assistant" else None}
 
     @app.post("/api/clients/sample")
     def add_sample(request: Request):
@@ -709,15 +775,23 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
         if client is None:  # signed out, or not this CA's client: never say which
             status, detail = (401, "Please sign in.") if user is None else (404, "No such client.")
             return await JSONResponse({"detail": detail}, status_code=status)(scope, receive, send)
+        role = client["role"]
+        if practice is not None and role == "ca" and Request(scope).cookies.get(AS_COOKIE) == "assistant":
+            role = "assistant"
+        here = "/api/" + (rest[0] if rest else "")
+        if role == "owner" and scope["method"] != "GET" and not here.startswith(OWNER_POSTS):
+            return await JSONResponse({"detail": OWNER_READ_ONLY}, status_code=403)(scope, receive, send)
         if not shop_of(client).ready():
             detail = "Upload this client's GSTR-2B and purchase register first."
             return await JSONResponse({"detail": detail}, status_code=409)(scope, receive, send)
         if not ai_ok(client):
             return await JSONResponse({"detail": NO_PAID_KEY}, status_code=403)(scope, receive, send)
         raw = scope.get("raw_path") or scope["path"].encode()
-        headers = [(k, v) for k, v in scope["headers"] if k.lower() != USER_HEADER.encode()]  # never the browser's
-        headers.append((USER_HEADER.encode(), f"{user['name']} ({user['email']})".encode()))
-        sub = dict(scope, path="/api/" + (rest[0] if rest else ""), headers=headers,
+        headers = [(k, v) for k, v in scope["headers"]
+                   if k.lower() not in (USER_HEADER.encode(), ROLE_HEADER.encode())]  # never the browser's
+        named = f"{user['name']} ({user['email']})" if role == "ca" else f"{user['name']} ({user['email']}, {role})"
+        headers += [(USER_HEADER.encode(), named.encode()), (ROLE_HEADER.encode(), role.encode())]
+        sub = dict(scope, path=here, headers=headers,
                    raw_path=b"/api/" + (raw.split(b"/", 4)[4] if raw.count(b"/") >= 4 else b""))
         await (await run_in_threadpool(space_for, client))(sub, receive, send)  # a build never holds up the server
 

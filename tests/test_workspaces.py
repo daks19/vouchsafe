@@ -751,3 +751,24 @@ def test_each_client_has_its_own_settings(tmp_path):
     other = real_client(a)
     assert a.get(ws(sample, "settings")).json()["business"]["trade_name"] != a.get(ws(other, "settings")).json()["business"]["trade_name"]
     assert TestClient(real(tmp_path)).get(ws(sample, "settings")).status_code == 401  # signed in only
+
+
+def test_a_preview_explains_a_bad_file_and_changes_nothing_until_the_ca_uploads(tmp_path):
+    """Bring your books: the CA sees what a file would load first; only the upload itself replaces the month."""
+    a = signed_up(real(tmp_path))
+    cid = a.post("/api/clients", json=NEW).json()["id"]
+    two_b = data.SAMPLE.gstr2b_file().read_bytes()
+    wrong = two_b.replace(b'"rtnprd": "102026"', b'"rtnprd": "092026"').replace(b'"rtnprd":"102026"', b'"rtnprd":"092026"')
+    p = a.put(f"/api/clients/{cid}/gstr2b?preview=1", content=wrong).json()
+    assert not p["ok"] and "for 09-2026, not 10-2026" in p["error"] and "Nothing has changed" in p["fix"]
+    p = a.put(f"/api/clients/{cid}/gstr2b?preview=1", content=two_b).json()
+    assert p["ok"] and p["period"] == "102026" and p["invoices"] > 30 and not p["replaces"]
+    bad = REGISTER.replace(b"TSW/1489", b"").replace(b"\n", b"\nx,y,z\n", 1)  # an empty invoice no., a short row
+    p = a.put(f"/api/clients/{cid}/books?preview=1", content=bad).json()
+    assert not p["ok"] and p["accepted"] >= 37 and len(p["skipped"]) == 2 and p["error"].startswith("Row 2:")
+    assert a.get("/api/clients").json()[0]["files"] == {"gstr2b": False, "books": False}  # nothing written
+    assert a.put(f"/api/clients/{cid}/books?preview=1", content=REGISTER).json()["ok"]
+    a.put(f"/api/clients/{cid}/gstr2b", content=two_b)
+    assert a.put(f"/api/clients/{cid}/books", content=REGISTER).json()["ready"]
+    assert a.put(f"/api/clients/{cid}/books?preview=1", content=REGISTER).json()["replaces"] is True
+    assert len(a.get(ws(cid, "cases")).json()["cases"]) == 2  # a clean file opens cases

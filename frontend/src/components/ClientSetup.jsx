@@ -72,9 +72,33 @@ export function AddClient({ onAdded, onCancel }) {
   );
 }
 
+// What a file would load, shown before anything changes; "Use this file" only for a clean file.
+function Preview({ kind, p, file, busy, onUse, onCancel }) {
+  const rupee = (s) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(s);
+  return (
+    <div className={`rounded-lg border p-3 text-sm space-y-2 ${p.ok ? 'border-emerald-300 bg-emerald-50' : 'border-red-300 bg-red-50'}`} role="status">
+      <p className="font-semibold text-gray-900">{file.name}</p>
+      {kind === 'gstr2b' && p.ok && <p className="text-gray-800">GSTR-2B for {p.period.slice(0, 2)}-{p.period.slice(2)}{p.later && ' (a later month: bills reported late)'}: {p.invoices} invoices from {p.suppliers} suppliers, GST {rupee(p.gst)}.</p>}
+      {kind === 'books' && p.accepted != null && <p className="text-gray-800"><b>{p.accepted}</b> bills read cleanly{p.skipped.length > 0 && <>; <b className="text-red-800">{p.skipped.length + p.more}</b> rows have a problem</>}.</p>}
+      {p.error && <p className="text-red-800"><b>First problem:</b> {p.error}</p>}
+      {p.skipped?.length > 1 && <ul className="list-disc pl-5 text-xs text-red-800">{p.skipped.slice(1).map((x) => <li key={x}>{x}</li>)}{p.more > 0 && <li>and {p.more} more</li>}</ul>}
+      {p.fix && <p className="text-gray-800"><b>Fix:</b> {p.fix}</p>}
+      {p.sample?.length > 0 && p.ok && (
+        <table className="w-full text-xs"><thead><tr className="text-left text-gray-600"><th>Supplier</th><th>Invoice</th><th>Date</th><th className="text-right">Taxable</th></tr></thead>
+          <tbody>{p.sample.map((r, i) => <tr key={i}><td>{r.supplier_name}</td><td>{r.invoice_no}</td><td>{r.invoice_date}</td><td className="text-right">{rupee(r.taxable_value)}</td></tr>)}</tbody></table>)}
+      {p.ok && p.replaces && <p className="font-semibold text-amber-900">This replaces the file uploaded before. Each case keeps its history.</p>}
+      <div className="flex gap-2">
+        {p.ok && <button type="button" className={button} disabled={busy} onClick={onUse}>{busy ? 'Working…' : 'Use this file'}</button>}
+        <button type="button" className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50" onClick={onCancel}>{p.ok ? 'Cancel' : 'Choose another file'}</button>
+      </div>
+    </div>
+  );
+}
+
 function Upload({ client, step, kind, title, hint, accept, done, onUploaded }) {
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [seen, setSeen] = useState(null);  // { file, p }: the preview of the file chosen; nothing is written yet
   const pick = async (e) => {
     const file = e.target.files[0];
     e.target.value = '';
@@ -82,7 +106,19 @@ function Upload({ client, step, kind, title, hint, accept, done, onUploaded }) {
     setBusy(true);
     setError(null);
     try {
-      onUploaded(await uploadClientFile(client.id, kind, file));
+      setSeen({ file, p: await uploadClientFile(client.id, kind, file, true) });
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const use = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      onUploaded(await uploadClientFile(client.id, kind, seen.file));
+      setSeen(null);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -99,10 +135,11 @@ function Upload({ client, step, kind, title, hint, accept, done, onUploaded }) {
         </div>
         {done && <span className="inline-flex items-center gap-1 text-sm font-semibold text-emerald-700"><CheckCircle2 className="w-4 h-4" />Uploaded</span>}
       </div>
-      <label className={`${button} cursor-pointer`}>
-        <FileUp className="w-4 h-4" />{busy ? 'Checking…' : done ? 'Upload a new file' : 'Choose file'}
-        <input type="file" accept={accept} className="sr-only" disabled={busy} onChange={pick} />
-      </label>
+      {seen ? <Preview kind={kind} p={seen.p} file={seen.file} busy={busy} onUse={use} onCancel={() => setSeen(null)} /> : (
+        <label className={`${button} cursor-pointer`}>
+          <FileUp className="w-4 h-4" />{busy ? 'Checking…' : done ? 'Upload a new file' : 'Choose file'}
+          <input type="file" accept={accept} className="sr-only" disabled={busy} onChange={pick} />
+        </label>)}
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
     </div>
   );

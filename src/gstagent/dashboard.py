@@ -56,6 +56,8 @@ SAMPLES = ["Kaveri Textiles (sample)", "Nandini Medicals (sample)"]  # not click
 SAMPLE_BILLS = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "bills"
 MAX_PHOTO = 10_000_000
 USER_HEADER = "x-vouchsafe-user"  # set by the sign-in layer (workspaces.py) only
+ROLE_HEADER = "x-vouchsafe-role"  # ca | assistant | owner, set by the sign-in layer only (none in the demo)
+CA_ONLY = "Only the CA approves what goes out. An assistant prepares the case; ask your CA to approve it."
 ACCURACY = Path(__file__).resolve().parents[2] / "data" / "accuracy"
 PUBLISHED = Path(__file__).resolve().parent / "published" / "accuracy"  # in the package: the public demo image has it
 PUBLISHED_ACCURACY = "40 fictional printed bill photos, 594 of 600 fields read right, no silent errors (5 Dec 2026)."
@@ -358,6 +360,11 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         name = request.headers.get(USER_HEADER)
         return f"{name} on the dashboard" if name else "the presenter on the demo page"
 
+    def ca_only(request: Request) -> None:
+        """Every outward action (a message, a hand-off, an IMS action) is the CA's: an assistant's press is refused."""
+        if request.headers.get(ROLE_HEADER, "ca") != "ca":
+            raise HTTPException(403, CA_ONLY)
+
     def demo_only() -> None:
         if mode != "demo":
             raise HTTPException(403, "This is a demo-only action.")
@@ -504,6 +511,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
 
     @app.post("/api/cases/{cid:path}/approve")
     def approve(cid: str, body: Approval, request: Request):
+        ca_only(request)
         with lock:
             w = waiting_for(cid, "approval")
             if body.sha256 != w["sha256"]:
@@ -513,6 +521,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
 
     @app.post("/api/cases/{cid:path}/decide")
     def decide(cid: str, body: Decision, request: Request):
+        ca_only(request)
         with lock:
             w = waiting_for(cid, "ca_decision")
             if body.sha256 != w["sha256"]:
@@ -547,8 +556,9 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
             return run(lambda: demo.day_passes(s["agent"], portal, cid))
 
     @app.post("/api/cases/{cid:path}/ask-owner")
-    def ask_owner_route(cid: str):
+    def ask_owner_route(cid: str, request: Request):
         """Send the draft waiting for approval to the owner's phone, with Send / Don't send buttons."""
+        ca_only(request)
         if ask_owner is None:
             raise HTTPException(409, "The owner's phone isn't connected: switch on Telegram and link the owner on "
                                      "the People page.")
@@ -750,8 +760,9 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         return rb
 
     @app.post("/api/readback/send")
-    def send_readback(body: Confirm):
+    def send_readback(body: Confirm, request: Request):
         """The CA sends the read-back to the owner's phone: text plus a voice note, in the owner's language."""
+        ca_only(request)
         with lock:
             rb, run_now = shown_readback(body.sha256), s["run"]
         try:  # speech and sending take seconds: outside the lock
@@ -1055,8 +1066,9 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
             return ims_state()
 
     @app.post("/api/ims")
-    def decide_ims(body: ImsDecision):
+    def decide_ims(body: ImsDecision, request: Request):
         """The CA's choice, queued. Nothing reaches the (simulated) portal until Push."""
+        ca_only(request)
         with lock:
             p = next((p for p in ims_now() if f"{p.ctin}|{p.inum}" == body.key), None)
             if not p:
@@ -1067,7 +1079,8 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
             return ims_state()
 
     @app.post("/api/ims/push")
-    def push_ims():
+    def push_ims(request: Request):
+        ca_only(request)
         with lock:
             for k, q in s["ims_queue"].items():
                 if q["state"] == "pushed":
@@ -1123,7 +1136,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
             return {"messages": all_messages()}
 
     @app.get("/api/settings")
-    def get_settings():
+    def get_settings(request: Request):
         """This client's settings page: business details from its profile, the people asked and their languages,
         and which AI service reads bills and replies (real client data needs a paid key)."""
         p = shop.profile
@@ -1140,7 +1153,8 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
                              "language": language.LANGUAGES.get(app_lang, app_lang)},  # the language messages go out in
                 "people": [{"who": who, "language": language.LANGUAGES.get(code, code)} for who, code in people],
                 "ai": {"live": real, "provider": provider, "model": os.environ.get("LLM_MODEL") or None,
-                       "paid": os.environ.get("PAID_LLM") == "yes"}}
+                       "paid": os.environ.get("PAID_LLM") == "yes"},
+                "role": request.headers.get(ROLE_HEADER)}  # who is looking: ca, assistant or owner (none in the demo)
 
     @app.get("/api/suppliers/{name}")
     def get_supplier(name: str):
