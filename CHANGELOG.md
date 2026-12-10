@@ -58,6 +58,9 @@ All notable changes to this project. Newest first. Dates are when the work lande
 - `itc.rule_37a@2`: same dates; cites the notification that inserted the rule (26/2022-CT).
 
 ### Changed
+- **Frontend files follow the menu.** Pages sit in `pages/work`, `pages/client`, `pages/tools` and `pages/records`,
+  one file per page, with shared helpers in `pages/shared.jsx` (the 1,000-line `pages/data.jsx` is gone). Components sit
+  in `components/shell`, `case`, `landing`, `clients`, `bills`, `demo` and `ui`. No change on screen.
 - **One look, built for reading and thumbs.** The device's own typeface with one scale, larger on phones. Plain
   white groups on a grey page, no card shadows. On a phone the pages sit in a bar at the bottom (Today, Cases, Ask,
   Search, More) and every control is at least 44px; translucent bars turn solid when less transparency or more

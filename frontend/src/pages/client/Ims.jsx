@@ -1,0 +1,50 @@
+import React, { useState } from 'react';
+import { caseHref, post } from '../../api';
+import DataTable from '../../components/ui/DataTable';
+import SidePanel from '../../components/ui/SidePanel';
+import { Chips, Page, amount, btn, col, date, money, useData } from '../shared';
+
+const IMS = { NO_ACTION: 'No action', ACCEPTED: 'Accept', REJECTED: 'Reject', PENDING: 'Pending' };
+
+export function Ims() {
+  const { data, error, loading, setData, setError, load } = useData('/api/ims');
+  const [open, setOpen] = useState(null);
+  const [reason, setReason] = useState('');
+  const [all, setAll] = useState(false);
+  const rows = data?.rows ?? [];
+  const flagged = rows.filter((r) => r.case_id || r.chosen || Number(r.reversal));
+  const everything = all || !flagged.length;
+  const ready = (data?.rows ?? []).filter((r) => r.queue === 'ready' || r.queue === 'failed').length;
+  const send = async (path, body) => {
+    try { setData(await post(path, body)); setError(null); setOpen(null); } catch (e) { setError(e.message); }
+  };
+  return (
+    <Page title="IMS board" sub="Choose per invoice, then push. Pushing is SIMULATED: nothing reaches the real GST portal." error={!open && error} retry={load}
+          actions={<button type="button" disabled={!ready} className="min-h-10 rounded-lg bg-accent-600 px-4 text-sm font-semibold text-white disabled:opacity-50" onClick={() => send('/api/ims/push')}>Push {ready} (simulated)</button>}>
+      {flagged.length > 0 && <Chips value={all ? 'all' : 'look'} onPick={(k) => setAll(k === 'all')} options={[['look', 'Needs a look', flagged.length, 'Has an open case, a choice waiting to be pushed, or credit to reduce'], ['all', 'All', rows.length]]} />}
+      <DataTable name="ims" loading={loading} rows={everything ? rows : flagged} empty="No invoices in IMS for this period." openLabel="Decide" onOpen={(r) => { setOpen(r); setReason(r.reason ?? ''); setError(null); }} columns={[
+        col('trdnm', 'Supplier'), col('inum', 'Invoice'), col('doc_type', 'Type'), date('date', 'Date'), amount('tax', 'GST'),
+        amount('reversal', 'ITC to reduce'), col('action', 'On the portal', (r) => IMS[r.action]),
+        col('chosen', 'Your choice', (r) => (r.chosen ? `${IMS[r.chosen]} (${r.queue})${r.error ? ` ${r.error}` : ''}` : ''))]} />
+      {open && (
+        <SidePanel title={`${open.trdnm} ${open.inum}`} onClose={() => setOpen(null)}>
+          <p className="text-sm text-gray-700">GST {money(open.tax)} · now: {IMS[open.action]}</p>
+          {open.case_id && (
+            <dl className="mt-2 space-y-1 rounded-lg bg-gray-50 p-3 text-sm text-gray-800">
+              <div><dt className="inline font-semibold">Latest reply: </dt><dd className="inline">{open.last_reply ? `“${open.last_reply}”` : 'none yet'}</dd></div>
+              {open.recommendation && <div><dt className="inline font-semibold">Advice: </dt><dd className="inline">{open.recommendation}</dd></div>}
+              <a className="font-semibold text-accent-700 underline" href={caseHref(open.case_id)}>Open the case</a>
+            </dl>
+          )}
+          <label className="mt-3 block text-sm font-semibold text-gray-800">Reason (needed for Reject and Pending)
+            <input className="form-input-base mt-1 w-full" value={reason} onChange={(e) => setReason(e.target.value)} />
+          </label>
+          {error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
+          <div className="mt-3 flex flex-wrap gap-2">
+            {Object.entries(IMS).map(([k, label]) => <button key={k} type="button" className={btn} onClick={() => send('/api/ims', { key: open.key, action: k, reason })}>{label}</button>)}
+          </div>
+        </SidePanel>
+      )}
+    </Page>
+  );
+}

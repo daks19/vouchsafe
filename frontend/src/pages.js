@@ -1,9 +1,25 @@
 // Every page, once: the menu, the routes and Ctrl K search read this list. A new page is one line.
 // mode: 'demo' | 'real' | 'both'. No component: the client workspace, which App renders itself.
 import { AlertCircle, ArrowLeftRight, FileSpreadsheet, Route, Briefcase, CalendarDays, Camera, FileCheck2, Fingerprint, Gauge, Gavel, Inbox, Percent, Settings as Cog, ListChecks, MessageSquare, Smartphone, Sun, Truck, Users } from 'lucide-react';
-import OwnerView from './pages/OwnerView';
-import { Audit, Bills, Conversations, Deadlines, Eway, Impact, Ims, Missing, Notices, Portfolio, Reconcile, ReturnPack, Gstr3b, Settings, Suppliers, Tds, Trace } from './pages/data';
-import Today from './pages/Today';
+import OwnerView from './pages/work/OwnerView';
+import { Portfolio } from './pages/work/Portfolio';
+import { Bills } from './pages/client/Bills';
+import { Reconcile } from './pages/client/Reconcile';
+import { Missing } from './pages/client/Missing';
+import { Ims } from './pages/client/Ims';
+import { Suppliers } from './pages/client/Suppliers';
+import { ReturnPack } from './pages/client/ReturnPack';
+import { Gstr3b } from './pages/client/Gstr3b';
+import { Deadlines } from './pages/client/Deadlines';
+import { Notices } from './pages/tools/Notices';
+import { Eway } from './pages/tools/Eway';
+import { Tds } from './pages/tools/Tds';
+import { Conversations } from './pages/records/Conversations';
+import { Impact } from './pages/records/Impact';
+import { Trace } from './pages/records/Trace';
+import { Audit } from './pages/records/Audit';
+import { Settings } from './pages/Settings';
+import Today from './pages/work/Today';
 
 export const PAGES = [
   { path: 'today', title: 'Today', group: 'Work', mode: 'both', icon: Sun, component: Today },
