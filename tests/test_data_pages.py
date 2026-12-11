@@ -246,3 +246,15 @@ def test_vendor_chase_totals_add_up_from_the_suppliers():
         assert {k: Decimal(g) for k, g in t["by_age"].items()} == {
             k: sum(Decimal(v["by_age"][k]["gst"]) for v in vs) for k in ("0-30", "31-60", "61+")}
         assert t["with_problems"] == sum(1 for v in vs if v["problems"]) and t["suppliers"] == len(vs)
+
+
+def test_each_return_pack_line_carries_the_figure_the_money_page_counts():
+    with TestClient(dashboard.make_app()) as c:
+        k = {x["kind"]: x for x in c.get("/api/reconcile").json()["itc"]}
+        m = c.get("/api/money").json()
+        assert k["ready"]["gst"] == m["ready"]["gst"]
+        assert k["as_filed"]["gst"] == m["as_filed"]["gst"]
+        held = sum(Decimal(k[x]["gst"]) for x in ("not_reported", "amount_differs", "cancelled"))
+        assert held == Decimal(m["held"]["gst"])
+        assert k["portal_only"]["gst"] == m["portal_only"]["gst"]
+        assert k["duplicates"]["gst"] == k["duplicates"]["book_gst"]
