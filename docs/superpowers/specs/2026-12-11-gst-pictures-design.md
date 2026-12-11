@@ -10,12 +10,13 @@ which dates are coming. The tables stay; the pictures go above them.
 
 ## Goals
 
-1. **Where the GST goes** on Return pack (full) and Reconciliation (compact): each bucket the server already
-   returns from `/api/money` (ready, as filed, held back by reason, on the portal only, entered twice, later) as a
-   labelled bar with its ₹ figure, bill count and one plain reason.
+1. **Where the GST goes** on Return pack: each line the server already returns in `/api/reconcile` `itc`
+   (ready, as filed, held back by reason, entered twice, on the portal only, later) as a labelled bar with its ₹
+   figure, bill count and plain reason. The server adds one `gst` figure per line, so the browser never picks or
+   adds money. (Reconciliation's summary band already shows ready, held back and portal-only, so no second copy.)
 2. **GSTR-3B in plain words** on GSTR-3B draft: each Table 4 line leads with what it means ("Credit you can
    claim"), shows ✓ with its figure or "not here" with who enters it, the form code small beside it.
-3. **Deadline strip** on Deadlines (full) and Today's GSTR-3B card (compact): the next 30 days as a line, today
+3. **Deadline strip** on Deadlines (full) and Today's GSTR-3B card (compact): the next 45 days as a line, today
    marked, each due date a dot labelled with the form and, on Today, the number of clients.
 4. **Two looks, switchable, to compare**: *Plain* (page elements in the app's paper style) and *Charts*
    (a chart library: the money as a flow diagram, GSTR-3B lines as bars, deadlines as a timeline). A choice in
