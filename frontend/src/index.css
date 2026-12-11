@@ -476,7 +476,10 @@ circle {
 /* Evidence pack: the case panel alone, on paper or as a PDF */
 .print-only { display: none; }
 @media print {
-  body * { visibility: hidden; }
+  /* a case (or the IMS list) prints alone; every other page prints as it is, without its menus and buttons */
+  /* :where keeps this as weak as `body *`, so the rules below can still show the case */
+  body:where(:has(#case-print), .print-ims) * { visibility: hidden; }
+  body:not(:has(#case-print)) .no-print { display: none !important; }
   #case-print, #case-print * { visibility: visible; }
   #case-print { position: absolute; inset: 0 auto auto 0; width: 100%; }
   #case-print .print-only { display: block; }
