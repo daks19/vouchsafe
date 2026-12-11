@@ -2,7 +2,7 @@ import React from 'react';
 
 // A page's answer before its table: one plain sentence, a few figures, and how the rows split.
 // Every figure arrives worked out (money by the server); this only lays it out. Colour always has a word beside it.
-const INK = { danger: 'bg-red-600', warning: 'bg-amber-500', success: 'bg-emerald-600', info: 'bg-accent-500', neutral: 'bg-gray-300' };
+export const INK = { danger: 'bg-red-600', warning: 'bg-amber-500', success: 'bg-emerald-600', info: 'bg-accent-500', neutral: 'bg-gray-300' };
 const TEXT = { danger: 'text-red-700', warning: 'text-amber-800', success: 'text-emerald-700' };
 
 export default function Headline({ eyebrow, lead, figures = [], split }) {

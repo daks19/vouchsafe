@@ -2,6 +2,8 @@ import { route } from '../../api';
 import DataTable from '../../components/ui/DataTable';
 import RuleForm from '../../components/ui/RuleForm';
 import Headline from '../../components/ui/Headline';
+import DeadlineStrip from '../../components/pictures/DeadlineStrip';
+import { stripPoints } from '../../components/pictures/model';
 import { Page, btn, col, date, dmy, useData } from '../shared';
 
 export function Deadlines() {
@@ -22,6 +24,7 @@ export function Deadlines() {
                   figures={[{ label: 'Past the due date', value: past, tone: past ? 'danger' : undefined },
                     { label: 'Due in the next 30 days', value: soon, tone: soon ? 'warning' : undefined }]} />
       )}
+      {data && <DeadlineStrip points={stripPoints(rows.map((r) => ({ date: r.due, days_left: r.days_left, label: r.form })))} />}
       <DataTable name="deadlines" loading={loading} rows={data?.rows ?? []} columns={[col('client', 'Client', () => data.client), col('form', 'Return'), col('period', 'For'), date('due', 'Due'),
         col('days_left', 'Days left', undefined, { right: true, render: (r) => r.days_left < 0
           ? <strong className="text-red-700">{-r.days_left} day{r.days_left === -1 ? '' : 's'} past</strong>

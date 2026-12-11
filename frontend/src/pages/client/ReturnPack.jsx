@@ -3,6 +3,7 @@ import { getReadback } from '../../api';
 import DataTable from '../../components/ui/DataTable';
 import { htmlLang } from '../../status';
 import Headline from '../../components/ui/Headline';
+import MoneyFlow from '../../components/pictures/MoneyFlow';
 import { Page, amount, caseLink, col, date, isZero, money, monthOf, orDash, useData } from '../shared';
 
 export function ReturnPack() {
@@ -25,6 +26,7 @@ export function ReturnPack() {
                     ...(isZero(m.held.gst) ? [] : [{ label: 'Held back', value: money(m.held.gst), tone: 'warning' }]),
                     ...(isZero(m.later.gst) ? [] : [{ label: 'Comes in a later month', value: money(m.later.gst) }])]} />
       ); })()}
+      {data && <MoneyFlow itc={itc} month={monthOf(data.period)} />}
       <section aria-labelledby="rp-3b" className="space-y-2">
         <h2 id="rp-3b" className="font-bold text-gray-900">For GSTR-3B</h2>
         <DataTable name="return-pack" loading={loading} rows={itc.filter((l) => l.kind === 'ready')} columns={[

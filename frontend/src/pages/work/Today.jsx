@@ -6,6 +6,8 @@ import { istDate, istTime } from '../../status';
 import { routeFor, safeDecode, setHashParam, splitHash } from '../../route';
 import { getMe } from '../../api';
 import Headline from '../../components/ui/Headline';
+import DeadlineStrip from '../../components/pictures/DeadlineStrip';
+import { stripPoints } from '../../components/pictures/model';
 
 const POLL_MS = 10000;
 
@@ -252,6 +254,8 @@ export default function Today({ demo }) {
               <h2 id="dl-h" className="flex items-center gap-2 text-base font-bold text-gray-900"><CalendarClock aria-hidden="true" className="h-4 w-4" />GSTR-3B dates</h2>
               <p className="mt-0.5 text-xs text-gray-600">From the filing calendar rule card, for each client’s scheme and state.</p>
               {data && data.deadlines.length === 0 && <p className="mt-3 text-sm text-gray-700">No dates yet: add a client to see its GSTR-3B dates.</p>}
+              {data?.deadlines.length > 0 && <DeadlineStrip compact points={stripPoints(data.deadlines.map((d) => ({
+                date: d.date, days_left: d.days_left, label: `GSTR-3B · ${d.clients.length} client${d.clients.length === 1 ? '' : 's'}` })))} />}
               <ul className="mt-3 space-y-3">
                 {data?.deadlines.slice(0, 1).map((d) => <Due key={d.date} d={d} />)}
               </ul>
