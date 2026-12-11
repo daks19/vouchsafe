@@ -5,6 +5,19 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Added
+- **Each client page answers first.** Reconciliation, Still missing, IMS board, Vendor chase, Return pack, Deadlines,
+  Audit trail and Conversations open with one plain sentence, their key figures and a bar of how the rows split, before
+  the table. Money figures are the server's (`/api/money`, and a new `totals` on `/api/suppliers`).
+- **Today opens with the morning in one line**: how many decisions wait, across how many clients, when the next
+  GSTR-3B is due, and a bar of where the open cases wait (on you, the shop or suppliers).
+- **An empty Bill inbox shows what happens to a photo** in four steps (read, blanks for what is unclear, the code's
+  checks, the GSTR-2B match). In the demo, a client without sample photos links to the one that has them.
+- **A drafted e-way bill prints as paper** beside the form: number (simulated), supplier, invoice, PIN to PIN,
+  vehicle and valid-until date, stamped SIMULATED. Until every check passes the space says there is no number yet.
+- **On a phone, Today's first decision shows without scrolling**: the filters are one row you swipe, and the
+  summary band is tighter.
+- **Conversations read like the phone**: one thread per case, what was sent on one side and the reply on the other,
+  each in its own script (messages now carry their language code). The full table stays one click away.
 - **Bill review checks the printed sums.** The reader now also returns each item row and the amount in words; code
   checks that quantity × price gives each row, that the rows add up to the taxable value, and that the words match the
   total (English words only; anything unreadable says "Can't tell"). Run on the 40 synthetic photos: 679 of 680
@@ -29,6 +42,10 @@ All notable changes to this project. Newest first. Dates are when the work lande
   one short ledger, "Transcript only" is said once, and the page carries the "Simulated" line in the demo.
 
 ### Fixed
+- **A cleared demo practice no longer leaves pages saying "Please sign in".** Any page now starts a fresh practice
+  and stays where it was, as Cases already did. A page whose data fails to load shows only the error and Try again,
+  not empty lists that look like "nothing to do".
+- A case tab whose case no longer exists is named by its invoice, not the raw case id.
 - **The printed evidence pack said every missing document was "not applicable".** It printed the CA's blank form
   without its tick boxes. The pack now carries the case note and not the form; the invoice prints as a plain box.
 - **Keyboard:** the three reply buttons on the landing page could not be reached by Tab on a wide screen; and inside
@@ -58,6 +75,11 @@ All notable changes to this project. Newest first. Dates are when the work lande
 - `itc.rule_37a@2`: same dates; cites the notification that inserted the rule (26/2022-CT).
 
 ### Changed
+- **Pages past the CA's day load when first opened**: the first download is about 60 kB smaller.
+- **Reconciliation's totals table is folded** under the new summary; open it for books, GSTR-2B and the difference.
+- **Frontend files follow the menu.** Pages sit in `pages/work`, `pages/client`, `pages/tools` and `pages/records`,
+  one file per page, with shared helpers in `pages/shared.jsx` (the 1,000-line `pages/data.jsx` is gone). Components sit
+  in `components/shell`, `case`, `landing`, `clients`, `bills`, `demo` and `ui`. No change on screen.
 - **One look, built for reading and thumbs.** The device's own typeface with one scale, larger on phones. Plain
   white groups on a grey page, no card shadows. On a phone the pages sit in a bar at the bottom (Today, Cases, Ask,
   Search, More) and every control is at least 44px; translucent bars turn solid when less transparency or more

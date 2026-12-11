@@ -16,7 +16,7 @@ def story() -> str:
 
 def test_the_story_without_javascript_shows_the_sample_invoice_and_its_three_places():
     html = story()
-    landing = (FRONT / "src" / "components" / "Landing.jsx").read_text(encoding="utf-8")
+    landing = (FRONT / "src" / "components" / "landing" / "Landing.jsx").read_text(encoding="utf-8")
     titles = re.findall(r"""^  \[(?:'([^']+)'|"([^"]+)"),""", landing.split("const STAGES = [")[1].split("];")[0], re.M)
     assert len(titles) == 3 and all((a or b) in html for a, b in titles)
     case = next(c for c in demo.cases_for(demo.TestClient(demo.mock_app)) if c["case_id"].endswith("CP/7781"))

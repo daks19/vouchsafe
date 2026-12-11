@@ -170,7 +170,7 @@ dashboard's small UI parts are adapted from IPO SHERPA, built by members of this
 | Idea | Seen in | How we implemented it |
 |---|---|---|
 | Schema as single source of truth; deterministic checks with citation and fix steps; seeded demo data; "professional signs off" gate | IPO SHERPA (cjagadheesh/Automated-IPO-Drafter) | `models.py`, rule cards with citations, `synth/`, approval model |
-| Dashboard UI kit (card, badge, stat tile, theme), readiness arc, audit-trail layout | IPO SHERPA (same team) | `frontend/src/components/ui/`, `Readiness.jsx`, `Timeline.jsx`, `index.css`; SEBI/ICDR wording removed |
+| Dashboard UI kit (card, badge, stat tile, theme), readiness arc, audit-trail layout | IPO SHERPA (same team) | `frontend/src/components/ui/` (with `Readiness.jsx`), `components/case/Timeline.jsx`, `index.css`; SEBI/ICDR wording removed |
 | Tiered reconciliation with a reason per row | KedarDamale/Automated-Reconcillation | `matcher.py` (4 tiers, stdlib only) |
 | Degrade gracefully when services fail | DoAideAi/GSTBot | `llm.py` falls back between providers; the offline demo replays recorded answers |
 | GSTIN position-14 OCR repair | TrustBill AI (IJERT, May 2026) | `gstin.py`, but only when the checksum passes and never for D/C GSTINs |

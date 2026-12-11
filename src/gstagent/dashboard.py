@@ -1102,7 +1102,8 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         with lock:
             rows = recon_rows()
             names = {cid: c["facts"].get("supplier", "") for cid, c in s["cases"].items()}
-            return {"suppliers": suppliers_api.vendors(rows, names, s["cases"], {c: view(c) for c in s["cases"]}, today_here())}
+            vs = suppliers_api.vendors(rows, names, s["cases"], {c: view(c) for c in s["cases"]}, today_here())
+            return {"suppliers": vs, "totals": suppliers_api.totals(vs)}
 
     def due_rows() -> list[dict]:
         p = shop.profile

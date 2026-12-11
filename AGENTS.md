@@ -52,7 +52,9 @@ Python 3.12, managed with `uv`. Add packages with `uv add` (runtime) or `uv add 
   All LLM calls go through `llm.py`. After a hand-off the case waits for the CA's decision (`ca_decision`); its
   IMS buttons come from the actual IMS record, and a Reject only ever happens on the CA's click.
 - Dashboard: `dashboard.py` (FastAPI over one `Agent`) serves `frontend/` (React; built files in `frontend/dist`,
-  git-ignored).
+  git-ignored). Frontend files follow the menu: `src/pages.js` lists every page once; pages live in
+  `pages/{work,client,tools,records}/` (shared helpers in `pages/shared.jsx`); components in
+  `components/{shell,case,landing,clients,bills,demo,ui}/`.
 - Channels: `channels/telegram.py` (live demo), `channels/whatsapp.py` (needs Meta business verification) and
   `channels/voice.py` (Sarvam). The agent sends through `Agent(deliver=...)`; without it the channel is simulated.
   In the demo every real message goes to the one demo chat only (`TELEGRAM_DEMO_CHAT` / `WHATSAPP_DEMO_TO`). In the

@@ -1,9 +1,30 @@
 // Every page, once: the menu, the routes and Ctrl K search read this list. A new page is one line.
 // mode: 'demo' | 'real' | 'both'. No component: the client workspace, which App renders itself.
 import { AlertCircle, ArrowLeftRight, FileSpreadsheet, Route, Briefcase, CalendarDays, Camera, FileCheck2, Fingerprint, Gauge, Gavel, Inbox, Percent, Settings as Cog, ListChecks, MessageSquare, Smartphone, Sun, Truck, Users } from 'lucide-react';
-import OwnerView from './pages/OwnerView';
-import { Audit, Bills, Conversations, Deadlines, Eway, Impact, Ims, Missing, Notices, Portfolio, Reconcile, ReturnPack, Gstr3b, Settings, Suppliers, Tds, Trace } from './pages/data';
-import Today from './pages/Today';
+import { lazy } from 'react';
+import OwnerView from './pages/work/OwnerView';
+import { Portfolio } from './pages/work/Portfolio';
+import Today from './pages/work/Today';
+
+const Bills = lazyPage(() => import('./pages/client/Bills'), 'Bills');
+const Reconcile = lazyPage(() => import('./pages/client/Reconcile'), 'Reconcile');
+const Missing = lazyPage(() => import('./pages/client/Missing'), 'Missing');
+const Ims = lazyPage(() => import('./pages/client/Ims'), 'Ims');
+const Suppliers = lazyPage(() => import('./pages/client/Suppliers'), 'Suppliers');
+const ReturnPack = lazyPage(() => import('./pages/client/ReturnPack'), 'ReturnPack');
+const Gstr3b = lazyPage(() => import('./pages/client/Gstr3b'), 'Gstr3b');
+const Deadlines = lazyPage(() => import('./pages/client/Deadlines'), 'Deadlines');
+const Notices = lazyPage(() => import('./pages/tools/Notices'), 'Notices');
+const Eway = lazyPage(() => import('./pages/tools/Eway'), 'Eway');
+const Tds = lazyPage(() => import('./pages/tools/Tds'), 'Tds');
+const Conversations = lazyPage(() => import('./pages/records/Conversations'), 'Conversations');
+const Impact = lazyPage(() => import('./pages/records/Impact'), 'Impact');
+const Trace = lazyPage(() => import('./pages/records/Trace'), 'Trace');
+const Audit = lazyPage(() => import('./pages/records/Audit'), 'Audit');
+const Settings = lazyPage(() => import('./pages/Settings'), 'Settings');
+
+// Pages past the CA's day load when first opened, so the landing page and Today start faster.
+function lazyPage(load, name) { return lazy(() => load().then((m) => ({ default: m[name] }))); }
 
 export const PAGES = [
   { path: 'today', title: 'Today', group: 'Work', mode: 'both', icon: Sun, component: Today },

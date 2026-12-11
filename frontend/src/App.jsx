@@ -1,22 +1,22 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { BadgeCheck, CheckCircle2, FolderUp, LogOut, Users, Loader2, MousePointerClick, Plus, Presentation } from 'lucide-react';
-import { addSampleClient, caseAction, caseHref, getCase, getCases, getClients, getMe, getMode, getMyClients, post, resetPractice, setWorkspace, signOut, startDemo } from './api';
-import SignIn from './components/SignIn';
-import Landing from './components/Landing';
-import { AddClient, ClientFiles } from './components/ClientSetup';
-import People from './components/People';
-import ClientList from './components/ClientList';
-import CaseQueue, { GROUPS } from './components/CaseQueue';
-import CaseDetail from './components/CaseDetail';
-import DemoControls from './components/DemoControls';
-import BillUpload from './components/BillUpload';
-import ReadBack from './components/ReadBack';
-import { CostsAndJobs, ImsList, NotChased } from './components/Worklists';
-import DemoGuide from './components/DemoGuide';
-import Proof from './components/Proof';
-import { caseFromHash, transition, useHash } from './pages/Today';
-import Shell from './components/Shell';
-import SessionLine from './components/SessionLine';
+import { addSampleClient, caseAction, caseHref, getCase, getCases, getClients, getMe, getMode, getMyClients, post, resetPractice, setWorkspace, signOut, startDemo, whenSignedOut } from './api';
+import SignIn from './components/landing/SignIn';
+import Landing from './components/landing/Landing';
+import { AddClient, ClientFiles } from './components/clients/ClientSetup';
+import People from './components/clients/People';
+import ClientList from './components/clients/ClientList';
+import CaseQueue, { GROUPS } from './components/case/CaseQueue';
+import CaseDetail from './components/case/CaseDetail';
+import DemoControls from './components/demo/DemoControls';
+import BillUpload from './components/bills/BillUpload';
+import ReadBack from './components/bills/ReadBack';
+import { CostsAndJobs, ImsList, NotChased } from './components/bills/Worklists';
+import DemoGuide from './components/demo/DemoGuide';
+import Proof from './components/landing/Proof';
+import { caseFromHash, transition, useHash } from './pages/work/Today';
+import Shell from './components/shell/Shell';
+import SessionLine from './components/shell/SessionLine';
 import { PAGES } from './pages';
 import { routeFor, setHashParam, splitHash } from './route';
 
@@ -328,6 +328,7 @@ export default function App() {
     onPeople: () => setView('people'),
     onAddSample: async () => { try { added(await addSampleClient()); } catch (e) { setError(e.message); } },
   };
+  useEffect(() => whenSignedOut(account ? account.onSignedOut : null));  // any page, not only Cases
 
   if (error) return <p role="alert" className="p-6 text-red-700">{error}</p>;
   if (mode === null || (mode === 'real' && me === undefined)) return <p className="p-6 text-gray-500">Loading…</p>;
@@ -338,7 +339,10 @@ export default function App() {
   // the public demo opens on the landing page (the back button returns to it)
   if ((!real || sample) && !page) return <Landing />;
   const shell = (children, current = page?.path ?? 'cases') => <Shell pages={pages} current={current}>{children}</Shell>;
-  if (page?.component) return shell(<page.component key={clientId} demo={!real || sample} />);  // another client: fresh data
+  if (page?.component) return shell(
+    <Suspense fallback={<p role="status" className="p-6 text-sm text-gray-600">Loading the page…</p>}>
+      <page.component key={clientId} demo={!real || sample} />
+    </Suspense>);  // another client: fresh data
   if (!real) return shell(<Workspace />);
   if (view === 'add') return shell(
     <><Bar account={account} /><AddClient onAdded={added} onCancel={() => (clientId == null ? setView(null) : choose(clientId))} /></>

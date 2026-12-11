@@ -30,7 +30,7 @@ No case is fixed: the speaker picks from **Today**, so any client can be shown.
 **Demo guide (optional).** *Demo guide* (top right of the dashboard) walks this script on screen: step N of 14,
 it opens a case of each kind from Today, each on a different client where it can, highlights the real button to press next, and shows a short line to say. You still click
 every button yourself, so the jury sees a person approve. Next / Back; Esc closes it. Its lines mirror the table
-below (`frontend/src/components/DemoGuide.jsx`): change both together.
+below (`frontend/src/components/demo/DemoGuide.jsx`): change both together.
 
 ## The 5 minutes
 
