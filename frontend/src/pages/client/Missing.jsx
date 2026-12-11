@@ -3,12 +3,12 @@ import Headline from '../../components/ui/Headline';
 import { Page, TODO, WHO, caseLink, col, isZero, money, monthOf, orDash, plural, useData } from '../shared';
 
 export function Missing() {
-  const { data, error, loading, load } = useData('/api/reconcile');
+  const { data, error, failed, loading, load } = useData('/api/reconcile');
   const { data: m } = useData('/api/money');
   const rows = (data?.rows ?? []).filter((r) => TODO[r.status]);
   const by = (who) => rows.filter((r) => WHO[r.status][1] === who).length;
   return (
-    <Page title="Still missing this month" sub="What is left before the books and GSTR-2B agree." error={error} retry={load}>
+    <Page title="Still missing this month" sub="What is left before the books and GSTR-2B agree." error={error} failed={failed} retry={load}>
       {data && m && (
         <Headline eyebrow={`${monthOf(data.period)} · before the books and GSTR-2B agree`}
                   lead={rows.length ? `${plural(rows.length, 'thing')} left: ${[['Shop', 'on the shop'], ['Supplier', 'on suppliers'], ['CA', 'on you']].filter(([w]) => by(w)).map(([w, words]) => `${by(w)} ${words}`).join(', ')}.` : 'Nothing left: the books and GSTR-2B agree.'}

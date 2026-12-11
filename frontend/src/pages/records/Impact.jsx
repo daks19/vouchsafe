@@ -11,14 +11,14 @@ function Assume({ label, value, set }) {
 }
 
 export function Impact() {
-  const { data, error, loading, load } = useData('/api/impact');
+  const { data, error, failed, loading, load } = useData('/api/impact');
   const [cases, setCases] = useState('');
   const [byHand, setByHand] = useState('20');
   const [withUs, setWithUs] = useState('5');
   const n = cases === '' ? data?.cases ?? 0 : Number(cases);
   const minutes = n * (Number(byHand) - Number(withUs));  // negative when Vouchsafe would take longer: shown, not hidden
   return (
-    <Page title="Impact" sub="What Vouchsafe did for this month, counted from the cases. Each figure says how it was counted." error={error} retry={load}>
+    <Page title="Impact" sub="What Vouchsafe did for this month, counted from the cases. Each figure says how it was counted." error={error} failed={failed} retry={load}>
       {loading && <p className="text-sm text-gray-600">Loading…</p>}
       {data && (
         <>

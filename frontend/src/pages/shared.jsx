@@ -25,7 +25,7 @@ export function useData(path) {
   const [error, setError] = useState(null);
   const load = useCallback(() => (path ? call(path) : Promise.resolve(null)).then((d) => { setData(d); setError(null); }).catch((e) => setError(e.message)), [path]);
   useEffect(() => { load(); }, [load]);
-  return { data, error, setData, setError, load, loading: !data && !error };
+  return { data, error, setData, setError, load, loading: !data && !error, failed: !data && Boolean(error) };
 }
 
 // Two or three equal choices read as one segmented control; more become separate chips.
@@ -44,7 +44,8 @@ export function Chips({ options, value, onPick }) {
   );
 }
 
-export function Page({ title, sub, error, retry, actions, children }) {
+// failed: the page's data never loaded, so show the error alone, not empty lists that say "nothing here"
+export function Page({ title, sub, error, failed, retry, actions, children }) {
   return (
     <main className="animate-fade-in-up space-y-4 p-4 sm:p-6">
       <PageHeader title={title} sub={sub}>{actions}</PageHeader>
@@ -54,7 +55,7 @@ export function Page({ title, sub, error, retry, actions, children }) {
           {retry && <button type="button" onClick={retry} className="min-h-8 rounded-lg border border-red-300 bg-white px-3 font-semibold text-red-900">Try again</button>}
         </p>
       )}
-      {children}
+      {!failed && children}
     </main>
   );
 }

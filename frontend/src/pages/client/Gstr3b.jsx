@@ -2,10 +2,10 @@ import DataTable from '../../components/ui/DataTable';
 import { Page, amount, col, date, orDash, useData } from '../shared';
 
 export function Gstr3b() {
-  const { data, error, loading, load } = useData('/api/gstr3b');
+  const { data, error, failed, loading, load } = useData('/api/gstr3b');
   const a5 = data?.table4.find((r) => r.code === '4(A)(5)');
   return (
-    <Page title="GSTR-3B draft" sub="The form's tables, filled only from figures Vouchsafe has. A line without data says what it needs." error={error} retry={load}>
+    <Page title="GSTR-3B draft" sub="The form's tables, filled only from figures Vouchsafe has. A line without data says what it needs." error={error} failed={failed} retry={load}>
       {data && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{data.simulated} Period {data.period.slice(0, 2)}-{data.period.slice(2)}.</p>}
       <section aria-labelledby="t4" className="space-y-2">
         <h2 id="t4" className="font-bold text-gray-900">Table 4: Eligible ITC</h2>

@@ -24,12 +24,12 @@ const ageCol = ([k, label]) => col(`age-${k}`, label, (r) => Number(r.by_age[k].
     aria-label={`${money(b.gst)} on ${b.bills.length} bill${b.bills.length === 1 ? '' : 's'} ${label} old`}>{money(b.gst)}</a> : <span className="text-gray-500">–</span>; } });
 
 function VendorChase() {
-  const { data, error, loading, load } = useData('/api/suppliers');
+  const { data, error, failed, loading, load } = useData('/api/suppliers');
   const [all, setAll] = useState(false);
   const rows = data?.suppliers ?? [];
   const flagged = rows.filter((r) => Number(r.problems));
   return (
-    <Page title="Vendor chase list" sub="Credit at risk per supplier and every message sent. A late filing is not a sign of fraud." error={error} retry={load}>
+    <Page title="Vendor chase list" sub="Credit at risk per supplier and every message sent. A late filing is not a sign of fraud." error={error} failed={failed} retry={load}>
       {data?.totals && (() => { const t = data.totals; return (
         <Headline eyebrow="Credit at risk, by how old the bill is"
                   lead={t.with_problems ? `${t.with_problems} of ${plural(t.suppliers, 'supplier')} ${t.with_problems === 1 ? 'has' : 'have'} a bill that does not match GSTR-2B.` : `All ${plural(t.suppliers, 'supplier')} match GSTR-2B this month.`}
@@ -47,10 +47,10 @@ function VendorChase() {
 
 // One supplier: their bills, how many GSTR-2B shows, their open cases with the GST at stake, every message.
 function Supplier({ name, age }) {
-  const { data, error, load } = useData(`/api/suppliers/${encodeURIComponent(name)}`);
+  const { data, error, failed, load } = useData(`/api/suppliers/${encodeURIComponent(name)}`);
   const names = Object.fromEntries(TABS);
   return (
-    <Page title={name} sub="Their bills this month, what GSTR-2B shows, their cases and every message. A late filing is not a sign of fraud." error={error} retry={load}
+    <Page title={name} sub="Their bills this month, what GSTR-2B shows, their cases and every message. A late filing is not a sign of fraud." error={error} failed={failed} retry={load}
           actions={<a className={`${btn} inline-flex items-center`} href="#suppliers">Back to vendor chase</a>}>
       {data && (
         <>

@@ -19,12 +19,12 @@ const itemRows = (v) => v.split(';').map((r) => r.split('|')).map((c) => (c.leng
 
 // One bill: the photo beside what was read from it, the GSTIN check, the failed checks and the GSTR-2B match.
 function BillReview({ id }) {
-  const { data, error, load } = useData(`/api/bills/${encodeURIComponent(id)}`);
+  const { data, error, failed, load } = useData(`/api/bills/${encodeURIComponent(id)}`);
   const photo = route(`/api/bills/${encodeURIComponent(id)}/photo`);
   const g = data?.gstin;
   const names = Object.fromEntries(TABS);
   return (
-    <Page title={`Bill ${id}`} sub="The photo beside what was read from it. Unclear fields stay blank: ask the shop for a clearer photo." error={error} retry={load}
+    <Page title={`Bill ${id}`} sub="The photo beside what was read from it. Unclear fields stay blank: ask the shop for a clearer photo." error={error} failed={failed} retry={load}
           actions={<a className={`${btn} inline-flex items-center`} href="#bills">Back to the bill inbox</a>}>
       {data && (
         <div className="grid items-start gap-4 lg:grid-cols-2">
@@ -137,7 +137,7 @@ function HowItWorks({ elsewhere }) {
 }
 
 function BillInbox() {
-  const { data, error, setError, load, loading } = useData('/api/bills');
+  const { data, error, failed, setError, load, loading } = useData('/api/bills');
   const [busy, setBusy] = useState(false);
   const act = async (fn) => {
     setBusy(true);
@@ -152,7 +152,7 @@ function BillInbox() {
   const [elsewhere, setElsewhere] = useState(null);  // the demo client whose sample photos are made out to it
   useEffect(() => { getClients().then((cs) => setElsewhere(cs.find((c) => c.kind === 'sample' && String(c.id) !== String(clientOnScreen())) ?? null)).catch(() => {}); }, []);
   return (
-    <Page title="Bill inbox" sub="Every bill photo from the shop, and what came of it. Unclear fields stay blank." error={error} retry={load}>
+    <Page title="Bill inbox" sub="Every bill photo from the shop, and what came of it. Unclear fields stay blank." error={error} failed={failed} retry={load}>
       <BillUpload busy={busy} act={act} onOpen={() => {}} />
       {data?.samples?.length > 0 && (
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Try a sample bill">

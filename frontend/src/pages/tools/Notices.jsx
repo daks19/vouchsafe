@@ -16,7 +16,7 @@ export function Notices() {
   const list = ['itc.rule_37a', 'gst.drc01c_trigger', 'demand.section'].map((i) => rules.data?.rules.find((r) => r.id === i)).filter(Boolean);
   const prefill = f?.invoice_date ? { invoice_date: f.invoice_date } : null;
   return (
-    <Page title="Rule 37A and notices" sub="Reversal dates, the DRC-01C check and which section applies. For the CA to read, not advice." error={rules.error || c.error} retry={rules.load}>
+    <Page title="Rule 37A and notices" sub="Reversal dates, the DRC-01C check and which section applies. For the CA to read, not advice." error={rules.error || c.error} failed={rules.failed || c.failed} retry={rules.load}>
       {id && f && <p className="text-sm text-gray-800">For {f.supplier}, invoice {f.invoice_no}. <a className="font-semibold text-accent-700 underline" href={caseHref(id)}>Back to the case</a></p>}
       {list.map((r) => (r.id === 'itc.rule_37a' ? <RuleForm key={`${r.id}-${id}-${!!f}`} rule={r} prefill={prefill} checks={id ? CHECK_37A : null} /> : <RuleForm key={r.id} rule={r} fold />))}
     </Page>

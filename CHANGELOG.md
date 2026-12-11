@@ -42,6 +42,10 @@ All notable changes to this project. Newest first. Dates are when the work lande
   one short ledger, "Transcript only" is said once, and the page carries the "Simulated" line in the demo.
 
 ### Fixed
+- **A cleared demo practice no longer leaves pages saying "Please sign in".** Any page now starts a fresh practice
+  and stays where it was, as Cases already did. A page whose data fails to load shows only the error and Try again,
+  not empty lists that look like "nothing to do".
+- A case tab whose case no longer exists is named by its invoice, not the raw case id.
 - **The printed evidence pack said every missing document was "not applicable".** It printed the CA's blank form
   without its tick boxes. The pack now carries the case note and not the form; the invoice prints as a plain box.
 - **Keyboard:** the three reply buttons on the landing page could not be reached by Tab on a wide screen; and inside

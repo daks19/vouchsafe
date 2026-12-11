@@ -65,7 +65,7 @@ function Compare({ r }) {
 }
 
 export function Reconcile() {
-  const { data, error, loading, load } = useData('/api/reconcile');
+  const { data, error, failed, loading, load } = useData('/api/reconcile');
   const { data: m } = useData('/api/money');
   useHash();  // Back re-renders; a bar or a tab rewrites ?status= (setHashParam) and bumps tick
   const [, setTick] = useState(0);
@@ -83,7 +83,7 @@ export function Reconcile() {
       {r[k] ? <span className="whitespace-nowrap">{show(r[k][f])}</span> : '–'}{r.differs.includes(f) && <span className="sr-only"> (differs)</span>}
     </span>) });
   return (
-    <Page title="Reconciliation" sub="The shop's purchase register beside GSTR-2B. Only what differs is highlighted." error={error} retry={load}>
+    <Page title="Reconciliation" sub="The shop's purchase register beside GSTR-2B. Only what differs is highlighted." error={error} failed={failed} retry={load}>
       {data && m && (
         <Headline eyebrow={`${monthOf(data.period)} · books beside GSTR-2B`}
                   lead={problems.length ? `${rows.length - problems.length} of ${plural(rows.length, 'invoice')} match GSTR-2B. ${problems.length} need a look.` : `All ${plural(rows.length, 'invoice')} match GSTR-2B.`}

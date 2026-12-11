@@ -8,7 +8,7 @@ import { Chips, Page, amount, btn, col, date, money, plural, useData } from '../
 const IMS = { NO_ACTION: 'No action', ACCEPTED: 'Accept', REJECTED: 'Reject', PENDING: 'Pending' };
 
 export function Ims() {
-  const { data, error, loading, setData, setError, load } = useData('/api/ims');
+  const { data, error, failed, loading, setData, setError, load } = useData('/api/ims');
   const [open, setOpen] = useState(null);
   const [reason, setReason] = useState('');
   const [all, setAll] = useState(false);
@@ -20,7 +20,7 @@ export function Ims() {
     try { setData(await post(path, body)); setError(null); setOpen(null); } catch (e) { setError(e.message); }
   };
   return (
-    <Page title="IMS board" sub="Choose per invoice, then push. Pushing is SIMULATED: nothing reaches the real GST portal." error={!open && error} retry={load}
+    <Page title="IMS board" sub="Choose per invoice, then push. Pushing is SIMULATED: nothing reaches the real GST portal." error={!open && error} failed={failed} retry={load}
           actions={<button type="button" disabled={!ready} className="min-h-10 rounded-lg bg-accent-600 px-4 text-sm font-semibold text-white disabled:opacity-50" onClick={() => send('/api/ims/push')}>Push {ready} (simulated)</button>}>
       {data && rows.length > 0 && (
         <Headline eyebrow="Invoice Management System · simulated portal"

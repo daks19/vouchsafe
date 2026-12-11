@@ -17,7 +17,7 @@ export function Trace() {
   const f = t.data?.facts;
   return (
     <Page title="Trace a bill" sub="One bill from the photo to the audit trail: each step, when it happened and where it is recorded."
-          error={t.error || list.error} retry={id ? t.load : list.load}
+          error={t.error || list.error} failed={id ? t.failed : list.failed} retry={id ? t.load : list.load}
           actions={id && <a className={`${btn} inline-flex items-center`} href={caseHref(id)}>Open the case</a>}>
       {!id && list.data && (
         <ul className="card divide-y divide-gray-100">{list.data.cases.map((c) => (

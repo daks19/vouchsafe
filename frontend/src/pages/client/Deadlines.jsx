@@ -5,7 +5,7 @@ import Headline from '../../components/ui/Headline';
 import { Page, btn, col, date, dmy, useData } from '../shared';
 
 export function Deadlines() {
-  const { data, error, loading, load } = useData('/api/deadlines');
+  const { data, error, failed, loading, load } = useData('/api/deadlines');
   const rules = useData('/api/rules');
   const fee = rules.data?.rules.find((r) => r.id === 'gst.late_fee');
   const rows = data?.rows ?? [];
@@ -14,7 +14,7 @@ export function Deadlines() {
   const soon = rows.filter((r) => r.days_left >= 0 && r.days_left <= 30).length;
   const calendar = () => Object.assign(document.createElement('a'), { href: route('/api/deadlines.ics'), download: '' }).click();
   return (
-    <Page title="Deadlines" sub="From the filing-calendar rule card. Check the portal for any extension." error={error} retry={load}
+    <Page title="Deadlines" sub="From the filing-calendar rule card. Check the portal for any extension." error={error} failed={failed} retry={load}
           actions={<button type="button" className={btn} onClick={calendar}>Add to calendar (.ics)</button>}>
       {data && next && (
         <Headline eyebrow={`${data.client} · filing dates`}

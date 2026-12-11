@@ -11,12 +11,17 @@ export const tabsKey = () => `vs-tabs-${workspace ?? 'demo'}`;  // each client k
 export const caseHref = (caseId) => `#case/${client}/${id(caseId)}`;  // a case of the client on screen
 export const route = (path) => (workspace && !/^\/api\/(auth|me|mode|clients|portfolio|today|demo|team)\b/.test(path) ? workspace + path.slice(4) : path);
 
+// A data call answered "signed out": the session or demo practice is gone. App decides what happens next.
+let onSignedOut = null;
+export const whenSignedOut = (f) => { onSignedOut = f; };
+
 export async function call(path, options) {
   const r = await fetch(route(path), options).catch(() => { throw new Error('Could not reach Vouchsafe. Check your connection, then look at the case before trying again.'); });
   const body = await r.json().catch(() => ({}));
   if (!r.ok) {
     const e = new Error(typeof body.detail === 'string' ? body.detail : `Request failed (${r.status})`);
     e.status = r.status;
+    if (r.status === 401 && !/^\/api\/(me|auth|mode|demo)\b/.test(path)) onSignedOut?.();
     throw e;
   }
   return body;

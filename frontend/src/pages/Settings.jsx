@@ -17,13 +17,13 @@ function Facts({ rows }) {
 
 // The client's settings: business details, who is asked in which language, invites, and the AI in use.
 export function Settings({ demo }) {
-  const { data, error, load } = useData('/api/settings');
+  const { data, error, failed, load } = useData('/api/settings');
   const [mode, setMode] = useState(null);
   useEffect(() => { if (!demo) getMode().then(setMode).catch(() => setMode(null)); }, [demo]);
   const b = data?.business;
   const ai = data?.ai;
   return (
-    <Page title="Settings" sub={`This client's details, who Vouchsafe asks and in which language, and the AI in use.${demo ? ' Fictional client.' : ''}`} error={error} retry={load}>
+    <Page title="Settings" sub={`This client's details, who Vouchsafe asks and in which language, and the AI in use.${demo ? ' Fictional client.' : ''}`} error={error} failed={failed} retry={load}>
       {data && (
         <div className="grid items-start gap-4 lg:grid-cols-2">
           <section className="card p-4" aria-labelledby="set-biz">

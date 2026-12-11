@@ -40,7 +40,7 @@ const Fold = ({ folded, children }) => (folded ? (
 ) : children);
 
 export function Conversations() {
-  const { data, error, loading, load } = useData('/api/conversations');
+  const { data, error, failed, loading, load } = useData('/api/conversations');
   const all = data?.messages ?? [];
   const by = new Map();  // the list is newest first, so the newest thread comes first
   for (const m of all) by.set(m.case_id, [...(by.get(m.case_id) ?? []), m]);
@@ -49,7 +49,7 @@ export function Conversations() {
   const replies = all.filter((m) => m.direction === 'reply').length;
   const languages = [...new Set(all.map((m) => m.language))];
   return (
-    <Page title="Conversations" sub="Every message sent and reply heard, across cases." error={error} retry={load}>
+    <Page title="Conversations" sub="Every message sent and reply heard, across cases." error={error} failed={failed} retry={load}>
       {all.length > 0 && (
         <Headline eyebrow="Messages and replies, one conversation per case"
                   lead={`${plural(threads.length, 'conversation')}, in ${languages.join(', ')}. Nothing went out without a person approving it.`}

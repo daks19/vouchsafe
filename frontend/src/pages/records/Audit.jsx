@@ -12,7 +12,7 @@ const WHO_DID = { owner: 'Owner', CA: 'CA', ca: 'CA', ims: 'CA', shop: 'Shop', b
 const whoOf = (r) => (['shop.asked', 'supplier.messaged', 'ca.handoff'].includes(r.kind) ? 'Vouchsafe' : WHO_DID[r.kind.split('.')[0]] ?? 'Vouchsafe');
 const invoiceOf = (r) => (r.case_id?.includes('|') ? r.case_id.split('|')[1] : /\b[A-Z]{2,4}\/\d+\b/.exec(r.summary)?.[0] ?? '');
 export function Audit() {
-  const { data, error, loading, load } = useData('/api/audit');
+  const { data, error, failed, loading, load } = useData('/api/audit');
   const [said, setSaid] = useState('');
   const [who, setWho] = useState('All');
   useHash();
@@ -31,7 +31,7 @@ export function Audit() {
     URL.revokeObjectURL(url);
   };
   return (
-    <Page title="Audit trail" sub="Every event, each carrying the fingerprint of the one before. Verifying a copy shows the history was not edited since it was exported; it does not show that a figure is right." error={error} retry={load}
+    <Page title="Audit trail" sub="Every event, each carrying the fingerprint of the one before. Verifying a copy shows the history was not edited since it was exported; it does not show that a figure is right." error={error} failed={failed} retry={load}
           actions={<>
             <button type="button" className={btn} disabled={!data} onClick={download}>Download</button>
             <label className={`${btn} inline-flex cursor-pointer items-center focus-within:outline-2`}>Verify a copy<input type="file" accept="application/json" className="sr-only" onChange={(e) => e.target.files[0] && check(e.target.files[0])} /></label>

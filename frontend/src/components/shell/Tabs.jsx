@@ -33,7 +33,8 @@ export default function Tabs({ pages, storeKey }) {
     if (!t) return;
     const caseId = safeDecode(t.id.split('/').slice(2).join('/')) ?? '';
     const name = (title) => setTabs((ts) => ts.map((x) => (x.id === t.id ? { ...x, title } : x)));
-    getCase(caseId).then((d) => name(d.facts?.invoice_no || d.facts?.supplier || caseId)).catch(() => name(caseId));
+    const short = caseId.split('|').pop() || 'Case';  // ids read "W1:<GSTIN>|<invoice>": a missing case still shows its invoice
+    getCase(caseId).then((d) => name(d.facts?.invoice_no || d.facts?.supplier || short)).catch(() => name(short));
   }, [tabs]);
 
   const close = (id) => {

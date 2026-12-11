@@ -154,7 +154,7 @@ function EwayDraft() {
 export function Eway() {
   const rules = useData('/api/rules');
   return (
-    <Page title="E-way bill" sub="Draft one from a bill, check a trip, or open a single rule card." error={rules.error} retry={rules.load}>
+    <Page title="E-way bill" sub="Draft one from a bill, check a trip, or open a single rule card." error={rules.error} failed={rules.failed} retry={rules.load}>
       <EwayDraft />
       <TripCheck />
       <details className="card p-4"><summary className="min-h-8 cursor-pointer font-semibold text-gray-900">Other e-way checks</summary>

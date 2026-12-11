@@ -31,7 +31,7 @@ export function Portfolio({ demo }) {
   const showing = pick === 'need_you' ? 'Clients needing you' : PRIORITY[pick]?.[0];
   const opens = (k) => ({ pressed: pick === k, onClick: () => setPick(pick === k ? null : k) });
   return (
-    <Page title="Portfolio" sub={`Every client, who its cases wait on, and the GSTR-3B date.${demo ? ' Fictional clients.' : ''}`} error={error} retry={load}>
+    <Page title="Portfolio" sub={`Every client, who its cases wait on, and the GSTR-3B date.${demo ? ' Fictional clients.' : ''}`} error={error} failed={!data && Boolean(error)} retry={load}>
       {t && (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <StatTile value={t.clients} label="Clients" pressed={!pick} onClick={() => setPick(null)} />

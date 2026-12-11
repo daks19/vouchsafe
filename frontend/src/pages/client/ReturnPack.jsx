@@ -6,7 +6,7 @@ import Headline from '../../components/ui/Headline';
 import { Page, amount, caseLink, col, date, isZero, money, monthOf, orDash, useData } from '../shared';
 
 export function ReturnPack() {
-  const { data, error, loading, load } = useData('/api/reconcile');
+  const { data, error, failed, loading, load } = useData('/api/reconcile');
   const { data: m } = useData('/api/money');
   const [back, setBack] = useState(null);
   const [shown, setShown] = useState(null);  // the kind of line whose bills are listed
@@ -17,7 +17,7 @@ export function ReturnPack() {
     <button type="button" aria-expanded={shown === r.kind} onClick={() => setShown(shown === r.kind ? null : r.kind)}
             className="font-semibold text-accent-700 underline">{r.bills} {shown === r.kind ? '(hide)' : '(see them)'}</button>) });
   return (
-    <Page title="Return pack" sub="The input-credit figures for GSTR-3B, prepared for the CA. Nothing is filed." error={error} retry={load}>
+    <Page title="Return pack" sub="The input-credit figures for GSTR-3B, prepared for the CA. Nothing is filed." error={error} failed={failed} retry={load}>
       {data && m && (() => { const ready = itc.find((l) => l.kind === 'ready'); return (
         <Headline eyebrow={`${monthOf(data.period)} · for GSTR-3B, Table 4`}
                   lead={ready?.bills ? `${money(m.ready.gst)} of GST on ${ready.bills} bill${ready.bills === 1 ? '' : 's'} is ready for your CA to claim.` : 'No bill is ready to claim yet.'}
