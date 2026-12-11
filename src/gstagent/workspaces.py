@@ -420,6 +420,7 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
     async def lifespan(app: FastAPI):
         if practice is not None and warm:  # the first visitor after a restart gets a copy already built
             threading.Thread(target=make_spare, daemon=True).start()
+            threading.Thread(target=samples, daemon=True).start()  # the landing's questions: seconds to build, once
         if channel == "telegram" and practice is not None:
             threading.Thread(target=tg.poll, args=(on_stage,), daemon=True).start()  # the demo chat only
         elif channel == "telegram":

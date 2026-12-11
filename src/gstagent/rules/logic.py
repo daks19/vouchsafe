@@ -152,6 +152,31 @@ def rate_check(card: RuleCard, i: dict) -> tuple[dict, str]:
         f"{rate}% is not a standard rate {window}. Flag for review; do not reject automatically.")
 
 
+@rule("gst.hsn_rate")
+def hsn_rate(card: RuleCard, i: dict) -> tuple[dict, str]:
+    table, rates = card.params["rates"], {D(r) for r in i["rates"]}
+    if not rates or D("0") in rates:
+        return {"fits": "unknown"}, "A nil rate is not checked against the HSN code."
+    listed, unlisted = {}, []
+    for code in re.findall(r"\d+", str(i["hsn"])):
+        key = next((code[:n] for n in (8, 6, 4) if len(code) >= n and code[:n] in table), None)
+        if key is None:
+            unlisted.append(code)
+        else:
+            listed[code] = {D(r) for r in table[key]}
+    said = " and ".join(f"{r}%" for r in sorted(rates))
+    for code, allowed in listed.items():
+        if not allowed & rates:
+            return {"fits": "no"}, (f"HSN {code} is listed at {' or '.join(f'{r}%' for r in sorted(allowed))}, but the "
+                                    f"bill charges {said}. Check the code and the rate on the paper.")
+    if unlisted or not listed:
+        return {"fits": "unknown"}, f"HSN {', '.join(unlisted) or 'code'} is not in the checked table."
+    if extra := rates - set().union(*listed.values()):
+        return {"fits": "no"}, (f"The bill charges {' and '.join(f'{r}%' for r in sorted(extra))}, which none of its "
+                                "HSN codes is listed at. Check the paper.")
+    return {"fits": "yes"}, f"{said} is a listed rate for the HSN on the bill."
+
+
 @rule("itc.time_limit_16_4")
 def itc_time_limit(card: RuleCard, i: dict) -> tuple[dict, str]:
     inv, today = as_date(i["invoice_date"]), as_date(i["check_date"])

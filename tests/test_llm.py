@@ -204,6 +204,14 @@ def test_lyzr_sends_text_to_the_agent_and_takes_the_json_from_its_answer(env):
     assert llm.LAST == "lyzr agent-1"
 
 
+def test_lyzr_line_breaks_inside_the_json_are_kept(env):
+    env.setenv("LLM_PROVIDER", "lyzr")
+    env.setenv("LYZR_API_KEY", "l-key")
+    env.setenv("LYZR_AGENT_ID", "agent-1")
+    env.setattr(llm.httpx, "post", fake_post({"response": '{"a": "पहली पंक्ति\nदूसरी"}'})[0])  # a real newline, as Lyzr sends it
+    assert json.loads(llm.ask_json([TEXT], SCHEMA)) == {"a": "पहली पंक्ति\nदूसरी"}
+
+
 def test_lyzr_without_an_agent_or_json_is_an_error_and_photos_go_to_gemini(env):
     env.setenv("LLM_PROVIDER", "lyzr")
     env.setenv("LYZR_API_KEY", "l-key")

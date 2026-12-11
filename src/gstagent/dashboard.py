@@ -645,14 +645,16 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
                                          filed, set(s["reads"]), itc)}
 
     @app.get("/api/cases/{cid:path}")
-    def one(cid: str):
+    def one(cid: str, request: Request):
         with lock:
             known(cid)
             v = view(cid)
             rules = [{"id": r, "title": (card := RULES.get(r, shop.today)).title, "citations": card.citations}
                      for r in RULE_IDS[s["cases"][cid]["workflow"]]]
             facts = v["facts"] or s["cases"][cid]["facts"]
-            return {**v, "facts": facts, "status": status(cid, v), "run": s["run"],
+            also = [s["cases"][c]["facts"]["invoice_no"] for c in s["agent"].shared(cid) if c in s["cases"]]
+            return {**v, "facts": facts, "status": status(cid, v), "run": s["run"], "also": also,
+                    "can_approve": request.headers.get(ROLE_HEADER, "ca") == "ca",  # else the page offers no such button
                     "timeline": v["timeline"] + s["notes"].get(cid, []),
                     "voice_replies": s["voice"].get(cid, []), "rules": rules,
                     "deadlines": deadlines(facts, shop.today, shop.profile) if v["workflow"] in ("W1", "W2") else [],
@@ -807,9 +809,10 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
     app_lang = lang  # the saved language; endpoints that take ?lang= shadow `lang`
 
     @app.get("/api/owner")
-    def get_owner(lang: str = lang):
+    def get_owner(request: Request, lang: str = lang):
         """What the shop owner sees on their phone: a few status cards in the language they picked."""
-        return {**owner_cards(lang), "audio": real, "lang": lang, "saved_lang": app_lang}
+        return {**owner_cards(lang), "audio": real, "lang": lang, "saved_lang": app_lang,
+                "can_send": request.headers.get(ROLE_HEADER, "ca") == "ca"}  # only the CA's click sends from this page
 
     @app.get("/api/owner/speak")
     def speak_owner(card: str, lang: str = lang):

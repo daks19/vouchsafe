@@ -2,20 +2,23 @@
 
 The validator (`validate.py`) decides the reading checks and stops at the first one that blocks; this module only
 lists them, in its order, and says "can't tell" for a check that never ran. Three more come from rule cards: the
-HSN's digits, whether an e-way bill was needed, and whether the rate is a usual one. "check" means nothing is wrong
+HSN's digits, whether an e-way bill was needed, and whether the rate is a usual one. Three are plain arithmetic
+on what is printed: each item row, the rows against the taxable value, and the amount in words. "check" means nothing is wrong
 on the bill, but someone should look (an e-way bill number to ask for, a rate to confirm).
 """
 
 from __future__ import annotations
 
+import re
 from datetime import date
 from decimal import Decimal, InvalidOperation
 
 from gstagent import gstin
 from gstagent.extract import BillRead
 from gstagent.models import TaxpayerProfile
-from gstagent.rules import RuleBook
-from gstagent.validate import MIN_CONFIDENCE, Checked
+from gstagent.rules import RuleBook, RuleError
+from gstagent.rules.logic import rupees
+from gstagent.validate import ARITH_TOLERANCE, MIN_CONFIDENCE, Checked
 
 READING = (  # the validator's checks, in the order it runs them
     ("einvoice", "E-invoice QR agrees with the photo"),
@@ -39,6 +42,54 @@ def _money(v: str | None) -> Decimal | None:
         return Decimal(v.replace(",", "").replace("₹", "").strip()) if v else None
     except InvalidOperation:
         return None
+
+
+_ONES = ("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen "
+         "seventeen eighteen nineteen").split()
+_TENS = {w: (i + 2) * 10 for i, w in enumerate("twenty thirty forty fifty sixty seventy eighty ninety".split())}
+_NUMBERS = {**{w: i for i, w in enumerate(_ONES)}, **_TENS, "fourty": 40}  # a common spelling on Indian bills
+_SCALES = {"thousand": 1000, "lakh": 100000, "lakhs": 100000, "lac": 100000, "lacs": 100000, "crore": 10000000,
+           "crores": 10000000}
+_FILLER = {"rupees", "rupee", "rs", "inr", "and", "only"}
+
+
+def words_amount(text: str) -> Decimal | None:
+    """'Rupees Two Lakh Five and Fifty Paise Only' as a number; None unless every word is understood (English only)."""
+    rupee_words, _, paise_words = re.sub(r"[^\w]+", " ", text.lower()).strip().partition("paise")
+    parts = [rupee_words.split()]
+    if "paise" in text.lower():  # "... and Eighty Paise": the number before "paise", after the last "and"
+        head, sep, tail = rupee_words.rpartition(" and ")
+        if not sep or paise_words.split() not in ([], ["only"]):
+            return None
+        parts = [head.split(), tail.split()]
+    values = []
+    for words in parts:
+        total = group = 0
+        seen = False
+        for w in words:
+            if w in _NUMBERS:
+                group, seen = group + _NUMBERS[w], True
+            elif w == "hundred" and group:
+                group *= 100
+            elif w in _SCALES and group:
+                total, group = total + group * _SCALES[w], 0
+            elif w not in _FILLER:
+                return None
+        if not seen:
+            return None
+        values.append(total + group)
+    return Decimal(values[0]) + (Decimal(values[1]) / 100 if len(values) > 1 else 0)
+
+
+def _item_rows(v: str | None) -> list[tuple[Decimal, Decimal, Decimal]] | None:
+    """'qty|price|amount;...' as numbers; None unless every row is complete."""
+    rows = []
+    for row in (v or "").split(";"):
+        cells = [_money(c) for c in row.split("|")]
+        if len(cells) != 3 or None in cells:
+            return None
+        rows.append(tuple(cells))
+    return rows or None
 
 
 def _row(check: str, label: str, result: str, why: str, rule: str | None = None) -> dict:
@@ -99,4 +150,54 @@ def checklist(read: BillRead, checked: Checked, profile: TaxpayerProfile, rules:
                         r.explanation, f"{r.rule_id}@{r.version}"))
     else:
         out.append(_row("rate", "GST rate is a usual rate", "cant_tell", "Not checked: the bill's numbers did not pass the checks above."))
+    out.append(_hsn_rate(read, rules, on))
+    return out + _printed_sums(read, total)
+
+
+def _hsn_rate(read: BillRead, rules: RuleBook, on: date) -> dict:
+    label = "GST rate fits the HSN code"
+    hsn = _value(read, "hsn")
+    rates = [r for x in (_value(read, "rates") or _value(read, "rate") or "").split(",")
+             if (r := _money(x.replace("%", ""))) is not None]
+    if not hsn or not rates:
+        return _row("hsn_rate", label, "cant_tell", "Needs an HSN code and a rate read from the photo.")
+    try:
+        r = rules.evaluate("gst.hsn_rate", on, hsn=hsn, rates=rates)
+    except RuleError:
+        return _row("hsn_rate", label, "cant_tell", "The rate table covers bills from 22-09-2025.")
+    return _row("hsn_rate", label, {"yes": "pass", "no": "check", "unknown": "cant_tell"}[r.value["fits"]],
+                r.explanation, f"{r.rule_id}@{r.version}")
+
+
+def _printed_sums(read: BillRead, total: Decimal | None) -> list[dict]:
+    """The arithmetic a person would redo with the paper in hand. Left out for a reply recorded without these fields."""
+    if read.item_lines is None and read.amount_in_words is None:
+        return []
+    labels = {"lines": "Each item row multiplies out", "line_total": "Item rows add up to the taxable value",
+              "words": "Amount in words matches the total"}
+    out = []
+    rows, taxable = _item_rows(_value(read, "item_lines")), _money(_value(read, "taxable_value"))
+    if rows is None:
+        out += [_row(k, labels[k], "cant_tell", "The item rows were not all read clearly.") for k in ("lines", "line_total")]
+    else:
+        bad = next(((n, q, p, a) for n, (q, p, a) in enumerate(rows, 1) if abs(q * p - a) > ARITH_TOLERANCE), None)
+        out.append(_row("lines", labels["lines"], "fail" if bad else "pass",
+                        f"Row {bad[0]} reads {bad[1]} x {rupees(bad[2])}, which is {rupees(bad[1] * bad[2])}, but "
+                        f"shows {rupees(bad[3])}." if bad else "Passed."))
+        summed = sum(a for _, _, a in rows)
+        if taxable is None:
+            out.append(_row("line_total", labels["line_total"], "cant_tell", "The taxable value was not read clearly."))
+        else:
+            ok = abs(summed - taxable) <= ARITH_TOLERANCE
+            out.append(_row("line_total", labels["line_total"], "pass" if ok else "check", "Passed." if ok else
+                            f"The rows add up to {rupees(summed)}, the taxable value is {rupees(taxable)}. A discount "
+                            "or freight before tax can explain it; check the paper."))
+    said = words_amount(_value(read, "amount_in_words") or "")
+    if said is None or total is None:
+        out.append(_row("words", labels["words"], "cant_tell",
+                        "No amount in words was read that can be turned into a number."))
+    else:
+        ok = abs(said - total) <= ARITH_TOLERANCE
+        out.append(_row("words", labels["words"], "pass" if ok else "fail", "Passed." if ok else
+                        f"The words say {rupees(said)}, the total in figures is {rupees(total)}."))
     return out

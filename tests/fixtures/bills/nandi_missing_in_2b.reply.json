@@ -23,6 +23,10 @@
     "value": "2026-10-27",
     "confidence": 0.99
   },
+  "invoice_date_printed": {
+    "value": "27-10-2026",
+    "confidence": 0.99
+  },
   "place_of_supply": {
     "value": "29",
     "confidence": 0.99
@@ -53,6 +57,22 @@
   },
   "total": {
     "value": "17110.00",
+    "confidence": 0.99
+  },
+  "rates": {
+    "value": "18",
+    "confidence": 0.99
+  },
+  "other_charges": {
+    "value": "0",
+    "confidence": 0.99
+  },
+  "item_lines": {
+    "value": "120|62.50|7500.00;40|175.00|7000.00",
+    "confidence": 0.99
+  },
+  "amount_in_words": {
+    "value": "Rupees Seventeen Thousand One Hundred Ten Only",
     "confidence": 0.99
   }
 }

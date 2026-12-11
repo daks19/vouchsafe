@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Search, X } from 'lucide-react';
 import Badge from './ui/Badge';
+import Readiness from './Readiness';
 import { STATUS, WORKFLOW } from '../status';
 
 // Which statuses each filter chip covers. "Needs you" first is also the default order.
@@ -21,7 +22,7 @@ const SORTS = {
 // `group` is the filter in use; the summary tiles above set it too.
 const n = (k, word) => `${k} ${word}${k === 1 ? '' : 's'}`;
 
-export default function CaseQueue({ cases, atStake, parts, selectedId, onSelect, group, onGroup, loading = false }) {
+export default function CaseQueue({ cases, readiness, atStake, parts, selectedId, onSelect, group, onGroup, loading = false }) {
   const [query, setQuery] = useState('');
   const setGroup = onGroup;
   const [sort, setSort] = useState('needs');
@@ -38,8 +39,9 @@ export default function CaseQueue({ cases, atStake, parts, selectedId, onSelect,
   return (
     <div className="card overflow-hidden" aria-busy={loading}>
       <div className="px-5 pt-4 pb-3 space-y-3">
+        {readiness && <Readiness {...readiness} />}
         <div className="flex flex-wrap items-center gap-3">
-          <h2 className="text-sm font-bold text-gray-900">Cases this month <span className="font-normal text-gray-500">({cases.length})</span>
+          <h2 className="font-sans text-sm font-bold text-gray-900">Cases this month <span className="font-normal text-gray-600">({cases.length})</span>
             {atStake && <span className="block font-normal text-gray-700"><span className="font-display text-lg font-bold tabular-nums text-gray-900">{atStake}</span> GST at stake on {n(parts?.cases ?? 0, 'open case')}</span>}
             {parts && <span className="block text-xs font-normal text-gray-600">
               {[parts.held_bills > 0 && `${parts.held} held back on ${n(parts.held_bills, 'bill')}`,
@@ -57,7 +59,7 @@ export default function CaseQueue({ cases, atStake, parts, selectedId, onSelect,
                       className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-1 text-gray-400 hover:text-gray-700"><X className="h-3.5 w-3.5" /></button>
             )}
           </label>
-          <label className="flex shrink-0 items-center text-xs text-gray-500"><span className="sr-only">Sort</span>
+          <label className="flex shrink-0 items-center text-xs text-gray-600"><span className="sr-only">Sort</span>
             <select className="form-input-base py-1 text-xs" value={sort} onChange={(e) => setSort(e.target.value)}>
               {Object.entries(SORTS).map(([k, s]) => <option key={k} value={k}>{s.label}</option>)}
             </select>
@@ -69,17 +71,17 @@ export default function CaseQueue({ cases, atStake, parts, selectedId, onSelect,
               <button key={k} type="button" aria-pressed={group === k} onClick={() => setGroup(k)}
                       className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors duration-150 ${group === k
                         ? 'border-accent-600 bg-accent-600 text-white' : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300 hover:text-gray-900'}`}>
-                {g.label} <span className={`tabular-nums ${group === k ? 'text-accent-100' : 'text-gray-400'}`}>{counts[k]}</span>
+                {g.label} <span className={`tabular-nums ${group === k ? 'text-accent-100' : 'text-gray-600'}`}>{counts[k]}</span>
               </button>
             ))}
           </div>
         </div>
       </div>
       <table className="w-full text-base">
-        <thead className="bg-gray-50 text-xs uppercase tracking-wider text-gray-500">
+        <thead className="sr-only">
           <tr>
-            <th className="text-left px-5 py-2 font-bold whitespace-nowrap">Supplier and invoice</th>
-            <th className="text-left px-5 py-2 font-bold whitespace-nowrap">Workflow and status</th>
+            <th className="text-left px-5 py-2 font-bold whitespace-nowrap">Case</th>
+            <th className="text-left px-5 py-2 font-bold whitespace-nowrap">Status</th>
           </tr>
         </thead>
         <tbody>
@@ -103,12 +105,11 @@ export default function CaseQueue({ cases, atStake, parts, selectedId, onSelect,
               >
                 <td className="px-5 py-3">
                   <span className="block font-semibold text-gray-800">{c.title}</span>
-                  <span className="block text-sm text-gray-600">{WORKFLOW[c.workflow]?.issue}</span>
+                  <span className="block text-sm text-gray-600">{WORKFLOW[c.workflow]?.issue}. Next: {(WORKFLOW[c.workflow]?.label ?? c.workflow).toLowerCase()}</span>
                   {c.stake && <span className="block text-sm text-gray-700"><span className="font-semibold tabular-nums text-gray-900">{c.stake.amount}</span> {c.stake.label}</span>}
                 </td>
                 <td className="px-5 py-3 w-0">
-                  <div className="flex flex-col items-start gap-1 whitespace-nowrap">
-                    <Badge variant="accent" size="xs">{WORKFLOW[c.workflow]?.label ?? c.workflow}</Badge>
+                  <div className="flex justify-end whitespace-nowrap">
                     <Badge variant={st.variant} size="xs" icon={st.icon}>{st.label}</Badge>
                   </div>
                 </td>

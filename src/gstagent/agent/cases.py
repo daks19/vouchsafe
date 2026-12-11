@@ -103,6 +103,17 @@ def from_matches(matches: list[Match], books: list[BookEntry], portal: list[Port
                 facts["filed_value"] = str(by_key[m.portal_key].val)  # the invoice value IMS shows for this record
             cases.append({"case_id": f"W2:{b.id}", "workflow": "W2", "facts": facts,
                           "bill": b.model_dump(mode="json")})
+    chased: dict[str, list[dict]] = {}
+    for c in cases:
+        if c["workflow"] == "W2":
+            chased.setdefault(c["facts"]["ctin"], []).append(c)
+    for same in chased.values():
+        if len(same) > 1:  # one supplier, one message listing every bill (graph.w2_ask)
+            same.sort(key=lambda c: (c["facts"]["invoice_date"], c["facts"]["invoice_no"]))
+            group = [{"case_id": c["case_id"], **c["facts"]} for c in same]
+            for c in cases:
+                if c in same:
+                    c["group"] = group
     return cases
 
 

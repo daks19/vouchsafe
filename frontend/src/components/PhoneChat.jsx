@@ -40,7 +40,7 @@ export default function PhoneChat({ detail: d, channel, demo = true }) {
             <div className="max-w-[85%] rounded-2xl rounded-tr-sm bg-[#D7F2DA] px-3 py-2 text-sm text-gray-900 shadow-sm">
               <p className="whitespace-pre-line [overflow-wrap:anywhere]" lang={htmlLang(it.m.lang)}>{it.m.text}</p>
               {it.m.text_en && it.m.text_en !== it.m.text && <p className="mt-1 border-t border-emerald-200 pt-1 text-xs text-gray-600" lang="en">{it.m.text_en}</p>}
-              <p className="mt-1 flex items-center justify-end gap-1 text-[11px] text-gray-500">
+              <p className="mt-1 flex items-center justify-end gap-1 text-[11px] text-gray-600">
                 {it.m.voice && <><Volume2 className="h-3 w-3" aria-hidden="true" />voice note ·</>} {istTime(it.at).slice(0, 5)}
               </p>
             </div>
@@ -50,13 +50,13 @@ export default function PhoneChat({ detail: d, channel, demo = true }) {
             <div className="max-w-[85%] rounded-2xl rounded-tl-sm bg-white px-3 py-2 text-sm text-gray-900 shadow-sm">
               {assisted && <p className="text-[11px] font-semibold text-[#1F5E57]">{it.who}</p>}
               <p className="[overflow-wrap:anywhere]">{it.text}</p>
-              <p className="mt-1 flex items-center justify-end gap-1 text-[11px] text-gray-500">
+              <p className="mt-1 flex items-center justify-end gap-1 text-[11px] text-gray-600">
                 {it.voice && <><Mic className="h-3 w-3" aria-hidden="true" />voice reply, transcribed ·</>} {istTime(it.at).slice(0, 5)}
               </p>
             </div>
           </li>
         ))}
-        {d.waiting?.type === 'reply' && <li className="text-xs italic text-gray-500">Waiting for a reply…</li>}
+        {d.waiting?.type === 'reply' && <li className="text-xs italic text-gray-600">Waiting for a reply…</li>}
       </ol>
     </figure>
   );

@@ -1,14 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { BadgeCheck, CheckCircle2, FolderUp, LogOut, Users, Loader2, MousePointerClick, Plus, Presentation, ShieldAlert } from 'lucide-react';
+import { BadgeCheck, CheckCircle2, FolderUp, LogOut, Users, Loader2, MousePointerClick, Plus, Presentation } from 'lucide-react';
 import { addSampleClient, caseAction, caseHref, getCase, getCases, getClients, getMe, getMode, getMyClients, post, resetPractice, setWorkspace, signOut, startDemo } from './api';
 import SignIn from './components/SignIn';
 import Landing from './components/Landing';
 import { AddClient, ClientFiles } from './components/ClientSetup';
 import People from './components/People';
 import ClientList from './components/ClientList';
-import Readiness from './components/Readiness';
 import CaseQueue, { GROUPS } from './components/CaseQueue';
-import StatTile from './components/ui/StatTile';
 import CaseDetail from './components/CaseDetail';
 import DemoControls from './components/DemoControls';
 import BillUpload from './components/BillUpload';
@@ -18,7 +16,7 @@ import DemoGuide from './components/DemoGuide';
 import Proof from './components/Proof';
 import { caseFromHash, transition, useHash } from './pages/Today';
 import Shell from './components/Shell';
-import PageHeader from './components/ui/PageHeader';
+import SessionLine from './components/SessionLine';
 import { PAGES } from './pages';
 import { routeFor, setHashParam, splitHash } from './route';
 
@@ -64,7 +62,6 @@ function Workspace({ account }) {
     if (c) setSelectedId(c);
     else if (splitHash(window.location.hash).path === 'cases') { setSelectedId(null); setDetail(null); const g = showParam(); if (g) setGroupState(g); }
   }, [hash]);  // eslint-disable-line react-hooks/exhaustive-deps
-  const tile = (g) => ({ pressed: group === g, onClick: () => setGroup(group === g ? 'all' : g) });
 
   const shown = useRef(null);  // the case the panel last showed: a different one slides in
   const refresh = useCallback(async () => {
@@ -118,82 +115,67 @@ function Workspace({ account }) {
   const on = (action) => (body) => act(async () => (await caseAction(selectedId, action, body))?.timeline?.at(-1)?.summary ?? 'Done.');
 
   const cases = data?.cases ?? [];
+  // on a wide screen, open the first case that needs you (the address is left alone, so Back and tabs are unchanged)
+  useEffect(() => {
+    if (selectedId || guide !== null || window.innerWidth < 900 || caseFromHash()) return;
+    const first = [...cases].sort((a, b) => a.title.localeCompare(b.title)).find((c) => GROUPS.you.has(c.status));
+    if (first) setSelectedId(first.case_id);
+  }, [data, selectedId, guide]);  // eslint-disable-line react-hooks/exhaustive-deps
   // the next case waiting on the CA or owner, other than the one on screen (the queue's own order)
   const mine = cases.find((c) => c.case_id !== selectedId && ['waiting_approval', 'waiting_ca', 'needs_retry'].includes(c.status));
   const nextHref = mine ? caseHref(mine.case_id) : null;
-  const count = (...s) => cases.filter((c) => s.includes(c.status)).length;
+  // the reply (or the passing day) a case waits for is answered right where it says it is waiting
+  const waits = ['reply', 'event'].includes(detail?.waiting?.type);
+  const replies = { onDay: () => on('day')({ run: data?.run }), onReply: (text) => on('reply')({ text, run: data?.run }) };
 
   return (
     <div className="min-h-screen">
-      <div role="status" className="bg-amber-100 border-b border-amber-300 text-amber-900 text-sm px-6 py-2 flex items-center gap-2">
-        <ShieldAlert className="w-4 h-4 shrink-0" />
-        <span><b>SIMULATED:</b> {account?.client?.kind === 'client'
-            ? 'mock GST portal; apply IMS actions on the real portal by hand.' : 'mock GST portal and fictional data.'}{' '}
-          {!data ? 'Loading…'
-            : data.channel === 'telegram' ? (account && !account.sample ? 'Telegram messages are real and go only to people linked on the People page.' : 'Telegram messages are real and go only to the demo chat.')
-            : 'Messages are simulated.'}
-          {data?.llm && <span className="text-amber-800"> · Last AI answer: {data.llm}</span>}
-        </span>
-      </div>
       {guide !== null && <DemoGuide step={guide} setStep={setGuide} onClose={() => setGuide(null)} />}
       {proof && <Proof onClose={() => setProof(false)} />}
       {error && <div role="alert" className="bg-red-50 text-red-700 text-sm px-6 py-2">{error}</div>}
       {busy && (
-        <div role="status" className="no-print fixed bottom-6 right-6 z-10 animate-fade-in-up inline-flex items-center gap-2 rounded-full bg-accent-800 px-4 py-2 text-sm font-semibold text-white shadow-lg">
+        <div role="status" className="no-print fixed bottom-6 right-6 z-50 max-[639px]:bottom-24 animate-fade-in-up inline-flex items-center gap-2 rounded-full bg-accent-800 px-4 py-2 text-sm font-semibold text-white shadow-lg">
           <Loader2 aria-hidden="true" className="w-4 h-4 animate-spin motion-reduce:animate-none" />Working…
         </div>
       )}
       {done && !busy && !(toast || data?.last_error) && (
-        <div role="status" className="no-print fixed bottom-6 right-6 z-10 max-w-md animate-fade-in-up inline-flex items-start gap-2 rounded-xl bg-emerald-700 px-4 py-3 text-sm text-white shadow-lg">
+        <div role="status" className="no-print fixed bottom-6 right-6 z-50 max-[639px]:bottom-24 max-w-md animate-fade-in-up inline-flex items-start gap-2 rounded-xl bg-emerald-700 px-4 py-3 text-sm text-white shadow-lg">
           <CheckCircle2 aria-hidden="true" className="mt-0.5 w-4 h-4 shrink-0" /><span className="line-clamp-3">{done}</span>
         </div>
       )}
       {(toast || data?.last_error) && (
-        <div role="alert" className="fixed bottom-6 right-6 z-10 max-w-md rounded-xl bg-red-600 text-white text-sm px-4 py-3 shadow-lg animate-fade-in-up">
+        <div role="alert" className="fixed bottom-6 right-6 z-50 max-[639px]:bottom-24 max-w-md rounded-xl bg-red-600 text-white text-sm px-4 py-3 shadow-lg animate-fade-in-up">
           {toast || data.last_error}
           {toast && <button type="button" className="ml-3 underline" onClick={() => setToast(null)}>Dismiss</button>}
         </div>
       )}
-      <header ref={header} className={`no-print border-b border-gray-200 bg-white px-6 py-3 flex flex-wrap items-center gap-x-4 gap-y-2 ${guide === null ? 'min-[900px]:sticky min-[900px]:top-0 z-30' : ''}`}>
-        <div className="flex items-center gap-2.5">
-          <span aria-hidden="true" className="grid h-8 w-8 place-items-center rounded-lg bg-accent-600 font-display text-lg font-bold text-white">V</span>
-          <h1 className="text-xl font-display font-bold text-gray-900 focus:outline-none">Vouchsafe <span className="font-medium text-gray-400">CA workspace</span></h1>
-        </div>
+      <header ref={header} className={`material no-print border-b border-gray-200 px-6 py-2 flex flex-wrap items-center gap-x-4 gap-y-2 ${guide === null ? 'min-[900px]:sticky min-[900px]:top-0 z-30' : ''} ${selectedId && guide === null ? 'max-[899px]:hidden' : ''}`}>
+        <h1 className="text-[1.75rem] font-bold leading-tight tracking-tight text-gray-900 focus:outline-none">Cases</h1>
         {account && <ClientSwitcher account={account} />}
-        <div className="ml-auto flex items-center gap-3">
-          {data && <span className="rounded-full border border-gray-200 bg-gray-50 px-2.5 py-1 text-xs font-semibold text-gray-600">
-            {account && !account.sample ? 'Real mode' : data.channel === 'telegram' ? 'Live: Telegram demo chat' : 'Offline demo'}</span>}
+        <SessionLine inline={Boolean(account)} />
+        <div className="ml-auto flex items-center gap-2">
           <button type="button" onClick={() => setProof(true)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-semibold text-gray-700 hover:bg-gray-50">
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-sm font-semibold text-gray-700 hover:bg-gray-50">
             <BadgeCheck className="w-4 h-4" />Proof
           </button>
-          {account && <AccountMenu account={account} />}
+          {account && !account.sample && <AccountMenu account={account} />}
           {demo && guide === null && (
             <button type="button" onClick={() => setGuide(0)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-semibold text-gray-700 hover:bg-gray-50">
+                    className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-sm font-semibold text-gray-700 hover:bg-gray-50">
               <Presentation className="w-4 h-4" />Demo guide
             </button>
           )}
         </div>
       </header>
-      <div className={`px-6 pt-5 ${selectedId && guide === null ? 'max-[899px]:hidden' : ''}`}><PageHeader title="Cases" sub="Each case is a bill where the shop's books and the GST portal don't agree." /></div>
       <main className={`p-6 grid gap-5 grid-cols-1 animate-fade-in-up min-[900px]:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] ${demo && !account ? 'min-[1440px]:grid-cols-[224px_minmax(0,1.2fr)_minmax(0,1fr)]' : ''}`}>
         {!account && <div className="hidden min-[1440px]:block"><ClientList clients={clients} /></div>}
         <section className={`space-y-5 ${selectedId && guide === null ? 'max-[899px]:hidden' : ''}`} aria-label="Cases">
-          <Readiness resolved={data?.readiness.resolved ?? 0} total={data?.readiness.total ?? 0} loading={!data}>
-          <div className="grid grid-cols-4 gap-3">
-            <StatTile value={cases.length - count('resolved', 'declined')} label="Open" tone="neutral" {...tile('open')} />
-            <StatTile value={count('waiting_approval', 'waiting_ca', 'needs_retry')} label="Waiting on you" tone="warning" strong {...tile('you')} />
-            <StatTile value={count('waiting_reply', 'waiting_supplier')} label="Waiting on others" tone="accent" {...tile('others')} />
-            <StatTile value={count('resolved', 'declined')} label="Resolved" tone="success" {...tile('done')} />
-          </div>
-          </Readiness>
-          <CaseQueue cases={cases} atStake={data?.at_stake} parts={data?.at_stake_parts} selectedId={selectedId} onSelect={select} loading={!data} group={group} onGroup={setGroup} />
-          <BillUpload busy={busy} act={act} onOpen={select} />
-          <ReadBack busy={busy} act={act} demo={demo} />
+          <CaseQueue cases={cases} readiness={data?.readiness} atStake={data?.at_stake} parts={data?.at_stake_parts} selectedId={selectedId} onSelect={select} loading={!data} group={group} onGroup={setGroup} />
           <details open={guide !== null || undefined} className="card group">  {/* the demo guide points at buttons in here */}
-            <summary className="min-h-11 cursor-pointer select-none px-5 py-3 text-sm font-semibold text-gray-800">More for this client: bills not chased, IMS list, costs</summary>
+            <summary className="min-h-11 cursor-pointer select-none px-5 py-3 text-sm font-semibold text-gray-800">More for this client: add a bill photo, read-back, bills not chased, IMS list, costs</summary>
             <div className="space-y-5 px-1 pb-3">
+              <BillUpload busy={busy} act={act} onOpen={select} />
+              <ReadBack busy={busy} act={act} demo={demo} />
               <NotChased rows={data?.not_chased} />
               <ImsList busy={busy} act={act} />
               <CostsAndJobs busy={busy} act={act} />
@@ -211,7 +193,8 @@ function Workspace({ account }) {
                           onApprove={(approve, sha256, more) => on('approve')({ approve, sha256, ...more })}
                           onAskOwner={() => act(async () => { await caseAction(selectedId, 'ask-owner'); return "Sent to the owner's phone: they tap Send or Don't send."; })}
                           onDecide={on('decide')} onRetry={() => on('retry')()} onCheck={() => on('check')({ run: data?.run })}
-                          nextHref={nextHref} />
+                          nextHref={nextHref}
+                          controls={waits && <DemoControls detail={detail} busy={busy} demo={demo} {...replies} />} />
             : selectedId && !error  // on an error the alert says why; no endless spinner
               ? <div role="status" className="flex flex-col items-center gap-3 py-10 text-center text-gray-600">  {/* a client's first open sets up its month: seconds, not a blank */}
                   <Loader2 aria-hidden="true" className="h-8 w-8 animate-spin text-accent-700 motion-reduce:animate-none" />
@@ -222,11 +205,19 @@ function Workspace({ account }) {
                 <span aria-hidden="true" className="grid h-12 w-12 place-items-center rounded-full bg-accent-100 text-accent-700"><MousePointerClick className="w-6 h-6" /></span>
                 <p className="text-base font-medium">Select a case to see what it is waiting for.</p>
               </div>}
-          <DemoControls detail={detail} busy={busy} demo={demo}
-                        onDay={() => on('day')({ run: data?.run })} onReply={(text) => on('reply')({ text, run: data?.run })}
+          <DemoControls detail={waits ? null : detail} busy={busy} demo={demo} {...replies}
                         onReset={() => window.confirm(account?.sample ? 'Start every client of the practice over?' : 'Start every case over?') && act(async () => { await (account?.sample ? resetPractice() : post('/api/reset')); setDetail(null); setSelectedId(null); window.location.hash = 'cases'; })} />
         </section>
       </main>
+      {/* every simulation is labelled: a quiet line at the foot of the page */}
+      <p className="no-print px-6 py-4 text-xs text-gray-500">
+        Simulated: {account?.client?.kind === 'client'
+          ? 'mock GST portal; apply IMS actions on the real portal by hand.' : 'mock GST portal and fictional data.'}{' '}
+        {!data ? 'Loading…'
+          : data.channel === 'telegram' ? (account && !account.sample ? 'Telegram messages are real and go only to people linked on the People page.' : 'Telegram messages are real and go only to the demo chat.')
+          : 'Messages are simulated.'}
+        {data?.llm && ` · Last AI answer: ${data.llm}`}
+      </p>
     </div>
   );
 }
@@ -236,8 +227,8 @@ const pill = 'inline-flex whitespace-nowrap items-center gap-1.5 rounded-lg bord
 function ClientSwitcher({ account }) {
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm text-gray-600 sm:border-l sm:border-gray-200 sm:pl-4">
-      <label htmlFor="client-pick">Client:</label>
-      <select id="client-pick" className="form-input-base py-1.5 font-semibold text-gray-900" value={account.clientId}
+      <label htmlFor="client-pick" className="sr-only">Client</label>
+      <select id="client-pick" className="form-input-base w-auto max-w-full py-1.5 font-semibold text-gray-900" value={account.clientId}
               onChange={(e) => account.onSwitch(Number(e.target.value))}>
         {account.clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
       </select>
@@ -252,7 +243,7 @@ function ClientSwitcher({ account }) {
 }
 
 function AccountMenu({ account }) {
-  if (account.sample) return <span className="text-sm text-gray-600">Sample practice (fictional)</span>;
+  if (account.sample) return null;  // the banner already says the practice is fictional
   return (
     <span className="flex items-center gap-2 text-sm text-gray-600">
       <span className="hidden sm:inline">{account.me.name}</span>
@@ -308,6 +299,8 @@ export default function App() {
       if (!u) return;
       const cs = await getMyClients();
       setClients(cs);
+      // a shop owner's account opens on the shop's own screen; a CA keeps the page asked for
+      if (cs.length && cs.every((c) => c.role === 'owner') && ['', '#today'].includes(window.location.hash)) window.location.hash = 'owner';
       const want = caseFromHash()?.client ?? lastClient.get();
       if (cs.length) choose(cs.some((c) => c.id === want) ? want : cs[0].id, cs);
     } catch (e) {

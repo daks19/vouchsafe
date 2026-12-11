@@ -1,0 +1,17 @@
+id: gst.rate_check
+version: 3
+title: Is the GST rate on an invoice a recognised rate for its time of supply
+effective_from: 2026-02-01
+selects_on: the invoice's time of supply (use invoice date as a proxy)
+params: {standard: ["0", "5", "18", "40"], special: ["0.1", "0.25", "1.5", "3"]}
+citations:
+  - "Notification 9/2025-Central Tax (Rate), 17-09-2025, as amended by Notification 19/2025-Central Tax (Rate), 31-12-2025: the 28% schedule is omitted from 01-02-2026"
+verify_before_release: true
+notes: >
+  28% is no longer a rate from 01-02-2026: pan masala and most tobacco moved to 40%, bidis to 18%. An invoice dated
+  before that at 28% falls under version 2. Read from the GST Council's monthly newsletter for December 2025; open
+  the notification itself before the final demo.
+examples:
+  - {name: 28 percent now needs review, as_of: 2026-10-05, inputs: {rate: "28"}, expect: {category: non_standard_review}}
+  - {name: 40 percent standard, as_of: 2026-10-05, inputs: {rate: "40"}, expect: {category: standard}}
+  - {name: 3 percent special review, as_of: 2026-10-05, inputs: {rate: "3"}, expect: {category: special_review}}

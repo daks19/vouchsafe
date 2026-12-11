@@ -1,6 +1,7 @@
 """The sample practice served: each client starts mid-month, each visitor gets their own copy."""
 
 import json
+import time
 from urllib.parse import quote
 
 import pytest
@@ -298,6 +299,13 @@ def test_landing_phone_shows_a_client_per_language(tmp_path):
     mine = {x["name"]: x["id"] for x in c.get("/api/clients").json()}
     case = c.get(f"/api/w/{mine[got[0]['client']]}/cases/{quote(got[0]['case_id'], safe='')}")
     assert case.status_code == 200 and case.json()["case_id"] == got[0]["case_id"]
+    # every language's sample is still in play in a visitor's copy: following it leaves something to do
+    for s in got:
+        one = c.get(f"/api/w/{mine[s['client']]}/cases/{quote(s['case_id'], safe='')}").json()
+        assert one["status"] not in ("resolved", "declined"), (s["lang"], one["status"])
+    # the slip beside the phone shows that case's own figures
+    facts = case.json()["facts"]
+    assert all(got[0][k] == facts[k] for k in ("supplier", "invoice_no", "invoice_date", "value"))
 
 
 def test_the_first_visitor_gets_a_copy_already_built(tmp_path, monkeypatch):
@@ -324,3 +332,13 @@ def test_only_the_shop_on_the_sample_bills_offers_them(tmp_path):
     lakshmi = next(v for k, v in mine.items() if k.startswith("Sri Lakshmi"))
     assert len(c.get(f"/api/w/{lakshmi}/bills").json()["samples"]) == 3
     assert c.get(f"/api/w/{mine['Kaveri Textiles']}/bills").json()["samples"] == []
+
+
+def test_the_landing_questions_are_ready_before_the_first_visitor(tmp_path):
+    practice.samples.cache_clear()
+    with TestClient(make_real_app(tmp_path, functools.partial(make_app), practice=PRACTICE, warm=True)):
+        for _ in range(600):  # built in the background at start-up: building takes a few seconds
+            if practice.samples.cache_info().currsize:
+                break
+            time.sleep(0.1)
+        assert practice.samples.cache_info().currsize == 1

@@ -27,6 +27,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from gstagent import data, extract, gstin, llm
+from gstagent.bill_checks import _item_rows, words_amount
 from gstagent.extract import BillRead
 from gstagent.rules import RuleBook
 from gstagent.synth.bill_images import reply, render
@@ -89,6 +90,10 @@ def truth(b: dict) -> dict:
 
 
 def same(field: str, got: str, want: str) -> bool:
+    if field == "item_lines":
+        return _item_rows(got) == _item_rows(want)
+    if field == "amount_in_words":
+        return words_amount(got) == words_amount(want)
     if field in MONEY:
         return _money(got) == _money(want)
     if field == "hsn":

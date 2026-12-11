@@ -38,6 +38,8 @@ def test_cards_in_every_language_and_english_note_when_one_is_missing(monkeypatc
 def test_send_needs_the_hash_of_the_text_shown():
     with client() as c:
         card = next(x for x in c.get("/api/owner?lang=hi-IN").json()["cards"] if x["id"].startswith("approve:"))
+        facts = c.get(f"/api/cases/{card['case_id'].replace('|', '%7C').replace('/', '%2F')}").json()["facts"]
+        assert (card["invoice_no"], card["supplier"]) == (facts.get("invoice_no"), facts.get("supplier"))  # which bill
         url = f"/api/cases/{card['case_id'].replace('|', '%7C').replace('/', '%2F')}/approve"
         assert c.post(url, json={"approve": True, "sha256": "wrong"}).status_code == 409
         assert c.post(url, json={"approve": True, "sha256": card["message"]["sha256"]}).status_code == 200

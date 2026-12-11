@@ -1,5 +1,8 @@
 # Vouchsafe: progress and decisions log
 
+> **Old: a snapshot from 27 Nov, kept for the reasoning behind early decisions.** For where things stand now, read
+> [PLAN.md](../PLAN.md) and [CHANGELOG.md](../CHANGELOG.md).
+
 Written 27 Nov 2026 to brief other AI agents and reviewers before the next build step. It covers what exists,
 what has been tested live, every important decision and why, the mistakes we made, and what comes next.
 Repo: github.com/daks19/vouchsafe. Source of truth for the product: [SPEC.md](SPEC.md). Build plan:

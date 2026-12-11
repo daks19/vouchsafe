@@ -12,7 +12,7 @@ export const caseHref = (caseId) => `#case/${client}/${id(caseId)}`;  // a case 
 export const route = (path) => (workspace && !/^\/api\/(auth|me|mode|clients|portfolio|today|demo|team)\b/.test(path) ? workspace + path.slice(4) : path);
 
 export async function call(path, options) {
-  const r = await fetch(route(path), options);
+  const r = await fetch(route(path), options).catch(() => { throw new Error('Could not reach Vouchsafe. Check your connection, then look at the case before trying again.'); });
   const body = await r.json().catch(() => ({}));
   if (!r.ok) {
     const e = new Error(typeof body.detail === 'string' ? body.detail : `Request failed (${r.status})`);

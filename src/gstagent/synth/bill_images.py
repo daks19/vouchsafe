@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import random
+import textwrap
 from decimal import Decimal
 from pathlib import Path
 
@@ -28,7 +29,7 @@ BILLS = [
     # The 2B record with no bill (portal_only): this photo matches it exactly -> nothing for the CA.
     dict(name="chamundi_matches_2b", supplier="Chamundi Packaging", addr="Plot 22, Hebbal Industrial Area, Mysuru",
          gstin="29CHCFC7955B1Z0", inv="CP/7781", date="2026-10-01", rate=18, split="intra",
-         items=[("Corrugated boxes, 5-ply", "4819", 2000, "25.00"), ("BOPP tape, 2 in", "3919", 400, "30.00")]),
+         items=[("Paper sacks, kraft, 25 kg", "4819", 2000, "25.00"), ("BOPP tape, 2 in", "3919", 400, "30.00")]),
     # IGST charged although supplier and shop are both in Karnataka -> tax-split check fails -> re-snap.
     dict(name="kaveri_wrong_split", supplier="Kaveri Plastics", addr="5th Cross, Bannimantap, Mysuru",
          gstin="29SDHCK2013S1ZF", inv="KP/1102", date="2026-10-20", rate=18, split="inter",
@@ -44,6 +45,24 @@ def totals(b: dict) -> dict:
     return {"taxable": taxable, "igst": igst, "cgst": cgst, "sgst": sgst, "total": taxable + igst + cgst + sgst}
 
 
+_ONES = ("", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen",
+         "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen")
+_TENS = ("", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety")
+
+
+def _words(n: int) -> str:
+    for size, name in ((10000000, "Crore"), (100000, "Lakh"), (1000, "Thousand"), (100, "Hundred")):
+        if n >= size:
+            return f"{_words(n // size)} {name} {_words(n % size)}".strip()
+    return _ONES[n] if n < 20 else f"{_TENS[n // 10]} {_ONES[n % 10]}".strip()
+
+
+def in_words(x: Decimal) -> str:
+    """As printed on an Indian bill: 'Rupees One Lakh Two and Fifty Paise Only'."""
+    rupee, paise = divmod(int((x * 100).to_integral_value()), 100)
+    return f"Rupees {_words(rupee)}{f' and {_words(paise)} Paise' if paise else ''} Only"
+
+
 def _s(x: Decimal) -> str:
     return f"{x:.2f}"
 
@@ -53,7 +72,9 @@ def reply(b: dict) -> dict:
     v = {"supplier_name": b["supplier"], "supplier_gstin": b["gstin"], "buyer_gstin": BUYER[2], "doc_type": "INV",
          "invoice_no": b["inv"], "invoice_date": b["date"], "place_of_supply": "29",
          "hsn": ", ".join(i[1] for i in b["items"]), "taxable_value": _s(t["taxable"]), "rate": str(b["rate"]),
-         "igst": _s(t["igst"]), "cgst": _s(t["cgst"]), "sgst": _s(t["sgst"]), "total": _s(t["total"])}
+         "igst": _s(t["igst"]), "cgst": _s(t["cgst"]), "sgst": _s(t["sgst"]), "total": _s(t["total"]),
+         "item_lines": ";".join(f"{q}|{p}|{_s(Decimal(q) * Decimal(p))}" for _, _, q, p in b["items"]),
+         "amount_in_words": in_words(t["total"])}
     rnd = random.Random(b["name"])
     return {k: {"value": val, "confidence": round(rnd.uniform(0.88, 0.99), 2)} for k, val in v.items()}
 
@@ -100,6 +121,9 @@ def render(b: dict) -> Image.Image:
         y += 40
         d.text((560, y), label, font=f(24), fill=ink)
         d.text((W - 60, y), _s(val), font=f(24), fill=ink, anchor="ra")
+    for line in textwrap.wrap("Amount in words: " + in_words(t["total"]), 72):
+        y += 45
+        d.text((60, y), line, font=f(22), fill=ink)
     if b.get("qr"):  # an e-invoice: the signed QR code the invoice portal returns, printed bottom left
         import zxingcpp
         code = zxingcpp.create_barcode(b["qr"], zxingcpp.BarcodeFormat.QRCode).to_image(scale=4)

@@ -5,6 +5,84 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Added
+- **Bill review checks the printed sums.** The reader now also returns each item row and the amount in words; code
+  checks that quantity × price gives each row, that the rows add up to the taxable value, and that the words match the
+  total (English words only; anything unreadable says "Can't tell"). Run on the 40 synthetic photos: 679 of 680
+  fields and 39 of 40 bills read right; the one misread date was stopped by the date check. Five photos first read by
+  the backup model all had wrong fields (all caught), so the figures are for the main model.
+- **GST rate against the HSN code** (new card `gst.hsn_rate@1`, 17 codes from Notification 9/2025-IT(Rate)). A code
+  not in the table says "Can't tell". Nil rates are not checked. A CA should confirm the table.
+- **One message per supplier.** Open bills one supplier has not reported go out as one message, approved once and
+  sent once; each case records it. Follow-ups stay per bill. Photos uploaded one at a time are not grouped.
+- **The landing page reads without JavaScript**: the same three-step story is in the page itself.
+- **New look for the landing page**: warm paper, a torn delivery slip with a stamp, serif headings, and all 11
+  languages as buttons. One slip moves from the counter to the phone to the CA's file as you scroll (three stills on a
+  phone or with reduced motion). Visitors can try the three answers and see what each leads to, and see a changed
+  amount blocked. The two new answer sentences per language are not yet checked by native speakers.
+- **The same look inside the app**: warm paper and serif headings on every page. On Today, invoice numbers and amounts
+  read like ledger entries. On a case, the invoice is the same slip with a stamp saying where it stands, the shop's
+  words sit in the CA's file, and the message to approve is shown as the paper being signed. What the buttons do has
+  not changed.
+- The "Simulated" label on Today and Cases is a quiet line at the foot of the page instead of a yellow bar at the top.
+- **Owner view in the same look**: the message is shown as the paper to sign, with larger Send and Don't send. After
+  a press, the bill stays on screen stamped "Sent" or "Not sent" in the owner's language. The month's figures sit in
+  one short ledger, "Transcript only" is said once, and the page carries the "Simulated" line in the demo.
+
+### Fixed
+- **The printed evidence pack said every missing document was "not applicable".** It printed the CA's blank form
+  without its tick boxes. The pack now carries the case note and not the form; the invoice prints as a plain box.
+- **Keyboard:** the three reply buttons on the landing page could not be reached by Tab on a wide screen; and inside
+  the app, 18 Tab presses of menu came before each page. A "Skip to the page" button is now the first stop.
+- Regional text without a language mark could show as empty boxes (seen in the "what if the AI changed an amount"
+  preview in Tamil). The preview is marked with its language, and the Indic fonts are now in the default list too.
+- Translations with letters of a third script (a Korean word in Kannada, a Chinese full stop in Hindi) are refused,
+  and the recorded ones were redone.
+- The number guard read "Lakshmi" in Kannada, Telugu, Bengali and Tamil as "lakh" and blocked the translation.
+- Someone who cannot approve now sees "Waiting for the CA" with the exact text, and no Approve button.
+- "Change one amount" demo: an amount followed by a comma no longer fails.
+- The first landing load no longer waits for the sample data to be built.
+- Lyzr answers with a line break inside the text were refused as broken JSON, so no multi-line message could be
+  translated. Checked live afterwards: two messages in Kannada, Hindi and Tamil, 18 typed replies and 5 questions
+  on the Ask page, all right (fictional data).
+
+### AI wording
+- **Replies are read more strictly.** On the default model a bare "no", "not received", or a reply telling the AI
+  what to answer was read as *never ordered*; these now read as unclear, so the shop is asked again. A one-word yes
+  still counts. The reply is marked off as text to classify, not instructions.
+- **Messages are written fully in the person's script**, including "bill", "invoice" and business names (only GST,
+  GSTIN and IMS stay in English letters). A translation that fails its checks is asked for once more before the
+  English is shown. Samples: [docs/ai-samples.md](docs/ai-samples.md).
+
+### Rules
+- `gst.rate_check@3`: 28% is not a rate from 01-02-2026 (Notification 19/2025-CT(Rate)).
+- `itc.rule_37a@2`: same dates; cites the notification that inserted the rule (26/2022-CT).
+
+### Changed
+- **One look, built for reading and thumbs.** The device's own typeface with one scale, larger on phones. Plain
+  white groups on a grey page, no card shadows. On a phone the pages sit in a bar at the bottom (Today, Cases, Ask,
+  Search, More) and every control is at least 44px; translucent bars turn solid when less transparency or more
+  contrast is asked for. Faint counts and chat times were darkened.
+- **Today is a list of decisions.** Each row says which invoice, what happened and what you can do (*Review question*,
+  *Review supplier message*, *Review evidence* …); waiting for the shop and for the supplier fold underneath. One
+  client's view shows its period and filing date, and keeps that scope through Reconciliation and Back.
+- **A case keeps three things apart:** the shop's exact words, how Vouchsafe read them, and the CA's decision. The
+  record of a decision names the invoice and links to its own audit trail.
+- **Less on screen.** Ask and Search sit at the top of the menu, with Tools and Records folded; Cases has one header,
+  one status per case and a progress bar; lists open on what needs attention; the owner view opens one draft at a
+  time; calculators and extras fold away.
+- **Search** takes an invoice number, supplier or client, says who each case waits on, filters by kind, and keeps
+  what you typed. Table search stays in the page address.
+- **Reconciliation:** *Compare* opens a row in place (books, GSTR-2B and the difference); Escape closes it. Portfolio
+  tiles open the clients they count.
+- **A shop owner's account opens on the owner view**, with no Send button it would be refused.
+- **Landing page, redesigned around one invoice.** It opens on "Did this order arrive?" beside a slip showing one
+  fictional invoice: supplier, number, date, amount, the question in the shop's language, an example reply and who
+  decides. Changing language changes the whole slip, and "Follow invoice …" is a real link to that case (it also
+  opens in a new tab). The four cards and the separate language section became ruled lists. Further down, the same
+  invoice is shown on the counter, on the phone and in the CA's case. Marathi, Gujarati and Odia samples now have an
+  open case to follow.
+
+### Added
 - **Trace a bill (Records → Trace a bill, and "Trace this bill" on every case).** One page per case, from the bill to
   the audit trail: bill photo, purchase register, GSTR-2B (or the supplier's registration for W3), the question
   (who, language, time), the reply and how it was read (W1) or the supplier's correction on each portal check (W2),

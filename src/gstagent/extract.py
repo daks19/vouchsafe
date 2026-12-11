@@ -36,6 +36,9 @@ FIELDS = {
     "rates": "every GST rate in percent that the bill charges, comma-separated, e.g. 5,18 (one value if only one)",
     "other_charges": "freight, packing, round-off or TCS added after the tax and before the grand total, as one "
                      "signed number (e.g. -0.40 for a round-off down); 0 if there are none",
+    "item_lines": "every item row as quantity|unit price|amount, digits and decimal points only, rows separated by "
+                  "';' e.g. 120|62.50|7500.00;40|175.00|7000.00; null if any row is unclear or has its own discount",
+    "amount_in_words": "the grand total written in words, copied exactly as printed; null if not printed",
 }
 
 PROMPT = (
@@ -83,6 +86,8 @@ class BillRead(BaseModel):
     total: Read
     rates: Read | None = None           # absent in replies recorded before 5 Dec
     other_charges: Read | None = None
+    item_lines: Read | None = None      # absent in replies recorded before 10 Dec
+    amount_in_words: Read | None = None
 
 
 class ExtractionError(LLMError):

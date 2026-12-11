@@ -52,6 +52,25 @@ Rohit Kapoor; 424 petitions disposed of; s.16(2)(c) upheld but not to be applied
 3. `tds.contractor`: payment codes 1023 / 1024 vs 1017 disagree between sources. Check on the portal.
 4. Everything else matches what we know. The "Not re-read" rows still need the official text opened before 27 Dec.
 
+## 4. Official texts opened, 10 Dec 2026
+
+| Card | Opened | Result |
+|---|---|---|
+| `itc.gstr1a_flow@2` | Notification 12/2024-CT (gstcouncil.gov.in): rule 60(7)(iia) | Wording matches the card's cut-off |
+| `itc.rule_37a` | Notification 26/2022-CT (gstcouncil.gov.in), para 6; 12/2024-CT para 7 | Dates match. Wrong citation in v1 (it was 26/2022, not 38/2023): **v2 added**. The rule counts the year the credit was availed; the card counts the invoice's year, which only ever asks earlier |
+| `gst.rate_check` | GST Council newsletter, December 2025: Notification 19/2025-CT(Rate) omits the 28% schedule from 01-02-2026 | **v3 added**; v2 closed on 31-01-2026. The notification itself not opened |
+| `ewb.circular_64@1` | Circular 64/38/2018-GST (cbic-gst.gov.in) | Para 5(a)-(f) and the ₹500 + ₹500 / ₹1,000 penalty match |
+| `ewb.validity@2` | CGST Rules, Part A compilation (cbic-gst.gov.in), rule 138(10) | 1 day per 200 km, 20 km for over dimensional cargo: matches |
+| `gst.hsn_rate@1` (new) | Notification 9/2025-Integrated Tax (Rate), copy on courier.cbic.gov.in, Schedules I and II | 17 codes taken from it. Nil rates are not checked: the current exemption notification (10/2025) was not opened. A CA should confirm the table |
+
+Still open:
+- *Shaurya Alloys* judgment (captcha on phhc.gov.in: by hand).
+- `tds.contractor` payment codes and `tds.deductor_gate`: incometaxindia.gov.in refused the automated read. Open the
+  Act (s.393, s.402) and the challan code list in a browser.
+- `demand.section@2`, `gst.filing_calendar@1`, `ewb.extension@2`: the official text was not opened again.
+- The 57th GST Council (October 2026) recommended limiting who may stop goods in transit (FAQ on gstcouncil.gov.in).
+  Check whether it has been notified before relying on `ewb.circular_64` on stage.
+
 ## Sources used
 
 - *Shaurya Alloys* write-ups: taxguru.in (14 guidelines; "valid but cannot be mechanically invoked"), onlinetaxupdate.com,

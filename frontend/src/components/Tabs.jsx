@@ -9,7 +9,7 @@ const PINNED = 'today';
 const load = (key) => { try { return JSON.parse(localStorage.getItem(key)) || []; } catch { return []; } };
 const save = (key, tabs) => { try { localStorage.setItem(key, JSON.stringify(tabs)); } catch { /* private window */ } };
 
-// The pages and cases opened so far, as tabs above the page (desktop and tablet; phones keep the menu row).
+// The cases opened so far, as tabs beside Today (desktop and tablet). Pages are already in the menu, so they get none.
 // Each tab is only an address: switching opens the page fresh, so its figures are current.
 export default function Tabs({ pages, storeKey }) {
   const hash = useHash();
@@ -20,9 +20,9 @@ export default function Tabs({ pages, storeKey }) {
 
   useEffect(() => {  // the page on screen always has a tab; Today is always first
     setTabs((ts) => {
-      let next = ts.filter((t) => t.id === PINNED || t.id.startsWith('case/') || page(t.id));
+      let next = ts.filter((t) => t.id === PINNED || t.id.startsWith('case/'));
       if (!next.some((t) => t.id === PINNED)) next = [{ id: PINNED }, ...next];
-      if (!next.some((t) => t.id === here) && (page(here) || here.startsWith('case/'))) next = [...next, { id: here }];
+      if (!next.some((t) => t.id === here) && here.startsWith('case/')) next = [...next, { id: here }];
       while (next.length > MAX) next.splice(next.findIndex((t) => t.id !== PINNED && t.id !== here), 1);
       return next;
     });
@@ -55,8 +55,9 @@ export default function Tabs({ pages, storeKey }) {
     }
   };
 
+  if (tabs.length < 2) return null;  // no case open: nothing to switch between
   return (
-    <nav aria-label="Open pages" className="no-print hidden border-b border-gray-200 bg-white px-2 md:block">
+    <nav aria-label="Open cases" className="no-print hidden border-b border-gray-200 bg-white px-2 md:block">
       <ul ref={strip} className="flex overflow-x-auto">
         {tabs.map((t) => {
           const p = page(t.id), on = t.id === here;

@@ -67,6 +67,7 @@ def start_up(ws: TestClient, spec: dict, lang: str) -> None:
                     break
 
 
+OPEN_FIRST = ("new", "asked", "with_ca")  # a case still in play, best first
 PATHS = (None, "arrived", "still coming")  # the shop's answer to W1: the scripted "never ordered", or these
 
 
@@ -95,9 +96,10 @@ def walk(translate: Callable[[str, str], str], sample_langs: Iterable[str]) -> N
 
 @functools.cache
 def samples() -> list[dict]:
-    """For the landing page's phone: in each language, the first question a client served in it asks its shop (a
-    different client per language; English from a client no other tab shows). A language whose clients have no W1
-    case is left out. Recorded translations only, so it works offline."""
+    """For the landing page's phone: in each language, a question a client served in it asks its shop (a different
+    client per language; English from a client no other tab shows), on a case the visitor's copy still has open, so
+    following it leaves something to do. A language whose clients have no W1 case is left out. Recorded translations
+    only, so it works offline."""
     from gstagent import data
     from gstagent.dashboard import make_app
     from gstagent.language import LANGUAGES
@@ -107,16 +109,25 @@ def samples() -> list[dict]:
     used: set[str] = set()
 
     def first_question(lang: str, candidates: list[dict]) -> dict | None:
+        best = None  # (how far the visitor's copy has moved the case, client, case id, its workspace)
         for spec in candidates:
             shop = data.Shop(data.DEFAULT_DIR / "clients" / spec["slug"])
             ws = TestClient(make_app(lang=lang, shop=shop, portal_app=make_portal(shop)))
-            first = next((c["case_id"] for c in ws.get("/api/cases").json()["cases"] if c["case_id"].startswith("W1")), None)
-            if first:
-                used.add(spec["slug"])
-                w = ws.get(f"/api/cases/{first}").json()["waiting"]
-                return {"lang": lang, "client": spec["trade_name"], "case_id": first, "to": w["to"], "text": w["text"],
-                        "reply": demo.REPLIES[lang]}
-        return None
+            ids = [c["case_id"] for c in ws.get("/api/cases").json()["cases"]]
+            for cid, start in targets(spec, ids).items():
+                rank = OPEN_FIRST.index(start) if start in OPEN_FIRST else len(OPEN_FIRST)
+                if cid.startswith("W1") and (best is None or rank < best[0]):
+                    best = (rank, spec, cid, ws)
+        if not best:
+            return None
+        _, spec, cid, ws = best
+        used.add(spec["slug"])
+        case = ws.get(f"/api/cases/{cid}").json()
+        w, f = case["waiting"], case["facts"]
+        return {"lang": lang, "client": spec["trade_name"], "case_id": cid, "to": w["to"], "text": w["text"],
+                "reply": demo.REPLIES[lang],
+                "replies": {"arrived": demo.ARRIVED[lang], "still_coming": demo.STILL_COMING[lang],
+                            "never_ordered": demo.REPLIES[lang]}, **{k: f[k] for k in ("supplier", "invoice_no", "invoice_date", "value")}}
 
     found = {lang: first_question(lang, [s for s in specs if s["language"] == lang]) for lang in LANGUAGES if lang != "en-IN"}
     found["en-IN"] = first_question("en-IN", [s for s in specs if s["slug"] not in used])

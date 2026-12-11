@@ -215,10 +215,10 @@ def _lyzr(content: list[dict], schema: dict, key: str, model: str | None = None)
     if not m:
         raise LLMError("Lyzr answered without JSON; try again")
     try:
-        json.loads(m.group(0))
+        answer = json.loads(m.group(0), strict=False)  # Lyzr writes real line breaks inside strings
     except json.JSONDecodeError:
         raise LLMError("Lyzr answered with broken JSON; try again") from None
     global LAST
     LAST = f"lyzr {agent}"
     meter.record("text", "lyzr", agent)  # Lyzr's reply carries no token counts: the call is counted, not its size
-    return m.group(0)
+    return json.dumps(answer, ensure_ascii=False)

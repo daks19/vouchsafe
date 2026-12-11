@@ -36,10 +36,25 @@ function useData(path) {
   return { data, error, setData, setError, load, loading: !data && !error };
 }
 
+// Two or three equal choices read as one segmented control; more become separate chips.
+function Chips({ options, value, onPick }) {
+  const few = options.length <= 3;
+  const look = (on) => (few ? `rounded-lg px-4 ${on ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-700'}`
+    : `rounded-full border px-3 ${on ? 'border-accent-600 bg-accent-600 text-white' : 'border-gray-400 bg-white text-gray-800'}`);
+  return (
+    <div className={`no-print flex flex-wrap ${few ? 'w-fit gap-1 rounded-xl bg-gray-500/15 p-1' : 'gap-2'}`} role="group" aria-label="Show">
+      {options.map(([k, label, count, title]) => (
+        <button key={k} type="button" aria-pressed={value === k} onClick={() => onPick(k)} title={title} className={`min-h-9 text-sm font-semibold ${look(value === k)}`}>
+          {label} <span className="tabular-nums">{count}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function Page({ title, sub, error, retry, actions, children }) {
   return (
     <main className="animate-fade-in-up space-y-4 p-4 sm:p-6">
-      <h1 className="sr-only">{title}</h1>
       <PageHeader title={title} sub={sub}>{actions}</PageHeader>
       {error && (
         <p role="alert" className="flex flex-wrap items-center gap-3 rounded-lg bg-red-50 p-3 text-sm text-red-800">
@@ -65,24 +80,33 @@ export function Portfolio({ demo }) {
   useHash();  // Back re-renders; picking a bar rewrites the address (setHashParam) and bumps tick
   const [, setTick] = useState(0);
   const asked = splitHash(window.location.hash).params.get('priority');
-  const pick = PRIORITY[asked] ? asked : null;  // an unknown value shows every client
+  const pick = PRIORITY[asked] || asked === 'need_you' ? asked : null;  // an unknown value shows every client
   const setPick = (k) => { setHashParam('priority', k ?? '', ''); setTick((n) => n + 1); };
   const load = () => getPortfolio().then((d) => { setData(d); setError(null); }).catch((e) => setError(e.message));
   useEffect(() => { load(); }, []);  // eslint-disable-line react-hooks/exhaustive-deps
   const w = (k, label) => col(k, label, (r) => r.waiting?.[k], { right: true });
   const t = data?.tiles;
-  const rows = (data?.clients ?? []).filter((r) => !pick || r.priority === pick);
+  const rows = (data?.clients ?? []).filter((r) => !pick || (pick === 'need_you' ? r.waiting?.you > 0 : r.priority === pick));
+  const showing = pick === 'need_you' ? 'Clients needing you' : PRIORITY[pick]?.[0];
+  const opens = (k) => ({ pressed: pick === k, onClick: () => setPick(pick === k ? null : k) });
   return (
     <Page title="Portfolio" sub={`Every client, who its cases wait on, and the GSTR-3B date.${demo ? ' Fictional clients.' : ''}`} error={error} retry={load}>
       {t && (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <StatTile value={t.clients} label="Clients" />
-          <StatTile value={t.need_you} label="Clients needing you" tone={t.need_you ? 'warning' : 'success'} />
-          <StatTile value={t.overdue} label="GSTR-3B past due, cases open" tone={t.overdue ? 'danger' : 'success'} />
+          <StatTile value={t.clients} label="Clients" pressed={!pick} onClick={() => setPick(null)} />
+          <StatTile value={t.need_you} label="Clients needing you" tone={t.need_you ? 'warning' : 'success'} {...opens('need_you')} />
+          <StatTile value={t.overdue} label="GSTR-3B past due, cases open" tone={t.overdue ? 'danger' : 'success'} {...opens('overdue')} />
           <StatTile value={t.open_cases} label="Open cases" tone="accent" />
         </div>
       )}
       {t?.not_opened > 0 && <p className="text-sm text-gray-700">{t.not_opened} client{t.not_opened === 1 ? '' : 's'} not opened since the server started: open one to count its cases.</p>}
+      {pick && <p className="text-sm text-gray-800">Showing: {showing}. <button type="button" className="font-semibold text-accent-700 underline" onClick={() => setPick(null)}>Show all clients</button></p>}
+      <DataTable name="portfolio" loading={!data && !error} rows={rows}
+                 empty={pick ? <>No client matches this filter. <button type="button" className="font-semibold text-accent-700 underline" onClick={() => setPick(null)}>Show all clients</button></> : 'No clients yet.'} columns={[col('name', 'Client', undefined, { render: (r) => (r.link
+          ? <a href={r.link} className="font-semibold text-accent-700 underline">{r.name}</a>
+          : <span>{r.name}{r.sample && <span className="block text-xs font-normal text-gray-600">Sample, counted only</span>}</span>) }),
+        col('why', 'Why'),
+        w('you', 'On you'), w('shop', 'On the shop'), w('supplier', 'On suppliers'), date('gstr3b_due', 'GSTR-3B due'), col('days_left', 'Days left', undefined, { right: true })]} />
       {data && (
         <div className="grid gap-3 lg:grid-cols-2">
           <BarChart title="Clients by priority" sub="Pick a bar to list those clients." group="Priority" unit="clients"
@@ -92,12 +116,6 @@ export function Portfolio({ demo }) {
                     rows={data.by_type.map((b) => ({ key: b.key, label: WORKFLOW[b.key].label, value: b.count }))} />
         </div>
       )}
-      {pick && <p className="text-sm text-gray-800">Showing: {PRIORITY[pick][0]}. <button type="button" className="font-semibold text-accent-700 underline" onClick={() => setPick(null)}>Show all clients</button></p>}
-      <DataTable name="portfolio" loading={!data && !error} rows={rows} columns={[col('name', 'Client', undefined, { render: (r) => (r.link
-          ? <a href={r.link} className="font-semibold text-accent-700 underline">{r.name}</a>
-          : <span>{r.name}{r.sample && <span className="block text-xs font-normal text-gray-600">Sample, counted only</span>}</span>) }),
-        col('priority', 'Priority', (r) => PRIORITY[r.priority][0]), col('why', 'Why'),
-        w('you', 'On you'), w('shop', 'On the shop'), w('supplier', 'On suppliers'), date('gstr3b_due', 'GSTR-3B due'), col('days_left', 'Days left', undefined, { right: true })]} />
     </Page>
   );
 }
@@ -129,7 +147,7 @@ function Summary({ lines, tab, setTab }) {
             <tr key="total" className="border-t-2 border-gray-300 font-bold"><td className="px-2 py-1">Total</td>{cells(l.books)}{cells(l.gstr2b)}{cells(l.diff)}</tr>
           ) : (
             <tr key={l.status} className={`border-t border-gray-100 ${TONE[l.status] ?? ''}`}>
-              <td className="px-2 py-1"><button type="button" aria-pressed={tab === l.status} onClick={() => setTab(tab === l.status ? 'all' : l.status)}
+              <td className="px-2 py-1"><button type="button" aria-pressed={tab === l.status} onClick={() => setTab(l.status)}
                 className="text-left font-semibold underline">{names[l.status] ?? l.status}</button></td>
               {cells(l.books)}{cells(l.gstr2b)}{cells(l.diff)}
             </tr>
@@ -140,34 +158,52 @@ function Summary({ lines, tab, setTab }) {
   );
 }
 
+const signed = (s) => (/^-?0(\.0+)?$/.test(s) ? '₹0' : s.startsWith('-') ? `−${money(s.slice(1))}` : `+${money(s)}`);
+
+// One invoice, books beside GSTR-2B, with the server's difference carrying its sign.
+function Compare({ r }) {
+  const num = 'px-3 py-1 text-right tabular-nums';
+  const line = (label, f, show, diff) => (
+    <tr className="border-t border-accent-200"><th scope="row" className="py-1 pr-3 text-left font-normal text-gray-700">{label}</th>
+      {[r.books, r.gstr2b].map((x, i) => <td key={i} className={`${num} ${r.differs.includes(f) ? 'font-semibold text-amber-900' : ''}`}>{x ? show(x[f]) : 'Not there'}</td>)}
+      <td className={`${num} font-semibold`}>{diff ? signed(r.diff[f]) : r.differs.includes(f) ? 'Differs' : ''}</td></tr>
+  );
+  return (
+    <div className="max-w-2xl space-y-2">
+      <table className="w-full text-sm">
+        <thead className="text-xs text-gray-700"><tr><td /><th scope="col" className={num}>Books</th><th scope="col" className={num}>GSTR-2B</th><th scope="col" className={num}>Books minus 2B</th></tr></thead>
+        <tbody>{line('Invoice', 'invoice_no', (v) => v)}{line('Date', 'date', dmy)}{line('Taxable', 'taxable', money, true)}{line('GST', 'tax', money, true)}</tbody>
+      </table>
+      {/* a wide table already shows why in its own column; a narrow one scrolls it off the screen */}
+      <p className={`text-sm text-gray-900 ${r.status === 'duplicate_in_books' ? '' : 'min-[1200px]:hidden'}`}>{r.reason}{r.status === 'duplicate_in_books' && ' The copy is never claimed.'} {caseLink(r)}</p>
+    </div>
+  );
+}
+
 export function Reconcile() {
   const { data, error, loading, load } = useData('/api/reconcile');
   useHash();  // Back re-renders; a bar or a tab rewrites ?status= (setHashParam) and bumps tick
   const [, setTick] = useState(0);
-  const asked = splitHash(window.location.hash).params.get('status');
-  const tab = TABS.some(([k]) => k === asked) ? asked : 'all';
-  const setTab = (k) => { setHashParam('status', k, 'all'); setTick((n) => n + 1); };
+  const params = splitHash(window.location.hash).params;
+  const asked = params.get('status');
   const rows = data?.rows ?? [];
-  const bars = TABS.slice(1).map(([k, label]) => ({ key: k, label, value: rows.filter((r) => r.status === k).length })).filter((b) => b.value > 0);
+  const problem = (r) => !['matched', 'partly'].includes(r.status);
+  const problems = rows.filter(problem);
+  // a link to one row shows everything, so the row is there; so does a month with nothing wrong
+  const usual = params.get('row') || (data && !problems.length) ? 'all' : 'attention';
+  const tab = asked === 'attention' || TABS.some(([k]) => k === asked) ? asked : usual;
+  const setTab = (k) => { setHashParam('status', k, usual); setTick((n) => n + 1); };
   const side = (k, f, label, show) => col(`${k}.${f}`, label, (r) => r[k]?.[f], { render: (r) => (
     <span className={r.differs.includes(f) ? 'rounded bg-amber-100 px-1 font-semibold text-amber-900' : ''}>
       {r[k] ? <span className="whitespace-nowrap">{show(r[k][f])}</span> : '–'}{r.differs.includes(f) && <span className="sr-only"> (differs)</span>}
     </span>) });
   return (
     <Page title="Reconciliation" sub="The shop's purchase register beside GSTR-2B. Only what differs is highlighted." error={error} retry={load}>
-      {rows.length > 0 && <BarChart title={`Invoices by result, ${data.period.replace(/^(\d\d)(\d{4})$/, '$1-$2')}`} sub="Pick a bar to list those invoices." group="Result" unit="invoices"
-                                    rows={bars} picked={tab === 'all' ? null : tab} onPick={(k) => setTab(k ?? 'all')} />}
       {data?.summary && <Summary lines={data.summary} tab={tab} setTab={setTab} />}
-      <div className="no-print flex flex-wrap gap-2" role="group" aria-label="Show">
-        {TABS.map(([k, label]) => (
-          <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)}
-                  title={k === 'partly' ? 'Matched, but the invoice number or date is written differently' : undefined}
-                  className={`min-h-8 rounded-full border px-3 text-sm font-semibold ${tab === k ? 'border-accent-600 bg-accent-600 text-white' : 'border-gray-400 bg-white text-gray-800'}`}>
-            {label} {k === 'all' ? rows.length : rows.filter((r) => r.status === k).length}
-          </button>
-        ))}
-      </div>
-      <DataTable name="reconciliation" loading={loading} rowKey={(r) => (r.books ?? r.gstr2b).invoice_no} rows={tab === 'all' ? rows : rows.filter((r) => r.status === tab)} columns={[
+      <Chips value={tab} onPick={setTab} options={[['attention', 'Needs attention', problems.length], ...TABS.map(([k, label]) => [k, label,
+        k === 'all' ? rows.length : rows.filter((r) => r.status === k).length, k === 'partly' ? 'Matched, but the invoice number or date is written differently' : undefined])]} />
+      <DataTable name="reconciliation" loading={loading} rowKey={(r) => (r.books ?? r.gstr2b).invoice_no} detail={(r) => <Compare r={r} />}
+                 empty={rows.length ? <>No invoices with this result. <button type="button" className="font-semibold text-accent-700 underline" onClick={() => setTab('all')}>Show all {rows.length}</button></> : 'No purchase records for this period yet.'} rows={tab === 'all' ? rows : tab === 'attention' ? problems : rows.filter((r) => r.status === tab)} columns={[
         col('supplier', 'Supplier'),
         side('books', 'invoice_no', 'Books: invoice', (v) => v), side('books', 'date', 'Books: date', dmy), side('books', 'tax', 'Books: GST', money),
         side('gstr2b', 'invoice_no', '2B: invoice', (v) => v), side('gstr2b', 'date', '2B: date', dmy), side('gstr2b', 'tax', '2B: GST', money),
@@ -178,7 +214,8 @@ export function Reconcile() {
 }
 
 const WHO_DID = { owner: 'Owner', CA: 'CA', ca: 'CA', ims: 'CA', shop: 'Shop', bill: 'Shop', supplier: 'Supplier' };
-const whoOf = (r) => WHO_DID[r.kind.split('.')[0]] ?? 'Vouchsafe';
+// a question sent and a hand-over are Vouchsafe's own steps, whoever they are addressed to
+const whoOf = (r) => (['shop.asked', 'supplier.messaged', 'ca.handoff'].includes(r.kind) ? 'Vouchsafe' : WHO_DID[r.kind.split('.')[0]] ?? 'Vouchsafe');
 const invoiceOf = (r) => (r.case_id?.includes('|') ? r.case_id.split('|')[1] : /\b[A-Z]{2,4}\/\d+\b/.exec(r.summary)?.[0] ?? '');
 
 const IMS = { NO_ACTION: 'No action', ACCEPTED: 'Accept', REJECTED: 'Reject', PENDING: 'Pending' };
@@ -187,6 +224,10 @@ export function Ims() {
   const { data, error, loading, setData, setError, load } = useData('/api/ims');
   const [open, setOpen] = useState(null);
   const [reason, setReason] = useState('');
+  const [all, setAll] = useState(false);
+  const rows = data?.rows ?? [];
+  const flagged = rows.filter((r) => r.case_id || r.chosen || Number(r.reversal));
+  const everything = all || !flagged.length;
   const ready = (data?.rows ?? []).filter((r) => r.queue === 'ready' || r.queue === 'failed').length;
   const send = async (path, body) => {
     try { setData(await post(path, body)); setError(null); setOpen(null); } catch (e) { setError(e.message); }
@@ -194,7 +235,8 @@ export function Ims() {
   return (
     <Page title="IMS board" sub="Choose per invoice, then push. Pushing is SIMULATED: nothing reaches the real GST portal." error={!open && error} retry={load}
           actions={<button type="button" disabled={!ready} className="min-h-10 rounded-lg bg-accent-600 px-4 text-sm font-semibold text-white disabled:opacity-50" onClick={() => send('/api/ims/push')}>Push {ready} (simulated)</button>}>
-      <DataTable name="ims" loading={loading} rows={data?.rows ?? []} empty="No invoices in IMS for this period." openLabel="Decide" onOpen={(r) => { setOpen(r); setReason(r.reason ?? ''); setError(null); }} columns={[
+      {flagged.length > 0 && <Chips value={all ? 'all' : 'look'} onPick={(k) => setAll(k === 'all')} options={[['look', 'Needs a look', flagged.length, 'Has an open case, a choice waiting to be pushed, or credit to reduce'], ['all', 'All', rows.length]]} />}
+      <DataTable name="ims" loading={loading} rows={everything ? rows : flagged} empty="No invoices in IMS for this period." openLabel="Decide" onOpen={(r) => { setOpen(r); setReason(r.reason ?? ''); setError(null); }} columns={[
         col('trdnm', 'Supplier'), col('inum', 'Invoice'), col('doc_type', 'Type'), date('date', 'Date'), amount('tax', 'GST'),
         amount('reversal', 'ITC to reduce'), col('action', 'On the portal', (r) => IMS[r.action]),
         col('chosen', 'Your choice', (r) => (r.chosen ? `${IMS[r.chosen]} (${r.queue})${r.error ? ` ${r.error}` : ''}` : ''))]} />
@@ -238,9 +280,13 @@ const ageCol = ([k, label]) => col(`age-${k}`, label, (r) => Number(r.by_age[k].
 
 function VendorChase() {
   const { data, error, loading, load } = useData('/api/suppliers');
+  const [all, setAll] = useState(false);
+  const rows = data?.suppliers ?? [];
+  const flagged = rows.filter((r) => Number(r.problems));
   return (
     <Page title="Vendor chase list" sub="Credit at risk per supplier and every message sent. A late filing is not a sign of fraud." error={error} retry={load}>
-      <DataTable name="suppliers" loading={loading} rows={data?.suppliers ?? []} empty="No supplier has a problem bill this month." emptyAction={{ label: 'See Reconciliation', href: '#reconcile' }} onOpen={(r) => { window.location.hash = supplierHref(r.supplier); }} openLabel="Open" columns={[
+      {flagged.length > 0 && <Chips value={all ? 'all' : 'problem'} onPick={(k) => setAll(k === 'all')} options={[['problem', 'With a problem', flagged.length], ['all', 'All suppliers', rows.length]]} />}
+      <DataTable name="suppliers" loading={loading} rows={all ? rows : flagged} empty="No supplier has a problem bill this month." emptyAction={{ label: 'See Reconciliation', href: '#reconcile' }} onOpen={(r) => { window.location.hash = supplierHref(r.supplier); }} openLabel="Open" columns={[
         col('supplier', 'Supplier', undefined, { render: (r) => <a className="font-semibold text-accent-700 underline" href={supplierHref(r.supplier)}>{r.supplier}</a> }),
         col('status', 'Filing'), col('bills', 'Bills', undefined, { right: true }),
         col('problems', 'With a problem', undefined, { right: true }), amount('at_risk', 'Credit at risk'), ...AGES.map(ageCol)]} />
@@ -326,7 +372,7 @@ export function Deadlines() {
           ? <span>Due date has passed. Vouchsafe does not know if it was filed.</span>
           : <a className="font-semibold text-accent-700 underline" href="#return-pack">Prepare the return pack</a>) })]} />
       <p className="text-sm text-gray-600">You file on the GST portal; Vouchsafe prepares the figures.</p>
-      {fee && <RuleForm rule={fee} />}
+      {fee && <RuleForm rule={fee} fold />}
     </Page>
   );
 }
@@ -488,7 +534,7 @@ export function Notices() {
   return (
     <Page title="Rule 37A and notices" sub="Reversal dates, the DRC-01C check and which section applies. For the CA to read, not advice." error={rules.error || c.error} retry={rules.load}>
       {id && f && <p className="text-sm text-gray-800">For {f.supplier}, invoice {f.invoice_no}. <a className="font-semibold text-accent-700 underline" href={caseHref(id)}>Back to the case</a></p>}
-      {list.map((r) => (r.id === 'itc.rule_37a' ? <RuleForm key={`${r.id}-${id}-${!!f}`} rule={r} prefill={prefill} checks={id ? CHECK_37A : null} /> : <RuleForm key={r.id} rule={r} />))}
+      {list.map((r) => (r.id === 'itc.rule_37a' ? <RuleForm key={`${r.id}-${id}-${!!f}`} rule={r} prefill={prefill} checks={id ? CHECK_37A : null} /> : <RuleForm key={r.id} rule={r} fold />))}
     </Page>
   );
 }
@@ -501,7 +547,11 @@ const CHECK_RESULT = { pass: ['success', 'Pass'], fail: ['danger', 'Fail'], chec
 const FIELD = { supplier_name: 'Supplier', supplier_gstin: 'Supplier GSTIN', buyer_gstin: 'Buyer GSTIN', doc_type: 'Document type',
   invoice_no: 'Invoice number', invoice_date: 'Invoice date', invoice_date_printed: 'Date as printed', place_of_supply: 'Place of supply (state code)',
   hsn: 'HSN codes', taxable_value: 'Taxable value', rate: 'GST rate (%)', igst: 'IGST', cgst: 'CGST', sgst: 'SGST', total: 'Grand total',
-  rates: 'All rates on the bill (%)', other_charges: 'Other charges' };
+  rates: 'All rates on the bill (%)', other_charges: 'Other charges', item_lines: 'Item rows (qty × price = amount)',
+  amount_in_words: 'Amount in words' };
+
+// "120|62.50|7500.00;40|175|7000" as the reader returns it, one printed row per line
+const itemRows = (v) => v.split(';').map((r) => r.split('|')).map((c) => (c.length === 3 ? `${c[0]} × ${c[1]} = ${c[2]}` : c.join(' '))).join('\n');
 
 // One bill: the photo beside what was read from it, the GSTIN check, the failed checks and the GSTR-2B match.
 function BillReview({ id }) {
@@ -532,9 +582,9 @@ function BillReview({ id }) {
                 {data.fields.map((f) => (
                   <React.Fragment key={f.key}>
                     <dt className="text-gray-600">{FIELD[f.key] ?? f.key}</dt>
-                    <dd className="break-all text-gray-900">{f.unclear
+                    <dd className="whitespace-pre-line break-words text-gray-900">{f.unclear
                       ? <span className="rounded bg-amber-100 px-1 font-semibold text-amber-900">Unclear, left blank</span>
-                      : f.value}</dd>
+                      : f.key === 'item_lines' && f.value ? itemRows(f.value) : f.value}</dd>
                   </React.Fragment>
                 ))}
               </dl>
@@ -793,7 +843,8 @@ export function Audit() {
           </>}>
       <p role="status" className="text-sm font-semibold text-gray-900">{said}</p>
       {data && <p className="text-xs text-gray-600">Fingerprint: <span className="break-all font-mono">{data.fingerprint}</span></p>}
-      {asked && <p className="text-sm text-gray-800">Showing one case: <span className="font-mono">{asked}</span>. <a className="font-semibold text-accent-700 underline" href="#audit">Show every case</a></p>}
+      {asked && <p className="flex flex-wrap gap-x-4 text-base text-gray-900"><b>Invoice {invoiceOf({ case_id: asked, summary: '' }) || '(supplier case)'}</b>
+        <a className="font-semibold text-accent-700 underline" href={caseHref(asked)}>Back to the case</a><a className="font-semibold text-accent-700 underline" href="#audit">Show every case</a></p>}
       <div role="group" aria-label="Who" className="no-print flex flex-wrap gap-2">
         {['All', ...Object.values(WHO_DID).filter((v, i, a) => a.indexOf(v) === i)].map((w) => (
           <button key={w} type="button" aria-pressed={who === w} onClick={() => setWho(w)}
@@ -804,7 +855,7 @@ export function Audit() {
                  empty={who === 'All' ? 'Nothing recorded yet.' : <>No events by {who} for this client this month.
                    <button type="button" onClick={() => setWho('All')} className="font-semibold text-accent-700 underline">Clear the filter</button></>}
                  columns={[
-        col('at', 'When', undefined, { render: (r) => when(r.at) }), col('who', 'Who', whoOf), col('kind', 'Action', (r) => historyLine(r) ?? r.summary),
+        col('at', 'When', undefined, { render: (r) => <span className="whitespace-nowrap">{when(r.at)}</span> }), col('who', 'Who', whoOf), col('kind', 'Action', (r) => historyLine(r) ?? r.summary),
         col('invoice', 'Invoice', invoiceOf, { render: (r) => (r.case_id ? <a className="font-semibold text-accent-700 underline" href={caseHref(r.case_id)}>{invoiceOf(r) || r.case_id}</a> : '') }),
         col('summary', 'Reason', (r) => r.summary),
         col('hash', 'Fingerprint', (r) => r.hash, { render: (r) => <details><summary className="cursor-pointer text-xs font-semibold text-accent-700">Show</summary>

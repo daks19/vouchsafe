@@ -302,6 +302,23 @@ def test_translation_in_the_wrong_script_is_refused(monkeypatch):
             language.translate("Bill CP/7781", "ta-IN" if "ಚ" in wrong else "hi-IN")
 
 
+def test_one_word_in_a_foreign_script_is_refused(monkeypatch):
+    # seen live: a Korean word inside a long Kannada sentence, too short to fail the nine-in-ten script share
+    slipped = "ದಯವಿಟ್ಟು ಈ ಇನ್‌ವಾಯ್ಸ್‌들을 ಪರಿಶೀಲಿಸಿ ಮತ್ತು ನಮಗೆ ತಿಳಿಸಿ, ನಮ್ಮ ಅಂಗಡಿಯ ಲೆಕ್ಕಕ್ಕೆ ಇದು ಬೇಕಾಗಿದೆ"
+    assert language.in_script(slipped, "kn-IN")
+    monkeypatch.setattr(language, "ask_json", lambda c, s, effort="medium": json.dumps({"text": slipped}))
+    with pytest.raises(language.LLMError, match="script"):
+        language.translate("Please check these invoices.", "kn-IN")
+    # seen live too: Hindi lines ending in the Chinese full stop
+    monkeypatch.setattr(language, "ask_json", lambda c, s, effort="medium": json.dumps({"text": "यह बिल देखें。"}))
+    with pytest.raises(language.LLMError, match="script"):
+        language.translate("See this bill.", "hi-IN")
+    # a name the English already carried in another script may stay
+    named = "ಈ ಅಂಗಡಿಯ ಲೆಕ್ಕಪತ್ರ ಮತ್ತು ಬಿಲ್‌ಗಳನ್ನು ನೋಡುವವರು राम"
+    monkeypatch.setattr(language, "ask_json", lambda c, s, effort="medium": json.dumps({"text": named}))
+    assert language.translate("The books of this shop are kept by राम", "kn-IN") == named
+
+
 def test_every_demo_reply_is_in_its_own_script():
     assert all(language.in_script(r, lang) for lang, r in demo.REPLIES.items() if lang in language.SCRIPTS)
 
@@ -499,3 +516,46 @@ def test_part_returned_or_other_branch_goes_to_the_ca_with_what_it_means(portal,
     a.approve(c["case_id"])
     w = a.answer(c["case_id"], said)["waiting"]
     assert w["type"] == "approval" and w["action"] == "ca_handoff" and hint in w["text"]
+
+
+def test_no_recorded_translation_carries_a_third_script():
+    for english, versions in demo.RECORDED.items():
+        for lang, text in versions.items():
+            lo, hi = language.SCRIPTS[lang]
+            stray = [c for c in text if c not in english and not lo <= ord(c) <= hi
+                     and (c.isalpha() and ord(c) > 0x024F or "　" <= c <= "〿" or "＀" <= c <= "￯")]
+            assert not stray, (english[:60], lang, stray)
+
+
+def bharath():  # the sample's two unreported bills from one supplier
+    books = data.load_books()
+    recs = data.portal_records_from_2b(data.load_json("gstr2b_102026.json"))
+    todo = cases.from_matches(reconcile(books, recs, demo.RULES, cases.period_start("102026")), books, recs, "102026")
+    return [c for c in todo if c["case_id"] in ("W2:B029", "W2:B030")]
+
+
+def test_one_yes_sends_one_message_for_every_bill_of_a_supplier(portal):
+    sent = []
+    a = Agent(portal, today=demo.TODAY, translate=demo.offline_translate, deliver=lambda m: sent.append(m) or "test")
+    first, second = bharath()
+    a.open(first), a.open(second)
+    a.approve(first["case_id"])
+    assert len(sent) == 1 and "BE/6074" in sent[0]["text_en" if sent[0]["text_en"] else "text"]
+    assert [a.view(c["case_id"])["waiting"]["type"] for c in (first, second)] == ["event", "event"]
+
+
+def test_a_bill_that_turns_up_later_does_not_repeat_the_one_already_asked(portal):
+    a = agent(portal)
+    first, second = bharath()
+    a.open({k: v for k, v in first.items() if k != "group"})  # the only bill known at the time
+    w = a.open(second)["waiting"]
+    text = w["text_en"] or w["text"]
+    assert second["facts"]["invoice_no"] in text and first["facts"]["invoice_no"] not in text
+
+
+def test_a_translation_that_fails_its_checks_is_asked_for_once_more(monkeypatch):
+    from gstagent import language
+    replies = ["बिल नहीं है", "[[N1]] बिल नहीं है"]  # the first dropped the invoice number
+    monkeypatch.setattr(language, "ask_json", lambda c, s, effort="medium": json.dumps({"text": replies.pop(0)}))
+    assert language.translate("CP/7781 bill is missing", "hi-IN") == "CP/7781 बिल नहीं है"
+    assert not replies

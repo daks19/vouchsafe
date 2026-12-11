@@ -31,7 +31,9 @@ INDIC_SCALES = (  # thousand, lakh and crore in each script; "hundred" is left o
 )
 SCALE_WORDS = LATIN_SCALES + INDIC_SCALES
 _SCALE = re.compile(r"(?<=\d)k\b|\b(?:" + "|".join(w for w in LATIN_SCALES if w != "k") + r")\b|"
-                    + "|".join(sorted(INDIC_SCALES, key=len, reverse=True)), re.I)
+                    + "(?:" + "|".join(sorted(INDIC_SCALES, key=len, reverse=True)) + ")"
+                    # not when a joining sign follows: ಲಕ್ಷ್ಮಿ and லட்சுமி are Lakshmi, not "lakh"
+                    + "(?![\u094d\u09cd\u0a4d\u0acd\u0b4d\u0bbf\u0bc1\u0bcd\u0c4d\u0ccd\u0d4d])", re.I)
 
 
 def _numbers(text: str) -> list[Decimal]:

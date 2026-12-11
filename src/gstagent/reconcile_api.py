@@ -32,7 +32,9 @@ def rows(books: list[BookEntry], portal: list[PortalRecord], matches: list[Match
         if m.status == MatchStatus.MATCHED and (differs or left["invoice_no"] != right["invoice_no"]):
             status = "partly"
         case = next((c for c in (f"W2:{m.book_id}", f"W1:{m.portal_key}") if c in cases), None)
-        out.append({"status": status, "supplier": b.supplier_name if b else p.trdnm, "books": left, "gstr2b": right,
+        diff = {f: str((Decimal(left[f]) if left else Decimal("0")) - (Decimal(right[f]) if right else Decimal("0")))
+                for f in ("taxable", "tax")}  # books minus 2B, as in the summary
+        out.append({"status": status, "supplier": b.supplier_name if b else p.trdnm, "books": left, "gstr2b": right, "diff": diff,
                     "differs": differs, "reason": m.reason, "at_risk": str(m.itc_at_risk), "case_id": case})
     return out
 

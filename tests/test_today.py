@@ -26,6 +26,7 @@ def test_the_demo_morning_lists_the_live_shop_in_full_and_counts_the_others():
     assert w1["reason"].startswith("Approve the message to Manju") and w1["link"] == "#case/0/" + quote(w1["case_id"], safe="")
     w3 = next(x for x in t["needs_you"] if x["workflow"] == "W3")
     assert w3["amount"] is None and "cancelled from 01-07-2026" in w3["reason"]
+    assert w1["action"] == "Review question" and w3["action"] in ("Review evidence",) and w1["period"] == "102026"
     assert len(t["counted_only"]) == 14 and all(c["sample"] for c in t["counted_only"])
     rows = portfolio.sample_clients("102026", date(2026, 11, 19))
     assert t["tiles"]["needs_you"] == 6 + sum(r["waiting"]["you"] for r in rows)
