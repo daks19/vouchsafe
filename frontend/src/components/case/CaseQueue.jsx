@@ -101,16 +101,18 @@ export default function CaseQueue({ cases, readiness, atStake, parts, selectedId
                 onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onSelect(c.case_id)}
                 tabIndex={0}
                 aria-selected={selected}
-                className={`border-t border-gray-100 cursor-pointer transition-colors duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-600 ${selected ? 'bg-accent-100 shadow-[inset_5px_0_0_var(--color-accent-600)]' : 'hover:bg-gray-50'}`}
+                className={`max-sm:block border-t border-gray-100 cursor-pointer transition-colors duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-600 ${selected ? 'bg-accent-100 shadow-[inset_5px_0_0_var(--color-accent-600)]' : 'hover:bg-gray-50'}`}
               >
-                <td className="px-5 py-3">
+                <td className="px-5 py-3 max-sm:block max-sm:pb-1">
                   <span className="block font-semibold text-gray-800">{c.title}</span>
                   <span className="block text-sm text-gray-600">{WORKFLOW[c.workflow]?.issue}. Next: {(WORKFLOW[c.workflow]?.label ?? c.workflow).toLowerCase()}</span>
                   {c.stake && <span className="block text-sm text-gray-700"><span className="font-semibold tabular-nums text-gray-900">{c.stake.amount}</span> {c.stake.label}</span>}
+                  {c.also?.length > 0 && <span className="block text-sm font-semibold text-accent-800">One message with {c.also.join(', ')}</span>}
                 </td>
-                <td className="px-5 py-3 w-0">
-                  <div className="flex justify-end whitespace-nowrap">
-                    <Badge variant={st.variant} size="xs" icon={st.icon}>{st.label}</Badge>
+                <td className="px-5 py-3 w-0 max-sm:block max-sm:w-auto max-sm:pt-0">
+                  <div className="flex justify-end whitespace-nowrap max-sm:justify-start">
+                    {/* only a problem gets a badge; the usual states stay quiet */}
+                    {st.variant === 'danger' ? <Badge variant={st.variant} size="xs" icon={st.icon}>{st.label}</Badge> : <span className="text-xs text-gray-600">{st.label}</span>}
                   </div>
                 </td>
               </tr>

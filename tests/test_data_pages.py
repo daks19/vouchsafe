@@ -1,10 +1,11 @@
 """The data pages' backend: figures from the files and rule cards; IMS needs a reason and a push."""
 
+from datetime import date
 from decimal import Decimal
 
 from fastapi.testclient import TestClient
 
-from gstagent import audit_api, dashboard
+from gstagent import audit_api, dashboard, suppliers_api
 
 
 def test_reconcile_suppliers_deadlines_rules():
@@ -258,3 +259,13 @@ def test_each_return_pack_line_carries_the_figure_the_money_page_counts():
         assert held == Decimal(m["held"]["gst"])
         assert k["portal_only"]["gst"] == m["portal_only"]["gst"]
         assert k["duplicates"]["gst"] == k["duplicates"]["book_gst"]
+
+
+def test_vendor_chase_knows_the_last_message_and_the_last_reply():
+    rows = [{"supplier": "Udupi Logistics", "books": {"invoice_no": "UL/1", "date": "2026-11-01"}, "gstr2b": None,
+             "at_risk": "10.00", "status": "missing_in_2b"}]
+    tl = [{"at": "2026-11-20T05:00:00+00:00", "kind": "supplier.messaged", "summary": "sent"},
+          {"at": "2026-11-21T05:00:00+00:00", "kind": "supplier.replied", "summary": "filed"}]
+    v = suppliers_api.vendors(rows, {"W2:1": "Udupi Logistics"}, {"W2:1": {"workflow": "W2"}}, {"W2:1": {"timeline": tl}},
+                              date(2026, 11, 26))
+    assert [e["kind"] for e in v[0]["history"]] == ["supplier.messaged", "supplier.replied"]

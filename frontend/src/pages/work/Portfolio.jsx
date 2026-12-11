@@ -6,7 +6,12 @@ import { setHashParam, splitHash } from '../../route';
 import BarChart from '../../components/ui/BarChart';
 import StatTile from '../../components/ui/StatTile';
 import { WORKFLOW } from '../../status';
-import { Page, col, date } from '../shared';
+import { Page, col, dueIn, dueTone, plural } from '../shared';
+
+// one task per client, not the same count three times
+const next = (r) => (r.waiting?.you > 0 ? `Review ${plural(r.waiting.you, 'case')}` : r.priority === 'unopened' ? 'Open to count its cases'
+  : r.waiting?.shop || r.waiting?.supplier ? 'Nothing for you yet' : 'Nothing open');
+const others = (r) => [r.waiting?.shop && `Shop ${r.waiting.shop}`, r.waiting?.supplier && `${r.waiting.supplier === 1 ? 'Supplier' : 'Suppliers'} ${r.waiting.supplier}`].filter(Boolean).join(' · ');
 
 const PRIORITY = {
   overdue: ['GSTR-3B past due, cases need you', 'fill-red-600'], this_week: ['Due within 7 days, cases need you', 'fill-amber-500'],
@@ -25,7 +30,7 @@ export function Portfolio({ demo }) {
   const setPick = (k) => { setHashParam('priority', k ?? '', ''); setTick((n) => n + 1); };
   const load = () => getPortfolio().then((d) => { setData(d); setError(null); }).catch((e) => setError(e.message));
   useEffect(() => { load(); }, []);  // eslint-disable-line react-hooks/exhaustive-deps
-  const w = (k, label) => col(k, label, (r) => r.waiting?.[k], { right: true });
+  const w = (k, label) => col(k, label, (r) => r.waiting?.[k], { hide: true });
   const t = data?.tiles;
   const rows = (data?.clients ?? []).filter((r) => !pick || (pick === 'need_you' ? r.waiting?.you > 0 : r.priority === pick));
   const showing = pick === 'need_you' ? 'Clients needing you' : PRIORITY[pick]?.[0];
@@ -42,12 +47,19 @@ export function Portfolio({ demo }) {
       )}
       {t?.not_opened > 0 && <p className="text-sm text-gray-700">{t.not_opened} client{t.not_opened === 1 ? '' : 's'} not opened since the server started: open one to count its cases.</p>}
       {pick && <p className="text-sm text-gray-800">Showing: {showing}. <button type="button" className="font-semibold text-accent-700 underline" onClick={() => setPick(null)}>Show all clients</button></p>}
-      <DataTable name="portfolio" loading={!data && !error} rows={rows}
-                 empty={pick ? <>No client matches this filter. <button type="button" className="font-semibold text-accent-700 underline" onClick={() => setPick(null)}>Show all clients</button></> : 'No clients yet.'} columns={[col('name', 'Client', undefined, { render: (r) => (r.link
+      <DataTable name="portfolio" loading={!data && !error} rows={rows} search="Search clients"
+                 empty={pick ? <>No client matches this filter. <button type="button" className="font-semibold text-accent-700 underline" onClick={() => setPick(null)}>Show all clients</button></> : 'No clients yet.'} columns={[
+        col('name', 'Client', undefined, { render: (r) => (r.link
           ? <a href={r.link} className="font-semibold text-accent-700 underline">{r.name}</a>
           : <span>{r.name}{r.sample && <span className="block text-xs font-normal text-gray-600">Sample, counted only</span>}</span>) }),
-        col('why', 'Why'),
-        w('you', 'On you'), w('shop', 'On the shop'), w('supplier', 'On suppliers'), date('gstr3b_due', 'GSTR-3B due'), col('days_left', 'Days left', undefined, { right: true })]} />
+        col('next', 'Next action', next, { render: (r) => ((r.waiting?.you > 0 || r.priority === 'unopened') && r.link
+          ? <a href={r.link} className="font-semibold text-accent-700 underline">{next(r)}</a>
+          : <span className="text-gray-600">{next(r)}</span>) }),
+        col('gstr3b_due', 'GSTR-3B due', undefined, { render: (r) => <span className={`whitespace-nowrap ${dueTone(r.days_left)}`}>{dueIn(r.days_left, r.gstr3b_due)}</span> }),
+        col('others', 'Waiting on others', others, { render: (r) => <span className="text-gray-600">{others(r) || '–'}</span>, phone: false }),
+        // the full counts stay in the CSV
+        col('why', 'Why', undefined, { hide: true }), w('you', 'On you'), w('shop', 'On the shop'), w('supplier', 'On suppliers'),
+        col('days_left', 'Days left', undefined, { hide: true })]} />
       {data && (
         <div className="grid gap-3 lg:grid-cols-2">
           <BarChart title="Clients by priority" sub="Pick a bar to list those clients." group="Priority" unit="clients"

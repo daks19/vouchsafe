@@ -5,11 +5,11 @@ import { plainLine, widths } from './model';
 const SENTENCE = 'GSTR-3B Table 4 in plain words: what you can claim and what your CA adds.';
 const HEADS = [['igst', 'IGST', 'bg-accent-600'], ['cgst', 'CGST', 'bg-emerald-600'], ['sgst', 'SGST', 'bg-amber-500'], ['cess', 'Cess', 'bg-gray-400']];
 
-// the ten lines in words
-function Lines({ table4 }) {
+// the form's lines in words
+function Lines({ rows }) {
   return (
     <ul className="mt-3 divide-y divide-gray-100">
-      {table4.map((r) => {
+      {rows.map((r) => {
         const p = plainLine(r);
         return (
           <li key={r.code} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 py-2">
@@ -31,6 +31,7 @@ export default function PlainGstr3b({ table4 }) {
   const claim = table4.find((r) => r.code === '4(A)(5)');
   const heads = HEADS.filter(([k]) => claim?.[k] != null);
   const w = widths(heads.map(([k]) => claim[k]));
+  const empty = table4.filter((r) => !plainLine(r).filled);
   return (
     <div className="card p-4 sm:p-5">
       <p className="text-sm text-gray-800">{SENTENCE}</p>
@@ -48,7 +49,13 @@ export default function PlainGstr3b({ table4 }) {
           </ul>
         </div>
       )}
-      <Lines table4={table4} />
+      <Lines rows={table4.filter((r) => plainLine(r).filled)} />
+      {empty.length > 0 && (
+        <details className="mt-2 border-t border-gray-100 pt-2">
+          <summary className="min-h-8 cursor-pointer text-sm font-semibold text-gray-800">{empty.length} lines with no data here: your CA adds any that apply</summary>
+          <Lines rows={empty} />
+        </details>
+      )}
     </div>
   );
 }

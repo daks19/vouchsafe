@@ -13,6 +13,15 @@ export const monthOf = (p) => (p?.length === 6 ? new Date(Number(p.slice(2)), Nu
 export const isZero = (v) => v == null || /^-?0(\.0+)?$/.test(String(v));
 export const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 export const dmy = (iso) => iso?.split('-').reverse().join('-') ?? '';
+export const shortDate = (iso) => (iso ? new Date(`${iso}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : '');
+// "Tomorrow · 20 Nov", "In 6 days · 25 Nov", "2 days late · 18 Nov": the date, said once
+export const dueIn = (days, iso) => {
+  if (days == null || !iso) return '';
+  const d = shortDate(iso);
+  return `${days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : days > 0 ? `In ${days} days` : `${plural(-days, 'day')} late`} · ${d}`;
+};
+// a due date that needs attention stands out; the rest stay plain
+export const dueTone = (days) => (days == null ? '' : days < 0 ? 'font-semibold text-red-700' : days <= 3 ? 'font-semibold text-gray-900' : 'text-gray-700');
 export const when = (iso) => `${istDate(iso)} ${istTime(iso).slice(0, 5)}`;
 export const btn = 'min-h-8 rounded-lg border border-gray-400 bg-white px-3 text-sm font-semibold text-gray-800 hover:bg-gray-50 disabled:opacity-50';
 export const col = (key, label, value = (r) => r[key], more = {}) => ({ key, label, value, ...more });
@@ -62,7 +71,10 @@ export function Page({ title, sub, error, failed, retry, actions, children }) {
 
 export const TABS = [['all', 'All'], ['matched', 'Matched'], ['partly', 'Partly matched'], ['amount_mismatch', 'Mismatch'], ['missing_in_2b', 'Missing in 2B'], ['missing_in_books', 'Missing in books'], ['duplicate_in_books', 'Entered twice']];
 export const WHO = { missing_in_books: [Store, 'Shop'], missing_in_2b: [Truck, 'Supplier'], amount_mismatch: [Truck, 'Supplier'], duplicate_in_books: [Scale, 'CA'] };
-export const TODO = { missing_in_books: 'Get the bill from the shop', missing_in_2b: 'Supplier has to report it', amount_mismatch: 'Supplier or shop has to correct it', duplicate_in_books: 'Remove the second entry' };
+export const TODO = { missing_in_books: 'Get the bill from the shop', missing_in_2b: 'Supplier has to report it', amount_mismatch: 'Supplier has to correct it', duplicate_in_books: 'Review duplicate' };
+
+// the one next step for each result, said as a task
+export const ACTION = { missing_in_books: 'Ask shop for bill', amount_mismatch: 'Review GST difference', missing_in_2b: 'Ask supplier to file', duplicate_in_books: 'Review duplicate' };
 
 export const CHECK_RESULT = { pass: ['success', 'Pass'], fail: ['danger', 'Fail'], check: ['warning', 'Check'], cant_tell: ['neutral', "Can't tell"] };
 export const orDash = (key, label, get = (r) => r[key]) => col(key, label, get, { right: true, render: (r) => (get(r) == null ? '–' : money(get(r))) });

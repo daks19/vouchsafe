@@ -100,8 +100,8 @@ def replies(client: dict, v: dict, voice: list[str]) -> list[dict]:
         elif e["kind"] == "supplier.replied":
             out.append({"from": v["facts"].get("supplier") or "the supplier", "role": "supplier",
                         "said": e["summary"], "how": "kept on the case for you to read; not read by AI", "at": e["at"]})
-    return [{**r, "client": client["name"], "case_id": v["case_id"],
-             "link": link(client.get("client_id", 0), v["case_id"])} for r in out]
+    return [{**r, "client": client["name"], "case_id": v["case_id"], "supplier": v["facts"].get("supplier"),
+             "invoice_no": v["facts"].get("invoice_no"), "link": link(client.get("client_id", 0), v["case_id"])} for r in out]
 
 
 def deadlines(clients: list[dict], today: date, n: int = 3) -> list[dict]:

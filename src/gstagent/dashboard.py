@@ -499,7 +499,9 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
                     sk = (sk[0], m["stake_by_case"][cid])  # the same figure the totals add up (credit.py)
                 rows.append({"case_id": cid, "workflow": c["workflow"], "status": st, "outcome": v["outcome"],
                              "title": f"{f.get('supplier', f['ctin'])} {f.get('invoice_no', '')}".strip(),
-                             "stake": {"label": sk[0], "amount": rupees(sk[1])} if sk else None})
+                             "stake": {"label": sk[0], "amount": rupees(sk[1])} if sk else None,
+                             # other bills whose draft is this exact message: one answer covers them all
+                             "also": [s["cases"][o]["facts"]["invoice_no"] for o in s["agent"].shared(cid) if o in s["cases"]]})
             return {"cases": rows, "readiness": {"resolved": sum(r["status"] == "resolved" for r in rows),
                                                  "total": len(rows)},
                     "at_stake": rupees(m["at_stake"]) if m["at_stake"] else None,

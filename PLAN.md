@@ -162,6 +162,13 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-11 (dashboard cleanup) · Dakshan
+- On `dakshan/scroll-story`: queue pages cut to one task per row, phone cards, page-load recovery, landing repeats
+  removed (invoice alone in the hero, language picker, short before/after for the number check).
+- Checked in the browser at 1440 and 390 px; no sideways scroll on the 20 app pages.
+- Unverified: Tamil and other owner-view copy by a speaker, Safari/Firefox, printing, real mode.
+- Next: review the PR, click through the offline dashboard, then merge.
+
 ### 2026-12-11 (scroll story) · Dakshan
 - #106, #107 and #108 merged to main (admin bypass); live demo checked on desktop and at phone size.
 - Branch `dakshan/scroll-story`: the landing's "One invoice, three places" now pins and follows the scroll (one

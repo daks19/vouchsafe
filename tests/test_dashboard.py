@@ -519,6 +519,11 @@ def test_two_bills_of_one_supplier_share_one_message(client):
     assert case(client, W1)["also"] == []
 
 
+def test_the_case_list_shows_which_bills_share_one_message(client):
+    rows = {r["case_id"]: r for r in client.get("/api/cases").json()["cases"]}
+    assert rows[BE1]["also"] == ["BE/5633"] and rows[BE2]["also"] == ["BE/6074"] and rows[W1]["also"] == []
+
+
 def test_approving_one_covers_both_and_sends_once(client):
     approve(client, BE1)
     assert statuses(client)[BE1] == statuses(client)[BE2] == "waiting_supplier"

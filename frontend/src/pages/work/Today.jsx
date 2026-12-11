@@ -91,7 +91,7 @@ const byDue = (items) => items.reduce((groups, x) => {
 function Rows({ items, lead = false }) {
   return byDue(items).map((g, gi) => (
     <React.Fragment key={g.days ?? 'none'}>
-      {g.days != null && <h3 className={`border-y border-gray-200 bg-gray-100 px-4 py-1.5 text-xs font-bold uppercase tracking-wide sm:px-5 ${g.days <= 7 ? 'text-[var(--stamp)]' : 'text-gray-700'}`}>GSTR-3B due {g.days === 1 ? 'tomorrow' : inDays(g.days)} ({g.rows.length})</h3>}
+      {g.days != null && <h3 className={`border-y border-gray-200 bg-gray-100 px-4 py-1.5 text-xs font-bold uppercase tracking-wide sm:px-5 ${g.days <= 7 ? 'text-[var(--stamp)]' : 'text-gray-700'}`}>GSTR-3B due {g.days === 1 ? 'tomorrow' : inDays(g.days)} · {cases(g.rows.length)}</h3>}
       <ul className="stagger divide-y divide-gray-100">{g.rows.map((x, i) => <CaseRow key={`${x.client_id}:${x.case_id}`} x={x} lead={lead && gi === 0 && i === 0} />)}</ul>
     </React.Fragment>
   ));
@@ -180,8 +180,8 @@ export default function Today({ demo }) {
           const lead = `${lists.you.length ? `${lists.you.length} decision${lists.you.length === 1 ? '' : 's'} wait${lists.you.length === 1 ? 's' : ''} for you${only ? '' : ` across ${by} client${by === 1 ? '' : 's'}`}.` : 'Nothing waits for your decision.'}${
             d ? ` GSTR-3B is due ${when}${only ? '' : ` for ${d.clients.length} client${d.clients.length === 1 ? '' : 's'}`}.` : ''}`;
           return (
-            <Headline eyebrow={only ? `${chosen?.client ?? 'This client'} · open cases` : `Your practice · ${data.scope.clients} clients`} lead={lead}
-                      split={[['you', 'On you', 'warning'], ['shop', 'On the shop', 'info'], ['supplier', 'On suppliers', 'neutral']].map(([k, label, tone]) => ({ key: k, label, tone, count: lists[k].length }))} />
+            // the counts per person are on the buttons below, once
+            <Headline eyebrow={only ? `${chosen?.client ?? 'This client'} · open cases` : `Your practice · ${data.scope.clients} clients`} lead={lead} />
           );
         })()}
         {/* the client and period sit above the rows they control */}
@@ -198,7 +198,8 @@ export default function Today({ demo }) {
           </p>}
         </div>
         {/* one swipeable row on a phone, so the first decision stays near the top */}
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0" role="group" aria-label="Show">
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0" role="group" aria-labelledby="show-h">
+          <span id="show-h" className="flex shrink-0 items-center text-sm font-semibold text-gray-800">Cases</span>
           {[[null, 'Everything'], ['you', 'Needs your decision'], ['week', 'Due this week'], ['shop', 'Waiting for shop'], ['supplier', 'Waiting for supplier']].map(([k, label]) => (
             <button key={label} type="button" aria-pressed={view === k} onClick={() => set('show', k)}
                     className={`min-h-10 shrink-0 whitespace-nowrap rounded-full border px-3 text-sm font-semibold ${view === k ? 'border-accent-800 bg-accent-800 text-white' : 'border-gray-400 bg-white text-gray-800 hover:bg-gray-50'}`}>
@@ -214,7 +215,7 @@ export default function Today({ demo }) {
           <div className="space-y-4">
             <section className="card self-start overflow-hidden" aria-labelledby="queue-h">
               <h2 id="queue-h" className="border-b border-gray-100 px-4 py-3 text-base font-bold text-gray-900 sm:px-5">
-                {VIEWS[view ?? 'you'].title} <span className="font-normal text-gray-600">({lists[view ?? 'you'].length})</span>
+                {VIEWS[view ?? 'you'].title}
               </h2>
               {!data ? <p role="status" className="px-5 py-6 text-sm text-gray-600">Loading every client's cases… The first visit takes a few seconds while each client's month is set up.</p>
                 : lists[view ?? 'you'].length > 0 ? <Rows items={lists[view ?? 'you']} lead={key === 'you'} />
@@ -272,6 +273,8 @@ export default function Today({ demo }) {
                 {data?.replies.slice(0, 3).map((r) => (
                   <li key={`${r.case_id}:${r.at}`} className="text-sm">
                     <p className="text-gray-900"><b>{r.from}</b> <span className="text-gray-600">· {r.client} · {istDate(r.at)} {istTime(r.at).slice(0, 5)}</span></p>
+                    {/* the bill it answers, so two shops giving the same answer don't read as one reply twice */}
+                    {(r.invoice_no || r.supplier) && <p className="text-gray-700">About {r.invoice_no && <span className="font-mono text-accent-700">{r.invoice_no}</span>}{r.invoice_no && r.supplier && ' · '}{r.supplier}</p>}
                     <blockquote className="mt-1 rounded-lg rounded-tl-sm bg-gray-100 px-3 py-2 text-gray-900 [overflow-wrap:anywhere]">{r.said}</blockquote>
                     <p className="mt-1 text-gray-600">{r.how}. <a href={r.link} className="font-semibold text-accent-700 underline">Open case</a></p>
                   </li>
@@ -281,7 +284,7 @@ export default function Today({ demo }) {
                 <details className="mt-3 text-sm"><summary className="min-h-8 cursor-pointer font-semibold text-gray-800">All replies ({data.replies.length})</summary>
                   <ul className="mt-2 space-y-3">
                     {data.replies.slice(3).map((r) => (
-                      <li key={`${r.case_id}:${r.at}`}><b>{r.from}</b> <span className="text-gray-600">· {r.client}</span>: {r.said} <a href={r.link} className="font-semibold text-accent-700 underline">Open case</a></li>
+                      <li key={`${r.case_id}:${r.at}`}><b>{r.from}</b> <span className="text-gray-600">· {r.client}{r.invoice_no && ` · ${r.invoice_no}`}</span>: {r.said} <a href={r.link} className="font-semibold text-accent-700 underline">Open case</a></li>
                     ))}
                   </ul></details>
               )}

@@ -42,7 +42,6 @@ function useSample() {
   const client = a && clients?.find((x) => x.name === a.client);
   return {
     all, a, choice, setChoice, href: client ? `#case/${client.id}/${encodeURIComponent(a.case_id)}` : null,
-    loading: all === null || clients === null,
     pick: (code) => { sessionStorage.setItem('vs_landing_lang', code); setLang(code); },
   };
 }
@@ -86,6 +85,7 @@ function Phone({ a, choice, setChoice }) {
                         className={`min-h-11 rounded-xl border px-1 text-[0.8rem] font-semibold leading-tight ${choice === key ? 'border-accent-800 bg-accent-800 text-white' : 'border-[#8E8570] bg-white'}`}>{v.label}</button>
               ))}
             </div>
+            <p className="mt-2 text-xs text-[#5B5443]">Example replies: nothing here is saved to the case.</p>
           </>
         )}
       </div>
@@ -115,29 +115,26 @@ function CaseFace({ a, choice }) {
   );
 }
 
-// The hero: the slip on the counter, the question leaving for the phone.
+// The hero: the slip on the counter. The question to the shop is told once, in the story below.
 function Counter({ a }) {
   return (
-    <figure key={a.lang} aria-label={`Invoice ${a.invoice_no} and the question to the shop`} className="slip-swap relative mx-auto w-full min-w-0 max-w-md rounded-3xl bg-[var(--counter)] px-4 pb-5 pt-7 sm:px-8">
+    <figure key={a.lang} aria-label={`Invoice ${a.invoice_no}`} className="slip-swap relative mx-auto w-full min-w-0 max-w-md rounded-3xl bg-[var(--counter)] px-4 py-7 sm:px-8">
       <div className="-rotate-2"><Slip a={a} stamp="No bill at the shop" /></div>
-      <div className="mt-4 rotate-1 sm:ml-6"><Phone a={a} /></div>
     </figure>
   );
 }
 
-// Every language by its own name, all of them in view.
+// Every language by its own name, in one picker.
 function Languages({ all, lang, pick }) {
   return (
     <div className="border-y border-[#CFC4A9]">
-      <div className={`${wrap} flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:gap-3`}>
-        <span id="lang-l" className="shrink-0 text-sm text-[#5B5443]">The shop reads it in</span>
-        <div role="group" aria-labelledby="lang-l" className="flex min-w-0 flex-wrap gap-2">
-          {all.map((x) => (
-            <button key={x.lang} type="button" lang={tag(x.lang)} aria-pressed={x.lang === lang} onClick={() => pick(x.lang)}
-                    className={`min-h-11 shrink-0 rounded-full border px-3.5 text-sm font-semibold ${x.lang === lang ? 'border-[#17222B] bg-[#17222B] text-white' : 'border-[#B9AE93] bg-transparent hover:bg-white'}`}>{NAMES[x.lang] ?? x.lang}</button>
-          ))}
-        </div>
-      </div>
+      <label className={`${wrap} flex flex-wrap items-center gap-3 py-3`}>
+        <span className="text-sm text-[#5B5443]">The shop reads it in</span>
+        <select value={lang} onChange={(e) => pick(e.target.value)} className="min-h-11 rounded-full border border-[#17222B] bg-white px-4 text-sm font-semibold">
+          {all.map((x) => <option key={x.lang} value={x.lang} lang={tag(x.lang)}>{NAMES[x.lang] ?? x.lang}</option>)}
+        </select>
+        <span className="text-sm text-[#5B5443]">{all.length} languages</span>
+      </label>
     </div>
   );
 }
@@ -224,16 +221,23 @@ function Journey({ a, choice, setChoice }) {
   );
 }
 
-// The proof that it asks first: the approved words, and what happens if a figure in them is changed.
+// The proof that it asks first: the words around the amount, and what happens if the amount is changed.
 function Asks({ a }) {
   const [changed, setChanged] = useState(false);
   const real = rupees(a.value), fake = rupees(Number(a.value) + 5000);
-  const parts = a.text.split(real);
+  const [head, tail = ''] = a.text.split(real);
+  const before = head.trim().split(/\s+/).slice(-4).join(' '), after = tail.trim().split(/\s+/).slice(0, 4).join(' ');  // whole words, in any script
+  const line = (label, amount) => (
+    <p className="py-1.5">
+      <span className="block text-xs font-semibold text-[#5B5443]">{label}</span>
+      <span lang={tag(a.lang)} className="text-base leading-[1.8] [overflow-wrap:anywhere]">…{before} {amount} {after}…</span>
+    </p>
+  );
   return (
     <section aria-labelledby="asks-h" className={`${wrap} grid gap-x-16 gap-y-8 py-16 sm:py-24 lg:grid-cols-2 lg:items-center`}>
       <div>
         <h2 id="asks-h" className="serif text-4xl font-bold">It asks before it sends</h2>
-        <p className="mt-3 max-w-md text-lg leading-relaxed">A person approves these exact words. Every figure in them comes from the books and the portal, never from the AI.</p>
+        <p className="mt-3 max-w-md text-lg leading-relaxed">A person approves the exact words. Every figure in them comes from the books and the portal, never from the AI.</p>
         <button type="button" aria-pressed={changed} onClick={() => setChanged(!changed)} className={`mt-5 inline-flex ${secondary}`}>
           {changed ? 'Put the amount back' : 'What if the AI changed the amount?'}
         </button>
@@ -241,14 +245,8 @@ function Asks({ a }) {
       </div>
       <div className="slip-wrap max-w-md justify-self-center lg:justify-self-end">
         <div className="slip">
-          <p lang={tag(a.lang)} className="py-2 text-base leading-[1.8] [overflow-wrap:anywhere]">
-            {parts.map((p, i) => (
-              <React.Fragment key={i}>
-                {i > 0 && (changed ? <mark className="rounded bg-[#F6D5D0] px-1 font-bold text-[var(--stamp)]">{fake}</mark> : <strong>{real}</strong>)}
-                {p}
-              </React.Fragment>
-            ))}
-          </p>
+          {line('Approved words', <strong>{real}</strong>)}
+          {changed && line('Changed by the AI', <mark className="rounded bg-[#F6D5D0] px-1 font-bold text-[var(--stamp)]">{fake}</mark>)}
           <p role="status" className="rule-dashed mt-2 flex min-h-12 items-center justify-between gap-4 pt-3 text-sm">
             <span>{changed ? `Not sent: ${fake} is not a figure of this case.` : 'Waiting for approval. Nothing is sent yet.'}</span>
             <span key={String(changed)} className="stamp stamp-in">{changed ? 'Blocked' : 'Your OK?'}</span>
@@ -298,10 +296,7 @@ function Numbers({ onProof }) {
 // The first screen of the public demo: one invoice, from the question to the person who decides it.
 export default function Landing() {
   const [proof, setProof] = useState(false);
-  const { all, a, href, loading, pick, choice, setChoice } = useSample();
-  const follow = href && (
-    <a href={href} className={primary}>Follow invoice {a.invoice_no}</a>
-  );
+  const { all, a, href, pick, choice, setChoice } = useSample();
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-20 border-b border-[#CFC4A9] bg-[var(--paper)]">
@@ -328,14 +323,12 @@ export default function Landing() {
             </div>
             <div className="min-w-0 lg:col-start-1 lg:row-start-2 lg:self-start">
               <div className="flex min-h-12 flex-col gap-3 sm:flex-row sm:items-center">
-                {loading ? <span className="skeleton h-12 w-60 rounded-lg" aria-hidden="true" /> : follow || <a href={OPEN_HREF} className={primary}>Open the CA's day</a>}
-                {!loading && follow && <a href={OPEN_HREF} className={`hidden sm:inline-flex ${secondary}`}>Open the CA's day</a>}
+                <a href={OPEN_HREF} className={primary}>Open the CA's day</a>
               </div>
-              {!loading && !follow && <p className="mt-3 text-sm">The sample invoice could not be loaded. Today has every case.</p>}
               <p className="mt-4 text-sm text-[#5B5443]">No sign-in. All data is fictional and the GST portal is simulated.</p>
             </div>
             <div className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-center">
-              {all === null ? <div className="skeleton mx-auto h-[520px] w-full max-w-md rounded-3xl" aria-hidden="true" />
+              {all === null ? <div className="skeleton mx-auto h-80 w-full max-w-md rounded-3xl" aria-hidden="true" />
                 : a && <Counter a={a} />}
             </div>
           </div>

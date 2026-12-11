@@ -64,6 +64,14 @@ def test_a_supplier_message_is_listed_as_kept_not_read_by_ai():
     assert r["role"] == "supplier" and "not read by AI" in r["how"] and r["link"] == "#case/7/W2%3AB1"
 
 
+def test_a_reply_names_its_invoice_so_two_same_answers_are_told_apart():
+    tl = [{"at": "2026-11-26T05:00:00+00:00", "kind": "shop.replied", "summary": "Never ordered"}]
+    rows = [today.replies({"name": "A", "client_id": 7}, {"case_id": f"W1:X|{n}", "workflow": "W1", "timeline": tl,
+                                                          "facts": {"supplier": "Chamundi Packaging", "invoice_no": n}}, [])[0]
+            for n in ("CP/7781", "CP/7790")]
+    assert [(r["supplier"], r["invoice_no"]) for r in rows] == [("Chamundi Packaging", "CP/7781"), ("Chamundi Packaging", "CP/7790")]
+
+
 def test_real_mode_details_only_clients_already_opened(tmp_path):
     c = TestClient(make_real_app(tmp_path, functools.partial(dashboard.make_app)))
     assert c.get("/api/today").status_code == 401

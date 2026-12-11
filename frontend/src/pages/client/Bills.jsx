@@ -104,7 +104,7 @@ export function Bills() {
   return open ? <BillReview key={open} id={safeDecode(open) ?? open} /> : <BillInbox />;
 }
 
-// What happens to a bill photo, shown while the inbox is empty. Each step is something the code really does.
+// What happens to a bill photo. Each step is something the code really does.
 const STEPS = [
   [Camera, 'The shop sends a photo', 'Or you add one here. A WhatsApp-style photo is enough.'],
   [ScanText, 'Each field is read', 'A field that cannot be read stays blank. It never guesses.'],
@@ -112,11 +112,12 @@ const STEPS = [
   [ArrowLeftRight, 'Matched to GSTR-2B', 'A bill the supplier has not reported becomes a case, with the message drafted for approval.'],
 ];
 
-function HowItWorks({ elsewhere }) {
+// folded away: there for a first visit, out of the way of the work
+function HowItWorks() {
   return (
-    <section className="card p-5" aria-labelledby="how-h">
-      <h2 id="how-h" className="serif text-xl text-gray-900">From a photo to a checked bill</h2>
-      <ol className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <details className="card p-0">
+      <summary className="flex min-h-11 cursor-pointer items-center px-4 font-bold text-gray-900">How bill reading works</summary>
+      <ol className="grid gap-4 p-4 pt-1 sm:grid-cols-2 lg:grid-cols-4">
         {STEPS.map(([Icon, title, body], i) => (
           <li key={title} className="relative rounded-xl border border-gray-200 bg-gray-50/70 p-4">
             <span className="absolute right-3 top-2 font-display text-3xl font-bold text-gray-200" aria-hidden="true">{i + 1}</span>
@@ -126,13 +127,7 @@ function HowItWorks({ elsewhere }) {
           </li>
         ))}
       </ol>
-      {elsewhere && (
-        <p className="mt-4 flex flex-wrap items-center gap-3 text-sm text-gray-800">
-          <span>This client has no sample photos. {elsewhere.name} has some, read and checked offline:</span>
-          <a href={`#bills?client=${elsewhere.id}`} className="inline-flex min-h-10 items-center rounded-lg bg-accent-600 px-4 font-semibold text-white hover:bg-accent-700">Try a sample bill on {elsewhere.name}</a>
-        </p>
-      )}
-    </section>
+    </details>
   );
 }
 
@@ -152,7 +147,7 @@ function BillInbox() {
   const [elsewhere, setElsewhere] = useState(null);  // the demo client whose sample photos are made out to it
   useEffect(() => { getClients().then((cs) => setElsewhere(cs.find((c) => c.kind === 'sample' && String(c.id) !== String(clientOnScreen())) ?? null)).catch(() => {}); }, []);
   return (
-    <Page title="Bill inbox" sub="Every bill photo from the shop, and what came of it. Unclear fields stay blank." error={error} failed={failed} retry={load}>
+    <Page title="Bill inbox" sub="Every bill photo from the shop, and what came of it." error={error} failed={failed} retry={load}>
       <BillUpload busy={busy} act={act} onOpen={() => {}} />
       {data?.samples?.length > 0 && (
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Try a sample bill">
@@ -167,13 +162,19 @@ function BillInbox() {
           )}
         </div>
       )}
-      {data && !data.bills.length && <HowItWorks elsewhere={!data.samples?.length && elsewhere} />}
+      {data && !data.bills.length && !data.samples?.length && elsewhere && (
+        <p className="flex flex-wrap items-center gap-3 text-sm text-gray-800">
+          <span>This client has no sample photos. {elsewhere.name} has some, read and checked offline:</span>
+          <a href={`#bills?client=${elsewhere.id}`} className="inline-flex min-h-10 items-center rounded-lg bg-accent-600 px-4 font-semibold text-white hover:bg-accent-700">Try a sample bill on {elsewhere.name}</a>
+        </p>
+      )}
       {(!data || data.bills.length > 0) && <DataTable name="bill-inbox" loading={loading} rows={data?.bills ?? []} empty="No bill photos yet. Add a photo or try a sample above."
                  columns={[col('outcome', 'What came of it', undefined, { render: (r) => <span>{r.outcome}
                    {r.filename && <span className="block text-xs text-gray-600">File: {r.filename}</span>}
                    {!r.bill_id && <span className="block text-xs text-gray-700">Send a clearer photo with <b>Add a bill photo</b> above.</span>}</span> }), col('supplier', 'Supplier', (r) => r.supplier ?? ''), col('invoice_no', 'Invoice', (r) => r.invoice_no ?? ''),
                    date('date', 'Date'), amount('tax', 'GST'), col('case_id', 'Case', (r) => r.case_id ?? '', { render: caseLink }),
                    col('photo_id', 'Bill', (r) => r.photo_id ?? '', { render: (r) => r.photo_id && <a className="font-semibold text-accent-700 underline" href={`#bill/${encodeURIComponent(r.photo_id)}`}>Review</a> })]} />}
+      <HowItWorks />
     </Page>
   );
 }

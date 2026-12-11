@@ -80,6 +80,11 @@ All notable changes to this project. Newest first. Dates are when the work lande
 - `itc.rule_37a@2`: same dates; cites the notification that inserted the rule (26/2022-CT).
 
 ### Changed
+- **Dashboard cleanup: one task per row.** Portfolio shows each client's next action, due date and who else is waited
+  on, with a client search. Reconciliation puts supplier, invoice and date together, compares GST in one cell and names
+  the action ("Ask shop for bill", "Review GST difference", "Review duplicate"). Today, Cases, Still missing, Vendor
+  chase, IMS board, Deadlines, GSTR-3B, Owner view and the landing page drop repeated words and figures. On phones,
+  list rows become cards. Full figures stay in the CSV exports.
 - **A page that fails to load keeps the app.** It shows "This page did not load" with a Reload button instead of a blank
   screen (an open tab after a new release).
 - **Landing story follows the scroll.** "One invoice, three places" pins on a wide screen and moves with the

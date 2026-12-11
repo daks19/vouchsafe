@@ -180,7 +180,8 @@ export default function CaseDetail({ detail: d, busy, onApprove, onAskOwner, onD
                 <span className="font-mono text-base font-bold text-accent-700">{f.invoice_no ?? `GSTIN ${f.ctin}`}</span>
                 <span className="text-xs text-gray-600">{WORKFLOW[d.workflow]?.label ?? d.workflow}{f.assisted && ` · assisted by ${f.assisted}`}</span>
               </span>
-              <span key={d.status} className={`stamp stamp-in ${STAMP[d.status] ?? ''}`}>{STATUS[d.status]?.label ?? d.status}</span>
+              {/* while a draft waits, the approval panel below says so; a second stamp would only repeat it */}
+              {w?.type !== 'approval' && <span key={d.status} className={`stamp stamp-in ${STAMP[d.status] ?? ''}`}>{STATUS[d.status]?.label ?? d.status}</span>}
             </p>
             <p className="rule-dashed mt-1 flex flex-wrap items-baseline justify-between gap-x-3 pt-1">
               <span className="font-display text-lg font-bold">{f.supplier ?? f.ctin}</span>
