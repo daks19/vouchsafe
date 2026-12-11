@@ -16,7 +16,7 @@ the right person about each mismatch and keeps evidence. It prepares. A human ap
 
 ```bash
 uv sync
-uv run pytest -q                       # must stay green; currently 668 tests
+uv run pytest -q                       # must stay green; currently 670 tests
 uv run python -m gstagent.demo         # reconciliation on the synthetic trader
 uv run python -m gstagent.accuracy     # bill-reading accuracy on 40 synthetic photos (live; --offline rescores)
 uv run python -m gstagent.ca_queue tests/fixtures/bills/nandi_missing_in_2b.png \
@@ -54,7 +54,7 @@ Python 3.12, managed with `uv`. Add packages with `uv add` (runtime) or `uv add 
 - Dashboard: `dashboard.py` (FastAPI over one `Agent`) serves `frontend/` (React; built files in `frontend/dist`,
   git-ignored). Frontend files follow the menu: `src/pages.js` lists every page once; pages live in
   `pages/{work,client,tools,records}/` (shared helpers in `pages/shared.jsx`); components in
-  `components/{shell,case,landing,clients,bills,demo,ui}/`.
+  `components/{shell,case,landing,clients,bills,demo,pictures,ui}/`.
 - Channels: `channels/telegram.py` (live demo), `channels/whatsapp.py` (needs Meta business verification) and
   `channels/voice.py` (Sarvam). The agent sends through `Agent(deliver=...)`; without it the channel is simulated.
   In the demo every real message goes to the one demo chat only (`TELEGRAM_DEMO_CHAT` / `WHATSAPP_DEMO_TO`). In the
