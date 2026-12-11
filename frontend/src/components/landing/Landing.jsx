@@ -142,22 +142,45 @@ function Languages({ all, lang, pick }) {
   );
 }
 
-// The invoice in three places. On a wide screen one slip stays on stage and moves as the words scroll past it; on a
-// phone, or when less motion is asked for, each step simply shows its own still.
+// The invoice in three places. On a wide screen the section pins and the slip follows the scroll itself, with a pause at
+// each step; on a phone, or when less motion is asked for, each step simply shows its own still.
 const STAGES = [
   ['On the counter', (a) => `Vouchsafe finds ${a.invoice_no} on GSTR-2B, finds no bill for it in the books, and opens a case with its deadline.`],
   ['On the phone', () => 'A person approves the exact message first. The shop answers by voice or text, in the language that person chose. Try an answer.'],
   ["In the CA's case", () => "The CA reads the shop's own words beside the evidence and decides. Vouchsafe prepares; a person files, and no money moves."],
 ];
 
+// how far one move has gone (0 to 1) when the scroll is at p, moving between a and b, eased at both ends
+const move = (p, a, b) => { const t = Math.min(1, Math.max(0, (p - a) / (b - a))); return t * t * (3 - 2 * t); };
+
 function Journey({ a, choice, setChoice }) {
   const [on, setOn] = useState(0);
-  const steps = useRef([]);
+  const track = useRef(null);
   useEffect(() => {
-    const seen = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && setOn(Number(e.target.dataset.i))), { rootMargin: '-45% 0px -45% 0px' });
-    steps.current.forEach((el) => el && seen.observe(el));
-    return () => seen.disconnect();
+    const el = track.current;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const r = el.getBoundingClientRect(), run = r.height - innerHeight;
+      if (run <= 0) return; // hidden: phone or less motion
+      const p = Math.min(1, Math.max(0, -r.top / run));
+      const t1 = move(p, 0.2, 0.42), t2 = move(p, 0.58, 0.8);
+      el.style.setProperty('--t1', t1);
+      el.style.setProperty('--t2', t2);
+      setOn(t2 > 0.5 ? 2 : t1 > 0.5 ? 1 : 0);
+    };
+    const onScroll = () => { frame ||= requestAnimationFrame(update); };
+    update();
+    addEventListener('scroll', onScroll, { passive: true });
+    addEventListener('resize', onScroll);
+    return () => { removeEventListener('scroll', onScroll); removeEventListener('resize', onScroll); cancelAnimationFrame(frame); };
   }, []);
+  // Tab onto the phone's answers scrolls to the pause where the phone is up
+  const toPhone = (e) => {
+    if (on === 1 || !e.target.matches(':focus-visible')) return;
+    const r = track.current.getBoundingClientRect();
+    scrollTo({ top: scrollY + r.top + 0.5 * (r.height - innerHeight) });
+  };
   const stamp = ['No bill at the shop', 'Shop asked', ANSWERS[choice].stamp];
   const still = [
     <Slip a={a} stamp={stamp[0]} />,
@@ -165,26 +188,36 @@ function Journey({ a, choice, setChoice }) {
     <CaseFace a={a} choice={choice} />,
   ];
   return (
-    <div className="mt-8 grid gap-x-16 lg:grid-cols-2">
+    <div className="mt-8">
       {/* with less motion there is no stage, so a wide screen shows the three stills side by side */}
-      <ol className="lg:motion-reduce:col-span-2 lg:motion-reduce:grid lg:motion-reduce:grid-cols-3 lg:motion-reduce:items-start lg:motion-reduce:gap-8">
+      <ol className="lg:motion-safe:hidden lg:motion-reduce:grid lg:motion-reduce:grid-cols-3 lg:motion-reduce:items-start lg:motion-reduce:gap-8">
         {STAGES.map(([title, text], i) => (
-          <li key={title} ref={(el) => { steps.current[i] = el; }} data-i={i} className="border-t border-white/25 py-6 lg:motion-safe:min-h-[75vh]">
+          <li key={title} className="border-t border-white/25 py-6">
             <p className="font-mono text-sm text-accent-200">{i + 1} of 3</p>
             <h3 className="serif mt-1 text-3xl font-bold">{title}</h3>
             <p className="mt-3 max-w-md text-lg leading-relaxed text-accent-100">{text(a)}</p>
-            <div className="mt-5 max-w-sm lg:motion-safe:hidden">{still[i]}</div>
+            <div className="mt-5 max-w-sm">{still[i]}</div>
           </li>
         ))}
       </ol>
-      <div className="hidden lg:motion-safe:block">
-        <div className="stage sticky top-24" data-stage={on}>
-          <div className="stage-slip"><Slip a={a} stamp={stamp[on]} /></div>
-          <div className="stage-panel stage-answers" data-on={on === 1}
-               onFocus={(e) => { if (e.target.matches(':focus-visible')) { setOn(1); steps.current[1].scrollIntoView({ block: 'center' }); } }}>
-            <Phone a={a} choice={choice} setChoice={setChoice} />
+      <div ref={track} className="story hidden h-[300vh] lg:motion-safe:block">
+        <div className="sticky top-16 grid h-[calc(100vh-4rem)] grid-cols-2 items-center gap-x-16">
+          <div className="relative h-56">
+            {STAGES.map(([title, text], i) => (
+              <div key={title} className="story-text border-t border-white/25 pt-6" data-i={i} aria-hidden={on !== i}>
+                <p className="font-mono text-sm text-accent-200">{i + 1} of 3</p>
+                <h3 className="serif mt-1 text-3xl font-bold">{title}</h3>
+                <p className="mt-3 max-w-md text-lg leading-relaxed text-accent-100">{text(a)}</p>
+              </div>
+            ))}
           </div>
-          <div className="stage-panel" data-on={on === 2}><CaseFace a={a} choice={choice} /></div>
+          <div className="stage">
+            <div className="stage-slip"><Slip a={a} stamp={stamp[on]} /></div>
+            <div className="stage-panel stage-answers" data-on={on === 1} onFocus={toPhone}>
+              <Phone a={a} choice={choice} setChoice={setChoice} />
+            </div>
+            <div className="stage-panel stage-case" data-on={on === 2} aria-hidden={on !== 2}><CaseFace a={a} choice={choice} /></div>
+          </div>
         </div>
       </div>
     </div>

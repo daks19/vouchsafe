@@ -605,16 +605,21 @@ dialog::backdrop { transition: opacity var(--dur-base) var(--ease-out); }
 .folder-tab { display: inline-block; background: #E4CB8F; color: #3D2F0B; border-radius: 0.6rem 0.6rem 0 0; padding: 0.3rem 1rem; font-size: 0.8rem; font-weight: 700; }
 .folder { background: #E4CB8F; border-radius: 0 0.6rem 0.6rem 0.6rem; padding: 0.5rem; }
 
-/* the one invoice that travels: on the counter large and a little askew, then clipped above the phone, then the file */
-.stage { height: 39rem; }  /* position: sticky comes from the markup; it also anchors the layers inside */
-.stage-slip { position: absolute; top: 0; left: 50%; width: 22rem; transform-origin: top center; z-index: 2; transition: transform 650ms var(--ease-out); }
-.stage[data-stage="0"] .stage-slip { transform: translate(-50%, 7rem) rotate(-2.5deg) scale(1.12); }
-.stage[data-stage="1"] .stage-slip { transform: translate(-50%, 0) rotate(1.5deg) scale(0.74); }
-.stage[data-stage="2"] .stage-slip { transform: translate(-50%, 0) rotate(-0.8deg) scale(0.74); }
-.stage-panel { position: absolute; top: 11.75rem; left: 50%; width: min(24rem, 100%); transform: translateX(-50%); transition: opacity 300ms var(--ease-out), transform 450ms var(--ease-out), visibility 300ms; }
-.stage-panel[data-on="false"] { opacity: 0; visibility: hidden; transform: translate(-50%, 2rem); }
-/* unseen but still reachable by Tab, which then brings it up */
-.stage-answers[data-on="false"] { visibility: visible; pointer-events: none; }
+/* the one invoice that travels: on the counter large and a little askew, then clipped above the phone, then the file.
+   --t1 (counter to phone) and --t2 (phone to case) run 0 to 1 with the scroll, set by Journey; the old step fades out in the first half of a move, the new one in during the second */
+.story { --t1: 0; --t2: 0; }
+.stage { position: relative; height: 39rem; }
+.stage-slip { position: absolute; top: 0; left: 50%; width: 22rem; transform-origin: top center; z-index: 2;
+  transform: translate(-50%, calc(7rem * (1 - var(--t1)))) rotate(calc(-2.5deg + 4deg * var(--t1) - 2.3deg * var(--t2))) scale(calc(1.12 - 0.38 * var(--t1))); }
+.stage-panel { position: absolute; top: 11.75rem; left: 50%; width: min(24rem, 100%); }
+.stage-answers { opacity: min(clamp(0, 2 * var(--t1) - 1, 1), clamp(0, 1 - 2 * var(--t2), 1)); transform: translate(-50%, calc(2rem * (1 - var(--t1)) - 2rem * var(--t2))); }
+.stage-case { opacity: clamp(0, 2 * var(--t2) - 1, 1); transform: translate(-50%, calc(2rem * (1 - var(--t2)))); }
+/* a panel that is not up takes no clicks; the answers stay reachable by Tab, which then brings them up */
+.stage-panel[data-on="false"] { pointer-events: none; }
+.story-text { position: absolute; inset: 0 0 auto 0; }
+.story-text[data-i="0"] { opacity: clamp(0, 1 - 2 * var(--t1), 1); transform: translateY(calc(-1.5rem * var(--t1))); }
+.story-text[data-i="1"] { opacity: min(clamp(0, 2 * var(--t1) - 1, 1), clamp(0, 1 - 2 * var(--t2), 1)); transform: translateY(calc(1.5rem * (1 - var(--t1)) - 1.5rem * var(--t2))); }
+.story-text[data-i="2"] { opacity: clamp(0, 2 * var(--t2) - 1, 1); transform: translateY(calc(1.5rem * (1 - var(--t2)))); }
 
 /* ─── Reduced motion: last in the file, so nothing above can override it ───── */
 /* the landing slip when its language changes: the new invoice fades in where the old one was */
