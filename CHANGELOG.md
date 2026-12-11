@@ -80,6 +80,8 @@ All notable changes to this project. Newest first. Dates are when the work lande
 - `itc.rule_37a@2`: same dates; cites the notification that inserted the rule (26/2022-CT).
 
 ### Changed
+- **A page that fails to load keeps the app.** It shows "This page did not load" with a Reload button instead of a blank
+  screen (an open tab after a new release).
 - **Landing story follows the scroll.** "One invoice, three places" pins on a wide screen and moves with the
   scroll itself, with a pause at each step, instead of jumping between three poses. Phones and reduced motion keep
   the three stills.

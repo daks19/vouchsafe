@@ -1,4 +1,5 @@
 import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import PageError from './components/shell/PageError';
 import { BadgeCheck, CheckCircle2, FolderUp, LogOut, Users, Loader2, MousePointerClick, Plus, Presentation } from 'lucide-react';
 import { addSampleClient, caseAction, caseHref, getCase, getCases, getClients, getMe, getMode, getMyClients, post, resetPractice, setWorkspace, signOut, startDemo, whenSignedOut } from './api';
 import SignIn from './components/landing/SignIn';
@@ -340,9 +341,11 @@ export default function App() {
   if ((!real || sample) && !page) return <Landing />;
   const shell = (children, current = page?.path ?? 'cases') => <Shell pages={pages} current={current}>{children}</Shell>;
   if (page?.component) return shell(
-    <Suspense fallback={<p role="status" className="p-6 text-sm text-gray-600">Loading the page…</p>}>
-      <page.component key={clientId} demo={!real || sample} />
-    </Suspense>);  // another client: fresh data
+    <PageError key={page.path}>
+      <Suspense fallback={<p role="status" className="p-6 text-sm text-gray-600">Loading the page…</p>}>
+        <page.component key={clientId} demo={!real || sample} />
+      </Suspense>
+    </PageError>);  // another client: fresh data; another page: a fresh chance to load
   if (!real) return shell(<Workspace />);
   if (view === 'add') return shell(
     <><Bar account={account} /><AddClient onAdded={added} onCancel={() => (clientId == null ? setView(null) : choose(clientId))} /></>
