@@ -33,7 +33,7 @@ def vendors(rows: list[dict], names: dict[str, str], cases: dict, views: dict, t
     for cid in cases:
         if (v := out.get(names.get(cid, ""))) and cases[cid]["workflow"] == "W2":
             v["history"] += [{**e, "case_id": cid} for e in views[cid]["timeline"]
-                             if e["kind"] in ("supplier.messaged", "portal.checked")]
+                             if e["kind"] in ("supplier.messaged", "supplier.replied", "portal.checked")]
     for v in out.values():
         v["history"].sort(key=lambda e: e["at"])
         v["status"] = "not filed" if v["not_filed"] else "differs" if v["problems"] else "filed"

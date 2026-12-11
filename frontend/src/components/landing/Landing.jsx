@@ -42,7 +42,6 @@ function useSample() {
   const client = a && clients?.find((x) => x.name === a.client);
   return {
     all, a, choice, setChoice, href: client ? `#case/${client.id}/${encodeURIComponent(a.case_id)}` : null,
-    loading: all === null || clients === null,
     pick: (code) => { sessionStorage.setItem('vs_landing_lang', code); setLang(code); },
   };
 }
@@ -86,6 +85,7 @@ function Phone({ a, choice, setChoice }) {
                         className={`min-h-11 rounded-xl border px-1 text-[0.8rem] font-semibold leading-tight ${choice === key ? 'border-accent-800 bg-accent-800 text-white' : 'border-[#8E8570] bg-white'}`}>{v.label}</button>
               ))}
             </div>
+            <p className="mt-2 text-xs text-[#5B5443]">Example replies: nothing here is saved to the case.</p>
           </>
         )}
       </div>
@@ -115,49 +115,69 @@ function CaseFace({ a, choice }) {
   );
 }
 
-// The hero: the slip on the counter, the question leaving for the phone.
+// The hero: the slip on the counter. The question to the shop is told once, in the story below.
 function Counter({ a }) {
   return (
-    <figure key={a.lang} aria-label={`Invoice ${a.invoice_no} and the question to the shop`} className="slip-swap relative mx-auto w-full min-w-0 max-w-md rounded-3xl bg-[var(--counter)] px-4 pb-5 pt-7 sm:px-8">
+    <figure key={a.lang} aria-label={`Invoice ${a.invoice_no}`} className="slip-swap relative mx-auto w-full min-w-0 max-w-md rounded-3xl bg-[var(--counter)] px-4 py-7 sm:px-8">
       <div className="-rotate-2"><Slip a={a} stamp="No bill at the shop" /></div>
-      <div className="mt-4 rotate-1 sm:ml-6"><Phone a={a} /></div>
     </figure>
   );
 }
 
-// Every language by its own name, all of them in view.
+// Every language by its own name, in one picker.
 function Languages({ all, lang, pick }) {
   return (
     <div className="border-y border-[#CFC4A9]">
-      <div className={`${wrap} flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:gap-3`}>
-        <span id="lang-l" className="shrink-0 text-sm text-[#5B5443]">The shop reads it in</span>
-        <div role="group" aria-labelledby="lang-l" className="flex min-w-0 flex-wrap gap-2">
-          {all.map((x) => (
-            <button key={x.lang} type="button" lang={tag(x.lang)} aria-pressed={x.lang === lang} onClick={() => pick(x.lang)}
-                    className={`min-h-11 shrink-0 rounded-full border px-3.5 text-sm font-semibold ${x.lang === lang ? 'border-[#17222B] bg-[#17222B] text-white' : 'border-[#B9AE93] bg-transparent hover:bg-white'}`}>{NAMES[x.lang] ?? x.lang}</button>
-          ))}
-        </div>
-      </div>
+      <label className={`${wrap} flex flex-wrap items-center gap-3 py-3`}>
+        <span className="text-sm text-[#5B5443]">The shop reads it in</span>
+        <select value={lang} onChange={(e) => pick(e.target.value)} className="min-h-11 rounded-full border border-[#17222B] bg-white px-4 text-sm font-semibold">
+          {all.map((x) => <option key={x.lang} value={x.lang} lang={tag(x.lang)}>{NAMES[x.lang] ?? x.lang}</option>)}
+        </select>
+        <span className="text-sm text-[#5B5443]">{all.length} languages</span>
+      </label>
     </div>
   );
 }
 
-// The invoice in three places. On a wide screen one slip stays on stage and moves as the words scroll past it; on a
-// phone, or when less motion is asked for, each step simply shows its own still.
+// The invoice in three places. On a wide screen the section pins and the slip follows the scroll itself, with a pause at
+// each step; on a phone, or when less motion is asked for, each step simply shows its own still.
 const STAGES = [
   ['On the counter', (a) => `Vouchsafe finds ${a.invoice_no} on GSTR-2B, finds no bill for it in the books, and opens a case with its deadline.`],
   ['On the phone', () => 'A person approves the exact message first. The shop answers by voice or text, in the language that person chose. Try an answer.'],
   ["In the CA's case", () => "The CA reads the shop's own words beside the evidence and decides. Vouchsafe prepares; a person files, and no money moves."],
 ];
 
+// how far one move has gone (0 to 1) when the scroll is at p, moving between a and b, eased at both ends
+const move = (p, a, b) => { const t = Math.min(1, Math.max(0, (p - a) / (b - a))); return t * t * (3 - 2 * t); };
+
 function Journey({ a, choice, setChoice }) {
   const [on, setOn] = useState(0);
-  const steps = useRef([]);
+  const track = useRef(null);
   useEffect(() => {
-    const seen = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && setOn(Number(e.target.dataset.i))), { rootMargin: '-45% 0px -45% 0px' });
-    steps.current.forEach((el) => el && seen.observe(el));
-    return () => seen.disconnect();
+    const el = track.current;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const r = el.getBoundingClientRect(), run = r.height - innerHeight;
+      if (run <= 0) return; // hidden: phone or less motion
+      const p = Math.min(1, Math.max(0, -r.top / run));
+      const t1 = move(p, 0.2, 0.42), t2 = move(p, 0.58, 0.8);
+      el.style.setProperty('--t1', t1);
+      el.style.setProperty('--t2', t2);
+      setOn(t2 > 0.5 ? 2 : t1 > 0.5 ? 1 : 0);
+    };
+    const onScroll = () => { frame ||= requestAnimationFrame(update); };
+    update();
+    addEventListener('scroll', onScroll, { passive: true });
+    addEventListener('resize', onScroll);
+    return () => { removeEventListener('scroll', onScroll); removeEventListener('resize', onScroll); cancelAnimationFrame(frame); };
   }, []);
+  // Tab onto the phone's answers scrolls to the pause where the phone is up
+  const toPhone = (e) => {
+    if (on === 1 || !e.target.matches(':focus-visible')) return;
+    const r = track.current.getBoundingClientRect();
+    scrollTo({ top: scrollY + r.top + 0.5 * (r.height - innerHeight) });
+  };
   const stamp = ['No bill at the shop', 'Shop asked', ANSWERS[choice].stamp];
   const still = [
     <Slip a={a} stamp={stamp[0]} />,
@@ -165,42 +185,59 @@ function Journey({ a, choice, setChoice }) {
     <CaseFace a={a} choice={choice} />,
   ];
   return (
-    <div className="mt-8 grid gap-x-16 lg:grid-cols-2">
+    <div className="mt-8">
       {/* with less motion there is no stage, so a wide screen shows the three stills side by side */}
-      <ol className="lg:motion-reduce:col-span-2 lg:motion-reduce:grid lg:motion-reduce:grid-cols-3 lg:motion-reduce:items-start lg:motion-reduce:gap-8">
+      <ol className="lg:motion-safe:hidden lg:motion-reduce:grid lg:motion-reduce:grid-cols-3 lg:motion-reduce:items-start lg:motion-reduce:gap-8">
         {STAGES.map(([title, text], i) => (
-          <li key={title} ref={(el) => { steps.current[i] = el; }} data-i={i} className="border-t border-white/25 py-6 lg:motion-safe:min-h-[75vh]">
+          <li key={title} className="border-t border-white/25 py-6">
             <p className="font-mono text-sm text-accent-200">{i + 1} of 3</p>
             <h3 className="serif mt-1 text-3xl font-bold">{title}</h3>
             <p className="mt-3 max-w-md text-lg leading-relaxed text-accent-100">{text(a)}</p>
-            <div className="mt-5 max-w-sm lg:motion-safe:hidden">{still[i]}</div>
+            <div className="mt-5 max-w-sm">{still[i]}</div>
           </li>
         ))}
       </ol>
-      <div className="hidden lg:motion-safe:block">
-        <div className="stage sticky top-24" data-stage={on}>
-          <div className="stage-slip"><Slip a={a} stamp={stamp[on]} /></div>
-          <div className="stage-panel stage-answers" data-on={on === 1}
-               onFocus={(e) => { if (e.target.matches(':focus-visible')) { setOn(1); steps.current[1].scrollIntoView({ block: 'center' }); } }}>
-            <Phone a={a} choice={choice} setChoice={setChoice} />
+      <div ref={track} className="story hidden h-[300vh] lg:motion-safe:block">
+        <div className="sticky top-16 grid h-[calc(100vh-4rem)] grid-cols-2 items-center gap-x-16">
+          <div className="relative h-56">
+            {STAGES.map(([title, text], i) => (
+              <div key={title} className="story-text border-t border-white/25 pt-6" data-i={i} aria-hidden={on !== i}>
+                <p className="font-mono text-sm text-accent-200">{i + 1} of 3</p>
+                <h3 className="serif mt-1 text-3xl font-bold">{title}</h3>
+                <p className="mt-3 max-w-md text-lg leading-relaxed text-accent-100">{text(a)}</p>
+              </div>
+            ))}
           </div>
-          <div className="stage-panel" data-on={on === 2}><CaseFace a={a} choice={choice} /></div>
+          <div className="stage">
+            <div className="stage-slip"><Slip a={a} stamp={stamp[on]} /></div>
+            <div className="stage-panel stage-answers" data-on={on === 1} onFocus={toPhone}>
+              <Phone a={a} choice={choice} setChoice={setChoice} />
+            </div>
+            <div className="stage-panel stage-case" data-on={on === 2} aria-hidden={on !== 2}><CaseFace a={a} choice={choice} /></div>
+          </div>
         </div>
       </div>
     </div>
   );
 }
 
-// The proof that it asks first: the approved words, and what happens if a figure in them is changed.
+// The proof that it asks first: the words around the amount, and what happens if the amount is changed.
 function Asks({ a }) {
   const [changed, setChanged] = useState(false);
   const real = rupees(a.value), fake = rupees(Number(a.value) + 5000);
-  const parts = a.text.split(real);
+  const [head, tail = ''] = a.text.split(real);
+  const before = head.trim().split(/\s+/).slice(-4).join(' '), after = tail.trim().split(/\s+/).slice(0, 4).join(' ');  // whole words, in any script
+  const line = (label, amount) => (
+    <p className="py-1.5">
+      <span className="block text-xs font-semibold text-[#5B5443]">{label}</span>
+      <span lang={tag(a.lang)} className="text-base leading-[1.8] [overflow-wrap:anywhere]">…{before} {amount} {after}…</span>
+    </p>
+  );
   return (
     <section aria-labelledby="asks-h" className={`${wrap} grid gap-x-16 gap-y-8 py-16 sm:py-24 lg:grid-cols-2 lg:items-center`}>
       <div>
         <h2 id="asks-h" className="serif text-4xl font-bold">It asks before it sends</h2>
-        <p className="mt-3 max-w-md text-lg leading-relaxed">A person approves these exact words. Every figure in them comes from the books and the portal, never from the AI.</p>
+        <p className="mt-3 max-w-md text-lg leading-relaxed">A person approves the exact words. Every figure in them comes from the books and the portal, never from the AI.</p>
         <button type="button" aria-pressed={changed} onClick={() => setChanged(!changed)} className={`mt-5 inline-flex ${secondary}`}>
           {changed ? 'Put the amount back' : 'What if the AI changed the amount?'}
         </button>
@@ -208,14 +245,8 @@ function Asks({ a }) {
       </div>
       <div className="slip-wrap max-w-md justify-self-center lg:justify-self-end">
         <div className="slip">
-          <p lang={tag(a.lang)} className="py-2 text-base leading-[1.8] [overflow-wrap:anywhere]">
-            {parts.map((p, i) => (
-              <React.Fragment key={i}>
-                {i > 0 && (changed ? <mark className="rounded bg-[#F6D5D0] px-1 font-bold text-[var(--stamp)]">{fake}</mark> : <strong>{real}</strong>)}
-                {p}
-              </React.Fragment>
-            ))}
-          </p>
+          {line('Approved words', <strong>{real}</strong>)}
+          {changed && line('Changed by the AI', <mark className="rounded bg-[#F6D5D0] px-1 font-bold text-[var(--stamp)]">{fake}</mark>)}
           <p role="status" className="rule-dashed mt-2 flex min-h-12 items-center justify-between gap-4 pt-3 text-sm">
             <span>{changed ? `Not sent: ${fake} is not a figure of this case.` : 'Waiting for approval. Nothing is sent yet.'}</span>
             <span key={String(changed)} className="stamp stamp-in">{changed ? 'Blocked' : 'Your OK?'}</span>
@@ -265,10 +296,7 @@ function Numbers({ onProof }) {
 // The first screen of the public demo: one invoice, from the question to the person who decides it.
 export default function Landing() {
   const [proof, setProof] = useState(false);
-  const { all, a, href, loading, pick, choice, setChoice } = useSample();
-  const follow = href && (
-    <a href={href} className={primary}>Follow invoice {a.invoice_no}</a>
-  );
+  const { all, a, href, pick, choice, setChoice } = useSample();
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-20 border-b border-[#CFC4A9] bg-[var(--paper)]">
@@ -295,14 +323,12 @@ export default function Landing() {
             </div>
             <div className="min-w-0 lg:col-start-1 lg:row-start-2 lg:self-start">
               <div className="flex min-h-12 flex-col gap-3 sm:flex-row sm:items-center">
-                {loading ? <span className="skeleton h-12 w-60 rounded-lg" aria-hidden="true" /> : follow || <a href={OPEN_HREF} className={primary}>Open the CA's day</a>}
-                {!loading && follow && <a href={OPEN_HREF} className={`hidden sm:inline-flex ${secondary}`}>Open the CA's day</a>}
+                <a href={OPEN_HREF} className={primary}>Open the CA's day</a>
               </div>
-              {!loading && !follow && <p className="mt-3 text-sm">The sample invoice could not be loaded. Today has every case.</p>}
               <p className="mt-4 text-sm text-[#5B5443]">No sign-in. All data is fictional and the GST portal is simulated.</p>
             </div>
             <div className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-center">
-              {all === null ? <div className="skeleton mx-auto h-[520px] w-full max-w-md rounded-3xl" aria-hidden="true" />
+              {all === null ? <div className="skeleton mx-auto h-80 w-full max-w-md rounded-3xl" aria-hidden="true" />
                 : a && <Counter a={a} />}
             </div>
           </div>

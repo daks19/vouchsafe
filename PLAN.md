@@ -162,8 +162,22 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-11 (dashboard cleanup) · Dakshan
+- On `dakshan/scroll-story`: queue pages cut to one task per row, phone cards, page-load recovery, landing repeats
+  removed (invoice alone in the hero, language picker, short before/after for the number check).
+- Checked in the browser at 1440 and 390 px; no sideways scroll on the 20 app pages.
+- Unverified: Tamil and other owner-view copy by a speaker, Safari/Firefox, printing, real mode.
+- Next: review the PR, click through the offline dashboard, then merge.
+
+### 2026-12-11 (scroll story) · Dakshan
+- #106, #107 and #108 merged to main (admin bypass); live demo checked on desktop and at phone size.
+- Branch `dakshan/scroll-story`: the landing's "One invoice, three places" now pins and follows the scroll (one
+  progress value drives the slip, the panels and the text; the old step fades out before the new one fades in).
+- Unverified: reduced motion on the landing (by code only), Safari and Firefox, touchpads with momentum scrolling.
+- Next: push and open a PR to main.
+
 ### 2026-12-11 (GST pictures) · Dakshan
-- Branch `dakshan/gst-pictures`, on top of `dakshan/ui-upgrade` (#107). Not pushed. Plan:
+- Branch `dakshan/gst-pictures`, on top of `dakshan/ui-upgrade` (#107). Merged as #108. Plan:
   `docs/superpowers/plans/2026-12-11-gst-pictures.md`.
 - Three pictures, always shown, no setting: a flow chart (Recharts Sankey) on Return pack, GSTR-3B Table 4 in plain
   words, and a labelled 45-day deadline strip on Deadlines and Today. Both a plain and a chart version of each were
@@ -171,7 +185,6 @@ left, and what the next person should do first. Keep each entry to a few lines; 
 - Unverified: a real printer (PDF print checked); reduced motion on the flow chart (by code only); a client with
   only "ready" bills (no sample client has that; covered by tests). The flow chart reads the window width once, so
   rotating a phone keeps the old margins until the page reopens.
-- Next: merge #106, then #107, then push this branch as a PR on top of #107.
 
 ### 2026-12-11 (night, UI pass) · Dakshan
 - Branch `dakshan/ui-upgrade`, on top of `dakshan/landing-page` (#106): **merge #106 first**, then this one.

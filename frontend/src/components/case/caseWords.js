@@ -42,7 +42,8 @@ export function nextStep(d) {
   }
   if (w?.type === 'approval') {
     if (w.approver === 'CA') return { who: 'Your decision', why: 'Read the text below, then approve or decline it.', tone: 'you', turn: 'you' };
-    return { who: "Waiting for the owner's approval", turn: 'owner',
+    // the task, said once where it is done: what is approved and for whom
+    return { who: w.action === 'ca_handoff' ? 'Approve handing this to the CA' : d.workflow === 'W1' ? 'Approve question to the shop' : 'Approve supplier message', turn: 'owner',
              why: w.action === 'ca_handoff' ? 'The owner approves handing this case to you.'
                : `The owner approves this exact message to ${nameOf(w.to)} before it is sent.`, tone: 'you' };
   }

@@ -31,7 +31,7 @@ export default function Journey({ detail: d }) {
     <ol className="grid grid-cols-1 sm:grid-cols-4" aria-label="Where this case is">
       {list.map(([label, done], i) => {
         const now = i === current;
-        const state = done ? 'Done' : now ? (STATUS[d.status]?.label ?? 'Now') : declined ? 'Stopped' : closed ? 'Not needed' : 'Next';
+        const state = done ? 'Done' : now ? 'Now' : declined ? 'Stopped' : closed ? 'Not needed' : 'Next';
         return (
           <li key={label} aria-current={now ? 'step' : undefined}
               className={`border-l-4 py-1.5 pl-3 transition-colors duration-500 sm:border-l-0 sm:border-t-4 sm:py-0 sm:pl-0 sm:pr-3 sm:pt-2 ${done ? 'border-emerald-600' : now ? 'border-accent-600' : 'border-gray-200'}`}>

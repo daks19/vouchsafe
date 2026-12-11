@@ -3,7 +3,8 @@ import DataTable from '../../components/ui/DataTable';
 import { useHash } from '../work/Today';
 import { setHashParam, splitHash } from '../../route';
 import Headline from '../../components/ui/Headline';
-import { Chips, Page, TABS, caseLink, col, dmy, isZero, money, monthOf, plural, useData } from '../shared';
+import { caseHref } from '../../api';
+import { ACTION, Chips, Page, TABS, caseLink, col, dmy, isZero, money, monthOf, plural, shortDate, useData } from '../shared';
 
 const SPLIT_TONE = { matched: 'success', partly: 'info', amount_mismatch: 'warning', missing_in_2b: 'danger', missing_in_books: 'danger', duplicate_in_books: 'warning' };
 const TONE = { matched: 'bg-emerald-50 text-emerald-800', partly: 'bg-emerald-50 text-emerald-800', amount_mismatch: 'bg-amber-50 text-amber-900',
@@ -42,6 +43,39 @@ function Summary({ lines, tab, setTab }) {
   );
 }
 
+const NAMES = Object.fromEntries(TABS);
+const RESULT_TONE = { amount_mismatch: 'text-amber-900', duplicate_in_books: 'text-amber-900', missing_in_2b: 'text-red-800', missing_in_books: 'text-red-800' };
+const zero = (v) => /^-?0(\.0+)?$/.test(String(v ?? '0'));
+const act = 'inline-flex min-h-8 items-center whitespace-nowrap rounded-lg bg-accent-800 px-3 text-sm font-semibold text-white hover:bg-accent-900';
+
+// supplier and invoice together; the invoice number and date once, unless GSTR-2B has them differently
+function Invoice({ r }) {
+  const b = r.books, g = r.gstr2b, one = b ?? g;
+  const apart = b && g && (b.invoice_no !== g.invoice_no || b.date !== g.date);
+  return (
+    <span>
+      <span className="font-semibold text-gray-900">{r.supplier}</span>
+      <span className="block whitespace-nowrap text-gray-700">{one.invoice_no} · {shortDate(one.date)}{apart && <span className="text-gray-600"> (books)</span>}</span>
+      {apart && <span className="block whitespace-nowrap text-amber-900">{g.invoice_no} · {shortDate(g.date)} (GSTR-2B)</span>}
+    </span>
+  );
+}
+
+// the GST that matters: one figure when both agree, both and the gap when they do not
+function Gst({ r }) {
+  const b = r.books, g = r.gstr2b;
+  const held = !zero(r.at_risk) && <span className="block font-semibold text-amber-900">{money(r.at_risk)} held back</span>;
+  if (b && g && b.tax !== g.tax) return (
+    <span className="whitespace-nowrap tabular-nums">{money(b.tax)} <span className="text-gray-600">books</span> · {money(g.tax)} <span className="text-gray-600">2B</span>{held}</span>
+  );
+  const one = (b ?? g).tax, where = !b ? 'on the portal only' : !g ? 'in books only' : '';
+  if (!zero(r.at_risk) && Number(r.at_risk) === Number(one)) return (  // all of it held back: say the figure once
+    <span className="whitespace-nowrap tabular-nums"><span className="font-semibold text-amber-900">{money(one)} held back</span>
+      {where && <span className="block text-gray-600">{where}</span>}</span>
+  );
+  return <span className="whitespace-nowrap tabular-nums">{money(one)}{where && <span className="text-gray-600"> {where}</span>}{held}</span>;
+}
+
 const signed = (s) => (/^-?0(\.0+)?$/.test(s) ? '₹0' : s.startsWith('-') ? `−${money(s.slice(1))}` : `+${money(s)}`);
 
 // One invoice, books beside GSTR-2B, with the server's difference carrying its sign.
@@ -58,8 +92,7 @@ function Compare({ r }) {
         <thead className="text-xs text-gray-700"><tr><td /><th scope="col" className={num}>Books</th><th scope="col" className={num}>GSTR-2B</th><th scope="col" className={num}>Books minus 2B</th></tr></thead>
         <tbody>{line('Invoice', 'invoice_no', (v) => v)}{line('Date', 'date', dmy)}{line('Taxable', 'taxable', money, true)}{line('GST', 'tax', money, true)}</tbody>
       </table>
-      {/* a wide table already shows why in its own column; a narrow one scrolls it off the screen */}
-      <p className={`text-sm text-gray-900 ${r.status === 'duplicate_in_books' ? '' : 'min-[1200px]:hidden'}`}>{r.reason}{r.status === 'duplicate_in_books' && ' The copy is never claimed.'} {caseLink(r)}</p>
+      <p className="text-sm text-gray-900">{r.reason}{r.status === 'duplicate_in_books' && ' The copy is never claimed.'} {caseLink(r)}</p>
     </div>
   );
 }
@@ -78,10 +111,7 @@ export function Reconcile() {
   const usual = params.get('row') || (data && !problems.length) ? 'all' : 'attention';
   const tab = asked === 'attention' || TABS.some(([k]) => k === asked) ? asked : usual;
   const setTab = (k) => { setHashParam('status', k, usual); setTick((n) => n + 1); };
-  const side = (k, f, label, show) => col(`${k}.${f}`, label, (r) => r[k]?.[f], { render: (r) => (
-    <span className={r.differs.includes(f) ? 'rounded bg-amber-100 px-1 font-semibold text-amber-900' : ''}>
-      {r[k] ? <span className="whitespace-nowrap">{show(r[k][f])}</span> : '–'}{r.differs.includes(f) && <span className="sr-only"> (differs)</span>}
-    </span>) });
+  const side = (k, f, label) => col(`${k}.${f}`, label, (r) => r[k]?.[f], { hide: true });
   return (
     <Page title="Reconciliation" sub="The shop's purchase register beside GSTR-2B. Only what differs is highlighted." error={error} failed={failed} retry={load}>
       {data && m && (
@@ -97,12 +127,18 @@ export function Reconcile() {
       <Chips value={tab} onPick={setTab} options={[['attention', 'Needs attention', problems.length], ...TABS.map(([k, label]) => [k, label,
         k === 'all' ? rows.length : rows.filter((r) => r.status === k).length, k === 'partly' ? 'Matched, but the invoice number or date is written differently' : undefined])]} />
       <DataTable name="reconciliation" loading={loading} rowKey={(r) => (r.books ?? r.gstr2b).invoice_no} detail={(r) => <Compare r={r} />}
-                 empty={rows.length ? <>No invoices with this result. <button type="button" className="font-semibold text-accent-700 underline" onClick={() => setTab('all')}>Show all {rows.length}</button></> : 'No purchase records for this period yet.'} rows={tab === 'all' ? rows : tab === 'attention' ? problems : rows.filter((r) => r.status === tab)} columns={[
-        col('supplier', 'Supplier'),
-        side('books', 'invoice_no', 'Books: invoice', (v) => v), side('books', 'date', 'Books: date', dmy), side('books', 'tax', 'Books: GST', money),
-        side('gstr2b', 'invoice_no', '2B: invoice', (v) => v), side('gstr2b', 'date', '2B: date', dmy), side('gstr2b', 'tax', '2B: GST', money),
-        col('at_risk', 'Held back', (r) => (/^0(\.0+)?$/.test(r.at_risk) ? null : r.at_risk), { right: true, render: (r) => (/^0(\.0+)?$/.test(r.at_risk) ? '' : money(r.at_risk)) }),
-        col('reason', 'Why', undefined, { render: (r) => <span>{r.reason}{r.status === 'duplicate_in_books' && ' The copy is never claimed.'} {caseLink(r)}</span> })]} />
+                 empty={rows.length ? <>No invoices with this result. <button type="button" className="font-semibold text-accent-700 underline" onClick={() => setTab('all')}>Show all {rows.length}</button></> : 'No purchase records for this period yet.'} rows={tab === 'all' ? rows : tab === 'attention' ? problems : rows.filter((r) => r.status === tab)} search="Search supplier or invoice" detailLabel={(r) => (r.status === 'duplicate_in_books' ? ACTION.duplicate_in_books : 'Compare')} columns={[
+        col('invoice', 'Invoice', (r) => `${r.supplier} ${r.books?.invoice_no ?? ''} ${r.gstr2b?.invoice_no ?? ''}`, { render: (r) => <Invoice r={r} /> }),
+        col('result', 'Result', (r) => NAMES[r.status] ?? r.status, { render: (r) => <span className={`font-semibold ${RESULT_TONE[r.status] ?? 'text-gray-600'}`}>{NAMES[r.status] ?? r.status}</span> }),
+        col('gst', 'GST', (r) => (r.books ?? r.gstr2b).tax, { render: (r) => <Gst r={r} /> }),
+        col('next', 'Next step', (r) => (r.case_id ? ACTION[r.status] : ''), { render: (r) => (r.case_id && ACTION[r.status]
+          ? <a href={caseHref(r.case_id)} className={act}>{ACTION[r.status]}</a> : null) }),
+        // every source figure stays in the CSV and the search
+        col('supplier', 'Supplier', undefined, { hide: true }),
+        side('books', 'invoice_no', 'Books: invoice'), side('books', 'date', 'Books: date'), side('books', 'tax', 'Books: GST'),
+        side('gstr2b', 'invoice_no', '2B: invoice'), side('gstr2b', 'date', '2B: date'), side('gstr2b', 'tax', '2B: GST'),
+        col('at_risk', 'Held back', (r) => (zero(r.at_risk) ? null : r.at_risk), { hide: true }),
+        col('reason', 'Why', undefined, { hide: true })]} />
     </Page>
   );
 }

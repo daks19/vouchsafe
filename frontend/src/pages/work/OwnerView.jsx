@@ -52,9 +52,18 @@ export default function OwnerView({ demo }) {
   const listenButton = (c) => data.audio && (
     <button type="button" onClick={() => listen(c.id)} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-gray-400 bg-white px-4 font-semibold text-gray-900"><Play aria-hidden="true" className="h-4 w-4" />{label('listen')}</button>
   );
+  // a card's figure is part of its sentence: shown there once, large, not again beside it
+  const marked = (line, c) => {
+    if (c.figure == null) return line;
+    const f = c.money ? RUPEES.format(c.figure) : String(c.figure);
+    const alone = new RegExp(`(?<![\\d,.-])${f.replaceAll('.', '\\.')}(?![\\d,-]|\\.\\d)`);  // not inside a date or a form's name
+    return line.split(alone).map((part, i) => (
+      <React.Fragment key={i}>{i > 0 && <strong className={`font-display text-3xl tabular-nums ${c.late ? 'text-[var(--stamp)]' : 'text-accent-800'}`}>{f}</strong>}{part}</React.Fragment>
+    ));
+  };
   const words = (c) => (
     <div lang={htmlLang(c.lang)} className={`space-y-1 text-lg text-gray-900 ${leading(c.lang)}`}>
-      {c.lines.map((line) => <p key={line}>{line}</p>)}
+      {c.lines.map((line) => <p key={line}>{marked(line, c)}</p>)}
       {c.note && <p className="text-sm text-gray-600" lang="en">{c.note}</p>}
     </div>
   );
@@ -117,6 +126,8 @@ export default function OwnerView({ demo }) {
                   className="min-h-12 rounded-lg border border-gray-400 bg-white px-3 font-semibold text-gray-900">← {OWN[data.saved_lang]}</button>
         )}
       </div>
+      {/* said before the first Send button, not after the last */}
+      {demo && <p className="text-sm text-gray-600">Simulated: mock GST portal and fictional data.</p>}
       <LiveRegion text={said} />
       {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-red-800">{error}</p>}
       {!data && !error && <p className="text-gray-600">Loading…</p>}
@@ -143,15 +154,11 @@ export default function OwnerView({ demo }) {
       {data && month.length > 0 && (
         <div className="card divide-y divide-gray-200">
           {month.map((c) => (
-            <section key={c.id} className="flex flex-wrap items-baseline gap-x-4 gap-y-1 p-4">
-              {c.figure != null && <p className={`min-w-10 font-display text-4xl font-bold tabular-nums ${c.late ? 'text-[var(--stamp)]' : 'text-accent-800'}`}>{c.money ? RUPEES.format(c.figure) : c.figure}</p>}
-              <div className="min-w-[12rem] flex-1 space-y-2">{words(c)}{listenButton(c)}</div>
-            </section>
+            <section key={c.id} className="space-y-2 p-4">{words(c)}{listenButton(c)}</section>
           ))}
         </div>
       )}
       {data && !data.audio && <p className="text-sm text-gray-600">{label('transcript_only')}</p>}
-      {demo && <p className="text-xs text-gray-500">Simulated: mock GST portal and fictional data.</p>}
     </main>
   );
 }

@@ -20,7 +20,7 @@ export function ReturnPack() {
   return (
     <Page title="Return pack" sub="The input-credit figures for GSTR-3B, prepared for the CA. Nothing is filed." error={error} failed={failed} retry={load}>
       {data && m && (() => { const ready = itc.find((l) => l.kind === 'ready'); return (
-        <Headline eyebrow={`${monthOf(data.period)} · for GSTR-3B, Table 4`}
+        <Headline eyebrow={`${monthOf(data.period)} · GSTR-3B Table 4, draft for CA review`}
                   lead={ready?.bills ? `${money(m.ready.gst)} of GST on ${ready.bills} bill${ready.bills === 1 ? '' : 's'} is ready for your CA to claim.` : 'No bill is ready to claim yet.'}
                   figures={[{ label: 'Ready to claim', value: money(m.ready.gst), tone: 'success' },
                     ...(isZero(m.held.gst) ? [] : [{ label: 'Held back', value: money(m.held.gst), tone: 'warning' }]),
