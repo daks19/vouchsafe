@@ -111,10 +111,11 @@ def itc_table(b: dict) -> list[dict]:
         total = lambda k: sum((x[k] for x in lst if x[k] is not None), Decimal("0")) if any(x[k] is not None for x in lst) else None
         return {"kind": kind, "line": title, "why": why, "bills": len(lst), "igst": None, "cgst": None, "sgst": None,
                 "book_gst": total("book_gst"), "gstr2b_gst": total("gstr2b_gst"),
-                "held": total("held") if held else None, "list": lst}
+                "held": total("held") if held else None, "list": lst,
+                "gst": total("held" if held else "book_gst")}  # the one figure the money picture shows for the line
     out = [{**line("ready", b["ready"], held=False), **{h: b["ready"][h] for h in ("igst", "cgst", "sgst")}}]
     if b["as_filed"]["bills"]:
-        out.append({**line("as_filed", b["as_filed"], held=False), "gstr2b_gst": b["as_filed"]["gst"]})
+        out.append({**line("as_filed", b["as_filed"], held=False), "gstr2b_gst": b["as_filed"]["gst"], "gst": b["as_filed"]["gst"]})
     out += [line(k["kind"], k) for k in b["held"]["by_kind"]]
     out += [line(k, b[k], held=k != "duplicates") for k in ("duplicates", "portal_only", "later") if b[k]["bills"]]
     return out

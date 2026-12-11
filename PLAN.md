@@ -162,6 +162,17 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-11 (GST pictures) · Dakshan
+- Branch `dakshan/gst-pictures`, on top of `dakshan/ui-upgrade` (#107). Not pushed. Plan:
+  `docs/superpowers/plans/2026-12-11-gst-pictures.md`.
+- Three pictures, always shown, no setting: a flow chart (Recharts Sankey) on Return pack, GSTR-3B Table 4 in plain
+  words, and a labelled 45-day deadline strip on Deadlines and Today. Both a plain and a chart version of each were
+  built and compared; each page kept the one that reads best (decided 11 Dec).
+- Unverified: a real printer (PDF print checked); reduced motion on the flow chart (by code only); a client with
+  only "ready" bills (no sample client has that; covered by tests). The flow chart reads the window width once, so
+  rotating a phone keeps the old margins until the page reopens.
+- Next: merge #106, then #107, then push this branch as a PR on top of #107.
+
 ### 2026-12-11 (night, UI pass) · Dakshan
 - Branch `dakshan/ui-upgrade`, on top of `dakshan/landing-page` (#106): **merge #106 first**, then this one.
 - Frontend files now follow the menu (`pages/work|client|tools|records`, `components/shell|case|landing|clients|bills|demo|ui`);

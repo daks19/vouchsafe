@@ -5,6 +5,11 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Added
+- **GST in pictures.** Return pack shows where the month's GST goes as a flow chart (ready, held back, each with its
+  figure); GSTR-3B draft says Table 4 in plain words, with the form code beside each line; Deadlines and Today show
+  the next 45 days on a line, each due date labelled. The chart library downloads only on Return pack, and if it
+  cannot load the page shows the same money as bars. `/api/reconcile` lines carry `gst`, the one figure each counts.
+- **Every page prints.** Pages other than a case printed blank, including the tables' Print buttons.
 - **Each client page answers first.** Reconciliation, Still missing, IMS board, Vendor chase, Return pack, Deadlines,
   Audit trail and Conversations open with one plain sentence, their key figures and a bar of how the rows split, before
   the table. Money figures are the server's (`/api/money`, and a new `totals` on `/api/suppliers`).

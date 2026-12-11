@@ -2,7 +2,7 @@ import React from 'react';
 
 // A page's answer before its table: one plain sentence, a few figures, and how the rows split.
 // Every figure arrives worked out (money by the server); this only lays it out. Colour always has a word beside it.
-const INK = { danger: 'bg-red-600', warning: 'bg-amber-500', success: 'bg-emerald-600', info: 'bg-accent-500', neutral: 'bg-gray-300' };
+export const INK = { danger: 'bg-red-600', warning: 'bg-amber-500', success: 'bg-emerald-600', info: 'bg-accent-500', neutral: 'bg-gray-300' };
 const TEXT = { danger: 'text-red-700', warning: 'text-amber-800', success: 'text-emerald-700' };
 
 export default function Headline({ eyebrow, lead, figures = [], split }) {
@@ -16,7 +16,7 @@ export default function Headline({ eyebrow, lead, figures = [], split }) {
           <p className="serif mt-1 text-pretty text-lg leading-snug text-gray-900 sm:text-2xl">{lead}</p>
         </div>
         {figures.length > 0 && (
-          <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg bg-gray-200 sm:flex [&>:last-child:nth-child(odd)]:col-span-2">
+          <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg bg-gray-200 sm:flex sm:justify-self-start [&>:last-child:nth-child(odd)]:col-span-2">
             {figures.map((f) => (
               <div key={f.label} className="flex min-w-0 flex-col-reverse bg-white px-4 py-2.5 sm:min-w-[8.5rem]">
                 <dt className="text-xs font-semibold text-gray-600">{f.label}</dt>

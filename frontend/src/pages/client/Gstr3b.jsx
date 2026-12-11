@@ -1,4 +1,5 @@
 import DataTable from '../../components/ui/DataTable';
+import PlainGstr3b from '../../components/pictures/PlainGstr3b';
 import { Page, amount, col, date, orDash, useData } from '../shared';
 
 export function Gstr3b() {
@@ -9,6 +10,7 @@ export function Gstr3b() {
       {data && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{data.simulated} Period {data.period.slice(0, 2)}-{data.period.slice(2)}.</p>}
       <section aria-labelledby="t4" className="space-y-2">
         <h2 id="t4" className="font-bold text-gray-900">Table 4: Eligible ITC</h2>
+        {data && <PlainGstr3b table4={data.table4} />}
         <DataTable name="gstr3b-table4" loading={loading} rows={data?.table4 ?? []} rowKey={(r) => r.code} columns={[
           col('code', 'Table', undefined, { render: (r) => <span className="whitespace-nowrap font-semibold">{r.code}</span> }), col('label', 'Details'),
           orDash('igst', 'IGST'), orDash('cgst', 'CGST'), orDash('sgst', 'SGST'), orDash('cess', 'Cess'),
