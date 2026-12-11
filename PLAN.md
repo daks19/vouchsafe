@@ -162,6 +162,16 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-12 (landing speed) · Dakshan
+- Branch `dakshan/landing-speed`. PageSpeed on the live demo, 12 Dec: **desktop 93, mobile 59** (largest paint 4.8 s, layout
+  shift 0.316, fonts blocking 0.75 s); accessibility 100, best practices 96, SEO 100.
+- Fixes: the landing draws after `/api/mode` instead of after the whole practice is made; its language bar and card hold
+  their size; fonts load without blocking; the cases workspace loads on its own (main script 439 to 371 kB).
+- Checked here: no layout shift with the sample data delayed 2 s at 390 and 1280 px; every page opens; 673 tests pass.
+  **Not measured:** the mobile score itself (PageSpeed only runs on the live site): run it again after the merge.
+- The first visit after the host sleeps takes about 18 s (free host). Every landing visit still makes a practice copy.
+- Next: merge, re-run PageSpeed on mobile; if it is still under 90, the next step is a heading painted from `index.html`.
+
 ### 2026-12-11 (dashboard cleanup) · Dakshan
 - On `dakshan/scroll-story`: queue pages cut to one task per row, phone cards, page-load recovery, landing repeats
   removed (invoice alone in the hero, language picker, short before/after for the number check).

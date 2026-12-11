@@ -80,6 +80,10 @@ All notable changes to this project. Newest first. Dates are when the work lande
 - `itc.rule_37a@2`: same dates; cites the notification that inserted the rule (26/2022-CT).
 
 ### Changed
+- **The landing loads faster on a phone.** It draws as soon as the server answers, while the visitor's practice is made
+  behind it; the language bar and the invoice card keep their size so the page no longer jumps; the fonts load beside the
+  page instead of in front of it; and the cases workspace is a separate download, fetched once the first screen is up
+  (about 14% less JavaScript up front). A work screen that fails to draw shows the Reload message, not a blank page.
 - **Dashboard cleanup: one task per row.** Portfolio shows each client's next action, due date and who else is waited
   on, with a client search. Reconciliation puts supplier, invoice and date together, compares GST in one cell and names
   the action ("Ask shop for bill", "Review GST difference", "Review duplicate"). Today, Cases, Still missing, Vendor
