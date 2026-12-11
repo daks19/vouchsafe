@@ -1,5 +1,5 @@
 import assert from 'node:assert';
-import { flowLines, widths, plainLine, stripPoints, getLook, setLook, LOOK_KEY } from './components/pictures/model.js';
+import { flowLines, widths, plainLine, stripPoints } from './components/pictures/model.js';
 
 const itc = [
   { kind: 'ready', line: 'Ready to claim', why: 'w', bills: 10, gst: '27787.50' },
@@ -27,12 +27,4 @@ assert.deepEqual(stripPoints(rows).map((p) => p.label), ['a', 'b']);
 assert.equal(stripPoints(rows)[0].at, 1 / 45);
 assert.deepEqual(stripPoints([{ date: 'x', days_left: 90, label: 'far' }]), []);
 
-const store = (v) => ({ v, getItem() { return this.v; }, setItem(k, x) { this.v = x; } });
-assert.equal(getLook(store(null)), 'plain');
-assert.equal(getLook(store('charts')), 'charts');
-assert.equal(getLook(store('weird')), 'plain');
-assert.equal(getLook({ getItem() { throw new Error('private'); } }), 'plain');
-const s = store(null); setLook('charts', s); assert.equal(s.v, 'charts');
-assert.doesNotThrow(() => setLook('charts', { setItem() { throw new Error('private'); } }));
-assert.equal(LOOK_KEY, 'vs-look');
 console.log('pictures ok');

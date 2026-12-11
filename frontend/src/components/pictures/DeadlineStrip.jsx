@@ -12,11 +12,14 @@ export default function DeadlineStrip({ points, compact = false }) {
   return (
     <figure className={compact ? 'mt-3' : 'card p-4 sm:p-5'}>
       <figcaption className="text-sm font-semibold text-gray-900">Next: {say(points[0])}.</figcaption>
-      <div className="relative mx-2 mt-4 h-1.5 rounded-full bg-gray-200 [print-color-adjust:exact]" aria-hidden="true">
+      <div className="relative mx-2 mt-9 h-1.5 rounded-full bg-gray-200 [print-color-adjust:exact]" aria-hidden="true">
         <span className="absolute -top-1 left-0 h-3.5 w-1 -translate-x-1/2 rounded bg-gray-900 [print-color-adjust:exact]" />
+        {/* shortcut: dates a few days apart can overlap their labels; the list below always has them */}
         {points.map((p, i) => (
           <span key={`${p.date}${p.label}`} style={{ left: `${p.at * 100}%` }}
-                className={`absolute -top-1 h-3.5 w-3.5 -translate-x-1/2 rounded-full border-2 border-white [print-color-adjust:exact] ${i === 0 ? 'bg-amber-600' : 'bg-accent-600'}`} />
+                className={`absolute -top-1 h-3.5 w-3.5 -translate-x-1/2 rounded-full border-2 border-white [print-color-adjust:exact] ${i === 0 ? 'bg-amber-600' : 'bg-accent-600'}`}>
+            <span className={`absolute bottom-full mb-1 whitespace-nowrap text-xs font-semibold text-gray-700 ${p.at > 0.85 ? 'right-0' : p.at < 0.1 ? 'left-0' : 'left-1/2 -translate-x-1/2'}`}>{day(p.date)}</span>
+          </span>
         ))}
       </div>
       <p className="mt-1.5 flex justify-between text-xs text-gray-600" aria-hidden="true"><span>Today</span><span>{plural(WINDOW_DAYS, 'day')}</span></p>
@@ -28,3 +31,4 @@ export default function DeadlineStrip({ points, compact = false }) {
     </figure>
   );
 }
+

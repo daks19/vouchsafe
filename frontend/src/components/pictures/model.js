@@ -39,12 +39,3 @@ export const stripPoints = (rows, days = WINDOW_DAYS) => rows
   .filter((r) => r.days_left >= 0 && r.days_left <= days)
   .sort((a, b) => a.days_left - b.days_left)
   .map((r) => ({ date: r.date, label: r.label, days_left: r.days_left, at: r.days_left / days }));
-
-export const LOOK_KEY = 'vs-look';
-// even reading localStorage can throw (private window), so it is read inside the try
-export const getLook = (storage) => {
-  try { return (storage ?? globalThis.localStorage).getItem(LOOK_KEY) === 'charts' ? 'charts' : 'plain'; } catch { return 'plain'; }
-};
-export const setLook = (look, storage) => {
-  try { (storage ?? globalThis.localStorage).setItem(LOOK_KEY, look); } catch { /* private window: the choice is not kept */ }
-};
