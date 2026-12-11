@@ -332,13 +332,15 @@ export default function App() {
   useEffect(() => whenSignedOut(account ? account.onSignedOut : null));  // any page, not only Cases
 
   if (error) return <p role="alert" className="p-6 text-red-700">{error}</p>;
-  if (mode === null || (mode === 'real' && me === undefined)) return <p className="p-6 text-gray-500">Loading…</p>;
   const real = mode === 'real';
-  if (real && !me) return <SignIn onDone={() => { window.location.hash = 'today'; load(); }} />;
   const pages = PAGES.filter((p) => p.mode === 'both' || p.mode === (real ? 'real' : 'demo'));
   const page = pages.find((p) => p.path === routeFor(hash, real && !sample));  // the sample practice opens on the landing page
-  // the public demo opens on the landing page (the back button returns to it)
-  if ((!real || sample) && !page) return <Landing />;
+  const landing = (!real || sample) && !page;  // the public demo opens on the landing page (the back button returns to it)
+  // The landing needs no sign-in, so it draws now; the visitor's practice is made behind it (its one instance stays mounted).
+  if (mode === 'real' && sample && me === undefined && landing) return <Landing clients={clients} />;
+  if (mode === null || (mode === 'real' && me === undefined)) return <p className="p-6 text-gray-500">Loading…</p>;
+  if (real && !me) return <SignIn onDone={() => { window.location.hash = 'today'; load(); }} />;
+  if (landing) return <Landing clients={clients} />;
   const shell = (children, current = page?.path ?? 'cases') => <Shell pages={pages} current={current}>{children}</Shell>;
   if (page?.component) return shell(
     <PageError key={page.path}>

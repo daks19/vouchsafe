@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { FileSearch } from 'lucide-react';
-import { getMyClients, getProof, getSamples } from '../../api';
+import { getProof, getSamples } from '../../api';
 import Proof from './Proof';
 import { rupees } from '../case/caseWords';
 
@@ -15,6 +15,8 @@ const tag = (code) => code.slice(0, 2).replace('od', 'or');  // the HTML languag
 
 const day = (iso) => new Date(`${iso}T00:00:00+05:30`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
 
+// the hero's card has this height before the sample arrives and after, so the page does not jump when it does
+const CARD = 'min-h-[340px]';
 const primary = 'inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-accent-800 px-5 font-semibold text-white hover:bg-accent-900';
 const secondary = 'min-h-12 items-center justify-center rounded-lg border border-[#8E8570] px-5 font-semibold text-[#17222B] hover:bg-white';
 const wrap = 'mx-auto max-w-6xl px-4 sm:px-6';
@@ -27,21 +29,20 @@ const ANSWERS = {
   never_ordered: { label: 'Never ordered', read: 'never ordered', next: 'Hands the case to the CA. Nothing is rejected on its own', waits: "the CA's decision", stamp: 'CA to decide' },
 };
 
-// The sample questions, the one shown, and the address of its case in this visitor's own copy of the practice.
-function useSample() {
+// The sample questions, the one shown, and the address of its case in this visitor's own copy of the practice
+// (`clients` is that copy's list: empty until the practice is made).
+function useSample(clients) {
   const [all, setAll] = useState(null);  // null: loading
-  const [clients, setClients] = useState(null);
   const [lang, setLang] = useState(() => sessionStorage.getItem('vs_landing_lang') || 'en-IN');  // English first: no regional language is the default
   const [choice, setChoice] = useState('never_ordered');
   useEffect(() => {
     getSamples().then(setAll).catch(() => setAll([]));
-    getMyClients().then(setClients).catch(() => setClients([]));
   }, []);
   const a = all?.find((x) => x.lang === lang) || all?.[0];
   // client ids differ per copy, so the link is built here; a real link opens in a new tab like any other
-  const client = a && clients?.find((x) => x.name === a.client);
+  const client = a && clients.find((x) => x.name === a.client);
   return {
-    all, a, choice, setChoice, href: client ? `#case/${client.id}/${encodeURIComponent(a.case_id)}` : null,
+    all, a, lang, choice, setChoice, href: client ? `#case/${client.id}/${encodeURIComponent(a.case_id)}` : null,
     pick: (code) => { sessionStorage.setItem('vs_landing_lang', code); setLang(code); },
   };
 }
@@ -118,22 +119,22 @@ function CaseFace({ a, choice }) {
 // The hero: the slip on the counter. The question to the shop is told once, in the story below.
 function Counter({ a }) {
   return (
-    <figure key={a.lang} aria-label={`Invoice ${a.invoice_no}`} className="slip-swap relative mx-auto w-full min-w-0 max-w-md rounded-3xl bg-[var(--counter)] px-4 py-7 sm:px-8">
+    <figure key={a.lang} aria-label={`Invoice ${a.invoice_no}`} className={`slip-swap relative mx-auto grid w-full min-w-0 max-w-md content-center rounded-3xl bg-[var(--counter)] px-4 py-7 sm:px-8 ${CARD}`}>
       <div className="-rotate-2"><Slip a={a} stamp="No bill at the shop" /></div>
     </figure>
   );
 }
 
-// Every language by its own name, in one picker.
+// Every language by its own name, in one picker. Until the list arrives the picker is a disabled English, same size.
 function Languages({ all, lang, pick }) {
   return (
     <div className="border-y border-[#CFC4A9]">
       <label className={`${wrap} flex flex-wrap items-center gap-3 py-3`}>
         <span className="text-sm text-[#5B5443]">The shop reads it in</span>
-        <select value={lang} onChange={(e) => pick(e.target.value)} className="min-h-11 rounded-full border border-[#17222B] bg-white px-4 text-sm font-semibold">
-          {all.map((x) => <option key={x.lang} value={x.lang} lang={tag(x.lang)}>{NAMES[x.lang] ?? x.lang}</option>)}
+        <select value={lang} disabled={!all} onChange={(e) => pick(e.target.value)} className="min-h-11 rounded-full border border-[#17222B] bg-white px-4 text-sm font-semibold">
+          {all ? all.map((x) => <option key={x.lang} value={x.lang} lang={tag(x.lang)}>{NAMES[x.lang] ?? x.lang}</option>) : <option value={lang}>{NAMES[lang]}</option>}
         </select>
-        <span className="text-sm text-[#5B5443]">{all.length} languages</span>
+        <span className="text-sm text-[#5B5443]">{LANGUAGES.length} languages</span>
       </label>
     </div>
   );
@@ -294,9 +295,9 @@ function Numbers({ onProof }) {
 }
 
 // The first screen of the public demo: one invoice, from the question to the person who decides it.
-export default function Landing() {
+export default function Landing({ clients = [] }) {
   const [proof, setProof] = useState(false);
-  const { all, a, href, pick, choice, setChoice } = useSample();
+  const { all, a, lang, href, pick, choice, setChoice } = useSample(clients);
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-20 border-b border-[#CFC4A9] bg-[var(--paper)]">
@@ -328,13 +329,13 @@ export default function Landing() {
               <p className="mt-4 text-sm text-[#5B5443]">No sign-in. All data is fictional and the GST portal is simulated.</p>
             </div>
             <div className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-center">
-              {all === null ? <div className="skeleton mx-auto h-80 w-full max-w-md rounded-3xl" aria-hidden="true" />
+              {all === null ? <div className={`skeleton mx-auto h-[340px] w-full max-w-md rounded-3xl ${CARD}`} aria-hidden="true" />
                 : a && <Counter a={a} />}
             </div>
           </div>
         </section>
 
-        {a && <Languages all={all} lang={a.lang} pick={pick} />}
+        {all?.length !== 0 && <Languages all={all} lang={a?.lang ?? lang} pick={pick} />}
 
         <section id="how" aria-labelledby="how-h" className="scroll-mt-16 bg-[#102636] text-white">
           <div className={`${wrap} py-16 sm:py-20`}>
