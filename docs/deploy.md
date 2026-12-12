@@ -69,6 +69,21 @@ TELEGRAM_BOT_TOKEN=...         # the product's bot (not the one your laptop demo
 SIGNUP_CODES=pick-a-long-code  # give it only to the CAs you invite
 ```
 
+Accounts (optional): add the three Supabase values and the demo login to the same file, and passwords are checked by
+Supabase instead of the local store. Take them from Project Settings → API Keys (the `sb_publishable_` and
+`sb_secret_` ones, not the legacy keys). The secret one stays on the server.
+
+```
+SUPABASE_URL=https://<project>.supabase.co
+SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+SUPABASE_SECRET_KEY=sb_secret_...         # secret: server only
+DEMO_LOGIN_EMAIL=demo@vouchsafe.app       # the public demo shows these two on its sign-in page
+DEMO_LOGIN_PASSWORD=...
+```
+
+On the public demo (Render) add the same five values in the service's Environment settings. A free Supabase project
+pauses after a week with no use: sign in with the demo login once a week, or press Restore in the dashboard.
+
 A Telegram bot can be polled by only one server at a time. Stop any laptop dashboard that uses the same bot.
 
 ## 5. Start it — about 10 minutes for the first build
