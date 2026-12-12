@@ -12,8 +12,11 @@ All notable changes to this project. Newest first. Dates are when the work lande
   works. Steps 1 to 5 are hands-on: Read (the books beside GSTR-2B, and a sample bill photo read field by field from
   the AI's recorded reply), Check (the gap lit, with the case's rule cards and citations), Draft (in the shop's or
   supplier's language, or English), Guard (the app's own number check blocking a changed amount) and Approve (press
-  and hold; the exact words' fingerprint is shown). Steps 6 to 9 come next. Today's landing stays at `/` until the new
-  one is finished, and doesn't download it. `/api/demo/bills` gives the two bills beside the shop's question;
+  and hold; the exact words' fingerprint is shown). Steps 6 to 9 follow the same case to its end, run on a copy:
+  Answer (the shop's phone, the supplier's fix day by day, or the proof the shop has), Decide (the CA's real choices
+  for that record; Reject only on the CA's click), Prepare (the client's GSTR-3B Table 4 figure and what is kept out,
+  this bill's line lit) and File (open this exact case in the CA's day). Today's landing stays at `/` until the new
+  one replaces it, and doesn't download it. `/api/demo/bills` gives the two bills beside the shop's question;
   `/api/demo/bill-read` the sample photo's reading.
 - **GST in pictures.** Return pack shows where the month's GST goes as a flow chart (ready, held back, each with its
   figure); GSTR-3B draft says Table 4 in plain words, with the form code beside each line; Deadlines and Today show

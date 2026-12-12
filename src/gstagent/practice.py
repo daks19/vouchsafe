@@ -192,7 +192,27 @@ def card(ws: TestClient, cid: str) -> dict:
     return {"to": w["to"], "text": w["text"], "text_en": w.get("text_en"), "lang": w["lang"], "sha256": w["sha256"],
             "guard": ws.get(f"/api/cases/{cid}/guard-test").json(),
             "rules": [{"id": r["id"], "title": r["title"], "citation": r["citations"][0]} for r in case["rules"]],
-            "deadlines": case["deadlines"], "bills": [x["invoice_no"] for x in case["snapshots"]]}
+            "deadlines": case["deadlines"], "bills": [x["invoice_no"] for x in case["snapshots"]],
+            "evidence": case["evidence"], "later": later(ws, cid, w["lang"])}
+
+
+def later(ws: TestClient, cid: str, lang: str) -> dict:
+    """The landing's steps 6 to 9 for one case: the client's GSTR-3B pack as it stands, then the case driven to its end
+    in this throwaway copy (the shop's scripted answer, the CA's demo choice), keeping what the CA was offered."""
+    g = ws.get("/api/gstr3b").json()
+    ready = next(r for r in g["table4"] if r["code"] == "4(A)(5)")
+    out = {"gstr3b": {"ready": ready["total"], "bills": len(ready["bills"] or []), "not_in_4a": g["not_in_4a"]},
+           "decision": None}
+    run = ws.get("/api/cases").json()["run"]
+    for _ in range(12):  # the longest path, W2, is 7 presses
+        w = ws.get(f"/api/cases/{cid}").json()["waiting"]
+        if w and w["type"] == "ca_decision":
+            out["decision"] = {"text": w["text"], "options": w["options"], "missing": w["missing"]}
+        if not _step(ws, cid, run, lang):
+            break
+    v = ws.get(f"/api/cases/{cid}").json()
+    return {**out, "outcome": v["outcome"],
+            "timeline": [{"kind": e["kind"], "summary": e["summary"]} for e in v["timeline"] if e["kind"] != "event.received"]}
 
 
 READ_FIELDS = (("supplier_name", "Supplier"), ("supplier_gstin", "Supplier GSTIN"), ("invoice_no", "Invoice number"),
