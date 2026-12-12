@@ -116,7 +116,7 @@ export default function Tour({ clients = [] }) {
             <img src="/logo.png" alt="" width="36" height="36" className="h-9 w-9 rounded-full" />
             <span className="serif text-xl font-bold">Vouchsafe</span>
           </a>
-          <a href={OPEN_HREF} className="inline-flex min-h-11 items-center rounded-lg border border-gray-400 px-3 text-sm font-semibold hover:bg-white">Open the prototype</a>
+          <a href={OPEN_HREF} className="inline-flex min-h-11 items-center rounded-lg border border-gray-400 px-3 text-sm font-semibold hover:bg-white">Sign in</a>
         </nav>
       </header>
       <main>
