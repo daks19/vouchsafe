@@ -162,6 +162,16 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-12 (landing rail, phase 1 of the redesign) · Dakshan
+- Branch `dakshan/landing-rail`: the new landing at `/?landing=new` (`components/landing/Tour.jsx`, its own download).
+  Hero with three bills, one per kind of case (W1 from the language's sample, W2 and W3 from `/api/demo/bills`); the
+  turn rail (steps list on a wide screen, the four holders and a step picker on a phone); nine steps, each saying
+  what happens to the chosen bill. On the shop's bill, Draft, Answer and Decide already show today's phone and case.
+- Checked here at 1440 and 390 px: the rail follows the scroll, arrow keys and Home/End move along it, a step link
+  opened fresh lands on its step, Back returns, contrast passes; `/` is unchanged and doesn't download the new one.
+- **Not done yet:** first paint and the PageSpeed check for the new landing happen when it replaces `/` (after phase 3).
+- **Next:** phase 2, the hands-on parts of steps 1 to 5 (read, check, draft, guard, hold-to-approve) for all three bills.
+
 ### 2026-12-12 (palette) · Dakshan
 - Branch `dakshan/palette`: the app's colours change in one place, the Tailwind scales in `frontend/src/index.css`
   (paper #F9F7F2, ink #0C2B22, muted #3C554E, accent #376769, tint #E0EAE9, stamp #A8321C, haldi #E3A21A for fills,
