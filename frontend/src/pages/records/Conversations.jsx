@@ -55,7 +55,7 @@ export function Conversations() {
                   lead={`${plural(threads.length, 'conversation')}, in ${languages.join(', ')}. Nothing went out without a person approving it.`}
                   figures={[{ label: 'Sent', value: all.length - replies }, { label: 'Replies heard', value: replies, tone: replies ? 'success' : undefined }]} />
       )}
-      {threads.length > 0 && <div className="grid items-start gap-4 lg:grid-cols-2">{threads.map(([id, list]) => <Thread key={id} id={id} list={list} />)}</div>}
+      {threads.length > 0 && <div className="max-w-3xl space-y-4">{threads.map(([id, list]) => <Thread key={id} id={id} list={list} />)}</div>}
       <Fold folded={all.length > 0}>
         <DataTable name="conversations" loading={loading} rows={all} empty="No messages yet. Approve a question on a case; it and every reply show here." emptyAction={{ label: 'Open the CA\'s day', href: '#today' }}
                    columns={[col('at', 'When', undefined, { render: (r) => when(r.at) }), col('person', 'Person'), col('language', 'Language'), col('direction', 'Direction'),
