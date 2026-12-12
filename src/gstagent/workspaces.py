@@ -423,6 +423,13 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
+        if practice is not None and supa.configured():  # the demo login exists in Supabase; a failure only logs
+            def demo_user():
+                try:
+                    supa.ensure_demo_user()
+                except AccountError as e:
+                    log.warning("Demo login not made in Supabase: %s", e)
+            threading.Thread(target=demo_user, daemon=True).start()
         if practice is not None and warm:  # the first visitor after a restart gets a copy already built
             threading.Thread(target=make_spare, daemon=True).start()
             threading.Thread(target=lambda: (samples(), bills()), daemon=True).start()  # the landing's questions and bills: seconds to build, once
@@ -444,7 +451,9 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
     @app.get("/api/mode")
     def get_mode():
         if practice is not None:
-            return {"mode": "real", "sample": True, "signup_code": False, "lang": sample_lang}  # the stage's language
+            return {"mode": "real", "sample": True, "signup_code": False, "lang": sample_lang,  # the stage's language
+                    "demo_login": {"email": supa.demo_email(), "password": supa.demo_password()},  # public on purpose
+                    "signup_open": supa.configured()}
         return {"mode": "real", "signup_code": bool(os.environ.get("SIGNUP_CODES", "").strip())}
 
     @app.post("/api/demo/start")
@@ -452,6 +461,10 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
         """The public demo: a private copy of the sample practice for this visitor, signed in."""
         if practice is None:
             raise HTTPException(404, "Not found")
+        return start_session(request, response, new_practice(request))
+
+    def new_practice(request: Request) -> int:
+        """A private copy of the sample practice (the user id of its visitor), within the per-address limit."""
         now = clock()
         # behind the host's proxy every visitor shares its address: the first X-Forwarded-For entry is the visitor
         ip = (request.headers.get("x-forwarded-for") or "").split(",")[0].strip() or getattr(request.client, "host", "")
@@ -478,7 +491,7 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
             later.start()
         elif warm:  # the first page then opens at once
             threading.Thread(target=warm_up, args=(uid,), daemon=True).start()
-        return start_session(request, response, uid)
+        return uid
 
     spare: dict = {"uid": None}  # a practice copy no visitor has yet
     spare_ready = threading.Event()  # set once the spare's 15 clients are built
@@ -542,7 +555,14 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
 
     @app.post("/api/auth/signup")
     def sign_up(body: SignUp, request: Request, response: Response):
-        fixed()
+        if practice is not None:  # the public site makes the account only; the practice is switched on by the team
+            if not supa.configured():
+                fixed()
+            if supa.is_demo(body.email):
+                raise AccountError(supa.TAKEN)
+            store.check_sign_up(body.email, body.name, body.password, body.code)
+            supa.create_user(body.email, body.password, body.name)
+            return {"ok": True, "ready": True}
         if supa.configured():  # the password lives in Supabase; the local row only holds the practice
             store.check_sign_up(body.email, body.name, body.password, body.code)
             try:
@@ -555,9 +575,23 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
 
     @app.post("/api/auth/signin")
     def sign_in(body: SignIn, request: Request, response: Response):
-        fixed()
+        demo_login = practice is not None and supa.is_demo(body.email)
+        if practice is not None and not demo_login and not supa.configured():
+            fixed()
         throttle.check(body.email)
         try:
+            if practice is not None:
+                if supa.configured():
+                    supa.sign_in(body.email, body.password)
+                if not demo_login:
+                    return {"ok": True, "ready": True}
+                user = store.user_for(request.cookies.get(COOKIE))
+                with practice_lock:
+                    live = user is not None and user["id"] in visits
+                uid = user["id"] if live else new_practice(request)
+                with practice_lock:
+                    visits[uid]["in"] = True
+                return start_session(request, response, uid)
             if supa.configured():
                 supa.sign_in(body.email, body.password)
                 uid = store.user_id(body.email)
@@ -579,7 +613,11 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
 
     @app.get("/api/me")
     def me(request: Request):
-        return signed_in(request)
+        user = signed_in(request)
+        if practice is None:
+            return user
+        with practice_lock:
+            return {**user, "demo_in": bool(visits.get(user["id"], {}).get("in"))}  # signed in with the demo login
 
     def my_clients(request: Request) -> tuple[list[dict], list]:
         """This CA's portfolio rows, and the cases of each client already opened since the server started. Never
