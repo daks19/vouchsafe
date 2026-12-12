@@ -443,12 +443,25 @@ def test_two_demo_logins_never_share_a_copy(tmp_path, supabase, monkeypatch):
     assert a.get("/api/me").json()["id"] != b.get("/api/me").json()["id"]
 
 
-def test_wrong_demo_password_is_refused_and_counted(tmp_path, supabase, monkeypatch):
+def test_a_strangers_wrong_tries_never_lock_the_demo_login(tmp_path, supabase, monkeypatch):
     c = TestClient(demo_app(tmp_path, supabase, monkeypatch))
-    for _ in range(5):
+    for _ in range(8):
         assert c.post("/api/auth/signin", json={**DEMO, "password": "wrong-pass"}).status_code == 400
-    r = c.post("/api/auth/signin", json=DEMO)  # the right password too: the throttle answers as it always has
-    assert r.status_code == 400 and "Too many tries" in r.json()["detail"]
+    assert c.post("/api/auth/signin", json=DEMO).status_code == 200  # the password is public: nobody is locked out
+
+
+def test_demo_login_works_while_supabase_is_down(tmp_path, supabase, monkeypatch):
+    app = demo_app(tmp_path, supabase, monkeypatch)
+    supabase.down = True
+    assert TestClient(app).post("/api/auth/signin", json=DEMO).status_code == 200
+
+
+def test_public_sign_up_is_limited_per_address(tmp_path, supabase):
+    c = TestClient(practice_app(tmp_path))
+    for i in range(workspaces.PER_IP):
+        r = c.post("/api/auth/signup", json={"email": f"u{i}@ca.in", "name": "CA", "password": "longpass1"})
+        assert r.status_code == 200
+    assert c.post("/api/auth/signup", json={"email": "x@ca.in", "name": "CA", "password": "longpass1"}).status_code == 429
 
 
 def test_dropped_copy_gets_a_fresh_one_on_demo_login(tmp_path, supabase, monkeypatch):
