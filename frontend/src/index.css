@@ -36,7 +36,7 @@
   --color-gray-200: #DCDCD3;
   --color-gray-300: #C3C5BA;
   --color-gray-400: #919A8E;
-  --color-gray-500: #5C6E63;
+  --color-gray-500: #51655A;
   --color-gray-600: #3C554E;
   --color-gray-700: #2B453D;
   --color-gray-800: #1C382F;
@@ -275,8 +275,8 @@ html { font-size: 106.25%; }
 }
 
 .card-hover {
-  transition: all var(--dur-base) var(--ease-out);
-}
+  transition: box-shadow var(--dur-base) var(--ease-out), border-color var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out);
+  }
 .card-hover:hover {
   box-shadow: 0 10px 25px -5px rgba(12, 43, 34, 0.06), 0 8px 10px -6px rgba(12, 43, 34, 0.04);
   border-color: var(--color-gray-300);
@@ -284,17 +284,17 @@ html { font-size: 106.25%; }
 }
 
 .glass-hover { 
-  transition: all var(--dur-base) var(--ease-out); 
-}
+  transition: background-color var(--dur-base) var(--ease-out), border-color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out);
+  }
 .glass-hover:hover {
   background: var(--color-white);
   border-color: var(--color-accent-600);
-  box-shadow: 0 12px 24px -6px rgba(58, 124, 165, 0.14), 0 4px 6px -2px rgba(0, 0, 0, 0.03);
+  box-shadow: 0 12px 24px -6px rgba(12, 43, 34, 0.14), 0 4px 6px -2px rgba(0, 0, 0, 0.03);
 }
 
 .glass-accent {
   background: linear-gradient(135deg, var(--color-accent-50) 0%, var(--color-white) 100%);
-  border: 1px solid rgba(58, 124, 165, 0.3);
+  border: 1px solid rgba(12, 43, 34, 0.3);
 }
 
 /* ─── Font Display ──────────────────────────────────────────── */
@@ -311,7 +311,7 @@ html { font-size: 106.25%; }
   line-height: 1.55;
   color: var(--color-gray-900);
   font-family: var(--font-sans);
-  transition: all var(--dur-base) var(--ease-out);
+  transition: border-color var(--dur-base) var(--ease-out), background-color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out);
   box-shadow: 0 1px 2px 0 rgba(12, 43, 34, 0.03);
 }
 
@@ -326,10 +326,10 @@ html { font-size: 106.25%; }
 }
 
 .form-input-base:focus {
-  outline: none;
   border-color: var(--color-accent-600);
   background: var(--color-white);
-  box-shadow: 0 0 0 3.5px rgba(58, 124, 165, 0.35), 0 1px 2px 0 rgba(12, 43, 34, 0.04);
+  outline: 2px solid var(--color-accent-600);
+  outline-offset: 2px;
   color: var(--color-gray-900);
 }
 
@@ -432,17 +432,17 @@ tbody tr:hover { background-color: rgba(47, 102, 144, 0.045); }
   border-radius: 12px;
   border: none;
   cursor: pointer;
-  transition: all var(--dur-base) var(--ease-out);
+  transition: background var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out);
   box-shadow: 0 2px 10px rgba(55, 103, 105, 0.28);
 }
 .btn-primary:hover {
   background: linear-gradient(135deg, var(--color-accent-500) 0%, var(--color-accent-600) 100%);
-  box-shadow: 0 6px 18px rgba(58, 124, 165, 0.38);
+  box-shadow: 0 6px 18px rgba(12, 43, 34, 0.38);
   transform: translateY(-1.5px);
 }
 .btn-primary:active {
   transform: translateY(0);
-  box-shadow: 0 2px 6px rgba(58, 124, 165, 0.2);
+  box-shadow: 0 2px 6px rgba(12, 43, 34, 0.2);
 }
 .btn-primary:disabled {
   opacity: 0.55;
@@ -465,7 +465,7 @@ tbody tr:hover { background-color: rgba(47, 102, 144, 0.045); }
   border-radius: 12px;
   border: 1.5px solid var(--color-gray-200);
   cursor: pointer;
-  transition: all var(--dur-base) var(--ease-out);
+  transition: background-color var(--dur-base) var(--ease-out), border-color var(--dur-base) var(--ease-out), color var(--dur-base) var(--ease-out);
   box-shadow: 0 1px 2px 0 rgba(12, 43, 34, 0.03);
 }
 .btn-secondary:hover {
@@ -489,7 +489,7 @@ tbody tr:hover { background-color: rgba(47, 102, 144, 0.045); }
   border-radius: 12px;
   border: none;
   cursor: pointer;
-  transition: all var(--dur-base) var(--ease-out);
+  transition: background-color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out);
   box-shadow: 0 2px 10px rgba(220, 38, 38, 0.22);
 }
 .btn-danger:hover {
@@ -518,8 +518,8 @@ tbody tr:hover { background-color: rgba(47, 102, 144, 0.045); }
   border-radius: 12px;
   border: 1.5px solid transparent;
   cursor: pointer;
-  transition: all var(--dur-base) var(--ease-out);
-}
+  transition: background-color var(--dur-base) var(--ease-out), color var(--dur-base) var(--ease-out);
+  }
 .btn-ghost:hover {
   background: var(--color-gray-100);
   color: var(--color-gray-800);
@@ -539,8 +539,8 @@ tbody tr:hover { background-color: rgba(47, 102, 144, 0.045); }
   border-radius: 12px;
   border: 1.5px solid var(--color-accent-300);
   cursor: pointer;
-  transition: all var(--dur-base) var(--ease-out);
-}
+  transition: background-color var(--dur-base) var(--ease-out), border-color var(--dur-base) var(--ease-out);
+  }
 .btn-outline:hover {
   background: var(--color-accent-50);
   border-color: var(--color-accent-600);
@@ -548,7 +548,7 @@ tbody tr:hover { background-color: rgba(47, 102, 144, 0.045); }
 
 /* ─── Glow accent ───────────────────────────────────────────── */
 .glow-accent {
-  box-shadow: 0 0 0 1px rgba(58, 124, 165, 0.15), 0 10px 30px -10px rgba(58, 124, 165, 0.2);
+  box-shadow: 0 0 0 1px rgba(12, 43, 34, 0.15), 0 10px 30px -10px rgba(12, 43, 34, 0.2);
 }
 
 /* ─── Smooth ring progress animation ───────────────────────── */
