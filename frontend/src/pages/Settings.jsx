@@ -25,19 +25,19 @@ export function Settings({ demo }) {
   return (
     <Page title="Settings" sub={`This client's details, who Vouchsafe asks and in which language, and the AI in use.${demo ? ' Fictional client.' : ''}`} error={error} failed={failed} retry={load}>
       {data && (
-        <div className="grid items-start gap-4 lg:grid-cols-2">
+        <div className="max-w-3xl space-y-4">
           <section className="card p-4" aria-labelledby="set-biz">
             <h2 id="set-biz" className="mb-2 font-bold text-gray-900">Business</h2>
             <Facts rows={[['Trade name', b.trade_name], ['Legal name', b.legal_name], ['GSTIN', <span className="font-mono">{b.gstin}</span>],
               ['State code', b.state_code], ['Return', SCHEME[b.scheme] ?? b.scheme], ['Month checked', `${b.period.slice(0, 2)}-${b.period.slice(2)}`],
               ['Last year turnover', money(b.turnover)], ['Owner\'s language', b.language]]} />
-            <p className="mt-2 text-xs text-gray-600">From the client's profile, set when the client was added.</p>
+            <p className="mt-2 text-sm text-gray-600">From the client's profile, set when the client was added.</p>
           </section>
           <section className="card p-4" aria-labelledby="set-ai">
             <h2 id="set-ai" className="mb-2 font-bold text-gray-900">AI in use</h2>
             <Facts rows={[['Reads bills and replies with', ai.live ? (PROVIDER[ai.provider] ?? ai.provider ?? 'Not set') : 'No AI service: this server runs offline, on recorded replies'],
               ...(ai.model ? [['Model', ai.model]] : []), ['Paid key for real data', ai.paid ? 'Yes' : 'No']]} />
-            <p className={`mt-2 rounded-lg p-2 text-xs ${ai.paid ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-900'}`}>
+            <p className={`mt-2 rounded-lg p-3 text-sm ${ai.paid ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-900'}`}>
               A real client's bills and replies only go to an AI service on a paid key (PAID_LLM=yes): free tiers may use the data for training.
               {ai.paid ? ' This server has one.' : ' This server has none, so it uses fictional data only.'} The AI reads and translates; every figure comes from Vouchsafe's own rules.
             </p>
