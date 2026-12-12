@@ -5,6 +5,11 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Added
+- **A bell in the header shows replies you haven't looked at.** A red count on every page; open it to see the latest
+  five (who, client, invoice, what they said, how it was read) with a link to each case. Opening it clears the count.
+- **Ask can take your question by voice.** A microphone button fills the box in the language chosen under "Answer in"
+  (the browser's own speech recognition; absent in browsers without it, such as Brave). "Answer in" is now a small
+  line under the box.
 - **An auth page with a demo login, and accounts in Supabase.** The sign-in page shows the demo email and password
   with a "Use the demo login" button; the public demo's pages open only after it. Each browser that signs in with it
   still gets its own private copy of the sample practice. Create account on the public demo makes a real account and
@@ -14,6 +19,10 @@ All notable changes to this project. Newest first. Dates are when the work lande
 - **Which model, at what effort** (AGENTS.md): a table of the model and effort for each kind of work.
 
 ### Changed
+- **Today is one calm column.** The right-hand rail (GSTR-3B dates card with its chart, and the replies card) and the
+  "Signed in as" banner are gone; the page is capped in width and the three latest replies sit under the queue, with a
+  link to all filing dates.
+- **"Use the demo login" signs in at once**, and Sign out shows in the demo (back to the front page).
 - **The landing is one surface, with a case desk in the hero.** About 2,000 px instead of 9,764. The hero asks the
   case's question and has one button, "Open the demo"; beside it a desk plays the five steps of the picked case in
   place, one every 4.5 seconds (paused by hover, focus, a hidden tab or a click, with a pause button). The shop's
