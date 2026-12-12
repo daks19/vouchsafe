@@ -169,6 +169,8 @@ Later the same day: the app's header (round logo, a calendar of every filing dat
 the right), the client picker in the side menu, larger type with serif headings, and calmer pages (no all-caps
 labels, plain number tiles, a decluttered case). A cron-job.org job opens the demo every 5 minutes so Render does
 not sleep. Checked at 1600 px; the 375 px phone pass is still to do.
+After the merge: on Render a new visitor's first `/api/today` (every client's month) takes about 100 s and holds up
+other calls, so the calendar now asks for it only when opened. The Today page still pays it on a first visit.
 
 ### 2026-12-12 (the landing swap, phase 3 of the redesign) · Dakshan
 - Branch `dakshan/landing-swap`: `Tour` is the page at `/`; the old landing's code and its scroll-story CSS are gone,
