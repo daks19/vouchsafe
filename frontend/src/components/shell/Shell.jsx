@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ChevronDown, MoreHorizontal, Search } from 'lucide-react';
+import { ChevronDown, LogOut, MoreHorizontal, Search, Settings } from 'lucide-react';
 import { caseHref, getCases, getMyClients, getToday, tabsKey } from '../../api';
 import { ALIASES } from '../../aliases';
 import { rank } from '../../search';
 import Tabs from './Tabs';
 import Ask from './Ask';
-import SessionLine from './SessionLine';
+import Calendar from './Calendar';
+import { ClientPick } from './AccountBar';
 
 // a phone gets a tab bar at the thumb (icon over label); a laptop gets a sidebar
 const link = 'flex min-h-10 min-w-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-3 text-sm font-semibold max-[639px]:min-w-16 max-[639px]:flex-col max-[639px]:gap-0.5 max-[639px]:px-1 max-[639px]:py-1 max-[639px]:text-[0.6875rem] max-[639px]:leading-tight min-[1100px]:min-h-9 min-[1100px]:justify-start';
@@ -19,8 +20,10 @@ const SHORTCUTS = [
   { id: 's-shop', label: 'Waiting on the shop', href: '#today?show=shop', words: ['shop', 'reply'] },
 ];
 
-// The app around every page: left menu (a row on narrow screens, with the rest under More) and Ctrl K search.
-export default function Shell({ pages, current, children }) {
+// The app around every page: a header across the top (brand, client, search, settings, account, laid out like the big
+// shopping sites people already know), the left menu under it (a row on narrow screens, the rest under More), the
+// open-case tabs over the page, and Ask as a round button in the bottom right corner.
+export default function Shell({ pages, current, account, children }) {
   // what was typed and filtered is kept for the tab, so Back and reopening return to it
   const [query, setTyped] = useState(() => sessionStorage.getItem('vs-search') ?? '');
   const setQuery = (v) => { sessionStorage.setItem('vs-search', v); setTyped(v); };
@@ -122,20 +125,34 @@ export default function Shell({ pages, current, children }) {
   const folded = (g) => FOLDS.includes(g) && !unfolded[g] && here?.group !== g;
 
   return (
-    <div className="max-[639px]:pb-20 min-[1100px]:grid min-[1100px]:grid-cols-[13rem_minmax(0,1fr)]">
+    <div className="max-[639px]:pb-20">
       {/* a button, not a link: the address's "#" names the page here */}
       <button type="button" className="skip no-print" onClick={() => body.current.focus()}>Skip to the page</button>
-      <nav aria-label="Pages" className="material no-print relative flex items-center gap-1 overflow-x-auto border-b border-gray-200 p-2 max-[639px]:fixed max-[639px]:inset-x-0 max-[639px]:bottom-0 max-[639px]:z-40 max-[639px]:justify-around max-[639px]:border-b-0 max-[639px]:border-t max-[639px]:pb-[max(0.5rem,env(safe-area-inset-bottom))] min-[1100px]:sticky min-[1100px]:top-0 min-[1100px]:h-screen min-[1100px]:overflow-y-auto min-[1100px]:flex-col min-[1100px]:items-stretch min-[1100px]:border-b-0 min-[1100px]:border-r min-[1100px]:p-3">
-        <a href="#" className="mb-1 hidden min-h-10 items-center gap-2 px-1 min-[1100px]:flex">
-          <span aria-hidden="true" className="grid h-8 w-8 place-items-center rounded-lg bg-accent-800 font-display font-bold text-white">V</span>
-          <span className="font-display text-lg font-bold text-gray-900">Vouchsafe</span>
+      <header className="no-print relative z-30 flex h-[4.5rem] items-center gap-3 bg-[var(--muted)] px-3 text-[var(--paper)] sm:gap-5 sm:px-6">
+        <a href="#today" className="flex shrink-0 items-center gap-3 rounded-lg px-1 focus-visible:outline-[var(--paper)]">
+          <img src="/logo.png" alt="" width="44" height="44" className="h-11 w-11 rounded-full ring-2 ring-[var(--paper)]/70" />
+          <span className="font-display text-[1.75rem] font-bold tracking-tight max-[479px]:sr-only">Vouchsafe</span>
         </a>
-        {/* Search and Ask first: on a laptop screen the foot of this menu is out of sight */}
-        <Ask key={tabsKey()} className={`${link} max-[1099px]:order-last border border-accent-300 bg-accent-50 text-accent-800 hover:bg-accent-100 max-[639px]:border-0 max-[639px]:bg-transparent`} />
+        {account?.clients.length > 0 && <div className="hidden md:max-[1099px]:block"><ClientPick account={account} id="client-pick-top" /></div>}
+        <div className="ml-auto hidden md:block"><Calendar /></div>
         <button type="button" onClick={open} aria-keyshortcuts="Control+K"
-                className={`${link} max-[1099px]:order-last border border-gray-300 text-gray-600 hover:bg-gray-50 max-[639px]:border-0`}>
-          <Search aria-hidden="true" className="h-4 w-4" /><span>Search</span> <kbd className="ml-auto hidden text-xs text-gray-600 min-[640px]:inline">{MAC ? '⌘K' : 'Ctrl K'}</kbd>
+                className="ml-auto flex h-11 min-w-11 items-center gap-2 rounded-full bg-[var(--paper)] px-4 text-sm text-gray-600 shadow-sm hover:bg-white md:ml-0 md:w-[22rem] lg:w-[26rem]">
+          <Search aria-hidden="true" className="h-5 w-5 shrink-0 text-[var(--ink)]" />
+          <span className="hidden truncate sm:inline">Search invoices, suppliers, clients</span>
+          <kbd className="ml-auto hidden rounded border border-gray-300 px-1.5 text-xs text-gray-600 lg:inline">{MAC ? '⌘K' : 'Ctrl K'}</kbd>
         </button>
+        <nav aria-label="Account" className="flex shrink-0 items-center gap-1">
+          <a href="#settings" aria-label="Settings" className="grid h-11 w-11 place-items-center rounded-full hover:bg-white/15"><Settings aria-hidden="true" className="h-5 w-5" /></a>
+          {account && !account.sample && (
+            <>
+              <span className="hidden flex-col px-2 text-sm leading-tight lg:flex"><span className="text-xs opacity-80">Signed in as</span><span className="font-semibold">{account.me.name}</span></span>
+              <button type="button" onClick={account.onSignOut} aria-label="Sign out" className="grid h-11 w-11 place-items-center rounded-full hover:bg-white/15"><LogOut aria-hidden="true" className="h-5 w-5" /></button>
+            </>
+          )}
+        </nav>
+      </header>
+      <div className="min-[1100px]:grid min-[1100px]:grid-cols-[13rem_minmax(0,1fr)]">
+      <nav aria-label="Pages" className="material no-print relative flex items-center gap-1 overflow-x-auto border-b border-gray-200 p-2 max-[639px]:fixed max-[639px]:inset-x-0 max-[639px]:bottom-0 max-[639px]:z-40 max-[639px]:justify-around max-[639px]:border-b-0 max-[639px]:border-t max-[639px]:pb-[max(0.5rem,env(safe-area-inset-bottom))] min-[1100px]:sticky min-[1100px]:top-0 min-[1100px]:h-screen min-[1100px]:overflow-y-auto min-[1100px]:flex-col min-[1100px]:items-stretch min-[1100px]:border-b-0 min-[1100px]:border-r min-[1100px]:p-3">
         {groups.map((g) => (
           <React.Fragment key={g}>
             {FOLDS.includes(g)
@@ -143,7 +160,8 @@ export default function Shell({ pages, current, children }) {
                         className="hidden min-h-8 items-center justify-between rounded-lg px-3 pt-1 text-xs font-semibold text-gray-600 hover:bg-gray-100 min-[1100px]:flex">
                   {g}<ChevronDown aria-hidden="true" className={`h-3.5 w-3.5 transition-transform duration-150 ${folded(g) ? '-rotate-90' : ''}`} />
                 </button>
-              : g !== 'Admin' && <p className="hidden px-3 pb-1 pt-3 text-xs font-semibold text-gray-600 min-[1100px]:block">{g}</p>}
+              : g !== 'Admin' && <p className="hidden px-3 pb-1 pt-4 text-xs font-semibold text-gray-600 min-[1100px]:block">{g}</p>}
+            {g === 'Client' && account?.clients.length > 0 && <div className="hidden px-1 pb-1.5 min-[1100px]:block"><ClientPick account={account} className="w-full text-sm" /></div>}
             {pages.filter((p) => p.group === g).map((p) => item(p, undefined, `${daily(p)} ${folded(g) ? 'min-[1100px]:hidden' : ''} ${g === 'Admin' ? 'min-[1100px]:mt-auto' : ''}`))}
           </React.Fragment>
         ))}
@@ -186,7 +204,9 @@ export default function Shell({ pages, current, children }) {
         </ul>
         <p className="mt-2 px-1 text-xs text-gray-600">↑ ↓ to move, Enter to open, Esc to close</p>
       </dialog>
-      <div ref={main} className="min-w-0">{!['today', 'portfolio', 'cases'].includes(current) && <SessionLine />}<Tabs key={tabsKey()} storeKey={tabsKey()} pages={pages} /><div ref={body} tabIndex={-1} className="vt-page focus:outline-none">{children}</div></div>
+      <div ref={main} className="min-w-0"><Tabs key={tabsKey()} storeKey={tabsKey()} pages={pages} /><div ref={body} tabIndex={-1} className="vt-page focus:outline-none">{children}</div></div>
+      </div>
+      <Ask key={tabsKey()} className="no-print fixed bottom-6 right-6 z-40 inline-flex h-14 items-center gap-2 rounded-full bg-[var(--ink)] px-5 font-semibold text-[var(--paper)] shadow-lg hover:bg-accent-900 max-[639px]:bottom-24 max-[639px]:right-4 max-[639px]:w-14 max-[639px]:justify-center max-[639px]:px-0 max-[639px]:[&>span]:sr-only" />
     </div>
   );
 }

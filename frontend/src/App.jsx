@@ -1,10 +1,10 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import PageError from './components/shell/PageError';
 import { Plus } from 'lucide-react';
-import { AccountMenu, ClientSwitcher, pill } from './components/shell/AccountBar';
+import { ClientSwitcher, pill } from './components/shell/AccountBar';
 import { addSampleClient, getMe, getMode, getMyClients, setWorkspace, signOut, startDemo, whenSignedOut } from './api';
 import SignIn from './components/landing/SignIn';
-import Landing from './components/landing/Landing';
+import Tour from './components/landing/Tour';
 import { AddClient, ClientFiles } from './components/clients/ClientSetup';
 import People from './components/clients/People';
 import { caseFromHash, useHash } from './pages/work/Today';
@@ -15,10 +15,6 @@ import { routeFor, splitHash } from './route';
 // The work screens are a separate download: the landing page does not need them, and the page asks for them once idle.
 const loadWorkspace = () => import('./Workspace');
 const Workspace = lazy(loadWorkspace);
-// The new landing, opened only at /?landing=new until every step is built; its own download, so today's landing stays light.
-const Tour = lazy(() => import('./components/landing/Tour'));
-const tour = typeof location !== 'undefined' && new URLSearchParams(location.search).get('landing') === 'new';
-const Front = ({ clients }) => (tour ? <Suspense fallback={null}><Tour clients={clients} /></Suspense> : <Landing clients={clients} />);
 const Loading = ({ children }) => <PageError><Suspense fallback={<p role="status" className="p-6 text-sm text-gray-600">Loading the page…</p>}>{children}</Suspense></PageError>;
 
 // index.html drew the landing's top before any script, so the server opens on the landing: keep it, don't flash "Loading…".
@@ -29,18 +25,10 @@ const lastClient = { // per-browser convenience only: which client was open last
   set: (id) => { try { localStorage.setItem('vs-client', String(id)); } catch { /* private window */ } },
 };
 
-// The top bar on real-mode pages that aren't a client's workspace (adding a client, its files).
+// The client's own actions on real-mode pages that aren't its workspace (adding a client, its files); the brand, the
+// client picker and the account are in the app's header.
 function Bar({ account }) {
-  return (
-    <header className="border-b border-gray-200 bg-white px-6 py-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-      <div className="flex items-center gap-2.5">
-        <span aria-hidden="true" className="grid h-8 w-8 place-items-center rounded-lg bg-accent-600 font-display text-lg font-bold text-white">V</span>
-        <h1 className="text-xl font-display font-bold text-gray-900">Vouchsafe <span className="font-medium text-gray-500">CA workspace</span></h1>
-      </div>
-      {account.clients.length > 0 && <ClientSwitcher account={account} />}
-      <div className="ml-auto"><AccountMenu account={account} /></div>
-    </header>
-  );
+  return <div className="border-b border-gray-200 bg-white px-6 py-3"><ClientSwitcher account={account} /></div>;
 }
 
 // Demo mode opens the sample workspace straight away; real mode needs a signed-in CA and one of their clients.
@@ -109,11 +97,11 @@ export default function App() {
   const page = pages.find((p) => p.path === routeFor(hash, real && !sample));  // the sample practice opens on the landing page
   const landing = (!real || sample) && !page;  // the public demo opens on the landing page (the back button returns to it)
   // The landing needs no sign-in, so it draws now; the visitor's practice is made behind it (its one instance stays mounted).
-  if (((mode === null && painted) || (mode === 'real' && sample && me === undefined)) && landing) return <Front clients={clients} />;
+  if (((mode === null && painted) || (mode === 'real' && sample && me === undefined)) && landing) return <Tour clients={clients} />;
   if (mode === null || (mode === 'real' && me === undefined)) return <p className="p-6 text-gray-500">Loading…</p>;
   if (real && !me) return <SignIn onDone={() => { window.location.hash = 'today'; load(); }} />;
-  if (landing) return <Front clients={clients} />;
-  const shell = (children, current = page?.path ?? 'cases') => <Shell pages={pages} current={current}>{children}</Shell>;
+  if (landing) return <Tour clients={clients} />;
+  const shell = (children, current = page?.path ?? 'cases') => <Shell pages={pages} current={current} account={account}>{children}</Shell>;
   if (page?.component) return shell(
     <PageError key={page.path}>
       <Suspense fallback={<p role="status" className="p-6 text-sm text-gray-600">Loading the page…</p>}>

@@ -12,22 +12,22 @@
   --dur-base: 200ms;
   --dur-slow: 250ms;
   --dur-exit: 160ms;
-  /* Palette (decided 12 Dec 2026): deep forest ink on warm paper, one teal accent, a stamp red, haldi for fills.
-     Each scale runs 50-950 in OKLCH on Tailwind's own lightness ladder, with the palette's colours kept exact:
-     accent-100 tint #E0EAE9, accent-600 #376769; gray-50 paper #F9F7F2, gray-600 muted #3C554E, gray-900 ink #0C2B22;
+  /* Palette (Sprezza only, decided 12 Dec 2026): deep forest ink on warm paper and nothing else; the accent scale is
+     that same green, mixed from paper to muted #3C554E (accent-600) to forest #0C2B22 (accent-900). The stamp red and
+     haldi below are kept for statuses only. gray-50 paper #F9F7F2, gray-600 muted #3C554E, gray-900 ink #0C2B22;
      red-600 stamp #A8321C; amber-500 haldi #E3A21A (fills only, never text), amber-800 haldi text #7A5200.
      No pure black. Green is not "OK": a status always has an icon and a label, so colour is never the only signal. */
-  --color-accent-50: #F5FCFB;
-  --color-accent-100: #E0EAE9;
-  --color-accent-200: #CFDCDB;
-  --color-accent-300: #B6C9C8;
-  --color-accent-400: #87A4A4;
-  --color-accent-500: #5C8283;
-  --color-accent-600: #376769;
-  --color-accent-700: #2A5152;
-  --color-accent-800: #173F41;
-  --color-accent-900: #032E30;
-  --color-accent-950: #001B1C;
+  --color-accent-50: #F0EFEA;
+  --color-accent-100: #E0E2DD;
+  --color-accent-200: #CCD0CB;
+  --color-accent-300: #B1B9B4;
+  --color-accent-400: #8F9C96;
+  --color-accent-500: #697C75;
+  --color-accent-600: #3C554E;
+  --color-accent-700: #2A453D;
+  --color-accent-800: #1A382F;
+  --color-accent-900: #0C2B22;
+  --color-accent-950: #071A14;
 
   /* Paper and ink greys: page, borders, body text. Text steps (500 and darker) hold 4.5:1 on white and on gray-200. */
   --color-white: #FFFEFB;
@@ -199,11 +199,13 @@
 }
 
 /* ─── Base ──────────────────────────────────────────────────── */
-:root { --paper: #F9F7F2; --counter: #E8DDC4; --ink: #0C2B22; --muted: #3C554E; --accent: #376769; --tint: #E0EAE9;
+:root { --paper: #F9F7F2; --counter: #E0E2DD; --ink: #0C2B22; --muted: #3C554E; --accent: #3C554E; --tint: #E0E2DD;
         --stamp: #A8321C; --haldi: #E3A21A; --haldi-text: #7A5200; }
 @layer base {
-  h1, h2 { font-family: var(--font-display); font-optical-sizing: auto; }
+  h1, h2, h3 { font-family: var(--font-display); font-optical-sizing: auto; }
 }
+/* a scrollbar that arrives when the page grows must not narrow it: the first screen would reflow */
+html { scrollbar-gutter: stable; }
 body {
   background-color: var(--paper);  /* grouped content sits on this; surfaces are a lighter sheet */
   color: var(--ink);
@@ -211,11 +213,15 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   min-height: 100vh;
-  font-size: 15px;
-  line-height: 1.5;
+  font-size: 16px;
+  line-height: 1.55;
 }
-/* a phone is held closer and tapped: the whole type scale steps up (15px body text becomes 17) */
-@media (max-width: 639px) { html { font-size: 106.25%; } body { font-size: 17px; } }
+/* everything one step larger than the browser's default (rem sizes follow), and a phone one more step: it is held
+   closer and tapped */
+html { font-size: 106.25%; }
+@media (max-width: 639px) { html { font-size: 112.5%; } body { font-size: 17px; } }
+/* the bill on a case, set on a tinted desk so the eye lands there first */
+.desk { background: var(--tint); border-radius: 1.25rem; padding: 1.25rem 1.25rem 1rem; }
 
 /* ─── Typography scale ───────────────────────────────────────
    Named scale so pages can move off scattered arbitrary text-[Npx]
@@ -692,22 +698,6 @@ dialog::backdrop { transition: opacity var(--dur-base) var(--ease-out); }
 .folder-tab { display: inline-block; background: #E4CB8F; color: #3D2F0B; border-radius: 0.6rem 0.6rem 0 0; padding: 0.3rem 1rem; font-size: 0.8rem; font-weight: 700; }
 .folder { background: #E4CB8F; border-radius: 0 0.6rem 0.6rem 0.6rem; padding: 0.5rem; }
 
-/* the one invoice that travels: on the counter large and a little askew, then clipped above the phone, then the file.
-   --t1 (counter to phone) and --t2 (phone to case) run 0 to 1 with the scroll, set by Journey; the old step fades out in the first half of a move, the new one in during the second */
-.story { --t1: 0; --t2: 0; }
-.stage { position: relative; height: 39rem; }
-.stage-slip { position: absolute; top: 0; left: 50%; width: 22rem; transform-origin: top center; z-index: 2;
-  transform: translate(-50%, calc(7rem * (1 - var(--t1)))) rotate(calc(-2.5deg + 4deg * var(--t1) - 2.3deg * var(--t2))) scale(calc(1.12 - 0.38 * var(--t1))); }
-.stage-panel { position: absolute; top: 11.75rem; left: 50%; width: min(24rem, 100%); }
-.stage-answers { opacity: min(clamp(0, 2 * var(--t1) - 1, 1), clamp(0, 1 - 2 * var(--t2), 1)); transform: translate(-50%, calc(2rem * (1 - var(--t1)) - 2rem * var(--t2))); }
-.stage-case { opacity: clamp(0, 2 * var(--t2) - 1, 1); transform: translate(-50%, calc(2rem * (1 - var(--t2)))); }
-/* a panel that is not up takes no clicks; the answers stay reachable by Tab, which then brings them up */
-.stage-panel[data-on="false"] { pointer-events: none; }
-.story-text { position: absolute; inset: 0 0 auto 0; }
-.story-text[data-i="0"] { opacity: clamp(0, 1 - 2 * var(--t1), 1); transform: translateY(calc(-1.5rem * var(--t1))); }
-.story-text[data-i="1"] { opacity: min(clamp(0, 2 * var(--t1) - 1, 1), clamp(0, 1 - 2 * var(--t2), 1)); transform: translateY(calc(1.5rem * (1 - var(--t1)) - 1.5rem * var(--t2))); }
-.story-text[data-i="2"] { opacity: clamp(0, 2 * var(--t2) - 1, 1); transform: translateY(calc(1.5rem * (1 - var(--t2)))); }
-
 /* ─── Reduced motion: last in the file, so nothing above can override it ───── */
 /* the landing slip when its language changes: the new invoice fades in where the old one was */
 .slip-swap { animation: slip-swap var(--dur-base) var(--ease-out); }
@@ -722,4 +712,38 @@ dialog::backdrop { transition: opacity var(--dur-base) var(--ease-out); }
   .animate-fade-in-up, .animate-pop, .skeleton, .stagger > *, .bar-grow { animation: none; }
   dialog:not([open]), [popover]:not(:popover-open) { transform: none; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+
+/* The landing film (components/landing/FilmStage.jsx): five phases of words, and one bill with the app's pieces around it.
+   A phone or less motion: each phase shows a still of its last frame. A wide screen with motion: the words scroll on the left,
+   the film stays in view on the right, blurred and faded, its edge bleeding under the words; filmTimeline.js plays it. */
+.film { border-top: 1px solid var(--color-gray-300); }
+.phase { padding-block: 3.5rem; border-bottom: 1px solid var(--color-gray-200); }
+.film-layer { display: none; }
+.film-card { background: var(--color-white); border: 1px solid var(--color-gray-300); border-radius: 1rem; padding: 0.75rem 1rem;
+             box-shadow: 0 18px 30px -22px rgb(30 25 15 / 0.45); }
+.film-guard { background: var(--color-accent-100); color: inherit; border-radius: 0.3rem; padding: 0 0.2rem; font-weight: 700;
+              outline: 2px solid var(--color-accent-600); outline-offset: 1px; }
+@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+  .film { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .film-words { grid-column: 1; grid-row: 1; position: relative; z-index: 1; }
+  .phase { min-height: 110vh; display: grid; place-items: center; text-align: center; border: 0; padding-inline: 2rem; }
+  .phase-text { max-width: 30rem; padding: 2rem 1.5rem; border-radius: 2rem;
+                background: radial-gradient(closest-side, var(--paper) 70%, rgb(249 247 242 / 0)); }
+  .phase-still { display: none; }
+  .film-layer { display: block; grid-column: 2; grid-row: 1; position: sticky; top: 61px; height: calc(100vh - 61px);
+                margin-inline-start: -14vw; overflow: hidden; opacity: 0.45; filter: blur(3px);
+                mask-image: linear-gradient(to right, transparent, #000 28%); }
+  .film-video { position: relative; top: 50%; translate: 0 -50%; margin-inline-start: 14vw; width: calc(100% - 14vw - 3rem); aspect-ratio: 16 / 9; object-fit: cover; border-radius: 1.5rem; }
+  .film-canvas { position: relative; width: 640px; height: min(620px, 100%); top: 50%; translate: 0 -50%; margin-inline-start: 14vw; }
+  .film-canvas > [data-piece] { position: absolute; opacity: 0; }
+  .film-at-bill { position: absolute; left: 20px; top: 14%; width: 300px; z-index: 2; }
+  .film-at-record { left: 340px; top: 17%; width: 280px; }
+  .film-link { left: 300px; top: 31%; width: 48px; height: 3px; background: var(--color-accent-600); transform-origin: left center; }
+  .film-at-count { left: 20px; top: 64%; width: 230px; }
+  .film-at-message { left: 290px; top: 40%; width: 330px; }
+  .film-at-approval { left: 290px; top: 76%; width: 330px; }
+  .film-at-answer { left: 380px; top: 8%; }
+  .film-at-decide { left: 20px; top: 70%; width: 330px; }
+  .film-at-table { left: 40px; top: 44%; width: 520px; }
 }

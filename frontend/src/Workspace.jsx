@@ -12,8 +12,7 @@ import { CostsAndJobs, ImsList, NotChased } from './components/bills/Worklists';
 import DemoGuide from './components/demo/DemoGuide';
 import Proof from './components/landing/Proof';
 import { caseFromHash, transition, useHash } from './pages/work/Today';
-import SessionLine from './components/shell/SessionLine';
-import { AccountMenu, ClientSwitcher } from './components/shell/AccountBar';
+import { ClientSwitcher } from './components/shell/AccountBar';
 import { setHashParam, splitHash } from './route';
 
 // One client's workspace and its work lists. Loaded when first needed (App prefetches it once the page is idle), so the
@@ -150,13 +149,11 @@ export default function Workspace({ account }) {
       <header ref={header} className={`material no-print border-b border-gray-200 px-6 py-2 flex flex-wrap items-center gap-x-4 gap-y-2 ${guide === null ? 'min-[900px]:sticky min-[900px]:top-0 z-30' : ''} ${selectedId && guide === null ? 'max-[899px]:hidden' : ''}`}>
         <h1 className="text-[1.75rem] font-bold leading-tight tracking-tight text-gray-900 focus:outline-none">Cases</h1>
         {account && <ClientSwitcher account={account} />}
-        <SessionLine inline={Boolean(account)} />
         <div className="ml-auto flex items-center gap-2">
           <button type="button" onClick={() => setProof(true)}
                   className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-sm font-semibold text-gray-700 hover:bg-gray-50">
             <BadgeCheck className="w-4 h-4" />Proof
           </button>
-          {account && !account.sample && <AccountMenu account={account} />}
           {demo && guide === null && (
             <button type="button" onClick={() => setGuide(0)}
                     className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-sm font-semibold text-gray-700 hover:bg-gray-50">

@@ -10,10 +10,10 @@ export default function Headline({ eyebrow, lead, figures = [], split }) {
   const total = parts.reduce((n, p) => n + p.count, 0);  // no bar when every count is zero
   return (
     <section className="card animate-fade-in-up overflow-hidden p-0" aria-label="In short">
-      <div className="grid gap-x-8 gap-y-3 px-4 py-3 sm:gap-y-4 sm:p-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+      <div className="grid gap-x-10 gap-y-3 px-4 py-4 sm:gap-y-4 sm:px-7 sm:py-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
         <div className="min-w-0">
-          {eyebrow && <p className="text-xs font-semibold uppercase tracking-[0.12em] text-gray-600">{eyebrow}</p>}
-          <p className="serif mt-1 text-pretty text-lg leading-snug text-gray-900 sm:text-2xl">{lead}</p>
+          {eyebrow && <p className="text-sm text-gray-600">{eyebrow}</p>}
+          <p className="serif mt-1 text-pretty text-xl font-semibold leading-snug text-gray-900 sm:text-3xl">{lead}</p>
         </div>
         {figures.length > 0 && (
           <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg bg-gray-200 sm:flex sm:justify-self-start [&>:last-child:nth-child(odd)]:col-span-2">

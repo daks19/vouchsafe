@@ -4,8 +4,33 @@ All notable changes to this project. Newest first. Dates are when the work lande
 
 ## [Unreleased]
 
+### Changed
+- **A calendar in the header.** In place of the period and language, a calendar button shows the next due date; open,
+  it shows the month with every filing date marked (this client's forms and the other clients' GSTR-3B dates), the
+  list under it, the period and language, and "Add to my calendar".
+- **Every page calmer.** Summary headings lose their all-caps label and get a larger serif sentence; number tiles are
+  plain white with the colour only on a figure that needs someone; page titles are larger with more room between
+  sections.
+- **A calmer, larger app.** The header is the muted green with the new round logo; the period, language and search sit
+  on the right, and the client picker moved to the side menu, over the client's own pages. All text is a step larger;
+  sub-headings are in the serif. Case rows show the name in the serif, the amount large on the right and one plain
+  line. On a case, the bill sits on a tinted desk with its nearest deadline; the history, other deadlines and rules
+  fold into one "History, deadlines, rules and exact texts" section, and the guard demo is a quiet link.
+- **One palette: forest green on paper.** The teal accent and its pale tint are gone; buttons, links, highlights and
+  selected rows now use the same forest green, from paper `#F9F7F2` through muted `#3C554E` to forest `#0C2B22`. The
+  stamp red and haldi stay for statuses only.
+
 ### Added
-- **A new landing, being built at `/?landing=new`.** One bill goes down the page and a rail shows whose turn it is:
+- **A header across every page.** Like the shopping sites people know: the Vouchsafe name large on the left, then the
+  client, its period and language, a wide search box (Ctrl K), Settings and the account. The open-case tabs sit under
+  it, the menu on the left keeps its place, and Ask is a round button in the bottom right corner.
+- **The landing film.** After the hero, five steps play as you scroll: find the gap, ask the right person, a person
+  approves, the answer, prepare and file. Words sit on the left; on the right the picked bill stays on screen the whole
+  way while the app's own pieces (the portal record, the message, the approval, the reply, GSTR-3B Table 4) move around
+  it, every figure from the case. Phones and reduced motion get a still picture per step. A new "Try it yourself"
+  section below holds the hands-on steps. The nine chapters and the whose-turn rail are gone. For now a generated clip (`public/landing/film-placeholder.mp4`,
+  2 MB) plays in the film's place; `PLACEHOLDER` in `FilmStage.jsx` switches back. The header button reads "Open the prototype".
+- **A new landing.** One bill goes down the page and a rail shows whose turn it is:
   Software, then the shop or the supplier, then the CA, then You, who file. The visitor picks one of three bills, each
   a different kind of case (on the portal with no bill, not on GSTR-2B, a cancelled registration), and every step
   says what happens to that bill. The rail works with Tab and the arrow keys, each step has its own link, and Back
@@ -15,8 +40,7 @@ All notable changes to this project. Newest first. Dates are when the work lande
   and hold; the exact words' fingerprint is shown). Steps 6 to 9 follow the same case to its end, run on a copy:
   Answer (the shop's phone, the supplier's fix day by day, or the proof the shop has), Decide (the CA's real choices
   for that record; Reject only on the CA's click), Prepare (the client's GSTR-3B Table 4 figure and what is kept out,
-  this bill's line lit) and File (open this exact case in the CA's day). Today's landing stays at `/` until the new
-  one replaces it, and doesn't download it. `/api/demo/bills` gives the two bills beside the shop's question;
+  this bill's line lit) and File (open this exact case in the CA's day). `/api/demo/bills` gives the two bills beside the shop's question;
   `/api/demo/bill-read` the sample photo's reading.
 - **GST in pictures.** Return pack shows where the month's GST goes as a flow chart (ready, held back, each with its
   figure); GSTR-3B draft says Table 4 in plain words, with the form code beside each line; Deadlines and Today show
@@ -93,6 +117,9 @@ All notable changes to this project. Newest first. Dates are when the work lande
 - `itc.rule_37a@2`: same dates; cites the notification that inserted the rule (26/2022-CT).
 
 ### Changed
+- **The new landing is the front page.** `/` now follows one of three bills through nine steps (it was at
+  `/?landing=new`). The first screen is drawn from `index.html` before any script, and the page without JavaScript
+  tells the same story. The old one-invoice landing is gone; its proof figures moved to the end of the new one.
 - **New colours across the whole app.** Deep forest ink on warm paper, one teal accent, a stamp red for what is blocked
   and haldi yellow for highlights; the navy and blue are gone, and so is pure black. Done in the colour scales
   (`frontend/src/index.css`), so every page, badge, chart, the print-out and the app icon change together. Success is
