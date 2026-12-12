@@ -169,7 +169,7 @@ case's question and one "Open the demo" button, and beside it a desk that plays 
 language). Then the figures in a row, a tagline whose words light up, five FAQ answers, the footer. The scroll film,
 "Try it", Lenis, GSAP and the placeholder clip are gone; all motion is short CSS transitions (150/250 ms). Checked in
 the browser at 320, 390, 1024 and 1440 px and with a Tamil message; not checked: reduced motion in a real browser,
-Lighthouse. Next: the app pages review (Today, Cases, a case page) as one ranked list for Dakshan to pick from.
+Lighthouse. Later the same day: the demo login signs in at once, Sign out shows in the demo, Today is one column, Ask has voice typing and a quiet language line, and a bell counts unseen replies. Not checked: the real microphone, a real phone, Safari. Next: Bill inbox, Settings and E-way have the same crowded layout; then the 8 review findings (Ask button covering content first).
 
 **13 Dec (Dakshan, agent): auth page.** Passwords go to Supabase Auth from the server (`supa.py`) when its three values
 are set; the demo has a shared demo login that opens each browser's own practice copy, and Create account there makes
