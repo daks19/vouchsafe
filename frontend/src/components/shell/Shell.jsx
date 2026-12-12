@@ -5,6 +5,7 @@ import { ALIASES } from '../../aliases';
 import { rank } from '../../search';
 import Tabs from './Tabs';
 import Ask from './Ask';
+import Replies from './Replies';
 import Calendar from './Calendar';
 import { ClientPick } from './AccountBar';
 
@@ -142,6 +143,7 @@ export default function Shell({ pages, current, account, children }) {
           <kbd className="ml-auto hidden rounded border border-gray-300 px-1.5 text-xs text-gray-600 lg:inline">{MAC ? '⌘K' : 'Ctrl K'}</kbd>
         </button>
         <nav aria-label="Account" className="flex shrink-0 items-center gap-1">
+          {account && <Replies />}
           <a href="#settings" aria-label="Settings" className="grid h-11 w-11 place-items-center rounded-full hover:bg-white/15"><Settings aria-hidden="true" className="h-5 w-5" /></a>
           {account && (!account.sample || account.me?.demo_in) && (
             <>
