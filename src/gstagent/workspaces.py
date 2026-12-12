@@ -8,6 +8,7 @@ Requests to /api/w/<client id>/... go to that client's workspace, only for the C
 
 from __future__ import annotations
 
+import hmac
 import itertools
 import json
 from datetime import date
@@ -130,6 +131,7 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
     specs = {s["slug"]: s for s in practice or []}
     visits: dict[int, dict] = {}  # practice copies: user id -> {"seen": time}
     starts: dict[str, list[float]] = {}  # address -> when it started copies today
+    signups: dict[str, list[float]] = {}  # address -> when it made public accounts today
     asked: dict[tuple[int, str], int] = {}  # on stage: (client id, case id) -> order its question went to the phone
     order = itertools.count()
 
@@ -423,6 +425,8 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
+        if practice is not None and supa.configured() and not supa.demo_password():
+            log.error("DEMO_LOGIN_PASSWORD is empty: nobody can sign in with the demo login.")
         if practice is not None and supa.configured():  # the demo login exists in Supabase; a failure only logs
             def demo_user():
                 try:
@@ -561,42 +565,76 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
             if supa.is_demo(body.email):
                 raise AccountError(supa.TAKEN)
             store.check_sign_up(body.email, body.name, body.password, body.code)
+            with practice_lock:  # each call makes a real account: the per-address limit the copies have
+                now = clock()
+                ip = (request.headers.get("x-forwarded-for") or "").split(",")[0].strip() or getattr(request.client, "host", "")
+                recent = signups[ip] = [t for t in signups.get(ip, []) if now - t < 86400]
+                if len(recent) >= PER_IP:
+                    raise HTTPException(429, "Too many accounts made from here today. Try again tomorrow.")
+                recent.append(now)
             supa.create_user(body.email, body.password, body.name)
             return {"ok": True, "ready": True}
         if supa.configured():  # the password lives in Supabase; the local row only holds the practice
             store.check_sign_up(body.email, body.name, body.password, body.code)
+            if store.user_id(body.email) is not None:  # an account from before Supabase: never re-claimed here
+                raise AccountError(supa.TAKEN)
             try:
                 supa.create_user(body.email, body.password, body.name)
             except AccountError as e:
                 if str(e) != supa.TAKEN:
                     raise
-                supa.sign_in(body.email, body.password)  # made on the public site: turned on by this invite
+                throttle.check(body.email)  # made on the public site: this invite turns it on, with its password
+                try:
+                    supa.sign_in(body.email, body.password)
+                except AccountError as e2:
+                    if not isinstance(e2, supa.Unreachable):
+                        throttle.failure(body.email)
+                    raise
         return start_session(request, response, store.sign_up(body.email, body.name, body.password, body.code))
 
     @app.post("/api/auth/signin")
     def sign_in(body: SignIn, request: Request, response: Response):
         demo_login = practice is not None and supa.is_demo(body.email)
-        if practice is not None and not demo_login and not supa.configured():
+        if demo_login:
+            # a public password: compared here, never throttled (a stranger could lock everyone out) and never
+            # sent to Supabase (its per-address limits and outages must not close the demo)
+            if supa.configured() and not hmac.compare_digest(body.password, supa.demo_password() or "\0"):
+                raise AccountError("Wrong email or password.")
+            while True:
+                user = store.user_for(request.cookies.get(COOKIE))
+                uid = user["id"] if user is not None else None
+                with practice_lock:
+                    if uid in visits:
+                        visits[uid]["in"] = True
+                        break
+                uid = new_practice(request)  # no live copy (never made, or dropped meanwhile)
+                with practice_lock:
+                    if uid in visits:
+                        visits[uid]["in"] = True
+                        break
+            return start_session(request, response, uid)
+        if practice is not None and not supa.configured():
             fixed()
         throttle.check(body.email)
         try:
             if practice is not None:
-                if supa.configured():
-                    supa.sign_in(body.email, body.password)
-                if not demo_login:
-                    return {"ok": True, "ready": True}
-                user = store.user_for(request.cookies.get(COOKIE))
-                with practice_lock:
-                    live = user is not None and user["id"] in visits
-                uid = user["id"] if live else new_practice(request)
-                with practice_lock:
-                    visits[uid]["in"] = True
-                return start_session(request, response, uid)
-            if supa.configured():
                 supa.sign_in(body.email, body.password)
-                uid = store.user_id(body.email)
-                if uid is None:
-                    raise AccountError(supa.READY)
+                return {"ok": True, "ready": True}
+            if supa.configured():
+                try:
+                    supa.sign_in(body.email, body.password)
+                except supa.Unreachable:
+                    raise
+                except AccountError:
+                    uid = store.sign_in(body.email, body.password)  # an account from before Supabase: moves over now
+                    try:
+                        supa.create_user(body.email, body.password, "")
+                    except AccountError:
+                        pass
+                else:
+                    uid = store.user_id(body.email)
+                    if uid is None:
+                        raise AccountError(supa.READY)
             else:
                 uid = store.sign_in(body.email, body.password)
         except AccountError as e:
