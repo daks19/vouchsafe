@@ -19,7 +19,7 @@ def demo():
 
 def test_the_demo_morning_lists_the_live_shop_in_full_and_counts_the_others():
     t = demo().get("/api/today").json()
-    assert len(t["needs_you"]) == 6 and all(x["client"] == "Sri Lakshmi Agro Traders" for x in t["needs_you"])
+    assert len(t["needs_you"]) == 8 and all(x["client"] == "Sri Lakshmi Agro Traders" for x in t["needs_you"])
     w1 = next(x for x in t["needs_you"] if x["workflow"] == "W1")
     assert w1["supplier"] == "Chamundi Packaging" and w1["invoice_no"] == "CP/7781"
     assert Decimal(w1["amount"]) == Decimal("73160.00") and w1["amount_text"] == "₹73,160"  # from the facts
@@ -29,7 +29,7 @@ def test_the_demo_morning_lists_the_live_shop_in_full_and_counts_the_others():
     assert w1["action"] == "Review question" and w3["action"] in ("Review evidence",) and w1["period"] == "102026"
     assert len(t["counted_only"]) == 14 and all(c["sample"] for c in t["counted_only"])
     rows = portfolio.sample_clients("102026", date(2026, 11, 19))
-    assert t["tiles"]["needs_you"] == 6 + sum(r["waiting"]["you"] for r in rows)
+    assert t["tiles"]["needs_you"] == 8 + sum(r["waiting"]["you"] for r in rows)
     assert t["tiles"]["waiting_shop"] == sum(r["waiting"]["shop"] for r in rows)
     assert t["tiles"]["due_this_week"] == 8 and t["replies"] == [] and t["as_of"]
 
@@ -82,13 +82,13 @@ def test_real_mode_details_only_clients_already_opened(tmp_path):
     assert [x["client_id"] for x in t["counted_only"]] == [sample["id"]]
     c.get(f"/api/w/{sample['id']}/cases")  # the CA opens it
     t = c.get("/api/today").json()
-    assert len(t["needs_you"]) == 6 and t["counted_only"] == []
+    assert len(t["needs_you"]) == 8 and t["counted_only"] == []
     assert all(x["link"].startswith(f"#case/{sample['id']}/") for x in t["needs_you"])
 
 
 def test_today_says_how_many_decisions_can_be_opened_and_orders_by_money():
     t = demo().get("/api/today").json()
-    assert t["openable"] == 6 and t["scope"] == {"clients": 15, "counted_only": 14}
+    assert t["openable"] == 8 and t["scope"] == {"clients": 15, "counted_only": 14}
     by_day = {}
     for x in t["needs_you"]:  # the same GSTR-3B date: the larger amount first
         by_day.setdefault(x["days_left"], []).append(Decimal(x["amount"] or 0))

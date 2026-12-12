@@ -73,7 +73,7 @@ def test_return_pack_counts_the_same_bills_as_the_read_back():
         text = c.get("/api/readback").json()["text_en"] or c.get("/api/readback").json()["text"]
         ready = itc["ready"]
         assert f"{ready['bills']} bills match" in text  # the cancelled supplier's bills are held in both
-        assert sum(Decimal(ready[h]) for h in ("igst", "cgst", "sgst")) == Decimal("161970.50")
+        assert sum(Decimal(ready[h]) for h in ("igst", "cgst", "sgst")) == Decimal("161820.50")
         assert all(len(x["list"]) == x["bills"] for x in itc.values())
         assert any(b["case_id"].startswith("W3:") for b in itc["cancelled"]["list"])  # each held bill opens its case
 
@@ -140,7 +140,7 @@ def test_impact_counts_from_the_cases_and_says_how():
     got = c.get("/api/impact").json()
     assert not got["real"] and "fictional" in got["source"]
     rows = {r["label"]: r for r in got["rows"]}
-    assert rows["Ready to claim"]["value"] == "₹1,61,970.50 on 31 bills"  # same as the read-back
+    assert rows["Ready to claim"]["value"] == "₹1,61,820.50 on 30 bills"  # same as the read-back
     assert rows["GST at stake on open cases"]["value"] == f"{c.get('/api/cases').json()['at_stake']} on 6 cases"
     assert "₹27,477 on 7 bills" in rows["GST at stake on open cases"]["method"]
     assert rows["Bills checked against GSTR-2B"]["n"] == 39 and rows["Follow-ups opened"]["value"] == f"{got['cases']} cases"
@@ -150,9 +150,9 @@ def test_impact_counts_from_the_cases_and_says_how():
 def test_reconcile_summary_adds_up_per_status():
     got = TestClient(dashboard.make_app()).get("/api/reconcile").json()
     lines = {l["status"]: l for l in got["summary"]}
-    assert lines["total"]["books"]["count"] == 39 and lines["total"]["gstr2b"]["count"] == 36
+    assert lines["total"]["books"]["count"] == 39 and lines["total"]["gstr2b"]["count"] == 37
     assert lines["amount_mismatch"]["diff"]["tax"] == "1620.00"            # books ₹9,720 vs 2B ₹8,100
-    assert lines["missing_in_books"]["diff"]["count"] == -1                 # on the portal, not in the books
+    assert lines["missing_in_books"]["diff"]["count"] == -2                 # on the portal, not in the books
     assert sum(l["books"]["count"] for s, l in lines.items() if s != "total") == 39
 
 

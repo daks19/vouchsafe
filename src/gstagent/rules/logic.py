@@ -137,6 +137,26 @@ def ims_treatment(card: RuleCard, i: dict) -> tuple[dict, str]:
     raise ValueError(f"unknown action {action}")
 
 
+CREDIT_TAKEN = "credit taken on the original bill"
+AGREED_BEFORE = "discount agreed before the sale"
+
+
+@rule("itc.credit_note")
+def itc_credit_note(card: RuleCard, i: dict) -> tuple[dict, str]:
+    """What the owner's answer about a credit note points to. Never a decision: the CA confirms `check` first."""
+    prior, why = card.params["prior_agreement_needed"], i["reason"]
+    check = [CREDIT_TAKEN]
+    if why == "returned" or (why == "discount" and not prior):
+        msg = "The credit note reduces your input credit: the supplier's tax goes down only once you reverse it."
+        return {"reduce": "full", "prior_agreement_needed": prior, "check": check}, msg
+    if why == "discount":
+        check.append(AGREED_BEFORE)
+        return ({"reduce": "ca_check", "prior_agreement_needed": prior, "check": check},
+                "A discount carries GST only if it was agreed before or at the time of the sale; the CA checks.")
+    return ({"reduce": "none_yet", "prior_agreement_needed": prior, "check": check},
+            "Nobody knows yet what the credit note is for, so nothing is reduced until the CA decides.")
+
+
 @rule("gst.rate_check")
 def rate_check(card: RuleCard, i: dict) -> tuple[dict, str]:
     rate = D(i["rate"])

@@ -6,6 +6,7 @@ import ClientList from './components/clients/ClientList';
 import CaseQueue, { GROUPS } from './components/case/CaseQueue';
 import CaseDetail from './components/case/CaseDetail';
 import DemoControls from './components/demo/DemoControls';
+import StressTest from './components/demo/StressTest';
 import BillUpload from './components/bills/BillUpload';
 import ReadBack from './components/bills/ReadBack';
 import { CostsAndJobs, ImsList, NotChased } from './components/bills/Worklists';
@@ -200,6 +201,7 @@ export default function Workspace({ account }) {
                 <span aria-hidden="true" className="grid h-12 w-12 place-items-center rounded-full bg-accent-100 text-accent-700"><MousePointerClick className="w-6 h-6" /></span>
                 <p className="text-base font-medium">Select a case to see what it is waiting for.</p>
               </div>}
+          {demo && detail && <StressTest key={detail.case_id} detail={detail} busy={busy} act={act} />}
           <DemoControls detail={waits ? null : detail} busy={busy} demo={demo} {...replies}
                         onReset={() => window.confirm(account?.sample ? 'Start every client of the practice over?' : 'Start every case over?') && act(async () => { await (account?.sample ? resetPractice() : post('/api/reset')); setDetail(null); setSelectedId(null); window.location.hash = 'cases'; })} />
         </section>

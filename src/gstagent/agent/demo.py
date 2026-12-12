@@ -63,7 +63,9 @@ SCRIPTED = {r: answer for answer, by_lang in (("never_ordered", REPLIES), ("arri
                                               ("still_coming", STILL_COMING)) for r in by_lang.values()}
 # Offline, a typed reply is read by the three answer words the question itself offers (English), checked in this
 # order so "not yet arrived" is still coming. shortcut: English only; the live LLM reads any language.
-OFFLINE_WORDS = (("returned", ("returned", " back", "return")),
+OFFLINE_WORDS = (("not_known", ("don't know", "dont know", "not know", "no idea")),
+                 ("discount", ("discount",)),
+                 ("returned", ("returned", " back", "return")),
                  ("partly_arrived", ("part ", "partly", "half", "only some", "short")),
                  ("other_branch", ("branch", "other shop", "another shop")),
                  ("never_ordered", ("never", "not ordered", "didn't order", "did not order")),
@@ -79,6 +81,7 @@ def offline_classify(question: str, reply: str) -> str:
     return next((answer for answer, words in OFFLINE_WORDS if any(w in r for w in words)), "unclear")
 DEMO_CHOICE = ("pending", "collect_proof", "closed")  # the CA's pick in a scripted run; never Reject
 DEMO_REASON = "Demo: closed by the CA."
+DEMO_WHY = "Demo: the CA's choice."  # a credit note's Pending needs a reason too
 
 
 # English message -> recorded live translations (docs/native-check-texts.md); needs a native-speaker check
@@ -110,7 +113,7 @@ def drive(agent: Agent, portal: httpx.Client, case_id: str, shop_lang: str) -> d
             v = agent.answer(case_id, REPLIES[shop_lang])
         elif w["type"] == "ca_decision":
             choice = next(c for c in DEMO_CHOICE if c in w["options"])
-            v = agent.decide(case_id, choice, reason=DEMO_REASON if choice == "closed" else "")
+            v = agent.decide(case_id, choice, reason=DEMO_REASON if choice == "closed" else DEMO_WHY)
         else:
             v = day_passes(agent, portal, case_id)
     return v
@@ -126,6 +129,7 @@ def cases_for(portal: httpx.Client, shop_lang: str | None = None, shop: data.Sho
     records = data.portal_records_from_2b(shop.gstr2b())
     todo = cases.from_matches(reconcile(books, records, RULES, cases.period_start(shop.period)), books, records,
                               shop.period, shop_lang, shop, skipped=skipped)
+    todo += cases.credit_notes(records, books, shop.period, shop, shop_lang)
     for ctin, since in shop.cancellations:
         portal.post("/mock-gstn/events/supplier-cancelled", json={"ctin": ctin, "effective_from": since})
         todo.append(cases.cancellation(ctin, shop.period))

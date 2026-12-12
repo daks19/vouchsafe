@@ -14,7 +14,7 @@ from typing import Callable
 
 from gstagent import guard, gstin, language
 from gstagent.llm import LLMError
-from gstagent.models import BookEntry, Match, MatchStatus
+from gstagent.models import BookEntry, DocType, Match, MatchStatus, PortalRecord
 from gstagent.rules.logic import rupees
 
 
@@ -28,6 +28,35 @@ def _state(outcome: str | None, default: str) -> str:
         if o.startswith(start):
             return says
     return "your CA " + o.removeprefix("The CA ") if o.startswith("The CA ") else default
+
+
+HEADS = ("igst", "cgst", "sgst")
+
+
+def credit_notes(portal: dict[str, PortalRecord], cases: list[dict], ims: dict[str, dict] | None = None) -> list[dict]:
+    """Every credit note in GSTR-2B and what it does to the claim, per tax head. While its W4 case (Vouchsafe's
+    credit-note case) is open it waits. Otherwise it follows its IMS state (`ims`: key -> {"action", "itc_reduce"}):
+    accepted reduces by the ITC the CA declared (all of it if none); no action is deemed accepted, so GSTR-2B nets it
+    in full; Pending waits; rejected does nothing."""
+    by_id = {c["case_id"]: c for c in cases}
+    out = []
+    for k, p in portal.items():
+        if p.doc_type != DocType.CREDIT_NOTE or p.rev == "Y":
+            continue
+        c = by_id.get(f"W4:{k}")
+        full = {h: getattr(p, h) for h in HEADS}
+        saved = (ims or {}).get(k) or {}
+        action = saved.get("action") or "NO_ACTION"
+        if (c and not c.get("outcome")) or action == "PENDING":
+            state, heads = "waiting", full
+        elif action == "REJECTED":
+            continue
+        else:
+            cut = saved.get("itc_reduce") if action == "ACCEPTED" else None
+            state, heads = "reduced", {h: Decimal(cut[h]) for h in HEADS} if cut else full
+        out.append({"key": k, "supplier": p.trdnm, "invoice_no": p.inum, "date": p.dt, "state": state, "heads": heads,
+                    "gst": sum(heads.values(), Decimal("0")), "case_id": c and c["case_id"]})
+    return out
 
 
 def items(matches: list[Match], bills: dict[str, BookEntry], cases: list[dict]) -> tuple[list[BookEntry], list[dict]]:
@@ -49,7 +78,7 @@ def items(matches: list[Match], bills: dict[str, BookEntry], cases: list[dict]) 
     rejected = {f"{c['facts']['ctin']}|{c['facts']['invoice_no']}" for c in cases
                 if c["workflow"] == "W1" and (c["outcome"] or "").startswith("The CA rejected")}
     ok = [bills[m.book_id] for m in matches if m.status == MatchStatus.MATCHED and m.book_id not in held
-          and m.portal_key not in rejected]
+          and m.portal_key not in rejected and bills[m.book_id].doc_type != DocType.CREDIT_NOTE]  # see credit_notes
     out = []
     for c in cases:
         f = c["facts"]
@@ -72,7 +101,8 @@ def items(matches: list[Match], bills: dict[str, BookEntry], cases: list[dict]) 
 
 
 def draft(period: str, matches: list[Match], bills: dict[str, BookEntry], cases: list[dict],
-          skipped: list[dict] = ()) -> tuple[str, list]:
+          skipped: list[dict] = (), portal: dict[str, PortalRecord] | None = None,
+          ims: dict[str, dict] | None = None) -> tuple[str, list]:
     """English read-back and the facts its numbers come from. `cases`: each case's view plus its waiting state.
     `skipped`: bills missing from this GSTR-2B that nobody is chasing yet (not late yet, or another month's)."""
     ok, lines_of = items(matches, bills, cases)
@@ -114,6 +144,17 @@ def draft(period: str, matches: list[Match], bills: dict[str, BookEntry], cases:
         held_lines.append(f"- {len(waiting)} other bill{'s' if len(waiting) > 1 else ''}, GST {rupees(tax)}: their "
                           "suppliers haven't reported them for this month, so they aren't claimed now. Your CA has the list.")
         facts += [len(waiting), tax]
+    notes = credit_notes(portal or {}, cases, ims)
+    if cut := [n for n in notes if n["state"] == "reduced" and n["gst"]]:
+        lines += ["Taken off for credit notes from suppliers:", *(
+            f"- {n['supplier']} credit note {n['invoice_no']}: GST {rupees(n['gst'])}." for n in cut)]
+        net = gst - sum((n["gst"] for n in cut), Decimal("0"))
+        lines.append(f"So the GST to claim on matched bills is {rupees(net)}.")
+        facts += [x for n in cut for x in (n["invoice_no"], n["gst"])] + [net]
+    for n in (n for n in notes if n["state"] == "waiting"):
+        held_lines.append(f"- {n['supplier']} credit note {n['invoice_no']}: waiting for a decision; it may reduce "
+                          f"your credit by GST {rupees(n['gst'])}.")
+        facts += [n["invoice_no"], n["gst"]]
     if held_lines:
         lines += ["Not claimed for now:", *held_lines]
     if later:

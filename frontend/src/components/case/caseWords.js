@@ -11,12 +11,14 @@ export const dmy = (iso) => iso?.split('-').reverse().join('-');
 export const nameOf = (to) => (to ?? '').replace(/\s*\(.*$/, '') || null;
 
 export const READ_AS = { arrived: 'arrived', still_coming: 'still coming', never_ordered: 'never ordered', partly_arrived: 'only part came',
-                         returned: 'sent back', other_branch: 'another branch', unclear: 'unclear' };
+                         returned: 'sent back', other_branch: 'another branch', discount: 'a discount',
+                         not_known: "doesn't know", unclear: 'unclear' };
 
 // The plain issue: W2 says which problem the supplier's record has.
 export function issueOf(d) {
   if (d.workflow === 'W1') return 'On the GST portal, but the shop has no bill for it';
   if (d.workflow === 'W3') return "The supplier's registration was cancelled from a past date";
+  if (d.workflow === 'W4') return 'A supplier sent a credit note: it may reduce your input credit';
   return d.facts.problem === 'amount_mismatch' ? 'The supplier reported a different amount from the bill'
     : 'The supplier has not reported this bill on the GST portal';
 }
@@ -43,12 +45,12 @@ export function nextStep(d) {
   if (w?.type === 'approval') {
     if (w.approver === 'CA') return { who: 'Your decision', why: 'Read the text below, then approve or decline it.', tone: 'you', turn: 'you' };
     // the task, said once where it is done: what is approved and for whom
-    return { who: w.action === 'ca_handoff' ? 'Approve handing this to the CA' : d.workflow === 'W1' ? 'Approve question to the shop' : 'Approve supplier message', turn: 'owner',
+    return { who: w.action === 'ca_handoff' ? 'Approve handing this to the CA' : d.workflow === 'W1' ? 'Approve question to the shop' : d.workflow === 'W4' ? 'Approve question to the owner' : 'Approve supplier message', turn: 'owner',
              why: w.action === 'ca_handoff' ? 'The owner approves handing this case to you.'
                : `The owner approves this exact message to ${nameOf(w.to)} before it is sent.`, tone: 'you' };
   }
   if (w?.type === 'ca_decision') return { who: 'Your decision', why: 'Record your IMS decision. Vouchsafe saves it on the simulated portal only; you apply it on the GST portal yourself.', tone: 'you', turn: 'you' };
-  if (w?.type === 'reply') return { who: `Waiting for ${nameOf(w.from)}'s reply`, why: 'Nothing for you to do until they answer.', tone: 'others', turn: d.workflow === 'W1' ? 'shop' : 'supplier' };
+  if (w?.type === 'reply') return { who: `Waiting for ${nameOf(w.from)}'s reply`, why: 'Nothing for you to do until they answer.', tone: 'others', turn: { W1: 'shop', W4: 'owner' }[d.workflow] ?? 'supplier' };
   if (w?.type === 'event') return { who: 'Waiting for the supplier to file', why: `Portal checks so far: ${w.checks_done}.`, tone: 'others', turn: 'portal' };
   return { who: d.status === 'declined' ? 'Closed: declined' : 'Closed', why: d.outcome, tone: 'done', turn: 'done' };
 }

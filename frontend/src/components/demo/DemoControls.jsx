@@ -5,6 +5,7 @@ import { htmlLang } from '../../status';
 
 // One tap per answer the shop can give, so anyone can play the person at the shop without a phone.
 const QUICK = ['Arrived', 'Still coming', 'Never ordered', 'Let me check'];
+const QUICK_W4 = ['Sent goods back', 'Discount', "Don't know", 'Let me check'];  // the owner, about a credit note
 // What each quick reply does on a case about a portal invoice with no bill (fixed words, no AI).
 const AFTER = { Arrived: 'asks the shop for the bill photo', 'Never ordered': 'goes to the CA to decide; nothing is rejected by itself',
                 'Still coming': 'checks again later' };
@@ -28,7 +29,7 @@ export default function DemoControls({ detail, busy, onDay, onReply, onReset, de
         {demo && type === 'event' && <button type="button" className={btn} disabled={busy} onClick={onDay}><CalendarClock className="w-3.5 h-3.5" />A day passes</button>}
         {demo && type === 'reply' && (
           <span className="flex flex-wrap gap-1.5" role="group" aria-label="Answer as the person at the shop">
-            {QUICK.map((q) => <button key={q} type="button" className={btn} disabled={busy} onClick={() => onReply(words(q))}>{q}</button>)}
+            {(detail.workflow === 'W4' ? QUICK_W4 : QUICK).map((q) => <button key={q} type="button" className={btn} disabled={busy} onClick={() => onReply(words(q))}>{q}</button>)}
           </span>
         )}
         {demo && type === 'reply' && detail.workflow === 'W1' && (

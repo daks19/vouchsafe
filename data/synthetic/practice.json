@@ -263,11 +263,13 @@
     "clean": 7,
     "problems": [
       "not_filed_will_file",
-      "portal_only"
+      "portal_only",
+      "credit_note"
     ],
     "start": [
       "resolved",
-      "resolved"
+      "resolved",
+      "new"
     ]
   },
   {
@@ -311,11 +313,13 @@
     "clean": 9,
     "problems": [
       "not_filed_will_file",
-      "portal_only"
+      "portal_only",
+      "credit_note"
     ],
     "start": [
       "asked",
-      "asked"
+      "asked",
+      "new"
     ]
   },
   {

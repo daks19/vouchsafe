@@ -8,7 +8,7 @@ from datetime import date
 import pytest
 
 from gstagent import data, gstin
-from gstagent.agent.cases import from_matches, period_start
+from gstagent.agent.cases import credit_notes, from_matches, period_start
 from gstagent.matcher import reconcile
 from gstagent.models import MatchStatus
 from gstagent.rules import RuleBook
@@ -17,7 +17,8 @@ RULES = RuleBook.load()
 ROOT = data.DEFAULT_DIR
 PRACTICE = json.loads((ROOT / "practice.json").read_text())
 CLIENTS = [s for s in PRACTICE if "folder" not in s]
-WORKFLOW = {"portal_only": "W1", "not_filed_will_file": "W2", "not_filed_silent": "W2", "amount_mismatch": "W2"}
+WORKFLOW = {"portal_only": "W1", "not_filed_will_file": "W2", "not_filed_silent": "W2", "amount_mismatch": "W2",
+            "credit_note": "W4"}
 
 
 def shop_of(spec) -> data.Shop:
@@ -48,7 +49,9 @@ def test_cases_follow_the_spec(spec):
     shop = shop_of(spec)
     records = data.portal_records_from_2b(shop.gstr2b())
     ms = reconcile(shop.books(), records, RULES, period_start(shop.period))
-    workflows = Counter(c["workflow"] for c in from_matches(ms, shop.books(), records, shop.period, shop=shop))
+    found = from_matches(ms, shop.books(), records, shop.period, shop=shop) + credit_notes(records, shop.books(),
+                                                                                          shop.period, shop)
+    workflows = Counter(c["workflow"] for c in found)
     assert workflows == Counter(WORKFLOW[k] for k in spec["problems"] if k != "cancelled")
     assert len(shop.cancellations) == spec["problems"].count("cancelled")
     assert shop.profile.preferred_language == spec["language"] and shop.today == date(2026, 11, 19)

@@ -36,9 +36,13 @@ from gstagent.rules.logic import rupees
 RULES = RuleBook.load()
 PROFILE = data.load_profile()
 FORMS = ("GSTR-2B", "GSTR-1A", "GSTR-1", "GSTR-3B", "IFF")  # form names whose digits the guard may see
+W4_REASONS = ("returned", "discount", "not_known")  # what the owner can say a credit note was for; else unclear
+W4_OPTIONS = ("accept_full", "accept_part", "accept_none")  # the CA's three ways to accept a credit note in IMS
+HEADS = ("igst", "cgst", "sgst")
 MAX_ASKS = 2     # W1: ask the receiver at most twice, then hand to the CA
 MAX_CHECKS = 3   # W2: re-check the portal three times, then hand to the CA
-CA_IMS = {"accept": "ACCEPTED", "pending": "PENDING", "reject": "REJECTED"}  # CA choice -> IMS action
+CA_IMS = {"accept": "ACCEPTED", "pending": "PENDING", "reject": "REJECTED",  # CA choice -> IMS action
+          **{c: "ACCEPTED" for c in W4_OPTIONS}}
 W1_HINT = {  # what the staff's answer means for the CA (never a decision)
     "partly_arrived": "Only part of the order came: the supplier should issue a credit note for the rest. ",
     "returned": "The goods went back: the supplier should issue a credit note. ",
@@ -50,9 +54,48 @@ CA_OUTCOME = {"accept": "The CA accepted it in IMS (SIMULATED).",
               "collect_proof": "The CA asked for the missing proof."}
 
 
+
+def w1_label(answer: str) -> str:
+    """A W1 reply read with a credit-note answer (discount, not known) says nothing about a delivery: ask again."""
+    return "unclear" if answer in W4_REASONS and answer != "returned" else answer
+
+
+def gstr3b_due(scheme: str, state_code: str, period: str) -> date | None:
+    """The GSTR-3B that covers `period` (MMYYYY): the month's own, or the quarter's for QRMP (gst.filing_calendar)."""
+    mm, yyyy = int(period[:2]), int(period[2:])
+    if scheme == "regular_qrmp":
+        mm = -(-mm // 3) * 3  # the quarter's last month: its GSTR-3B covers the whole quarter
+    return RULES.evaluate("gst.filing_calendar", date(yyyy, mm, 1), scheme=scheme, state_code=state_code,
+                          period=f"{mm:02d}{yyyy}").value.get("gstr3b")
+
+
+def next_period(period: str, scheme: str) -> str:
+    """The tax period after `period`: the next month, or for QRMP the first month of the next quarter."""
+    mm, yyyy = int(period[:2]), int(period[2:])
+    mm = (-(-mm // 3) * 3 if scheme == "regular_qrmp" else mm) + 1
+    return f"{(mm - 1) % 12 + 1:02d}{yyyy + (mm - 1) // 12}"
+
+
+def w4_amounts(waiting: dict, ans: dict) -> dict[str, Decimal] | str:
+    """The CA's typed reduction per tax head, checked: each a rupee amount from 0 to that head's GST on the note."""
+    got = {}
+    for h in HEADS:
+        raw = str((ans.get("amounts") or {}).get(h, "0")).strip() or "0"
+        try:
+            v = Decimal(raw)
+        except ArithmeticError:
+            return f"{h.upper()}: {raw!r} is not an amount"
+        if not v.is_finite() or v.as_tuple().exponent < -2:
+            return f"{h.upper()}: use rupees and paise, at most 2 decimals"
+        if v < 0 or v > Decimal(waiting["heads"][h]):
+            return f"{h.upper()}: between ₹0 and the note's {rupees(Decimal(waiting['heads'][h]))}"
+        got[h] = v
+    return got
+
+
 class CaseState(TypedDict, total=False):
     case_id: str
-    workflow: str                 # W1 | W2 | W3
+    workflow: str                 # W1 | W2 | W3 | W4
     facts: dict                   # plain strings only; also the number guard's allow-list
     bill: dict                    # W2: the bill being chased (BookEntry as JSON)
     group: list[dict]             # W2: every bill of this supplier, when there are two or more
@@ -148,6 +191,11 @@ def ca_problem(waiting: dict, ans: dict) -> str | None:
         return "Closed needs a reason"
     if not set(ans.get("not_applicable") or []) <= set(waiting["missing"]):
         return "only missing documents can be marked not applicable"
+    if "heads" in waiting:  # a credit note (W4): every choice but the full reduction needs a reason
+        if ans["choice"] != "accept_full" and not str(ans.get("reason") or "").strip():
+            return "Give a reason for this choice"
+        if ans["choice"] == "accept_part" and isinstance(why := w4_amounts(waiting, ans), str):
+            return why
     return None
 
 
@@ -212,10 +260,10 @@ def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date
 
     def send(s: CaseState):
         d = s["draft"]
-        kind = "shop.asked" if s["workflow"] == "W1" else "supplier.messaged"
+        kind = {"W1": "shop.asked", "W4": "owner.messaged"}.get(s["workflow"], "supplier.messaged")
         lang = language.LANGUAGES.get(d["lang"], d["lang"])
         item = {"case_id": s["case_id"], "ctin": s["facts"].get("ctin"), "to": d["to"], "lang": d["lang"], "text": d["text"], "text_en": d.get("text_en"),
-                "note": d.get("note"), "sha256": _sha(d), "voice": s["workflow"] == "W1"}  # the shop gets a voice note
+                "note": d.get("note"), "sha256": _sha(d), "voice": s["workflow"] in ("W1", "W4")}  # the shop gets a voice note
         if s.get("sent_with"):  # one message for several bills: it is sent, and counted, only once
             item["grouped"], how = True, f"in one message with {s['sent_with']}"
         else:
@@ -242,6 +290,8 @@ def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date
                     f"(read as: {s.get('answer', 'no answer').replace('_', ' ')}). One staff answer is not proof. "
                     f"{W1_HINT.get(s.get('answer'), '')}The CA decides whether to reject it in IMS.")
             return {"draft": draft(s, "ca_handoff", "CA", text, then="handoff", extra=tuple(replies))}
+        if s["workflow"] == "W4":
+            return {"draft": w4_handoff(s)}
         today = now()
         tl = RULES.evaluate("itc.time_limit_16_4", today, invoice_date=f["invoice_date"], check_date=today,
                             filing_scheme=prof.scheme.value, state_code=prof.state_code)
@@ -267,14 +317,19 @@ def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date
         if rec is None:
             return ["wait_supplier", "follow_up", *cafe, "closed"], None
         on = period_start(f["period"])
-        opts = [c for c, a in CA_IMS.items()
-                if RULES.evaluate("ims.treatment", on, doc_type=rec["doc_type"], action=a).value["allowed"]]
-        return opts + cafe + ["closed"], {"key": rec["key"], "doc_type": rec["doc_type"], "action": rec["action"]}
+        choices = [c for c in CA_IMS if c != ("accept" if s["workflow"] == "W4" else None)  # W4: 3 kinds of Accept
+                   and (s["workflow"] == "W4" or c not in W4_OPTIONS)]
+        opts = [c for c in choices
+                if RULES.evaluate("ims.treatment", on, doc_type=rec["doc_type"], action=CA_IMS[c]).value["allowed"]]
+        close = [] if s["workflow"] == "W4" else ["closed"]  # a credit note ends in IMS: closing would leave it hanging
+        return opts + cafe + close, {"key": rec["key"], "doc_type": rec["doc_type"], "action": rec["action"]}
 
     def ca_decide(s: CaseState):
         opts, rec = ca_options(s)
         w = {"type": "ca_decision", "text": s["draft"]["text"], "options": opts, "record": rec,
              "missing": s.get("missing", []), "sha256": _sha(s["draft"])}
+        if s["workflow"] == "W4":  # the note's GST per head: the most the CA can reduce by
+            w["heads"], w["tax"] = {h: s["facts"][h] for h in HEADS}, s["facts"]["tax"]
         ans = interrupt(w) or {}
         why = ca_problem(w, ans)
         if why:
@@ -294,12 +349,28 @@ def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date
                                                         "cafe_visit": "w1_cafe"}.get(d["choice"], "ca_close")
 
     def ca_ims(s: CaseState):
-        d = s["decision"]
+        d, f = s["decision"], s["facts"]
         ctin, inum = d["record"]["key"].split("|", 1)
-        r = portal.post("/mock-gstn/ims/save", json={"gstin": prof.gstin, "rtnprd": s["facts"]["period"], "actions": [
-            {"ctin": ctin, "inum": inum, "action": CA_IMS[d["choice"]]}]})
+        act = {"ctin": ctin, "inum": inum, "action": CA_IMS[d["choice"]]}
+        cut = None
+        if d["choice"] in W4_OPTIONS:  # the input credit the CA declared to reduce, per tax head
+            cut = {"accept_full": {h: Decimal(f[h]) for h in HEADS}, "accept_none": {h: Decimal("0") for h in HEADS},
+                   "accept_part": None}[d["choice"]] or w4_amounts({"heads": {h: f[h] for h in HEADS}}, d)
+            act["itc_reduce"] = {h: str(v) for h, v in cut.items()}
+        r = portal.post("/mock-gstn/ims/save", json={"gstin": prof.gstin, "rtnprd": f["period"], "actions": [act]})
         if r.status_code != 200:  # the portal refused: the CA sees it and decides again
             return {"decision": None, "timeline": [_event("ims.save_failed", r.text)]}
+        if cut is not None:
+            out = (f"The CA accepted it in IMS, reducing input credit by {rupees(sum(cut.values(), Decimal('0')))} "
+                   "(SIMULATED).")
+            return {"outcome": out, "facts": {**f, "reduced": act["itc_reduce"]},
+                    "timeline": [_event("ims.ca_saved", f"{inum} ACCEPTED, " + (
+                        "reducing input credit by " + ", ".join(f"{h.upper()} {rupees(v)}" for h, v in cut.items() if v)
+                        if any(cut.values()) else "with no reduction")),
+                                 _event("case.closed", out)]}
+        if s["workflow"] == "W4" and d["choice"] == "pending":
+            out = f"The CA kept it Pending in IMS until {w4_deadlines(f)[1]:%d-%m-%Y} (SIMULATED)."
+            return {"outcome": out, "timeline": [_event("ims.ca_saved", f"{inum} PENDING"), _event("case.closed", out)]}
         out = CA_OUTCOME[d["choice"]]
         return {"outcome": out, "timeline": [_event("ims.ca_saved", f"{inum} {CA_IMS[d['choice']]}"),
                                              _event("case.closed", out)]}
@@ -308,6 +379,60 @@ def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date
         d = s["decision"]
         out = CA_OUTCOME.get(d["choice"]) or f"Closed by the CA: {d['reason'].strip()}"
         return {"outcome": out, "timeline": [_event("case.closed", out)]}
+
+    # --- W4: a supplier's credit note ------------------------------------------------------------
+    def w4_deadlines(f: dict) -> tuple[date | None, date | None]:
+        """Decide before this period's GSTR-3B is filed; kept Pending, until the next period's GSTR-3B is due."""
+        return (gstr3b_due(prof.scheme.value, prof.state_code, f["period"]),
+                gstr3b_due(prof.scheme.value, prof.state_code, next_period(f["period"], prof.scheme.value)))
+
+    def w4_ask(s: CaseState):
+        f = s["facts"]
+        start = (f"You recorded a credit note from {f['supplier']}" if f["in_register"] == "yes"
+                 else f"{f['supplier']} sent a credit note")
+        text = (f"{start}: {f['invoice_no']} dated {_dd(f['invoice_date'])}, GST {rupees(Decimal(f['tax']))}. "
+                "Was it for goods you sent back, a discount, or do you not know about it?")
+        return {"draft": message(s, text, after="w4_wait"), "asks": s["asks"] + 1}
+
+    def w4_wait(s: CaseState):
+        text = interrupt({"type": "reply", "from": s["facts"]["to"], "question": s["draft"]["text"]})
+        return {"reply": text, "timeline": [_event("owner.replied", text)]}
+
+    def w4_understand(s: CaseState):
+        answer = classify(s["draft"]["text"], s["reply"])
+        answer = answer if answer in W4_REASONS else "unclear"  # e.g. "arrived" says nothing about a credit note
+        return {"answer": answer, "timeline": [_event("reply.understood", answer)]}
+
+    def w4_route(s: CaseState) -> str:
+        return "w4_ask" if s["answer"] == "unclear" and s["asks"] < MAX_ASKS else "handoff_draft"
+
+    def w4_handoff(s: CaseState) -> dict:
+        f = s["facts"]
+        said = [e["summary"] for e in s.get("timeline", []) if e["kind"] == "owner.replied"]
+        reason = s.get("answer") if s.get("answer") in W4_REASONS else "unclear"
+        card = RULES.evaluate("itc.credit_note", date.fromisoformat(f["invoice_date"]), reason=reason,
+                              filing=f["filing"])
+        decide_by, pending_to = w4_deadlines(f)
+        gst = rupees(Decimal(f["tax"]))
+        rec = {"full": f"Accept, and reduce input credit by {gst}, once you confirm credit was taken on the "
+                       "original bill.",
+               "ca_check": "Check that the discount was agreed before the sale: a GST credit note for a discount "
+                           "agreed later should not have been issued. From 1 Nov 2026 this check is no longer needed "
+                           "(rule itc.credit_note@2).",
+               "none_yet": "Keep it Pending until it is clear what the credit note is for."}[card.value["reduce"]]
+        heard = "; then ".join(f'"{x}"' for x in said) or "no answer"
+        unknown = [*card.value["check"]] + (["whether the shop already reversed this credit"]
+                                            if f["already_reversed"] == "unknown" else [])
+        dates = [d for d in (decide_by, pending_to) if d]
+        text = (f"{f['supplier']} credit note {f['invoice_no']} dated {_dd(f['invoice_date'])}, GST {gst}, is in IMS. "
+                f"In the purchase register: {f['in_register']}. The owner said: {heard} (read as: "
+                f"{reason.replace('_', ' ')}). {card.explanation} Check before deciding: {'; '.join(unknown)}. "
+                f"Recommended: {rec} "
+                + (f"Decide before the GSTR-3B due {decide_by:%d-%m-%Y}; kept Pending, it can wait until "
+                   f"{pending_to:%d-%m-%Y}, then it counts as accepted. " if decide_by and pending_to else "")
+                + "Nothing is saved in IMS until the CA chooses.")
+        extra = (*said, card.explanation, rec, *(f"{d:%d-%m-%Y}" for d in dates), "1 Nov 2026", "itc.credit_note@2")
+        return draft(s, "ca_handoff", "CA", text, then="handoff", extra=extra)
 
     # --- W1: confirm the delivery ----------------------------------------------------------------
     def w1_ask(s: CaseState):
@@ -332,7 +457,7 @@ def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date
         return {"reply": text, "timeline": [_event("shop.replied", text)]}
 
     def w1_understand(s: CaseState):
-        answer = classify(s["draft"]["text"], s["reply"])
+        answer = w1_label(classify(s["draft"]["text"], s["reply"]))
         return {"answer": answer, "timeline": [_event("reply.understood", answer)]}
 
     def w1_route(s: CaseState) -> str:
@@ -480,17 +605,21 @@ def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date
                      ("w1_ask", w1_ask), ("w1_cafe", w1_cafe), ("w1_wait", w1_wait), ("w1_understand", w1_understand), ("w1_bill", w1_bill),
                      ("w1_ims", w1_ims), ("ims_save", ims_save),
                      ("w2_ask", w2_ask), ("w2_wait", w2_wait), ("w2_recheck", w2_recheck), ("w3_assess", w3_assess),
+                     ("w4_ask", w4_ask), ("w4_wait", w4_wait), ("w4_understand", w4_understand),
                      ("ca_decide", ca_decide), ("ca_ims", ca_ims), ("ca_close", ca_close)]:
         g.add_node(name, fn)
     g.add_edge(START, "open_case")
-    g.add_conditional_edges("open_case", lambda s: {"W1": "w1_ask", "W2": "w2_ask", "W3": "w3_assess"}[s["workflow"]])
-    for n in ("w1_ask", "w1_cafe", "w1_bill", "w1_ims", "w2_ask", "handoff_draft"):
+    g.add_conditional_edges("open_case", lambda s: {"W1": "w1_ask", "W2": "w2_ask", "W3": "w3_assess",
+                                                       "W4": "w4_ask"}[s["workflow"]])
+    for n in ("w1_ask", "w1_cafe", "w1_bill", "w1_ims", "w2_ask", "w4_ask", "handoff_draft"):
         g.add_edge(n, "approve")
     g.add_conditional_edges("approve", lambda s: s["draft"]["then"] if s["approved"] else "declined")
     g.add_conditional_edges("send", lambda s: s["draft"]["after"])
     g.add_edge("w1_wait", "w1_understand")
     g.add_conditional_edges("w1_understand", w1_route)
     g.add_conditional_edges("ims_save", lambda s: END if s.get("outcome") else "handoff_draft")
+    g.add_edge("w4_wait", "w4_understand")
+    g.add_conditional_edges("w4_understand", w4_route)
     g.add_edge("w2_wait", "w2_recheck")
     g.add_conditional_edges("w2_recheck", w2_route)
     g.add_conditional_edges("w3_assess", lambda s: END if s.get("outcome") else "approve")
@@ -569,13 +698,13 @@ class Agent:
         return v
 
     def decide(self, case_id: str, choice: str, note: str = "", reason: str = "", not_applicable=(),
-               sha256: str | None = None) -> dict:
+               sha256: str | None = None, amounts: dict | None = None) -> dict:
         """The CA's decision on a handed-over case. Raises ValueError (and changes nothing) if it can't be taken."""
         w = self.view(case_id)["waiting"]
         if not w or w["type"] != "ca_decision":
             raise ValueError(f"{case_id} is not waiting for the CA")
         ans = {"choice": choice, "note": note, "reason": reason, "not_applicable": list(not_applicable),
-               "sha256": w["sha256"] if sha256 is None else sha256}
+               "sha256": w["sha256"] if sha256 is None else sha256, "amounts": dict(amounts or {})}
         why = ca_problem(w, ans)
         if why:
             raise ValueError(why)

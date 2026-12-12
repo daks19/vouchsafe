@@ -216,6 +216,11 @@ def generate(seed: int = 7) -> dict:
     ghost = bill(j_sup, inv_no="CP/7781", txval=Decimal("62000"))
     portal.append(to_portal(ghost, j_sup))
     expected_portal_only = [f"{j_sup['gstin']}|CP/7781"]
+    # M. A supplier's discount credit note in GSTR-2B that the shop has not recorded (W4).
+    nd = by_name["Nandi Hardware"]
+    cn = bill(nd, inv_no="NH/CN/12", d=date(2026, 10, 22), txval=Decimal("4000"), doc_type="CRN")
+    portal.append(to_portal(cn, nd))
+    expected_portal_only.append(f"{nd['gstin']}|NH/CN/12")
 
     gstr2b = _gstr2b_json(profile["gstin"], portal)
     gstr1a_event = {"ctin": be["gstin"], "trdnm": be["name"], "records": event_records}
