@@ -19,6 +19,10 @@ All notable changes to this project. Newest first. Dates are when the work lande
 - **Which model, at what effort** (AGENTS.md): a table of the model and effort for each kind of work.
 
 ### Changed
+- **Review fixes.** The Ask button no longer covers content; an open case names itself in the tab ("Case CPM/3113");
+  "1 day left" reads right; inputs have a solid green focus ring; the faint grey text passes contrast on tinted panels;
+  the smallest labels are 12 px; transitions name their properties; the blue tints are green; the Today filter row
+  fades at its edge on a phone.
 - **Today is one calm column.** The right-hand rail (GSTR-3B dates card with its chart, and the replies card) and the
   "Signed in as" banner are gone; the page is capped in width and the three latest replies sit under the queue, with a
   link to all filing dates.
