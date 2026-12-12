@@ -27,12 +27,12 @@ export function Impact() {
           </p>
           <section aria-labelledby="measured">
             <h2 id="measured" className="mb-2 font-bold text-gray-900">Counted</h2>
-            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="grid gap-3 sm:grid-cols-2">
               {data.rows.map((r) => (
                 <li key={r.label} className="card p-4">
                   <p className="text-xs font-semibold text-gray-600">{r.label}</p>
                   <p className="font-display text-2xl font-bold tabular-nums text-gray-900">{r.value}</p>
-                  <p className="mt-1 text-xs text-gray-600">{r.method} Sample: {r.n}.</p>
+                  <p className="mt-1 text-sm text-gray-600">{r.method} Sample: {r.n}.</p>
                 </li>
               ))}
             </ul>
