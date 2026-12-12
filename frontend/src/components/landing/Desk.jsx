@@ -59,7 +59,7 @@ export default function Desk({ b, a, bill, all, pick, choice, setChoice }) {
       </div>
       <div className="desk-stage">
         <div className="desk-bill">{bill}</div>
-        <div className="desk-panes" aria-live="polite">
+        <div className="desk-panes">
           {panes.map((pane, i) => (
             <div key={PHASES[i].id} className="desk-pane" data-state={i === s.step ? 'on' : i < s.step ? 'before' : 'after'} inert={i !== s.step}>{pane}</div>
           ))}
