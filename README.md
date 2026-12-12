@@ -33,7 +33,7 @@ uv run python -m gstagent.ca_queue tests/fixtures/bills/nandi_missing_in_2b.png 
 uv run uvicorn gstagent.ca_queue:app --port 8200        # POST raw image bytes to /ca-queue/bills; GET /ca-queue
 uv run python -m gstagent.synth.bill_images             # re-render the fixture bill photos (dev group: Pillow)
 
-# Agent loop: W1, W2, W3 end to end on the in-process mock portal, approving every pause; prints each audit log.
+# Agent loop: W1 to W4 end to end on the in-process mock portal, approving every pause; prints each audit log.
 uv run python -m gstagent.agent.demo --lang hi-IN       # shop speaks Hindi; any of the 11 codes in language.py
 # add --live so the LLM translates each message into the recipient's language and reads the reply
 
@@ -69,7 +69,7 @@ state → re-snap). Their `.reply.json` files are recorded model answers (update
 | `src/gstagent/einvoice.py` | Reads an e-invoice's QR code from the photo (no AI) and checks the AI's read against it: blanks are filled, a disagreement stops the bill. Signature not verified yet. |
 | `src/gstagent/validate.py` | Checks on what Claude read: required fields + confidence, GSTIN check digit, CGST/SGST vs IGST split (`gst.tax_split`), arithmetic. A failure is a "resnap" task. |
 | `src/gstagent/ca_queue.py` | Photo → extract → validate → matcher + rule cards → CA queue rows. CLI and FastAPI app. |
-| `src/gstagent/agent/` | LangGraph agent: one thread per case (`cases.py`), W1/W2/W3 graph with hash-bound approval pauses and an append-only audit log (`graph.py`), Claude reading the shop's reply (`reply.py`), scripted demo (`demo.py`). SQLite checkpointer keeps cases across restarts. |
+| `src/gstagent/agent/` | LangGraph agent: one thread per case (`cases.py`), W1–W4 graph (W4: a supplier's credit note, decided by the CA in IMS with the credit to reduce per tax head) with hash-bound approval pauses and an append-only audit log (`graph.py`), Claude reading the shop's reply (`reply.py`), scripted demo (`demo.py`). SQLite checkpointer keeps cases across restarts. |
 | `src/gstagent/uploads.py` | Checks a client's uploaded GSTR-2B JSON (that month's, or a later one) and purchase register CSV (one bill per invoice, even when listed per rate); plain errors that name the row. |
 | `src/gstagent/accounts.py`, `workspaces.py` | Real mode: CA accounts (scrypt passwords, session cookies), each CA's clients, and one saved workspace per client behind `/api/w/<client>/`. |
 | `src/gstagent/dashboard.py` | CA workspace API: lists cases with status and readiness, owner approvals and CA decisions (hash-bound), typed or Telegram replies, demo controls; serves `frontend/dist`. |
@@ -121,6 +121,7 @@ state → re-snap). Their `.reply.json` files are recorded model answers (update
 | `itc.gstr1a_flow` | 2 (*verify*) | A GSTR-1A record shows in IMS once saved; its ITC lands in the GSTR-2B of the period whose GSTR-1 due date (11th, or 13th for quarterly) it beats, Rule 60(7)(iia). v1 used the 14th |
 | `itc.evidence_pack` | 1, 2 (*verify*) | *Shaurya Alloys* para 103(vi): proof such as invoices, e-way bills, transport receipts, weighbridge slips, stock and consumption records (examples, not a checklist; no score). v2 lists bank payment and toll receipts as other useful proof. Binding only in Punjab, Haryana and Chandigarh; never a guarantee |
 | `itc.supplier_reported` | 1 (to Sep 2022), 2 (adds 16(2)(ba) from Oct 2022) | ITC at risk if the supplier has not reported, or if the ITC is restricted under Section 38; reporting is never treated as proof of payment |
+| `itc.credit_note` | 1 (Oct 2025 to Oct 2026), 2 (from Nov 2026) (*verify*) | A supplier's credit note: goods sent back → reduce the full GST; a discount → v1 needs it agreed before the sale (s.15(3)(b) as it stood; Notification 16/2025-CT), v2 drops that need (Notification 03/2026-CT); not known → keep Pending. The CA decides; nothing is reduced by itself |
 | `itc.rule_37a` | 1, 2 (*verify*; v2 corrects the notification cited) | Supplier's GSTR-3B missing on 30 Sep after the FY → reverse by 30 Nov, re-avail when filed; a year-end check, not a payment detector |
 | `demand.section` | 1 (to Oct 2024), 2 (from Nov 2024, *verify*) | Demands for FY 2024-25 onwards under Section 74A; earlier years under 73/74 |
 | `gst.drc01c_trigger` | 1 | More than ₹25 lakh **and** more than 20% (Council minutes, not rule text) |
@@ -194,7 +195,12 @@ Reject) are taken on the portal from Vouchsafe's prepared list; a person files e
 - **Messages in the public demo**: simulated; the agent records them in each case's outbox. With `--channel telegram`
   the demo sends only to the one demo chat. In real use (`--real`) a message goes only to a person who linked their own
   Telegram chat from the client's People page.
-- **IMS actions in the demo**: saved on the mock portal only, on the CA's click.
+- **IMS actions in the demo**: saved on the mock portal only, on the CA's click. A credit note's Accept carries the
+  input credit to reduce, per tax head, as the CA chose it (full, none, or an amount they type).
+- **Try to break it** (demo only): buttons on a case make one thing go wrong (the AI is down, a message doesn't send,
+  the portal refuses a save, the supplier stays silent, a restart, a changed number or text, a double approval), each
+  marked SIMULATED, and show what caught it and how the case recovered. Only faults that fit the case's step are offered.
+- **Credit notes (W4) for real clients**: off unless `W4_REAL=1`, until a CA has checked its recommendations.
 - **WhatsApp**: adapter built (`channels/whatsapp.py`), but Meta locks a new account until the business is verified,
   so the prototype uses a Telegram bot.
 - **Voice**: Sarvam STT/TTS (`channels/voice.py`), tested live.

@@ -176,7 +176,31 @@
           ]
         }
       ],
-      "cdnr": []
+      "cdnr": [
+        {
+          "ctin": "27MGXCI1325O1Z8",
+          "trdnm": "Ichalkaranji Castings",
+          "supfildt": "13-11-2026",
+          "supprd": "102026",
+          "nt": [
+            {
+              "ntnum": "IC/CN/7210",
+              "typ": "C",
+              "dt": "28-10-2026",
+              "val": "4779.00",
+              "pos": "36",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "4050",
+              "igst": "729.00",
+              "cgst": "0",
+              "sgst": "0",
+              "cess": "0"
+            }
+          ]
+        }
+      ]
     }
   }
 }

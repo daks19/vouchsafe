@@ -80,6 +80,8 @@ From 1 Dec Dakshan leads the build; Sachin's started tasks moved to him (see the
 | 30 Nov – 3 Dec | Certified copy of *Shaurya Alloys* (P&H HC, CWP-34296-2024): check paras 103(vi) and 103(iv) against `itc.evidence_pack@2`; then the 13 cards marked `verify_before_release` against CBIC text | Dakshan | Started 29 Nov: findings in `docs/legal-check.md`; judgment text still needed |
 | 1–8 Dec | Deck: cost numbers, the ask, accuracy result; pick the persona (see Known gaps) | Dakshan | Draft deck built 30 Nov (13 slides, Claude artifact; link in the Progress log); placeholders: problem numbers, the ask, real-bill accuracy |
 | Anytime | Native speakers to check the Hindi, Kannada and Tamil messages | Dakshan | Started 29 Nov: sheet in `docs/native-check.md`; live translations in `docs/native-check-texts.md` (30 Nov) |
+| 13 Dec | Credit notes (W4), the credit-note sign fix and the demo's "Try to break it" panel (`docs/superpowers/specs/2026-12-12-credit-notes-and-break-it-design.md`) | Dakshan | Built on `dakshan/credit-notes`; not merged |
+| By the final | CA field check: one CA, 12 cases, by hand and with Vouchsafe (`docs/field-check.md`) | Dakshan | Sheet ready; not run |
 | By 13 Dec | CA field comparison: send the CA and shop asks, run 12 real no-bill cases (`docs/real-cases.md`), one results page + slide | Dakshan | Asks drafted; consent Part 2 ready; loader built. Not sent |
 | Before the deck | Decide the price: AI + voice cost ≈ ₹13 per shop a month vs ₹20 per client at ₹499/25 | Dakshan | Open |
 | Before 9 Dec | Phone session: café path live on Telegram (timed), pull the Wi-Fi mid-run, print the W3 evidence pack once | Dakshan | Open (the pack was checked as a PDF 10 Dec, not on paper) |
@@ -161,6 +163,16 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
+
+**13 Dec (Dakshan, agent): credit notes and "Try to break it".** Branch `dakshan/credit-notes`. A supplier's credit
+note is now its own case (W4): the owner says what it was for, the `itc.credit_note` card (v1 to 31 Oct 2026, v2 from
+1 Nov) and the CA decide, and the CA's Accept carries the credit to reduce per tax head (full, typed, or none). Credit
+notes no longer add to Ready to claim: the sample's is ₹1,61,820.50 on 30 bills (was ₹1,61,970.50 on 31), and every
+page that shows it moved with it. The demo's "Try to break it" panel makes one fault happen on a case and shows what
+caught it. Translations for the new texts are recorded. Not verified: the notifications were read from copies, not the
+gazette; a CA should confirm the GSTR-3B 4(A)(5) netting and the QRMP "one tax period" Pending limit; the field check
+(`docs/field-check.md`) has not been run, so nothing about it may be claimed. W4 is off for real clients unless
+`W4_REAL=1`. Next: final review, then a PR.
 
 **12 Dec (Dakshan, agent): landing film.** The scroll-played film is built (`landing/FilmStage.jsx`, `filmTimeline.js`,
 `phases.js`, `TryIt.jsx`); the old Film, filmScrub and chapters are gone. Checked at 1440 px for all three bills; tests

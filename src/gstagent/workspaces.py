@@ -96,7 +96,7 @@ class Cancelled(BaseModel):
 
 def person_of(case_id: str, to: str, ctin: str | None) -> str:
     """Who a case's message is for: the shop's goods receiver (or the café helper), a supplier, or the owner."""
-    if to == "owner":
+    if to == "owner" or case_id.startswith("W4:"):  # a credit note's question is the owner's (their discount, their return)
         return "owner"
     if case_id.startswith("W1:"):
         return "cafe" if to == CAFE_HELPER else "receiver"

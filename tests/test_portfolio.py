@@ -43,7 +43,7 @@ def test_the_demo_lists_the_live_sample_shop_with_fictional_clients():
     names = [r["name"] for r in p["clients"]]
     assert len(names) == 15 and len(set(names)) == 15
     mine = next(r for r in p["clients"] if not r["sample"])
-    assert mine["name"] == "Sri Lakshmi Agro Traders" and mine["cases"] == 6 and mine["waiting"]["you"] == 6
+    assert mine["name"] == "Sri Lakshmi Agro Traders" and mine["cases"] == 8 and mine["waiting"]["you"] == 8
     assert all(r["gstr3b_due"] for r in p["clients"])
     assert {r["lang"] for r in p["clients"]} >= {"ta-IN", "hi-IN", "te-IN", "bn-IN"}  # many languages, not one
 
@@ -59,7 +59,7 @@ def test_real_mode_lists_a_cas_clients_without_opening_them(tmp_path):
     c.get(f"/api/w/{sample['id']}/cases")  # the CA opens it
     board = c.get("/api/portfolio").json()
     rows = board["clients"]
-    assert rows[0]["client_id"] == sample["id"] and rows[0]["cases"] == 6
+    assert rows[0]["client_id"] == sample["id"] and rows[0]["cases"] == 8
     assert board["tiles"]["open_cases"] == sum(rows[0]["open_by_type"].values()) > 0
     assert board["tiles"]["not_opened"] == 0
 
@@ -80,7 +80,7 @@ def test_the_board_counts_open_cases_per_type_and_clients_per_priority():
             portfolio.row("B", ["waiting_reply"], "regular_qrmp", "29", "102026", TODAY, ["W1"]),
             portfolio.row("C", None, "regular_monthly", "29", "102026", TODAY)]
     b = portfolio.board(rows)
-    assert {x["key"]: x["count"] for x in b["by_type"]} == {"W1": 1, "W2": 1, "W3": 1}  # the resolved W1 isn't open
+    assert {x["key"]: x["count"] for x in b["by_type"]} == {"W1": 1, "W2": 1, "W3": 1, "W4": 0}  # the resolved W1 isn't open
     assert {x["key"]: x["count"] for x in b["by_priority"]} == {"overdue": 1, "this_week": 0, "needs_you": 0,
                                                                   "waiting": 1, "clear": 0, "unopened": 1}
     assert b["tiles"] == {"clients": 3, "need_you": 1, "overdue": 1, "open_cases": 3, "not_opened": 1}

@@ -37,7 +37,7 @@ def _bucket(lines: list[dict], key: str = "held") -> dict:
 
 
 def breakdown(matches: list[Match], bills: dict[str, BookEntry], portal: dict[str, PortalRecord], cases: list[dict],
-              period_start: date, open_ids: set[str] | None = None) -> dict:
+              period_start: date, open_ids: set[str] | None = None, ims: dict[str, dict] | None = None) -> dict:
     """`portal`: GSTR-2B records by `"ctin|inum"` (`Match.portal_key`). `cases`: case views as for the read-back.
     `open_ids`: the cases still open (None: all of them), for the at-stake total."""
     ok, items = readback.items(matches, bills, cases)
@@ -81,6 +81,13 @@ def breakdown(matches: list[Match], bills: dict[str, BookEntry], portal: dict[st
     dup_ids = [m.book_id for m in matches if m.status == MatchStatus.DUPLICATE_IN_BOOKS and m.book_id in bills]
     duplicates = [book_line(bills[i], ZERO, None) for i in dup_ids]
 
+    notes = readback.credit_notes(portal, cases, ims)
+    for n in notes:  # a reduction is a negative line in Ready to claim, per tax head
+        n["line"] = {**_line(n["supplier"], n["invoice_no"], n["date"], -n["gst"], -n["gst"], ZERO, n["case_id"]),
+                     "credit_note": True, "heads": {h: -v for h, v in n["heads"].items()}}
+    cut = [n for n in notes if n["state"] == "reduced"]
+    ready += [n["line"] for n in cut]
+
     by_kind = [{"kind": k, **_bucket(held[k]), "book_gst": sum((x["book_gst"] for x in held[k]), ZERO),
                 "gstr2b_gst": sum((x["gstr2b_gst"] or ZERO for x in held[k]), ZERO)} for k in HELD_KINDS if held[k]]
     stake: dict[str, Decimal] = {}
@@ -91,7 +98,11 @@ def breakdown(matches: list[Match], bills: dict[str, BookEntry], portal: dict[st
                 stake[x["case_id"]] = stake.get(x["case_id"], ZERO) + x["held"]
                 parts[part] = {"gst": parts[part]["gst"] + x["held"], "bills": parts[part]["bills"] + 1}
     return {
-        "ready": {**_bucket(ready, "book_gst"), **{h: sum((getattr(b, h) for b in ok), ZERO) for h in ("igst", "cgst", "sgst")}},
+        "ready": {**_bucket(ready, "book_gst"), "bills": len(ok),  # bills counts invoices; a credit note is a line
+                  **{h: sum((getattr(b, h) for b in ok), ZERO) - sum((n["heads"][h] for n in cut), ZERO)
+                     for h in readback.HEADS}},
+        "credit_notes": {"waiting": _bucket([{**n["line"], "held": n["gst"]} for n in notes if n["state"] == "waiting"]),
+                         "reduced": _bucket([{**n["line"], "held": n["gst"]} for n in cut])},
         "as_filed": _bucket(as_filed, "claimable"),
         "held": {"bills": sum(k["bills"] for k in by_kind), "gst": sum((k["gst"] for k in by_kind), ZERO), "by_kind": by_kind},
         "portal_only": {**_bucket(portal_only), "value": sum((x["value"] for x in portal_only), ZERO)},

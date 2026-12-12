@@ -14,6 +14,9 @@ function steps(d, K, closed) {
     ['Supplier’s record is wrong', true], ['Ask the supplier', K.has('supplier.messaged')],
     ['Check the portal daily', closed || K.has('ca.handoff') || d.waiting?.action === 'ca_handoff'],
     ['Fixed, or the CA decides', closed]];
+  if (d.workflow === 'W4') return [
+    ['Credit note in IMS', true], ['Ask the owner what it is for', K.has('owner.messaged')],
+    ['The owner answers', K.has('owner.replied')], ['The CA decides in IMS', closed]];
   return [
     ['Registration cancelled', true], ['Check the proof', K.has('portal.checked')],
     ['Send to the CA', K.has('ca.handoff')], ['CA decides', closed]];

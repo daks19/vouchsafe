@@ -191,7 +191,7 @@ export default function CaseDetail({ detail: d, busy, onApprove, onAskOwner, onD
             <div className="flex flex-wrap items-baseline justify-between gap-x-4">
               <p className="text-base font-semibold tabular-nums">{amount}</p>
               <p className="no-print flex flex-wrap gap-x-3 text-sm"><a className="font-semibold text-accent-700 underline" href={`#trace?case=${encodeURIComponent(d.case_id)}`}>Trace this bill</a>
-                {f.ctin && f.tax && <a className="font-semibold text-accent-700 underline" href={`#notices?case=${encodeURIComponent(d.case_id)}`}>Check 37A for this bill</a>}</p>
+                {f.ctin && f.tax && d.workflow !== 'W4' && <a className="font-semibold text-accent-700 underline" href={`#notices?case=${encodeURIComponent(d.case_id)}`}>Check 37A for this bill</a>}</p>
             </div>
           </div>
         </div>

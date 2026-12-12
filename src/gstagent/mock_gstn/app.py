@@ -34,7 +34,9 @@ class _State:
         event = self.shop.dir / "gstr1a_event.json"  # sample only: the chased supplier's correction
         self.pending_event = load_json(event.name, self.shop.dir) if event.exists() else None
         self.ims: dict[str, str] = {}
+        self.reduce: dict[str, dict[str, str]] = {}  # credit note key -> the ITC reduction declared on Accept
         self.cancelled: dict[str, date] = {}  # ctin -> effective date of cancellation
+        self.refuse_next = False  # the demo's stress test: the next IMS save answers 503 once
 
     def period_start(self) -> date:
         p = self.gstr2b["data"]["rtnprd"]
@@ -54,6 +56,7 @@ class ImsAction(BaseModel):
     ctin: str
     inum: str
     action: Literal["ACCEPTED", "REJECTED", "PENDING"]
+    itc_reduce: dict[str, str] | None = None  # a credit note accepted: the ITC the buyer declares to reduce, per head
 
 
 class ImsSave(BaseModel):
@@ -153,13 +156,23 @@ def make_portal(shop: Shop = SAMPLE) -> FastAPI:
                 continue  # reverse-charge records are not part of IMS; they flow into GSTR-2B directly
             k = f"{p.ctin}|{p.inum}"
             rows.append({"key": k, "ctin": p.ctin, "trdnm": p.trdnm, "doc_type": p.doc_type.value,
-                         "inum": p.inum, "val": str(p.val), "action": STATE.ims.get(k, "NO_ACTION")})
+                         "inum": p.inum, "val": str(p.val), "action": STATE.ims.get(k, "NO_ACTION"),
+                         "itc_reduce": STATE.reduce.get(k)})
         return {"_simulated": BANNER, "records": rows}
 
+
+    @app.post("/mock-gstn/events/refuse-next-save")
+    def refuse_next_save(on: bool = True):
+        """The demo's stress test: the next IMS save is refused once, as a busy portal might (`on=false` clears it)."""
+        STATE.refuse_next = on
+        return {"_simulated": BANNER, "armed": on}
 
     @app.post("/mock-gstn/ims/save")
     def ims_save(req: ImsSave, response: Response):
         _check_period(req.gstin, req.rtnprd)
+        if STATE.refuse_next:
+            STATE.refuse_next = False
+            raise HTTPException(503, "Portal busy (SIMULATED)")
         records = {f"{p.ctin}|{p.inum}": p for p in portal_records_from_2b(STATE.gstr2b)}
         staged = copy.copy(STATE.ims)
         for a in req.actions:
@@ -171,8 +184,16 @@ def make_portal(shop: Shop = SAMPLE) -> FastAPI:
                                reverse_charge=records[k].rev == "Y")
             if not r.value["allowed"]:
                 raise HTTPException(422, {"key": k, "reason": r.explanation, "citations": r.citations})
+            if a.itc_reduce is not None and not (a.action == "ACCEPTED" and records[k].doc_type.value == "CRN"):
+                raise HTTPException(422, {"key": k, "reason": "An ITC reduction goes only with accepting a credit note."})
             staged[k] = a.action
         STATE.ims = staged
+        for a in req.actions:
+            k = f"{a.ctin}|{a.inum}"
+            if a.itc_reduce is not None:
+                STATE.reduce[k] = a.itc_reduce
+            else:
+                STATE.reduce.pop(k, None)
         return {"saved": len(req.actions), "note": "Saved in the simulation. Recompute GSTR-2B before filing."}
 
     return app

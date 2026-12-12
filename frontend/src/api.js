@@ -65,6 +65,8 @@ export const getReadback = () => call('/api/readback');
 export const getImsList = () => call('/api/ims-list');
 export const getProof = () => call('/api/proof');
 export const getSamples = () => call('/api/demo/samples');
+export const getStress = (caseId) => call(`/api/stress/${id(caseId)}`);  // demo only: the faults that fit the case now
+export const pressStress = (caseId, fault) => post(`/api/stress/${id(caseId)}`, { fault });
 export const getBills = () => call('/api/demo/bills');
 export const getBillRead = () => call('/api/demo/bill-read');
 export const getCosts = () => call('/api/costs');

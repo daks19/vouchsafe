@@ -40,11 +40,12 @@ export function Ims() {
           <p className="text-sm text-gray-700">GST {money(open.tax)} · now: {IMS[open.action]}</p>
           {open.case_id && (
             <dl className="mt-2 space-y-1 rounded-lg bg-gray-50 p-3 text-sm text-gray-800">
-              <div><dt className="inline font-semibold">Latest reply: </dt><dd className="inline">{open.last_reply ? `“${open.last_reply}”` : 'none yet'}</dd></div>
+              {!open.locked && <div><dt className="inline font-semibold">Latest reply: </dt><dd className="inline">{open.last_reply ? `“${open.last_reply}”` : 'none yet'}</dd></div>}
               {open.recommendation && <div><dt className="inline font-semibold">Advice: </dt><dd className="inline">{open.recommendation}</dd></div>}
               <a className="font-semibold text-accent-700 underline" href={caseHref(open.case_id)}>Open the case</a>
             </dl>
           )}
+          {open.locked ? <p className="mt-3 text-sm text-gray-700">A credit note is decided on its case, so the text you approve is the one saved, with the credit to reduce.</p> : <>
           <label className="mt-3 block text-sm font-semibold text-gray-800">Reason (needed for Reject and Pending)
             <input className="form-input-base mt-1 w-full" value={reason} onChange={(e) => setReason(e.target.value)} />
           </label>
@@ -52,7 +53,7 @@ export function Ims() {
           <p className="mt-3 text-sm text-gray-700">Picking one only stages it. Nothing is sent until you save.</p>
           <div className="mt-2 flex flex-wrap gap-2">
             {Object.entries(IMS).map(([k, label]) => <button key={k} type="button" className={btn} onClick={() => send('/api/ims', { key: open.key, action: k, reason })}>{label}</button>)}
-          </div>
+          </div></>}
         </SidePanel>
       )}
     </Page>

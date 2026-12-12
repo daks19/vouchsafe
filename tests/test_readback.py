@@ -16,7 +16,7 @@ def test_read_back_lists_what_is_held_and_what_moves_to_a_later_month():
     c = client()
     rb = c.get("/api/readback").json()
     text = rb["text_en"] or rb["text"]  # the demo shows the recorded Tamil, with the English beside it
-    assert "31 bills match what your suppliers filed, with GST of ₹1,61,970.50" in text  # W3's 3 bills not counted
+    assert "30 bills match what your suppliers filed, with GST of ₹1,61,820.50" in text  # W3's 3 bills not counted
     assert "Chamundi Packaging: 3 bills, GST ₹16,047" in text and "BE/6074: GST ₹4,320 not claimed" in text
     assert "SIMULATED" in text and "later month" not in text
 
@@ -90,6 +90,6 @@ def test_a_bill_that_comes_in_late_is_counted_once_and_with_its_cancelled_suppli
     for _ in range(2):  # the second copy is a duplicate: still counted once
         c.post("/api/bills", content=photo, headers={"content-type": "image/png"})
     text = c.get("/api/readback").json()["text"]
-    assert "31 bills match what your suppliers filed, with GST of ₹1,61,970.50" in text  # not a clean match
+    assert "30 bills match what your suppliers filed, with GST of ₹1,61,820.50" in text  # not a clean match
     assert "you have no bill" not in text  # the W1 line goes once its bill is in
     assert "Chamundi Packaging: 4 bills, GST ₹27,207" in text  # ₹16,047 + CP/7781's ₹11,160, Chamundi cancelled

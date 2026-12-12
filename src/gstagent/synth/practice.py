@@ -22,7 +22,7 @@ from gstagent.synth.generate import _gstr2b_json, _j, _pan, _taxes
 PERIOD = "102026"
 TODAY = "2026-11-19"           # the demo date every client shares
 CANCELLED_FROM = "2026-07-01"
-KINDS = ("portal_only", "not_filed_will_file", "not_filed_silent", "amount_mismatch", "cancelled")
+KINDS = ("portal_only", "not_filed_will_file", "not_filed_silent", "amount_mismatch", "cancelled", "credit_note")
 
 # state code -> fictional suppliers: (name, PAN holder letter, default rate %). October 2026 bills use 5% and 18% only:
 # 12% went away with the rate reform, and the matcher flags it for review.
@@ -155,6 +155,12 @@ def generate_client(spec: dict) -> dict[str, object]:
             event.append(record(b, own[kind], supfildt=date(2026, 11, 18)))
         elif kind == "not_filed_silent":
             add(bill(own[kind]), "supplier_not_filed_silent", "missing_in_2b")
+        elif kind == "credit_note":  # a supplier's discount credit note in GSTR-2B, not in the purchase register (W4)
+            sup = rest[n % len(rest)]
+            b = bill(sup, Decimal(rng.randrange(1000, 6000, 50)))
+            r = {**record(b, sup), "doc_type": "CRN", "inum": b["invoice_no"].replace("/", "/CN/", 1)}
+            portal.append(r)
+            portal_only.append(f"{r['ctin']}|{r['inum']}")
     if "cancelled" in own:  # bills from a supplier whose registration was cancelled from 1 Jul 2026
         for _ in range(2):
             add(b := bill(own["cancelled"]), "cancelled_supplier", "matched", "exact")
@@ -170,7 +176,7 @@ def generate_client(spec: dict) -> dict[str, object]:
                               "records": event},
         "scenario.json": {"period": PERIOD, "today": TODAY, "receiver": spec["receiver"],
                           "cancelled": [own["cancelled"]["gstin"], CANCELLED_FROM] if "cancelled" in own else None,
-                          "workflows": ["W1", "W2", "W3"], "real": False},
+                          "workflows": ["W1", "W2", "W3", "W4"], "real": False},
         "expected_matches.json": {"books": expected, "portal_only": portal_only},
     }
 

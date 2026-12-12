@@ -113,7 +113,8 @@ def itc_table(b: dict) -> list[dict]:
                 "book_gst": total("book_gst"), "gstr2b_gst": total("gstr2b_gst"),
                 "held": total("held") if held else None, "list": lst,
                 "gst": total("held" if held else "book_gst")}  # the one figure the money picture shows for the line
-    out = [{**line("ready", b["ready"], held=False), **{h: b["ready"][h] for h in ("igst", "cgst", "sgst")}}]
+    out = [{**line("ready", b["ready"], held=False), "bills": b["ready"]["bills"],  # invoices; credit notes are lines
+            **{h: b["ready"][h] for h in ("igst", "cgst", "sgst")}}]
     if b["as_filed"]["bills"]:
         out.append({**line("as_filed", b["as_filed"], held=False), "gstr2b_gst": b["as_filed"]["gst"], "gst": b["as_filed"]["gst"]})
     out += [line(k["kind"], k) for k in b["held"]["by_kind"]]

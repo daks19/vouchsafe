@@ -214,7 +214,31 @@
           ]
         }
       ],
-      "cdnr": []
+      "cdnr": [
+        {
+          "ctin": "27TRNFS2581W1ZG",
+          "trdnm": "Satara Auto Electricals",
+          "supfildt": "13-11-2026",
+          "supprd": "102026",
+          "nt": [
+            {
+              "ntnum": "SAE/CN/5112",
+              "typ": "C",
+              "dt": "18-10-2026",
+              "val": "2773.00",
+              "pos": "27",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "2350",
+              "igst": "0",
+              "cgst": "211.50",
+              "sgst": "211.50",
+              "cess": "0"
+            }
+          ]
+        }
+      ]
     }
   }
 }

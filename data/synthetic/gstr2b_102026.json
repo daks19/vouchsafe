@@ -660,6 +660,29 @@
               "cess": "0"
             }
           ]
+        },
+        {
+          "ctin": "29SMBPN4622B1ZW",
+          "trdnm": "Nandi Hardware",
+          "supfildt": "12-11-2026",
+          "supprd": "102026",
+          "nt": [
+            {
+              "ntnum": "NH/CN/12",
+              "typ": "C",
+              "dt": "22-10-2026",
+              "val": "4720.00",
+              "pos": "29",
+              "rev": "N",
+              "itcavl": "Y",
+              "rsn": "",
+              "txval": "4000",
+              "igst": "0",
+              "cgst": "360.00",
+              "sgst": "360.00",
+              "cess": "0"
+            }
+          ]
         }
       ]
     }

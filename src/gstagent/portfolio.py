@@ -11,24 +11,15 @@ from collections import Counter
 from datetime import date
 from pathlib import Path
 
-from gstagent.agent.graph import RULES
+from gstagent.agent.graph import RULES, gstr3b_due  # noqa: F401 - gstr3b_due is used here and by callers
 
 SAMPLE_CLIENTS = Path(__file__).resolve().parents[2] / "data" / "synthetic" / "portfolio.json"
 WAITING_ON = {"waiting_approval": "you", "waiting_ca": "you", "needs_retry": "you",
               "waiting_reply": "shop", "waiting_supplier": "supplier"}
 DONE = ("resolved", "declined")
-TYPES = ("W1", "W2", "W3")
+TYPES = ("W1", "W2", "W3", "W4")
 PRIORITIES = ("overdue", "this_week", "needs_you", "waiting", "clear", "unopened")  # most urgent first
 SOON = 7  # days: "due this week"
-
-
-def gstr3b_due(scheme: str, state_code: str, period: str) -> date | None:
-    """The GSTR-3B that covers `period` (MMYYYY): the month's own, or the quarter's for QRMP (gst.filing_calendar)."""
-    mm, yyyy = int(period[:2]), int(period[2:])
-    if scheme == "regular_qrmp":
-        mm = -(-mm // 3) * 3  # the quarter's last month: its GSTR-3B covers the whole quarter
-    return RULES.evaluate("gst.filing_calendar", date(yyyy, mm, 1), scheme=scheme, state_code=state_code,
-                          period=f"{mm:02d}{yyyy}").value.get("gstr3b")
 
 
 def row(name: str, statuses: list[str] | None, scheme: str, state_code: str, period: str, today: date,

@@ -6,8 +6,8 @@ from datetime import date
 
 from gstagent import data, gstin
 from gstagent.language import STATE_LANGUAGE
-from gstagent.matcher import key
-from gstagent.models import BookEntry, Match, MatchStatus, PortalRecord
+from gstagent.matcher import key, norm_inv as key_inv
+from gstagent.models import BookEntry, DocType, Match, MatchStatus, PortalRecord
 from gstagent.rules import RuleBook
 
 RULES = RuleBook.load()
@@ -71,6 +71,8 @@ def from_matches(matches: list[Match], books: list[BookEntry], portal: list[Port
     for m in matches:
         if m.status == MatchStatus.MISSING_IN_BOOKS:
             p = by_key[m.portal_key]
+            if p.doc_type == DocType.CREDIT_NOTE:
+                continue  # a credit note is a W4 case (credit_notes), never "did it arrive?"
             cases.append({"case_id": f"W1:{m.portal_key}", "workflow": "W1", "facts": {
                 "period": period, "ctin": p.ctin, "supplier": p.trdnm, "invoice_no": p.inum,
                 "invoice_date": p.dt.isoformat(), "value": str(p.val), "tax": str(p.igst + p.cgst + p.sgst), "to": shop.receiver, "lang": shop_lang}})
@@ -115,6 +117,26 @@ def from_matches(matches: list[Match], books: list[BookEntry], portal: list[Port
                 if c in same:
                     c["group"] = group
     return cases
+
+
+def credit_notes(records: list[PortalRecord], books: list[BookEntry], period: str, shop: data.Shop = data.SAMPLE,
+                 shop_lang: str | None = None) -> list[dict]:
+    """W4: one case per credit note in this GSTR-2B (IMS). Each fact is yes, no or unknown, never inferred from another:
+    being in the purchase register says the note exists, not why it was issued or whether credit was taken on it."""
+    registered = {(gstin.check(b.supplier_gstin_raw).gstin, key_inv(b.invoice_no)) for b in books
+                  if b.doc_type == DocType.CREDIT_NOTE}
+    out = []
+    for p in records:
+        if p.doc_type != DocType.CREDIT_NOTE or p.rev == "Y":
+            continue  # reverse charge is outside IMS (ims.treatment)
+        out.append({"case_id": f"W4:{key(p)}", "workflow": "W4", "facts": {
+            "period": period, "ctin": p.ctin, "supplier": p.trdnm, "invoice_no": p.inum, "invoice_date": p.dt.isoformat(),
+            "taxable": str(p.txval), "tax": str(p.tax), "igst": str(p.igst), "cgst": str(p.cgst), "sgst": str(p.sgst),
+            "in_register": "yes" if (p.ctin, key_inv(p.inum)) in registered else "no",
+            "credit_taken_on_original": "unknown", "already_reversed": "unknown",
+            "to": f"Owner ({shop.profile.trade_name or shop.profile.legal_name})",  # discounts are the owner's deal
+            "lang": shop_lang or shop.profile.preferred_language, "filing": shop.profile.scheme.value}})
+    return out
 
 
 def cancellation(ctin: str, period: str) -> dict:

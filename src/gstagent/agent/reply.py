@@ -11,7 +11,8 @@ import json
 from gstagent.language import mask_ids
 from gstagent.llm import LLMError, ask_json
 
-ANSWERS = ("arrived", "still_coming", "never_ordered", "partly_arrived", "returned", "other_branch", "unclear")
+ANSWERS = ("arrived", "still_coming", "never_ordered", "partly_arrived", "returned", "other_branch", "discount", "not_known",
+           "unclear")
 MIN_CONFIDENCE = 0.6
 
 SCHEMA = {
@@ -37,8 +38,10 @@ def classify(question: str, reply: str) -> str:
         "still_coming: they say it is expected: on the way, coming later, not sent out yet.\n"
         "never_ordered: they say clearly that the shop did not order this.\n"
         "partly_arrived: only part of the order came.\n"
-        "returned: the goods came and were sent back.\n"
+        "returned: the goods came and were sent back (also: goods sent back, for a credit note).\n"
         "other_branch: it was for another branch or shop.\n"
+        "discount: (a question about a supplier's credit note) they say it was a discount or a lower price agreed.\n"
+        "not_known: (a question about a supplier's credit note) they say they do not know about it.\n"
         "unclear: everything else. That includes a bare no or 'not received' with nothing about whether it is "
         "expected, ok or thanks, an emoji alone, a question back, a guess, not remembering, a cancelled order, "
         "and 'ask someone else'.\n"

@@ -1,0 +1,18 @@
+id: itc.credit_note
+version: 2
+title: "A supplier's credit note, and what the buyer's answer means for the input credit to reduce"
+effective_from: 2026-11-01
+selects_on: the date of the discount or credit note (sections 153 to 155 of the Finance Act 2026 are not retrospective)
+params: {prior_agreement_needed: false}
+citations:
+  - "CGST Act s.34(2) proviso, as substituted by the Finance Act 2025 w.e.f. 01-10-2025 (Notification 16/2025-Central Tax dated 17-09-2025, S.O. 4206(E)): the supplier's tax is reduced only if the recipient reverses the ITC on the credit note"
+  - "CGST Act s.15(3)(b) as substituted by s.153 of the Finance Act 2026 w.e.f. 01-11-2026 (Notification 03/2026-Central Tax dated 26-10-2026, S.O. 5791(E)): a discount after supply needs no prior agreement, if the supplier issues a credit note and the recipient reverses the ITC on it"
+notes: >-
+  From 1 Nov 2026 a discount is treated like a return. A discount given before that date stays under version 1, even
+  if its credit note is issued later (a point commentators flag for the CA to confirm). Notification number checked
+  against copies of the notification text, not the gazette.
+verify_before_release: true
+examples:
+  - {name: goods sent back, as_of: 2026-11-05, inputs: {reason: returned}, expect: {reduce: full, prior_agreement_needed: false}}
+  - {name: discount on or after 1 Nov 2026, as_of: 2026-11-01, inputs: {reason: discount}, expect: {reduce: full}}
+  - {name: not known waits, as_of: 2026-11-05, inputs: {reason: not_known}, expect: {reduce: none_yet}}

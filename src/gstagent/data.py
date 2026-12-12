@@ -19,7 +19,12 @@ DEFAULT_DIR = Path(os.environ.get("GSTAGENT_DATA", Path(__file__).resolve().pare
 # What the data folder is about. The sample shop's values are the defaults; a folder of real cases (see
 # docs/real-cases.md) sets its own in scenario.json.
 SCENARIO = {"period": "102026", "today": "2026-11-19", "receiver": "Manju (receives goods at the shop)",
-            "cancelled": ["29CHCFC7955B1Z0", "2026-07-01"], "workflows": ["W1", "W2", "W3"], "real": False}
+            "cancelled": ["29CHCFC7955B1Z0", "2026-07-01"], "workflows": ["W1", "W2", "W3", "W4"], "real": False}
+def real_workflows() -> list[str]:
+    """A real client's case types. Credit notes (W4) only with W4_REAL=1, until a CA has checked its recommendations."""
+    return ["W1", "W2", "W3", *(["W4"] if os.environ.get("W4_REAL") == "1" else [])]
+
+
 if (DEFAULT_DIR / "scenario.json").exists():
     SCENARIO = {**SCENARIO, **json.loads((DEFAULT_DIR / "scenario.json").read_text())}
 
@@ -104,7 +109,7 @@ class Shop:
         self.dir = Path(directory)
         own = json.loads((self.dir / "scenario.json").read_text()) if (self.dir / "scenario.json").exists() else {}
         base = SCENARIO if self.dir == DEFAULT_DIR else {"today": None, "cancelled": None,
-                                                          "workflows": ["W1", "W2", "W3"], "real": True}
+                                                          "workflows": real_workflows(), "real": True}
         self.scenario = {**base, **own}
         self.period: str = self.scenario["period"]
         self.receiver: str = self.scenario["receiver"]

@@ -1,0 +1,22 @@
+id: itc.credit_note
+version: 1
+title: "A supplier's credit note, and what the buyer's answer means for the input credit to reduce"
+effective_from: 2025-10-01
+effective_to: 2026-10-31
+selects_on: the date of the discount or credit note (sections 153 to 155 of the Finance Act 2026 are not retrospective)
+params: {prior_agreement_needed: true}
+citations:
+  - "CGST Act s.34(2) proviso, as substituted by the Finance Act 2025 w.e.f. 01-10-2025 (Notification 16/2025-Central Tax dated 17-09-2025, S.O. 4206(E)): the supplier's tax is reduced only if the recipient reverses the ITC on the credit note"
+  - "CBIC: Circular 212/6/2024-GST withdrawn w.e.f. 01-10-2025, so a CA certificate no longer proves the recipient's reversal"
+  - "CGST Act s.15(3)(b) as it stood before 01-11-2026: a discount after supply is excluded from value only if agreed before or at the time of supply and linked to the invoices"
+notes: >-
+  Vouchsafe never decides a reduction: it says what the owner's answer points to and what the CA must check.
+  GSTR-2B no longer links a credit note to its original invoice, so whether credit was taken on the original bill is
+  always for the CA to confirm. Notification number checked against copies of the notification text, not the gazette.
+verify_before_release: true
+examples:
+  - {name: goods sent back, as_of: 2026-10-12, inputs: {reason: returned}, expect: {reduce: full, prior_agreement_needed: true}}
+  - {name: discount needs a prior agreement before Nov 2026, as_of: 2026-10-12, inputs: {reason: discount},
+     expect: {reduce: ca_check, prior_agreement_needed: true}}
+  - {name: not known waits, as_of: 2026-10-12, inputs: {reason: not_known}, expect: {reduce: none_yet}}
+  - {name: unclear waits, as_of: 2026-10-31, inputs: {reason: unclear}, expect: {reduce: none_yet}}
