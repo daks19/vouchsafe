@@ -50,3 +50,11 @@ the public server today would vanish on every deploy (Render's free disk is wipe
 
 ## Left to the builder
 - Exact copy on the page, error wording from Supabase errors (mapped to our plain messages), and component split.
+
+## Changed after the branch review
+- The demo login password is public, so it is compared on our server and is never throttled or sent to Supabase: a
+  stranger's wrong tries or a Supabase outage can't lock everyone out of the demo. (Supabase still holds the demo
+  account, made at start-up.)
+- On the product server an account from before Supabase signs in once with its old password and is moved over; Create
+  account never re-claims an email that already has a local account; guesses through Create account are throttled.
+- Public sign-up is limited per address like the practice copies (10 a day).
