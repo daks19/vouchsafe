@@ -168,7 +168,7 @@ export default function Today({ demo }) {
           </p>}
         </div>
         {/* one swipeable row on a phone, so the first decision stays near the top */}
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0" role="group" aria-labelledby="show-h">
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 max-sm:[mask-image:linear-gradient(to_right,#000_calc(100%-1.75rem),transparent)]" role="group" aria-labelledby="show-h">
           <span id="show-h" className="flex shrink-0 items-center text-sm font-semibold text-gray-800">Cases</span>
           {[[null, 'Everything'], ['you', 'Needs your decision'], ['week', 'Due this week'], ['shop', 'Waiting for shop'], ['supplier', 'Waiting for supplier']].map(([k, label]) => (
             <button key={label} type="button" aria-pressed={view === k} onClick={() => set('show', k)}
