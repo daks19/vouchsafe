@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
 import { call, clientOnScreen, route } from '../../api';
-import { useHash } from '../../pages/work/Today';
 import { merge } from './calendarDates';
 
 // The header's calendar: the next due date on the button; open, a month with every filing date marked and the list
@@ -12,7 +11,6 @@ const short = (iso) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-IN', 
 const left = (n) => (n < 0 ? `${-n} day${n === -1 ? '' : 's'} ago` : n === 0 ? 'today' : `in ${n} day${n === 1 ? '' : 's'}`);
 
 export default function Calendar() {
-  const hash = useHash();
   const client = clientOnScreen();
   const [rows, setRows] = useState(null);
   const [today, setToday] = useState(null);
@@ -20,27 +18,33 @@ export default function Calendar() {
   const [shown, setShown] = useState(null);  // [year, month] on screen
   const pop = useRef(null);
   const btn = useRef(null);
+  const [mine, setMine] = useState(null);
+  const [practice, setPractice] = useState(null);  // every client's GSTR-3B dates: a heavy call, fetched on first open
   useEffect(() => {
-    Promise.all([call('/api/deadlines').catch(() => null), call('/api/today').catch(() => null), call('/api/settings').catch(() => null)])
-      .then(([mine, practice, s]) => {
-        setRows(merge(mine, practice?.deadlines));
+    setPractice(null);
+    Promise.all([call('/api/deadlines').catch(() => null), call('/api/settings').catch(() => null)])
+      .then(([m, s]) => {
+        setMine(m);
         setB(s?.business ?? null);
-        const t = mine?.today ?? practice?.today ?? new Date().toISOString().slice(0, 10);
+        const t = m?.today ?? new Date().toISOString().slice(0, 10);
         setToday(t);
         setShown((x) => x ?? [Number(t.slice(0, 4)), Number(t.slice(5, 7)) - 1]);
       });
-  }, [hash, client]);
-  // the panel sits under its button, its right edge on the button's
+  }, [client]);
+  useEffect(() => { setRows(merge(mine, practice)); }, [mine, practice]);
+  // the panel sits under its button, its right edge on the button's; the practice's dates load on first open
   useEffect(() => {
     const p = pop.current;
+    let asked = false;
     const on = (e) => {
       if (e.newState !== 'open') return;
       const r = btn.current.getBoundingClientRect();
       Object.assign(p.style, { top: `${r.bottom + 8}px`, left: `${Math.max(8, r.right - p.offsetWidth)}px` });
+      if (!asked) { asked = true; call('/api/today').then((d) => setPractice(d.deadlines)).catch(() => {}); }
     };
     p.addEventListener('toggle', on);
     return () => p.removeEventListener('toggle', on);
-  }, []);
+  }, [client]);
 
   const next = rows?.find((r) => r.days >= 0);
   const period = b?.period.replace(/^(\d\d)(\d{4})$/, '$1-$2');
