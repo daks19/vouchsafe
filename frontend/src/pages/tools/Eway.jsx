@@ -62,7 +62,7 @@ function EwaySlip({ out, bill, v }) {
     <div className="slip-wrap">
       <div className="slip">
         <p className="flex flex-wrap items-baseline justify-between gap-x-3 pb-2">
-          <span className="text-xs font-semibold uppercase tracking-[0.12em] text-gray-600">E-way bill, Part A</span>
+          <span className="text-sm font-semibold text-gray-600">E-way bill, Part A</span>
           <span className="text-xs text-gray-600">Draft · portal simulated</span>
         </p>
         <p className="rule-dashed pt-2 font-mono text-2xl font-bold tracking-wider text-accent-700">{out.number}</p>

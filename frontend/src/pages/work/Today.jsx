@@ -91,7 +91,7 @@ const byDue = (items) => items.reduce((groups, x) => {
 function Rows({ items, lead = false }) {
   return byDue(items).map((g, gi) => (
     <React.Fragment key={g.days ?? 'none'}>
-      {g.days != null && <h3 className={`border-y border-gray-200 bg-gray-100 px-4 py-1.5 text-xs font-bold uppercase tracking-wide sm:px-5 ${g.days <= 7 ? 'text-[var(--stamp)]' : 'text-gray-700'}`}>GSTR-3B due {g.days === 1 ? 'tomorrow' : inDays(g.days)} · {cases(g.rows.length)}</h3>}
+      {g.days != null && <h3 className={`border-y border-gray-200 bg-gray-50 px-4 py-2 font-display text-sm font-bold sm:px-5 ${g.days <= 7 ? 'text-[var(--stamp)]' : 'text-gray-700'}`}>GSTR-3B due {g.days === 1 ? 'tomorrow' : inDays(g.days)} · {cases(g.rows.length)}</h3>}
       <ul className="stagger divide-y divide-gray-100">{g.rows.map((x, i) => <CaseRow key={`${x.client_id}:${x.case_id}`} x={x} lead={lead && gi === 0 && i === 0} />)}</ul>
     </React.Fragment>
   ));

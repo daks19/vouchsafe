@@ -42,7 +42,7 @@ export default function CaseQueue({ cases, readiness, atStake, parts, selectedId
         {readiness && <Readiness {...readiness} />}
         <div className="flex flex-wrap items-center gap-3">
           <h2 className="font-sans text-sm font-bold text-gray-900">Cases this month <span className="font-normal text-gray-600">({cases.length})</span>
-            {atStake && <span className="block font-normal text-gray-700"><span className="font-display text-lg font-bold tabular-nums text-gray-900">{atStake}</span> GST at stake on {n(parts?.cases ?? 0, 'open case')}</span>}
+            {atStake && <span className="block font-normal text-gray-700"><span className="font-display text-3xl font-bold tabular-nums text-gray-900">{atStake}</span> GST at stake on {n(parts?.cases ?? 0, 'open case')}</span>}
             {parts && <span className="block text-xs font-normal text-gray-600">
               {[parts.held_bills > 0 && `${parts.held} held back on ${n(parts.held_bills, 'bill')}`,
                 parts.portal_bills > 0 && `${parts.portal_only} on ${n(parts.portal_bills, 'portal invoice')} with no bill`].filter(Boolean).join(', ')}
@@ -103,17 +103,17 @@ export default function CaseQueue({ cases, readiness, atStake, parts, selectedId
                 aria-selected={selected}
                 className={`max-sm:block border-t border-gray-100 cursor-pointer transition-colors duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-600 ${selected ? 'bg-accent-100 shadow-[inset_5px_0_0_var(--color-accent-600)]' : 'hover:bg-gray-50'}`}
               >
-                <td className="px-5 py-3 max-sm:block max-sm:pb-1">
-                  <span className="block font-semibold text-gray-800">{c.title}</span>
-                  <span className="block text-sm text-gray-600">{WORKFLOW[c.workflow]?.issue}. Next: {(WORKFLOW[c.workflow]?.label ?? c.workflow).toLowerCase()}</span>
-                  {c.stake && <span className="block text-sm text-gray-700"><span className="font-semibold tabular-nums text-gray-900">{c.stake.amount}</span> {c.stake.label}</span>}
-                  {c.also?.length > 0 && <span className="block text-sm font-semibold text-accent-800">One message with {c.also.join(', ')}</span>}
+                <td className="px-5 py-4 max-sm:block max-sm:pb-1">
+                  <span className="block font-display text-lg font-semibold leading-snug text-gray-900">{c.title}</span>
+                  <span className="mt-0.5 block text-sm text-gray-600">{WORKFLOW[c.workflow]?.issue}</span>
+                  {c.also?.length > 0 && <span className="mt-0.5 block text-sm text-accent-800">One message with {c.also.join(', ')}</span>}
                 </td>
-                <td className="px-5 py-3 w-0 max-sm:block max-sm:w-auto max-sm:pt-0">
-                  <div className="flex justify-end whitespace-nowrap max-sm:justify-start">
-                    {/* only a problem gets a badge; the usual states stay quiet */}
-                    {st.variant === 'danger' ? <Badge variant={st.variant} size="xs" icon={st.icon}>{st.label}</Badge> : <span className="text-xs text-gray-600">{st.label}</span>}
-                  </div>
+                <td className="w-44 px-5 py-4 text-right align-top max-sm:block max-sm:w-auto max-sm:pt-0 max-sm:text-left">
+                  {c.stake && <span className="block whitespace-nowrap font-display text-xl font-bold tabular-nums text-gray-900">{c.stake.amount}</span>}
+                  {/* only a problem gets a badge; the usual states stay quiet */}
+                  <span className="mt-0.5 flex justify-end max-sm:justify-start">
+                    {st.variant === 'danger' ? <Badge variant={st.variant} size="xs" icon={st.icon}>{st.label}</Badge> : <span className="text-xs leading-snug text-gray-600">{c.stake && <>{c.stake.label}<br /></>}{st.label}</span>}
+                  </span>
                 </td>
               </tr>
             );
