@@ -84,6 +84,12 @@ All notable changes to this project. Newest first. Dates are when the work lande
   behind it; the language bar and the invoice card keep their size so the page no longer jumps; the fonts load beside the
   page instead of in front of it; and the cases workspace is a separate download, fetched once the first screen is up
   (about 14% less JavaScript up front). A work screen that fails to draw shows the Reload message, not a blank page.
+- **The landing's heading shows before any script runs.** `index.html` carries the top of the landing, and React takes
+  it over without a jump; an address that opens a page (`#today`, a case) skips it, and a real install, which opens on
+  sign-in, is sent the page without it.
+- **The first visit after a deploy gets the sample invoice.** The landing's questions are built once at start-up; a
+  visitor who comes during that build waits for it instead of building a second copy beside it, and the page asks
+  once more if the first try fails.
 - **Dashboard cleanup: one task per row.** Portfolio shows each client's next action, due date and who else is waited
   on, with a client search. Reconciliation puts supplier, invoice and date together, compares GST in one cell and names
   the action ("Ask shop for bill", "Review GST difference", "Review duplicate"). Today, Cases, Still missing, Vendor

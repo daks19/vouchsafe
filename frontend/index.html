@@ -15,9 +15,50 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@300;400;500;600;700;800&family=Noto+Sans:wght@400;600;700&family=Noto+Sans+Bengali&family=Noto+Sans+Devanagari&family=Noto+Sans+Gujarati&family=Noto+Sans+Gurmukhi&family=Noto+Sans+Kannada&family=Noto+Sans+Malayalam&family=Noto+Sans+Oriya&family=Noto+Sans+Tamil&family=Noto+Sans+Telugu&family=JetBrains+Mono:wght@400;500;600&display=swap" media="print" onload="this.media='all'" />
   </head>
   <body class="bg-gray-50">
-    <div id="root"></div>
+    <!-- first-paint: the landing's top, drawn before any script (a copy of Landing.jsx's header and hero; React
+         replaces it). A real install, which opens on sign-in, is sent the page without it (workspaces.py). -->
+    <div id="root"><div id="first-paint" class="min-h-screen">
+      <header class="sticky top-0 z-20 border-b border-[#CFC4A9] bg-[var(--paper)]">
+        <nav class="mx-auto max-w-6xl px-4 sm:px-6 flex items-center justify-between gap-3 py-2" aria-label="Main">
+          <a href="#top" class="flex min-h-11 items-center gap-2">
+            <span aria-hidden="true" class="serif grid h-8 w-8 place-items-center rounded-lg bg-accent-800 text-lg font-bold text-white">V</span>
+            <span class="serif text-xl font-bold">Vouchsafe</span>
+          </a>
+          <div class="ml-auto hidden items-center gap-6 text-sm font-medium sm:flex">
+            <a href="#how" class="inline-flex min-h-11 items-center hover:underline">One invoice</a>
+            <a href="#proof" class="inline-flex min-h-11 items-center hover:underline">Proof</a>
+          </div>
+          <a href="#today" class="inline-flex min-h-11 items-center rounded-lg border border-[#8E8570] px-3 text-sm font-semibold hover:bg-white sm:ml-3">Open the CA's day</a>
+        </nav>
+      </header>
+      <main id="top">
+        <section aria-labelledby="hero-h">
+          <div class="mx-auto max-w-6xl px-4 sm:px-6 grid content-center gap-x-16 gap-y-5 py-6 sm:py-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:py-14">
+            <div class="min-w-0 lg:col-start-1 lg:row-start-1 lg:self-end">
+              <h1 id="hero-h" class="serif text-[3.25rem] font-bold leading-[0.98] sm:text-7xl lg:text-[5.75rem]">Did this order arrive?</h1>
+              <p class="mt-4 max-w-lg text-lg leading-relaxed sm:mt-6 sm:text-xl">The GST portal shows a purchase with no bill. We ask the shop; the CA decides.</p>
+            </div>
+            <div class="min-w-0 lg:col-start-1 lg:row-start-2 lg:self-start">
+              <div class="flex min-h-12 flex-col gap-3 sm:flex-row sm:items-center">
+                <a href="#today" class="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-accent-800 px-5 font-semibold text-white hover:bg-accent-900">Open the CA's day</a>
+              </div>
+              <p class="mt-4 text-sm text-[#5B5443]">No sign-in. All data is fictional and the GST portal is simulated.</p>
+            </div>
+            <div class="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-center">
+              <div class="skeleton mx-auto h-[340px] w-full max-w-md rounded-3xl min-h-[340px]" aria-hidden="true"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div></div>
+    <!-- /first-paint -->
+    <script>
+      // An address that opens a page (#today, #case/…) must not flash the landing first.
+      if (location.hash.length > 1 && !/^#(top|how|proof)$/.test(location.hash)) document.getElementById('first-paint')?.remove();
+    </script>
     <!-- The landing page's story for a browser with JavaScript off; React never shows it. tests/test_landing.py keeps it true. -->
     <noscript>
+      <style>#root { display: none; }</style>
       <main class="mx-auto max-w-2xl px-4 py-8 text-gray-900">
         <p class="font-display text-lg font-bold">Vouchsafe</p>
         <h1 class="mt-6 font-display text-4xl font-extrabold leading-tight text-accent-900">Did this order arrive?</h1>
