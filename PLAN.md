@@ -175,6 +175,8 @@ gazette; a CA should confirm the GSTR-3B 4(A)(5) netting and the QRMP "one tax p
 (`docs/field-check.md`) has not been run, so nothing about it may be claimed. W4 is off for real clients unless
 `W4_REAL=1`. Next: final review, then a PR.
 
+**13 Dec (Dakshan, agent): review fixes.** The 8 findings from the app review (Today, Cases, a case page) are fixed on `dakshan/review-fixes`. Not checked: the new input focus ring in a focused browser, the filter-row fade on a real phone. Still crowded: Bill inbox, Settings, E-way, Impact, Conversations, Portfolio. Next: those pages, then a real-phone pass.
+
 **13 Dec (Dakshan, agent): landing desk.** The landing is one surface of about 2,000 px (was 9,764): a hero with the
 case's question and one "Open the demo" button, and beside it a desk that plays the case's five steps in place (every
 4.5 s, paused by hover, focus, a hidden tab or a click; a pause button; the answer step takes the shop's answer and the
