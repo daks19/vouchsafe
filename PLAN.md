@@ -162,6 +162,19 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-12 (landing steps 1 to 5, phase 2 of the redesign) · Dakshan
+- Branch `dakshan/landing-steps`: `components/landing/Steps.jsx` (Read, Check, Draft, Guard, Approve) at `/?landing=new`.
+  All of it comes from the case itself (`practice.card`): the draft awaiting approval and its hash, the real number
+  guard on a changed amount, the rule cards with a citation each, the dates. Read shows the books beside GSTR-2B (or
+  the registration record) plus one sample bill photo with the AI's recorded reading.
+- Decided with Dakshan: keep the three case kinds; Read shows the records, not a photo of these bills (none exists),
+  and no unclear field is faked (no recording has one).
+- Checked here, all three bills: short tap does not approve, a 0.6 s hold (or held Enter) does; the guard blocks the
+  changed figure; the shop's message in 7 scripts, the supplier's in Odia and English. 375 px fits; contrast passes.
+- **Not checked:** a real phone's long-press and vibration; reduced motion in a browser set to it (the code skips the
+  animations).
+- **Next:** phase 3, steps 6 to 9 (answer, decide, prepare, file) for all three bills, then swap it in at `/`.
+
 ### 2026-12-12 (landing rail, phase 1 of the redesign) · Dakshan
 - Branch `dakshan/landing-rail`: the new landing at `/?landing=new` (`components/landing/Tour.jsx`, its own download).
   Hero with three bills, one per kind of case (W1 from the language's sample, W2 and W3 from `/api/demo/bills`); the

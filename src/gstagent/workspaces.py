@@ -35,7 +35,7 @@ from gstagent.agent.cases import CAFE_HELPER
 from gstagent.channels import live, telegram
 from gstagent.dashboard import ROLE_HEADER, USER_HEADER, proof, shop_only
 from gstagent.mock_gstn.app import make_portal
-from gstagent.practice import bills, samples, start_up
+from gstagent.practice import bill_read, bills, samples, start_up
 from gstagent.uploads import UploadError, preview_gstr2b, preview_register, read_gstr2b, read_purchase_register
 
 log = logging.getLogger("gstagent.workspaces")
@@ -516,6 +516,13 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
         if practice is None:
             raise HTTPException(404, "Not found")
         return bills()
+
+    @app.get("/api/demo/bill-read")
+    def demo_bill_read():
+        """The landing's example of a bill photo, read by the AI (a recorded reply)."""
+        if practice is None:
+            raise HTTPException(404, "Not found")
+        return bill_read()
 
     @app.post("/api/demo/reset")
     def demo_reset(request: Request):

@@ -295,6 +295,7 @@ def test_landing_phone_shows_a_client_per_language(tmp_path):
         assert s["client"] in names and "invoice" in english and s["reply"]
         if s["lang"] != "en-IN":
             assert s["text"] != english and "Did this order arrive" not in s["text"], s["lang"]
+            assert s["text"] != s["text_en"], f"{s['lang']}: the message has no translation, so it went out in English"
     assert len({s["client"] for s in got}) == len(got)  # a different client for each language, English too
     # "Follow this invoice": the visitor's own copy of that client has the very case the phone shows
     mine = {x["name"]: x["id"] for x in c.get("/api/clients").json()}
@@ -323,6 +324,22 @@ def test_landing_offers_a_bill_of_each_other_kind(tmp_path):
         assert b["amount"] == one["facts"]["at_risk" if b["kind"] == "W2" else "exposed_tax"]
     w2, w3 = got
     assert w2["invoice_no"] and w2["invoice_date"] and w3["effective_from"]
+    assert w2["lang"] != "en-IN" and w2["text_en"] and w3["to"] == "CA" and len(w3["bills"]) >= 1
+
+
+def test_landing_steps_carry_the_real_checks(tmp_path):
+    """Every bill on the landing, in every language, carries what its steps show: the draft awaiting approval with the
+    hash a person approves, the real number guard blocking a changed amount, and the rule cards with their citations."""
+    app = practice_app(tmp_path)
+    c = visitor(app)
+    for b in c.get("/api/demo/samples").json() + c.get("/api/demo/bills").json():
+        assert len(b["sha256"]) == 64 and b["text"]
+        g = b["guard"]
+        assert g["blocked"] and g["fake"] in g["text"] and g["real"] in b["text"] and not g["approval_still_valid"]
+        assert b["rules"] and all(r["id"] and r["citation"] for r in b["rules"])
+    read = c.get("/api/demo/bill-read").json()
+    assert read["fields"][0] == {"label": "Supplier", "value": "NANDI HARDWARE"}
+    assert {"label": "Invoice number", "value": "NH/2291"} in read["fields"]
 
 
 def test_the_first_visitor_gets_a_copy_already_built(tmp_path, monkeypatch):
