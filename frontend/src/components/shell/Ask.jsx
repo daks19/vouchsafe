@@ -1,10 +1,20 @@
-import React, { useRef, useState } from 'react';
-import { Loader2, MessageSquareText, Send, X } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Loader2, MessageSquareText, Mic, Send, Square, X } from 'lucide-react';
 import { call, caseHref, getCases, post } from '../../api';
 import LiveRegion from '../ui/LiveRegion';
 import { suggestFor } from '../../askSuggest';
 import { splitHash } from '../../route';
 import { LANGUAGE, htmlLang } from '../../status';
+
+// Voice typing: the browser's own speech recognition, so no key and no audio sent by us. Absent in some browsers (Brave
+// blocks it), so the microphone shows only where it exists.
+const engine = () => (typeof window !== 'undefined' ? window.SpeechRecognition || window.webkitSpeechRecognition : undefined);
+const VOICE_ERROR = {
+  'not-allowed': "The microphone is blocked. Allow it from the address bar, or type instead.",
+  'service-not-allowed': "Voice typing isn't available in this browser. Type instead.",
+  network: "Voice typing needs a connection to the browser's speech service. Type instead.",
+  'no-speech': "Didn't hear anything. Try again.",
+};
 
 // Ask Vouchsafe: questions about the client on screen, answered from Vouchsafe's own figures (src/gstagent/assistant.py).
 export default function Ask({ className }) {  // keyed by the client on screen, so a client change starts a clean log
@@ -12,6 +22,28 @@ export default function Ask({ className }) {  // keyed by the client on screen, 
   const input = useRef(null);
   const [q, setQ] = useState('');
   const [lang, setLang] = useState('en-IN');
+  const [listening, setListening] = useState(false);
+  const [voiceNote, setVoiceNote] = useState('');
+  const heard = useRef(null);
+  const stopVoice = () => heard.current?.abort();
+  useEffect(() => stopVoice, []);
+  const speak = () => {
+    if (listening) { heard.current?.stop(); return; }
+    const r = new (engine())();
+    let got = false, failed = false;
+    r.lang = lang;  // speak in the language the answer comes in
+    r.interimResults = true;
+    r.onresult = (e) => { got = true; setQ([...e.results].map((x) => x[0].transcript).join(' ').trim()); };
+    r.onerror = (e) => { failed = true; setVoiceNote(VOICE_ERROR[e.error] ?? 'Voice typing stopped. Type instead.'); };
+    r.onend = () => {  // some browsers end silently when the microphone is refused
+      if (!got && !failed) setVoiceNote("Didn't catch that. Check the microphone is allowed, or type instead.");
+      setListening(false); input.current?.focus();
+    };
+    heard.current = r;
+    setVoiceNote('');
+    setListening(true);
+    r.start();
+  };
   const [log, setLog] = useState([]);  // {id, q, a | error} newest last
   const [pending, setPending] = useState(null);  // the question being answered
   const [said, setSaid] = useState('');
@@ -59,7 +91,7 @@ export default function Ask({ className }) {  // keyed by the client on screen, 
       <button type="button" onClick={open} className={className}>
         <MessageSquareText aria-hidden="true" className="h-4 w-4" /><span>Ask</span>
       </button>
-      <dialog ref={dialog} aria-labelledby="ask-title" className="m-0 ml-auto flex h-dvh max-h-dvh w-[min(30rem,100vw)] flex-col p-0 shadow-xl backdrop:bg-black/30 [&:not([open])]:hidden">
+      <dialog ref={dialog} onClose={stopVoice} aria-labelledby="ask-title" className="m-0 ml-auto flex h-dvh max-h-dvh w-[min(30rem,100vw)] flex-col p-0 shadow-xl backdrop:bg-black/30 [&:not([open])]:hidden">
         <div className="flex items-start justify-between gap-3 border-b border-gray-200 p-4">
           <div>
             <h2 id="ask-title" className="text-lg font-bold text-gray-900">Ask about {about.name ?? 'this client'}{about.period && `, ${about.period}`}</h2>
@@ -142,17 +174,26 @@ export default function Ask({ className }) {  // keyed by the client on screen, 
           <div className="flex gap-2">
             <label htmlFor="ask-q" className="sr-only">Your question</label>
             <input id="ask-q" ref={input} value={q} onChange={(e) => setQ(e.target.value)} maxLength={500}
-                   placeholder="Ask about this client's month" className="form-input-base min-w-0 flex-1" />
+                   placeholder={listening ? 'Listening…' : "Ask about this client's month"} className="form-input-base min-w-0 flex-1" />
+            {engine() && (
+              <button type="button" onClick={speak} aria-pressed={listening} aria-label={listening ? 'Stop listening' : 'Speak your question'}
+                      className={`inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg border px-2.5 ${listening ? 'border-accent-800 bg-accent-800 text-white' : 'border-gray-300 bg-white text-gray-800 hover:bg-gray-50'}`}>
+                {listening ? <Square aria-hidden="true" className="h-4 w-4" /> : <Mic aria-hidden="true" className="h-4 w-4" />}
+              </button>
+            )}
             <button type="submit" disabled={Boolean(pending) || !q.trim()} aria-label="Ask"
                     className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-accent-600 px-3 text-sm font-semibold text-white hover:bg-accent-700 disabled:opacity-50">
               <Send aria-hidden="true" className="h-4 w-4" />
             </button>
           </div>
-          <label className="flex items-center gap-2 text-sm text-gray-700">Answer in
-            <select value={lang} onChange={(e) => setLang(e.target.value)} className="form-input-base w-auto py-1 text-sm">
-              {Object.entries(LANGUAGE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-            </select>
-          </label>
+          <div className="flex items-center justify-between gap-3">
+            <p role="status" className="min-w-0 text-xs text-gray-700">{voiceNote}</p>
+            <label className="flex shrink-0 items-center gap-1.5 text-xs text-gray-600">Answer in
+              <select value={lang} onChange={(e) => setLang(e.target.value)} className="rounded border-0 bg-transparent py-0.5 pe-1 text-xs font-semibold text-gray-700 hover:underline">
+                {Object.entries(LANGUAGE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              </select>
+            </label>
+          </div>
         </form>
       </dialog>
     </>
