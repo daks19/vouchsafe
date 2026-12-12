@@ -31,14 +31,12 @@ export default function SignIn({ onDone, demo = false }) {
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
-  const submit = async (e) => {
-    e.preventDefault();
+  const go = async (email, password, create = creating) => {
     setBusy(true);
     setError(null);
     try {
-      const r = await (creating ? signUp(form.email, form.name, form.password, form.code) : signIn(form.email, form.password));
+      const r = await (create ? signUp(email, form.name, password, form.code) : signIn(email, password));
       if (r?.ready) { setReady(true); return; }
-      sessionStorage.setItem('vs-welcome', '1');  // Today says once who signed in
       onDone();
     } catch (err) {
       setError(err.message);
@@ -46,6 +44,9 @@ export default function SignIn({ onDone, demo = false }) {
       setBusy(false);
     }
   };
+  const submit = (e) => { e.preventDefault(); go(form.email, form.password); };
+  // the shared demo login in one click; an offline server takes any password
+  const useDemo = () => { setCreating(false); setForm({ ...form, email: demoLogin.email, password: demoLogin.password || 'demo' }); go(demoLogin.email, demoLogin.password || 'demo', false); };
 
   const field = (k, label, type, autoComplete) => (
     <label className="block text-sm font-semibold text-gray-700">
@@ -92,9 +93,9 @@ export default function SignIn({ onDone, demo = false }) {
             <div className="space-y-2 rounded-lg border border-accent-900 bg-accent-50 p-3">
               <p className="text-sm font-semibold text-gray-900">Demo login</p>
               <p className="select-all text-sm text-gray-700">{demoLogin.email}</p>
-              <p className="select-all text-sm text-gray-700">{demoLogin.password}</p>
+              {demoLogin.password && <p className="select-all text-sm text-gray-700">{demoLogin.password}</p>}
               <button type="button" className="w-full rounded-lg border border-accent-900 px-3 py-2 text-sm font-semibold text-accent-900 hover:bg-accent-100"
-                      onClick={() => { setCreating(false); setError(null); setForm({ ...form, email: demoLogin.email, password: demoLogin.password }); }}>
+                      disabled={busy} onClick={useDemo}>
                 Use the demo login
               </button>
             </div>

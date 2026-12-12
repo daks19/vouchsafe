@@ -143,10 +143,10 @@ export default function Shell({ pages, current, account, children }) {
         </button>
         <nav aria-label="Account" className="flex shrink-0 items-center gap-1">
           <a href="#settings" aria-label="Settings" className="grid h-11 w-11 place-items-center rounded-full hover:bg-white/15"><Settings aria-hidden="true" className="h-5 w-5" /></a>
-          {account && !account.sample && (
+          {account && (!account.sample || account.me?.demo_in) && (
             <>
               <span className="hidden flex-col px-2 text-sm leading-tight lg:flex"><span className="text-xs opacity-80">Signed in as</span><span className="font-semibold">{account.me.name}</span></span>
-              <button type="button" onClick={account.onSignOut} aria-label="Sign out" className="grid h-11 w-11 place-items-center rounded-full hover:bg-white/15"><LogOut aria-hidden="true" className="h-5 w-5" /></button>
+              <button type="button" onClick={account.onSignOut} className="flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-2 hover:bg-white/15 lg:px-3"><LogOut aria-hidden="true" className="h-5 w-5" /><span className="max-lg:sr-only text-sm font-semibold">Sign out</span></button>
             </>
           )}
         </nav>
