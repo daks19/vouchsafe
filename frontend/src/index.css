@@ -714,6 +714,37 @@ dialog::backdrop { transition: opacity var(--dur-base) var(--ease-out); }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
 
+/* The landing's case desk (components/landing/Desk.jsx): the bill stays, the step's pieces change beside it. A step leaves in
+   150 ms and the next arrives in 250 ms, overlapping, so there is never an empty frame. */
+.desk { background: var(--color-accent-50); border: 1px solid var(--color-gray-300); border-radius: 1.5rem; padding: 1rem;
+        box-shadow: 0 1px 2px rgb(12 43 34 / 0.06), 0 12px 24px -16px rgb(12 43 34 / 0.18); }
+.desk-rail { position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); flex: 1; min-width: 0; padding-bottom: 4px; }
+.desk-step { width: 100%; min-height: 44px; padding: 0.25rem 0.25rem; font-size: 0.8125rem; line-height: 1.2; font-weight: 500;
+             color: var(--color-gray-600); text-align: center; border-radius: 0.5rem; transition: color 150ms var(--ease-out), background-color 150ms var(--ease-out); }
+.desk-step[aria-current='step'] { color: var(--color-accent-900); font-weight: 700; }
+.desk-marker { position: absolute; left: 0; bottom: 0; width: 20%; height: 3px; border-radius: 2px; background: var(--color-accent-800);
+               transition: transform 250ms var(--ease-out); }
+.desk-play { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 0.75rem; border: 1px solid var(--color-gray-300);
+             background: var(--color-white); transition: background-color 150ms var(--ease-out); }
+@media (hover: hover) { .desk-step:hover { background: var(--color-accent-100); } .desk-play:hover { background: var(--color-accent-100); } }
+@media (max-width: 639px) { .desk-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .desk-step { font-size: 1rem; } }
+.desk-stage { display: grid; gap: 1rem; margin-top: 1rem; }
+.desk-bill { min-width: 0; }
+.desk-panes { display: grid; min-width: 0; }
+.desk-pane { grid-area: 1 / 1; min-width: 0; align-self: start; opacity: 0; visibility: hidden; filter: blur(4px); transform: translateY(-12px);
+             transition: opacity 150ms var(--ease-out), filter 150ms var(--ease-out), transform 150ms var(--ease-out), visibility 0s linear 150ms; }
+.desk-pane[data-state='after'] { transform: translateY(12px); }
+.desk-pane[data-state='on'] { opacity: 1; visibility: visible; filter: none; transform: none;
+             transition: opacity 250ms var(--ease-out) 50ms, filter 250ms var(--ease-out) 50ms, transform 250ms var(--ease-out) 50ms, visibility 0s; }
+@media (min-width: 640px) { .desk-stage { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr); align-items: start; } }
+@media (prefers-reduced-motion: reduce) {
+  .desk-pane, .desk-pane[data-state='on'], .desk-pane[data-state='after'] { filter: none; transform: none; transition: opacity 150ms linear; }
+  .desk-marker { transition: none; }
+}
+.desk-card { background: var(--color-white); border: 1px solid var(--color-gray-300); border-radius: 1rem; padding: 0.75rem 1rem; }
+.desk-guard { background: var(--color-accent-100); color: inherit; border-radius: 0.3rem; padding: 0 0.2rem; font-weight: 600;
+              outline: 2px solid var(--color-accent-600); outline-offset: 1px; }
+
 /* The landing film (components/landing/FilmStage.jsx): five phases of words, and one bill with the app's pieces around it.
    A phone or less motion: each phase shows a still of its last frame. A wide screen with motion: the words scroll on the left,
    the film stays in view on the right, blurred and faded, its edge bleeding under the words; filmTimeline.js plays it. */
@@ -747,3 +778,21 @@ dialog::backdrop { transition: opacity var(--dur-base) var(--ease-out); }
   .film-at-decide { left: 20px; top: 70%; width: 330px; }
   .film-at-table { left: 40px; top: 44%; width: 520px; }
 }
+
+/* the landing: press feedback, first-load entrance, tagline, FAQ */
+.btn-press { transition: transform 150ms var(--ease-out), background-color 150ms var(--ease-out); }
+.btn-press:not(:disabled):active { transform: scale(0.96); }
+@media (hover: hover) { .btn-press:not(:disabled):hover { background-color: var(--color-accent-50); } }
+.hero-in > div > * { animation: hero-in 300ms var(--ease-out) both; }
+.hero-in > div > :nth-child(2) { animation-delay: 80ms; } .hero-in > div > :nth-child(3) { animation-delay: 160ms; }
+.hero-in > div > :nth-child(4) { animation-delay: 240ms; } .hero-in > div:last-child { animation: hero-in 300ms var(--ease-out) 240ms both; }
+@keyframes hero-in { from { opacity: 0; transform: translateY(12px); } }
+.tagline { padding-block: 1rem; }
+.tagline-line { max-width: 22ch; font-size: clamp(2rem, 5vw, 3.5rem); font-weight: 700; line-height: 1.1; text-wrap: balance; }
+.tagline-line + .tagline-line { margin-top: 0.5rem; }
+.tagline-line span { color: color-mix(in srgb, var(--color-accent-900) 30%, var(--paper)); transition: color 300ms var(--ease-out); }
+.tagline-line[data-lit] span, .tagline[data-still] span { color: var(--color-accent-900); }
+.faq { border-radius: 1rem; background: var(--color-white); padding: 0.25rem 1rem; }
+.faq summary { list-style: none; } .faq summary::-webkit-details-marker { display: none; }
+.faq-chev { transition: transform 150ms var(--ease-out); } .faq[open] .faq-chev { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .hero-in > div, .hero-in > div > * { animation: none !important; } .tagline-line span { transition: none; } }
