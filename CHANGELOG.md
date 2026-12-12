@@ -19,6 +19,9 @@ All notable changes to this project. Newest first. Dates are when the work lande
 - **Which model, at what effort** (AGENTS.md): a table of the model and effort for each kind of work.
 
 ### Changed
+- **Six crowded pages calmed.** Bill review has three cards instead of five (GSTIN and GSTR-2B sit inside "Checks on
+  this bill"); Settings and Conversations are one column; Impact shows two figures across; Portfolio's two charts
+  fold under the table; E-way's draft sits beside the form only on a very wide screen; small notes are 14 px.
 - **Review fixes.** The Ask button no longer covers content; an open case names itself in the tab ("Case CPM/3113");
   "1 day left" reads right; inputs have a solid green focus ring; the faint grey text passes contrast on tinted panels;
   the smallest labels are 12 px; transitions name their properties; the blue tints are green; the Today filter row

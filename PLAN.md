@@ -163,6 +163,8 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+**13 Dec (Dakshan, agent): calmer pages** (`dakshan/calm-pages`, on top of the review fixes). Bill review, Settings, Impact, Conversations, Portfolio and E-way lose their cramped side-by-side layouts. Checked headless in the demo: each page loads, no sideways scroll. Not checked: a real phone, Safari. Next: a real-phone pass, then the field run.
+
 **13 Dec (Dakshan, agent): review fixes.** The 8 findings from the app review (Today, Cases, a case page) are fixed on `dakshan/review-fixes`. Not checked: the new input focus ring in a focused browser, the filter-row fade on a real phone. Still crowded: Bill inbox, Settings, E-way, Impact, Conversations, Portfolio. Next: those pages, then a real-phone pass.
 
 **13 Dec (Dakshan, agent): landing desk.** The landing is one surface of about 2,000 px (was 9,764): a hero with the
