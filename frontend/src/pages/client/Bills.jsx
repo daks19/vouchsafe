@@ -28,7 +28,7 @@ function BillReview({ id }) {
           actions={<a className={`${btn} inline-flex items-center`} href="#bills">Back to the bill inbox</a>}>
       {data && (
         <div className="grid items-start gap-4 lg:grid-cols-2">
-          <figure className="card p-2 lg:sticky lg:top-2">
+          <figure className="card p-2 2xl:sticky 2xl:top-2">
             {!data.photo ? <p className="p-4 text-sm text-gray-700">The photo is no longer kept: the demo keeps only the latest photos.</p>
               : data.media_type === 'application/pdf'
               ? <a className="font-semibold text-accent-700 underline" href={photo} target="_blank" rel="noreferrer">Open the bill (PDF)</a>
@@ -53,35 +53,35 @@ function BillReview({ id }) {
                 ))}
               </dl>
             </section>
-            {data.checklist?.length > 0 && (
-              <section className="card p-4" aria-labelledby="checklist">
-                <h2 id="checklist" className="mb-2 font-bold text-gray-900">Checks on this bill</h2>
+            <section className="card space-y-4 p-4" aria-labelledby="checklist">
+              <h2 id="checklist" className="font-bold text-gray-900">Checks on this bill</h2>
+              {data.checklist?.length > 0 && (
                 <ul className="space-y-1.5 text-sm">
                   {data.checklist.map((c) => { const [tone, word] = CHECK_RESULT[c.result];
                     return <li key={c.check} className="flex items-baseline gap-2"><Badge variant={tone} size="xs">{word}</Badge>
                       <span><b className="text-gray-900">{c.label}.</b> {c.result !== 'pass' && <span className="text-gray-800">{c.why}</span>}
                         {c.rule && <span className="text-xs text-gray-600"> ({c.rule})</span>}</span></li>; })}
                 </ul>
-              </section>
-            )}
-            <section className="card p-4" aria-labelledby="gstin">
-              <h2 id="gstin" className="mb-1 font-bold text-gray-900">GSTIN check</h2>
-              {!g ? <p className="text-sm text-gray-700">No supplier GSTIN could be read.</p>
-                : <p className={`text-sm ${g.valid ? 'text-emerald-800' : 'text-red-800'}`}>
-                    <span className="font-mono">{g.gstin}</span>: {g.valid ? `valid (checksum agrees${g.state_code ? `, state code ${g.state_code}` : ''})` : `not valid: ${g.reason}`}{g.repaired && ' (one character repaired: confirm with the supplier)'}
-                  </p>}
-            </section>
-            <section className="card p-4" aria-labelledby="match">
-              <h2 id="match" className="mb-1 font-bold text-gray-900">Against GSTR-2B</h2>
-              {!data.match ? <p className="text-sm text-gray-700">Not matched: the bill could not be read well enough to check.</p> : (
-                <>
-                  <p className="text-sm text-gray-900"><strong>{names[data.match.status] ?? data.match.status}.</strong> {data.match.reason}</p>
-                  {data.gstr2b && (
-                    <p className="mt-1 text-sm text-gray-700">In GSTR-2B: {data.gstr2b.supplier}, invoice {data.gstr2b.invoice_no} of {dmy(data.gstr2b.date)},
-                      taxable {money(data.gstr2b.taxable)}, GST {money(data.gstr2b.tax)}.</p>
-                  )}
-                </>
               )}
+              <div className="border-t border-gray-200 pt-3">
+                <h3 className="mb-1 text-sm font-bold text-gray-900">GSTIN</h3>
+                {!g ? <p className="text-sm text-gray-700">No supplier GSTIN could be read.</p>
+                  : <p className={`text-sm ${g.valid ? 'text-emerald-800' : 'text-red-800'}`}>
+                      <span className="font-mono">{g.gstin}</span>: {g.valid ? `valid (checksum agrees${g.state_code ? `, state code ${g.state_code}` : ''})` : `not valid: ${g.reason}`}{g.repaired && ' (one character repaired: confirm with the supplier)'}
+                    </p>}
+              </div>
+              <div className="border-t border-gray-200 pt-3">
+                <h3 className="mb-1 text-sm font-bold text-gray-900">Against GSTR-2B</h3>
+                {!data.match ? <p className="text-sm text-gray-700">Not matched: the bill could not be read well enough to check.</p> : (
+                  <>
+                    <p className="text-sm text-gray-900"><strong>{names[data.match.status] ?? data.match.status}.</strong> {data.match.reason}</p>
+                    {data.gstr2b && (
+                      <p className="mt-1 text-sm text-gray-700">In GSTR-2B: {data.gstr2b.supplier}, invoice {data.gstr2b.invoice_no} of {dmy(data.gstr2b.date)},
+                        taxable {money(data.gstr2b.taxable)}, GST {money(data.gstr2b.tax)}.</p>
+                    )}
+                  </>
+                )}
+              </div>
             </section>
             {data.checks.length > 0 && (
               <section className="card p-4" aria-labelledby="checks">
