@@ -1,13 +1,10 @@
 import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
-import { CalendarClock, MessageSquareText } from 'lucide-react';
+import { MessageSquareText } from 'lucide-react';
 import { getToday } from '../../api';
 import { istDate, istTime } from '../../status';
 import { routeFor, safeDecode, setHashParam, splitHash } from '../../route';
-import { getMe } from '../../api';
 import Headline from '../../components/ui/Headline';
-import DeadlineStrip from '../../components/pictures/DeadlineStrip';
-import { stripPoints } from '../../components/pictures/model';
 
 const POLL_MS = 10000;
 
@@ -97,20 +94,6 @@ function Rows({ items, lead = false }) {
   ));
 }
 
-// One GSTR-3B date and the clients it is due for, each linking to its return pack.
-function Due({ d }) {
-  return (
-    <li className="text-sm">
-      <p className="font-semibold text-gray-900">{day(d.date)} <span className={d.days_left < 0 ? 'text-red-700' : d.days_left <= 7 ? 'text-amber-800' : 'text-gray-600'}>· {inDays(d.days_left)}</span></p>
-      {Object.keys(d.links ?? {}).length > 0 ? (
-        <p className="text-gray-700">Return pack for {d.clients.map((n, i) => <React.Fragment key={n}>{i > 0 && ', '}
-          {d.links[n] ? <a href={d.links[n]} className="font-semibold text-accent-700 underline">{n}</a> : n}</React.Fragment>)}
-          <span className="text-gray-600"> (you file on the portal)</span></p>
-      ) : <p className="text-gray-600">{d.clients.length} client{d.clients.length === 1 ? '' : 's'}: {names(d.clients)}</p>}
-    </li>
-  );
-}
-
 // The CA's first screen each morning: what needs them now across every client.
 export default function Today({ demo }) {
   const [data, setData] = useState(null);
@@ -122,12 +105,6 @@ export default function Today({ demo }) {
   const only = Number(params.get('c')) || null;  // one client's rows ('client' would switch the workspace)
   const [, setTick] = useState(0);
   const set = (k, v) => { setHashParam(k, v ?? '', ''); setTick((n) => n + 1); };
-  const [welcome, setWelcome] = useState(null);  // "Signed in as …", shown once after sign-in
-  useEffect(() => {
-    if (!sessionStorage.getItem('vs-welcome')) return;
-    sessionStorage.removeItem('vs-welcome');
-    getMe().then((u) => setWelcome(u?.name || u?.email || null)).catch(() => {});
-  }, []);
   const heading = useRef(null);
   useEffect(() => { heading.current?.focus({ preventScroll: true }); }, []);
   useEffect(() => {
@@ -160,19 +137,12 @@ export default function Today({ demo }) {
       <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-gray-200 bg-white px-4 py-3 sm:px-6">
         <h1 ref={heading} tabIndex={-1} className="text-[1.75rem] font-bold leading-tight tracking-tight text-gray-900 focus:outline-none">Today</h1>
         {data && <p className="text-sm text-gray-600">
-          {day(data.today)}{demo && ' (demo date)'} · as of {istTime(data.as_of)} IST
+          {day(data.today)}{demo && ' (demo date)'}
         </p>}
         <a href={demo ? '#cases' : '#'} className={`${button} ml-auto border border-gray-300 bg-white text-gray-700 hover:bg-gray-50`}>Client workspace</a>
       </header>
       {error && <p role="alert" className="bg-red-50 px-6 py-2 text-sm text-red-700">{error}</p>}
-      {welcome && (
-        <p role="status" className="flex items-center gap-3 border-b border-emerald-200 bg-emerald-50 px-6 py-2 text-sm text-emerald-900">
-          <span>Signed in as {welcome}.{data && ` ${data.openable} decision${data.openable === 1 ? '' : 's'} you can open.`}</span>
-          <button type="button" onClick={() => setWelcome(null)} className="ml-auto min-h-8 font-semibold underline">Close</button>
-        </p>
-      )}
-
-      <main className="space-y-4 px-4 py-5 sm:px-6" aria-busy={!data}>
+      <main className="mx-auto w-full max-w-5xl space-y-5 px-4 py-6 sm:px-6" aria-busy={!data}>
         {data && (() => {
           const by = new Set(lists.you.map((x) => x.client)).size;
           const d = only ? due : next;
@@ -211,8 +181,7 @@ export default function Today({ demo }) {
           <p className="text-sm text-gray-600">{data.scope.counted_only} of {data.scope.clients} clients {demo ? 'are fictional samples, counted but not open here' : 'are counted from their last visit; open one to see its cases'}.</p>
         )}
 
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
-          <div className="space-y-4">
+        <div className="space-y-5">
             <section className="card self-start overflow-hidden" aria-labelledby="queue-h">
               <h2 id="queue-h" className="border-b border-gray-100 px-4 py-3 text-base font-bold text-gray-900 sm:px-5">
                 {VIEWS[view ?? 'you'].title}
@@ -248,48 +217,26 @@ export default function Today({ demo }) {
                 {lists[k].length ? <Rows items={lists[k]} /> : <p className="border-t border-gray-100 px-5 py-4 text-sm text-gray-700">{only ? 'None for this client.' : VIEWS[k].empty}</p>}
               </details>
             ))}
-          </div>
-
-          <div className="space-y-5">
-            <section className="card p-5" aria-labelledby="dl-h">
-              <h2 id="dl-h" className="flex items-center gap-2 text-base font-bold text-gray-900"><CalendarClock aria-hidden="true" className="h-4 w-4" />GSTR-3B dates</h2>
-              <p className="mt-0.5 text-xs text-gray-600">From the filing calendar rule card, for each client’s scheme and state.</p>
-              {data && data.deadlines.length === 0 && <p className="mt-3 text-sm text-gray-700">No dates yet: add a client to see its GSTR-3B dates.</p>}
-              {data?.deadlines.length > 0 && <DeadlineStrip compact points={stripPoints(data.deadlines.map((d) => ({
-                date: d.date, days_left: d.days_left, label: `GSTR-3B · ${d.clients.length} client${d.clients.length === 1 ? '' : 's'}` })))} />}
-              <ul className="mt-3 space-y-3">
-                {data?.deadlines.slice(0, 1).map((d) => <Due key={d.date} d={d} />)}
-              </ul>
-              {data?.deadlines.length > 1 && (
-                <details className="mt-2 text-sm"><summary className="min-h-8 cursor-pointer font-semibold text-gray-800">Later dates ({data.deadlines.length - 1})</summary>
-                  <ul className="mt-2 space-y-3">{data.deadlines.slice(1).map((d) => <Due key={d.date} d={d} />)}</ul></details>
-              )}
-            </section>
-
-            <section className="card p-5" aria-labelledby="rp-h">
+          {data && (
+            <section aria-labelledby="rp-h">
               <h2 id="rp-h" className="flex items-center gap-2 text-base font-bold text-gray-900"><MessageSquareText aria-hidden="true" className="h-4 w-4" />Latest replies</h2>
-              {data && data.replies.length === 0 && <p className="mt-3 text-sm text-gray-700">No replies yet. Approve a question under <b>Needs your decision</b>; when the shop or supplier answers, it shows here with how it was read.</p>}
-              <ul className="mt-3 space-y-4">
-                {data?.replies.slice(0, 3).map((r) => (
-                  <li key={`${r.case_id}:${r.at}`} className="text-sm">
-                    <p className="text-gray-900"><b>{r.from}</b> <span className="text-gray-600">· {r.client} · {istDate(r.at)} {istTime(r.at).slice(0, 5)}</span></p>
-                    {/* the bill it answers, so two shops giving the same answer don't read as one reply twice */}
-                    {(r.invoice_no || r.supplier) && <p className="text-gray-700">About {r.invoice_no && <span className="font-mono text-accent-700">{r.invoice_no}</span>}{r.invoice_no && r.supplier && ' · '}{r.supplier}</p>}
-                    <blockquote className="mt-1 rounded-lg rounded-tl-sm bg-gray-100 px-3 py-2 text-gray-900 [overflow-wrap:anywhere]">{r.said}</blockquote>
-                    <p className="mt-1 text-gray-600">{r.how}. <a href={r.link} className="font-semibold text-accent-700 underline">Open case</a></p>
-                  </li>
-                ))}
-              </ul>
-              {data?.replies.length > 3 && (
-                <details className="mt-3 text-sm"><summary className="min-h-8 cursor-pointer font-semibold text-gray-800">All replies ({data.replies.length})</summary>
-                  <ul className="mt-2 space-y-3">
-                    {data.replies.slice(3).map((r) => (
-                      <li key={`${r.case_id}:${r.at}`}><b>{r.from}</b> <span className="text-gray-600">· {r.client}{r.invoice_no && ` · ${r.invoice_no}`}</span>: {r.said} <a href={r.link} className="font-semibold text-accent-700 underline">Open case</a></li>
-                    ))}
-                  </ul></details>
+              {data.replies.length === 0 ? <p className="mt-2 text-sm text-gray-700">No replies yet. When a shop or supplier answers a question you approved, it shows here.</p> : (
+                <ul className="card mt-2 divide-y divide-gray-100 overflow-hidden">
+                  {data.replies.slice(0, 3).map((r) => (
+                    <li key={`${r.case_id}:${r.at}`} className="grid gap-x-4 gap-y-1 px-4 py-3 text-sm sm:grid-cols-[minmax(0,1fr)_auto] sm:px-5">
+                      <div className="min-w-0">
+                        <p className="text-gray-900"><b>{r.from}</b> <span className="text-gray-600">· {r.client}{r.invoice_no && <> · <span className="font-mono">{r.invoice_no}</span></>}</span></p>
+                        <p className="mt-0.5 line-clamp-2 text-gray-900 [overflow-wrap:anywhere]">{r.said}</p>
+                        <p className="text-gray-600">{r.how}</p>
+                      </div>
+                      <a href={r.link} className="self-center text-sm font-semibold text-accent-700 underline">Open case</a>
+                    </li>
+                  ))}
+                </ul>
               )}
+              <p className="mt-3 text-sm"><a href="#deadlines" className={link}>All GSTR-3B filing dates</a></p>
             </section>
-          </div>
+          )}
         </div>
       </main>
       {demo && <p className="no-print px-4 py-4 text-xs text-gray-500 sm:px-6">Simulated: mock GST portal and a fictional practice. Every client opens; your clicks change only your own copy.</p>}
