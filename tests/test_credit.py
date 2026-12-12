@@ -19,7 +19,7 @@ def D(x):
 
 def test_each_total_has_one_figure():
     m = client().get("/api/money").json()
-    assert (m["ready"]["bills"], D(m["ready"]["gst"])) == (31, D("161970.50"))
+    assert (m["ready"]["bills"], D(m["ready"]["gst"])) == (30, D("161820.50"))
     assert (m["as_filed"]["bills"], D(m["as_filed"]["gst"])) == (1, D("8100.00"))
     assert (m["held"]["bills"], D(m["held"]["gst"])) == (7, D("27477.00"))
     assert [(k["kind"], k["bills"], D(k["gst"])) for k in m["held"]["by_kind"]] == [
@@ -37,7 +37,8 @@ def test_each_total_has_one_figure():
 def test_every_book_rupee_is_counted_once():
     m = client().get("/api/money").json()
     books = D(m["ready"]["gst"]) + sum(D(k["book_gst"]) for k in m["held"]["by_kind"]) + D(m["duplicates"]["gst"])
-    assert books == D("200832.50")  # the purchase register's GST (Reconciliation's total)
+    held_note = D(m["credit_notes"]["waiting"]["list"][0]["held"])  # HF/CN/07 waits on its credit-note case
+    assert books + held_note == D("200832.50")  # the purchase register's GST (Reconciliation's total)
     tsw = m["held"]["by_kind"][1]
     assert D(m["as_filed"]["gst"]) + D(tsw["gst"]) == D(tsw["book_gst"])
 

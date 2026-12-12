@@ -27,7 +27,7 @@ def test_common_questions_are_answered_from_the_figures(client):
     assert rows == [["Held back", "7 bills", "₹27,477"], ["On the portal, no bill", "1 invoice", "₹11,160"],
                     ["Total at stake", "8 lines", "₹38,637"]]
     a = ask(client, "How much can we claim this month?")
-    assert "₹1,61,970.50 on 31 bills" in a["text"] and a["links"] == [{"label": "Return pack", "href": "#return-pack"}]
+    assert "₹1,61,820.50 on 30 bills" in a["text"] and a["links"] == [{"label": "Return pack", "href": "#return-pack"}]
     a = ask(client, "Which bills are missing in GSTR-2B?")
     assert a["text"].startswith("3 bills not reported in GSTR-2B") and "UL/131, GST ₹3,330" in a["text"]
     assert ask(client, "When is the next return due?")["text"].startswith("GSTR-3B for this period is due on ")

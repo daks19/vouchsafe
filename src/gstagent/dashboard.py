@@ -20,6 +20,7 @@ import hashlib
 import logging
 import os
 import secrets
+import tempfile
 import threading
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -35,7 +36,7 @@ from pydantic import BaseModel, Field
 from gstagent import audit_api, conversations_api, deadlines_api, reconcile_api, rules_api, suppliers_api
 from gstagent import assistant, ca_queue, credit, data, extract, gstin, guard, impact, language, llm, meter, owner, portfolio, readback
 from gstagent import today as today_page
-from gstagent import ewaybill, gstr3b, trace
+from gstagent import ewaybill, gstr3b, stress, trace
 from gstagent.agent import cases as agent_cases, demo, reply
 from gstagent.rules.logic import rupees
 from gstagent.agent.graph import RULES, Agent, _dd, ca_problem, stamp, filed_diffs, guard_demo
@@ -43,12 +44,14 @@ from gstagent.channels import live, telegram, voice
 from gstagent.matcher import AMOUNT_TOLERANCE, key, norm_inv, reconcile
 from gstagent.models import BookEntry, MatchStatus
 from gstagent.mock_gstn.app import app as mock_app
+from gstagent.llm import LLMError
 from gstagent.validate import MIN_CONFIDENCE
 
 log = logging.getLogger("gstagent.dashboard")
 DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
 DEMO_PHOTOS = 20  # bill photos the demo keeps in memory; older ones keep their review but not the picture
-RULE_IDS = {"W1": ["ims.treatment"], "W2": ["itc.time_limit_16_4", "itc.gstr1a_flow"], "W3": ["itc.evidence_pack"]}
+RULE_IDS = {"W1": ["ims.treatment"], "W2": ["itc.time_limit_16_4", "itc.gstr1a_flow"], "W3": ["itc.evidence_pack"],
+            "W4": ["itc.credit_note", "ims.treatment"]}
 STATUS = {"approval": "waiting_approval", "reply": "waiting_reply", "event": "waiting_supplier",
           "ca_decision": "waiting_ca"}
 SAMPLES = ["Kaveri Textiles (sample)", "Nandini Medicals (sample)"]  # not clickable: the demo has one client
@@ -126,7 +129,28 @@ class Decision(BaseModel):
     note: str = ""
     reason: str = ""
     not_applicable: list[str] = []
+    amounts: dict[str, str] = {}  # a credit note accepted with another reduction: the CA's amount per tax head
     sha256: str
+
+
+class StressPress(BaseModel):
+    fault: str
+
+
+def _faulty(classify: Callable[[str, str], str], deliver: Callable[[dict], str] | None, armed: dict):
+    """The demo's AI and channel, with the stress test's one-off faults (stress.run arms and disarms them)."""
+    def reading(question: str, reply_text: str) -> str:
+        if armed["fault"] == "ai_down":
+            raise LLMError("SIMULATED: the AI service did not answer")
+        return classify(question, reply_text)
+
+    def sending(item: dict) -> str:
+        if armed["fault"] == "send_fails":
+            raise telegram.TelegramError("SIMULATED: the message did not go out")
+        if deliver is None or armed["fault"]:  # while a button runs, nothing reaches a phone
+            return "simulated channel"
+        return deliver(item)
+    return reading, sending
 
 
 class Confirm(BaseModel):
@@ -175,10 +199,12 @@ def compare(f: dict) -> dict | None:
 
 # What each workflow puts at stake, in GST credit: the label says exactly which figure it is.
 STAKE = {"W1": ("tax", "GST on the portal bill"), "W2": ("at_risk", "GST at risk"),
-         "W3": ("exposed_tax", "GST on exposed bills")}
+         "W3": ("exposed_tax", "GST on exposed bills")}  # a credit note (W4) puts no credit at risk: it may reduce it
 
 
 def stake(workflow: str, facts: dict) -> tuple[str, Decimal] | None:
+    if workflow not in STAKE:
+        return None
     key, label = STAKE[workflow]
     amount = Decimal(facts.get(key) or "0")
     return (label, amount) if amount else None
@@ -240,7 +266,14 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
     ask_owner = ask_owner or ((lambda text, buttons: telegram.send_buttons(text, buttons) and "the demo chat")
                               if channel == "telegram" and mode == "demo" else None)
     portal = TestClient(portal_app or mock_app)
-    lock = threading.Lock()  # one agent call at a time: page clicks and the Telegram thread share it
+    armed: dict = {"fault": None}  # demo stress test: the fault the next AI or channel call meets (stress.run)
+    if mode == "demo":
+        classify, deliver = _faulty(classify, deliver, armed)
+    # demo: checkpoints in a file, one per run, so the stress test's Restart reopens real saved state
+    # shortcut: the files stay in the temp folder until the machine clears it; fine for a demo's few MB
+    demo_dir = tempfile.mkdtemp(prefix="vouchsafe-demo-") if mode == "demo" and db == ":memory:" else None
+    lock = threading.RLock()  # one agent call at a time: page clicks and the Telegram thread share it (re-entrant:
+    # a stress press holds it across the page actions it replays)
     s: dict = {"run": 0}
     saved = mode == "real" and db != ":memory:"
     known_f = Path(db).with_suffix(".cases.json")  # real mode: every case opened so far, so none is ever lost
@@ -281,6 +314,12 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
                 s["cases"][old] = {**before[old], "settled": None}
                 s["skipped"] = [x for x in s["skipped"] if x["bill_id"] != row]
 
+    def new_agent() -> Agent:
+        """The case engine, on this run's checkpoints (reopened after a restart, it carries on where it was)."""
+        return Agent(portal, db=f"{demo_dir}/run{s['run']}.db" if demo_dir else db, classify=classify,
+                     today=shop.scenario.get("today") and shop.today, translate=translate, deliver=deliver,
+                     profile=shop.profile, meter_prefix=f"{client_id}:", books=lambda: shop.books() + s["seen"])
+
     def reset() -> None:
         if "agent" in s:
             s["agent"].close()
@@ -293,9 +332,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         s["skipped"] = []  # bills not chased yet, with the reason (not late yet, or another month)
         s["cases"] = {c["case_id"]: c for c in demo.cases_for(portal, lang, shop, skipped=s["skipped"])}
         s["cases"].update(photo_cases())
-        s["agent"] = Agent(portal, db=db, classify=classify, today=shop.scenario.get("today") and shop.today,
-                           translate=translate, deliver=deliver,
-                           profile=shop.profile, meter_prefix=f"{client_id}:", books=lambda: shop.books() + s["seen"])
+        s["agent"] = new_agent()
         if saved:  # new files: earlier cases keep their history; one that is no longer a mismatch is settled, not deleted
             carry_photo_cases()
             for cid, c in (json.loads(known_f.read_text()) if known_f.exists() else {}).items():
@@ -610,6 +647,55 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
             raise HTTPException(409, "This message has no amount to change.")
         return out
 
+    def stress_view(cid: str) -> dict:
+        with lock:
+            v = view(cid)
+            return {**v, "status": status(cid, v), "timeline": v["timeline"] + s["notes"].get(cid, [])}
+
+    @app.get("/api/stress/{cid:path}")
+    def stress_buttons(cid: str):
+        """The demo's "Try to break it" buttons that make sense for this case now."""
+        if mode != "demo":
+            raise HTTPException(404, "Not found")
+        with lock:
+            known(cid)
+        return {"buttons": stress.available(stress_view(cid)), "simulated": True}
+
+    @app.post("/api/stress/{cid:path}")
+    def stress_press(cid: str, body: StressPress, request: Request):
+        """Make one fault happen on this case (SIMULATED) and show what caught it and how the agent recovered."""
+        if mode != "demo":
+            raise HTTPException(404, "Not found")
+        with lock:
+            known(cid)
+        if body.fault not in {b["id"] for b in stress.available(stress_view(cid))}:
+            raise HTTPException(409, "That doesn't fit this case now. Reload the page.")
+
+        def locked(fn: Callable[[], dict]) -> dict:
+            with lock:
+                return fn()
+
+        def restart() -> None:
+            with lock:
+                s["agent"].close()
+                s["agent"] = new_agent()
+
+        def facts() -> dict:
+            with lock:
+                return view(cid)["facts"] or s["cases"][cid]["facts"]
+
+        ctx = stress.Ctx(
+            view=lambda: stress_view(cid),
+            reply=lambda text: typed_reply(cid, Reply(text=text, run=s["run"]), request),
+            approve=lambda sha: approve(cid, Approval(approve=True, sha256=sha), request),
+            decide=lambda ans: decide(cid, Decision(**ans), request),
+            day_passed=lambda: locked(lambda: run(lambda: s["agent"].answer(cid, {"type": "day_passed"}))),  # no filing
+            refuse_next_save=lambda on=True: portal.post("/mock-gstn/events/refuse-next-save",
+                                                         params={"on": str(on).lower()}).raise_for_status(),
+            restart=restart, facts=facts, note=lambda text: note(cid, "stress.simulated", text))
+        with lock:  # the whole press: no other click or Telegram reply runs while a fault is armed
+            return stress.run(body.fault, ctx, lambda f: armed.update(fault=f))
+
     @app.get("/api/cases/{cid:path}/history")
     def history(cid: str):
         """The case's history as a chain: each event carries the hash of the one before, so changing any earlier event
@@ -731,6 +817,16 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
                     "not_chased": skipped[0]["why"] if skipped else None, "einvoice": result.einvoice,
                     "matched_case": matched}
 
+    def ims_saved() -> dict[str, dict]:
+        """Each IMS record's state on the (simulated) portal, by key: what a credit note's effect follows."""
+        r = portal.get("/mock-gstn/ims", params={"gstin": shop.profile.gstin, "rtnprd": shop.period})
+        r.raise_for_status()
+        return {x["key"]: x for x in r.json()["records"]}
+
+    def w4_open(k: str) -> bool:
+        """A credit note whose W4 case is still open: decided on the case, not on the IMS board."""
+        return f"W4:{k}" in s["cases"] and not view(f"W4:{k}")["outcome"]
+
     def readback_en() -> str:
         """The English read-back for the cases as they stand now (call under the lock)."""
         books = shop.books() + s["seen"]
@@ -738,7 +834,8 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         matches = reconcile(books, records, RULES, agent_cases.period_start(shop.period))
         views = [{**(v := view(cid)), "facts": v["facts"] or c["facts"], "workflow": c["workflow"]}
                  for cid, c in s["cases"].items()]
-        return readback.draft(shop.period, matches, {b.id: b for b in books}, views, s["skipped"])[0]
+        return readback.draft(shop.period, matches, {b.id: b for b in books}, views, s["skipped"],
+                              {key(p): p for p in records}, ims_saved())[0]
 
     @app.get("/api/readback")
     def get_readback():
@@ -849,7 +946,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
                  for cid, v in vs.items()]
         open_ids = {cid for cid, v in vs.items() if status(cid, v) not in ("resolved", "declined")}
         return credit.breakdown(matches, {b.id: b for b in books}, {key(p): p for p in records}, views,
-                                agent_cases.period_start(shop.period), open_ids)
+                                agent_cases.period_start(shop.period), open_ids, ims_saved())
 
     def ask_context() -> dict:
         """What Ask may answer from: this client's cases, claimable credit, missing bills and due date (under the lock)."""
@@ -1061,6 +1158,9 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         rows = reconcile_api.ims_rows(r.json()["records"], records, s["ims_queue"])
         advice = {x["case_id"]: x["reason"] for x in recon_rows() if x.get("case_id")}
         for row in rows:  # what the CA needs beside the choice: the case, its latest reply and the matcher's advice
+            if w4_open(row["key"]):  # a credit note is decided on its open case, bound to the text shown
+                row.update({"case_id": f"W4:{row['key']}", "locked": True})
+                continue
             cid = f"W1:{row['key']}"
             if cid in s["cases"]:
                 said = [e for e in view(cid)["timeline"] if e["kind"] == "shop.replied"]
@@ -1080,6 +1180,8 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
             p = next((p for p in ims_now() if f"{p.ctin}|{p.inum}" == body.key), None)
             if not p:
                 raise HTTPException(404, "That record is not in IMS for this period.")
+            if w4_open(body.key):
+                raise HTTPException(409, "Decide this credit note on its case, so the text you approve is the one saved.")
             if why := reconcile_api.check_decision(p, body.action, body.reason, agent_cases.period_start(shop.period)):
                 raise HTTPException(422, why)
             s["ims_queue"][body.key] = {"action": body.action, "reason": body.reason.strip(), "state": "ready"}
@@ -1219,7 +1321,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
                 for e in v["timeline"]:
                     if e["kind"] not in ("ims.pending_saved", "ims.ca_saved"):
                         continue
-                    action = e["summary"].rsplit(" ", 1)[-1].title()  # "CP/7781 PENDING" -> Pending
+                    action = e["summary"].split()[1].rstrip(",").title()  # "CP/7781 PENDING" -> Pending
                     last = next((d for d in deadlines(f, shop.today, shop.profile) if d["rule"] == "itc.time_limit_16_4"),
                                 None)
                     rows.append({"case_id": cid, "supplier": f.get("supplier"), "gstin": f.get("ctin"),

@@ -22,6 +22,18 @@ All notable changes to this project. Newest first. Dates are when the work lande
   stamp red and haldi stay for statuses only.
 
 ### Added
+- **Credit notes (W4).** A supplier's credit note in GSTR-2B opens its own case instead of a "no bill" case. The
+  owner is asked, in their language, whether it was for goods sent back, a discount, or something they don't know
+  about. The CA gets the facts, the `itc.credit_note` rule (v1 to 31 Oct 2026, v2 from 1 Nov 2026), what to check,
+  one recommendation and both deadlines (this period's GSTR-3B; kept Pending, the next period's). The CA records
+  Accept with the full reduction, an amount they type per tax head, or none (with a reason), or Pending or Reject.
+  Nothing is reduced by itself. The IMS board sends these rows to their case. Real clients get W4 only with
+  `W4_REAL=1`. Sample data gains NH/CN/12 (not in the register) and a credit note each for Charminar Bangles and
+  Konkan Fisheries Supply.
+- **Try to break it** (demo only). Buttons on a case make one thing go wrong, marked SIMULATED, and show five lines:
+  what was tried, what failed, what caught it, how the case recovered and what was recorded. Only the faults that
+  fit the case's current step are offered.
+- `docs/field-check.md`: the protocol and result sheet for a CA comparing 12 cases by hand and with Vouchsafe.
 - **A header across every page.** Like the shopping sites people know: the Vouchsafe name large on the left, then the
   client, its period and language, a wide search box (Ctrl K), Settings and the account. The open-case tabs sit under
   it, the menu on the left keeps its place, and Ask is a round button in the bottom right corner.
@@ -85,6 +97,10 @@ All notable changes to this project. Newest first. Dates are when the work lande
   one short ledger, "Transcript only" is said once, and the page carries the "Simulated" line in the demo.
 
 ### Fixed
+- **Credit notes now reduce credit instead of adding to it.** A credit note used to count as a positive bill in Ready
+  to claim, the Return pack, GSTR-3B Table 4 and the read-back. It is now taken off once the CA accepts it, and left
+  out (and listed as waiting) until then. The sample's Ready to claim is ₹1,61,820.50 on 30 bills (was
+  ₹1,61,970.50 on 31).
 - **A cleared demo practice no longer leaves pages saying "Please sign in".** Any page now starts a fresh practice
   and stays where it was, as Cases already did. A page whose data fails to load shows only the error and Try again,
   not empty lists that look like "nothing to do".

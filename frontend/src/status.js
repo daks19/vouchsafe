@@ -15,6 +15,7 @@ export const WORKFLOW = {
   W1: { label: 'Confirm delivery',           issue: 'On the GST portal, but no bill in the books' },
   W2: { label: 'Get the supplier to fix it', issue: 'Supplier has not reported the bill correctly' },
   W3: { label: 'Keep purchase evidence',     issue: "Supplier's registration cancelled from a past date" },
+  W4: { label: 'Credit note',                issue: "A supplier's credit note may reduce your input credit" },
 };
 
 export const LANGUAGE = {
@@ -25,6 +26,8 @@ export const LANGUAGE = {
 export const CHOICE = {
   // recorded on the simulated IMS only; the CA applies the same choice on the GST portal themselves
   accept: 'Record: Accept in IMS', pending: 'Record: Keep Pending in IMS', reject: 'Record: Reject in IMS',
+  accept_full: 'Record: Accept, reduce by the full GST', accept_part: 'Record: Accept, reduce by another amount',
+  accept_none: 'Record: Accept, no reduction',
   wait_supplier: 'Wait for the supplier', follow_up: 'Follow up again',
   collect_proof: 'Collect the missing proof', cafe_visit: 'Send a JanAI Café helper to check', closed: 'Close',
 };

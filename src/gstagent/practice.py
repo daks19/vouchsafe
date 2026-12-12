@@ -17,7 +17,7 @@ from gstagent.agent import demo
 
 START = ("new", "asked", "with_ca", "resolved", "declined")
 WORKFLOW = {"portal_only": "W1", "not_filed_will_file": "W2", "not_filed_silent": "W2", "amount_mismatch": "W2",
-            "cancelled": "W3"}
+            "cancelled": "W3", "credit_note": "W4"}
 
 
 def targets(spec: dict, case_ids: list[str]) -> dict[str, str]:
@@ -25,7 +25,7 @@ def targets(spec: dict, case_ids: list[str]) -> dict[str, str]:
     order: W2 by bill number (the generator numbers problem bills in spec order); W1 and W3 are alike within a
     workflow, so any fixed order does."""
     out = {}
-    for wf in ("W1", "W2", "W3"):
+    for wf in ("W1", "W2", "W3", "W4"):
         starts = [s for p, s in zip(spec["problems"], spec["start"]) if WORKFLOW[p] == wf]
         cases = sorted(c for c in case_ids if c.startswith(f"{wf}:"))
         assert len(starts) == len(cases), f"{spec['slug']}: {len(starts)} {wf} problems, {len(cases)} cases"
@@ -47,7 +47,7 @@ def _step(ws: TestClient, cid: str, run: int, lang: str, decline: bool = False) 
     else:
         choice = next(c for c in demo.DEMO_CHOICE if c in w["options"])
         r = ws.post(f"/api/cases/{cid}/decide", json={"choice": choice, "sha256": w["sha256"],
-                                                       "reason": demo.DEMO_REASON if choice == "closed" else ""})
+                                                       "reason": demo.DEMO_REASON if choice == "closed" else demo.DEMO_WHY})
     r.raise_for_status()
     return True
 

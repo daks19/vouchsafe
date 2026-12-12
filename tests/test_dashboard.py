@@ -52,8 +52,8 @@ def statuses(c):
 def test_lists_every_case_with_status_and_readiness(client):
     r = client.get("/api/cases")
     body = r.json()
-    assert r.headers["X-Simulated"] == "true" and len(body["cases"]) == 6
-    assert body["readiness"] == {"resolved": 0, "total": 6}
+    assert r.headers["X-Simulated"] == "true" and len(body["cases"]) == 8
+    assert body["readiness"] == {"resolved": 0, "total": 8}
     assert set(statuses(client).values()) == {"waiting_approval"}
     assert body["channel"] == "none" and body["lang"] == "ta-IN" and body["last_error"] is None
     assert next(x for x in body["cases"] if x["case_id"] == W1)["title"] == "Chamundi Packaging CP/7781"
@@ -69,7 +69,7 @@ def test_stage_path_from_question_to_ca_decision(client):
     r = decide(client, W1, "pending")
     assert r.status_code == 200 and r.json()["outcome"] == "The CA kept it Pending in IMS (SIMULATED)."
     assert statuses(client)[W1] == "resolved"
-    assert client.get("/api/cases").json()["readiness"] == {"resolved": 1, "total": 6}
+    assert client.get("/api/cases").json()["readiness"] == {"resolved": 1, "total": 8}
 
 
 def test_double_click_and_stale_hash_get_409_and_send_nothing(client):
@@ -318,7 +318,7 @@ def test_bill_photo_opens_a_case_matches_or_asks_for_a_resnap(client):
     assert r["case_id"] == "W2:IMG001" and r["read"]["invoice_no"]["value"] == "NH/2291"
     assert r["rows"][0]["issue"] == "Supplier has not reported this bill"
     titles = [x["title"] for x in client.get("/api/cases").json()["cases"]]
-    assert "Nandi Hardware NH/2291" in titles and len(titles) == 7
+    assert "Nandi Hardware NH/2291" in titles and len(titles) == 9
     assert case(client, "W2:IMG001")["waiting"]["action"] == "message"
 
     r = photo(client, "chamundi_matches_2b").json()   # the bill the W1 case was waiting for
@@ -331,7 +331,7 @@ def test_bill_photo_opens_a_case_matches_or_asks_for_a_resnap(client):
     assert r["case_id"] is None and r["rows"][0]["issue"] == "Same bill sent twice"
 
     client.post("/api/reset")
-    assert len(client.get("/api/cases").json()["cases"]) == 6  # Reset forgets the photos
+    assert len(client.get("/api/cases").json()["cases"]) == 8  # Reset forgets the photos
 
 
 def test_bill_photo_refuses_other_files_and_unknown_photos_offline(client):
