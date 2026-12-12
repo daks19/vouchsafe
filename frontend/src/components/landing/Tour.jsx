@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Briefcase, Cog, Smartphone, Stamp, Truck } from 'lucide-react';
-import { getBills } from '../../api';
+import { Briefcase, Cog, FileSearch, Smartphone, Stamp, Truck } from 'lucide-react';
+import { getBills, getProof } from '../../api';
 import { rupees } from '../case/caseWords';
-import { CaseFace, OPEN_HREF, Phone, day, primary, useSample, wrap } from './Landing';
+import { CaseFace, NAMES, OPEN_HREF, Phone, day, primary, useSample, wrap } from './Landing';
+import Proof from './Proof';
 import { ApproveStep, CheckStep, DecideStep, DraftStep, Evidence, GuardStep, PrepareStep, ReadStep, SupplierDays } from './Steps';
 
-// The new landing, opened at /?landing=new while it is built: one bill goes down the page, and a rail shows whose
+// The landing at /: one bill goes down the page, and a rail shows whose
 // turn it is. It stops at "You": Vouchsafe prepares, a person files.
 
 // The three kinds of case, each its own bill and its own story. Who is asked differs; the CA and "You" never do.
@@ -148,15 +149,53 @@ function Chapter({ s, i, b, children }) {
   );
 }
 
+function Numbers({ onProof }) {
+  const [p, setP] = useState(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => { getProof().then(setP).catch(() => setFailed(true)); }, []);
+  const s = p?.accuracy?.standard, h = p?.accuracy?.hard;
+  const rows = p ? [
+    s && [`${s.silent_errors} of ${s.bills}`, 'silent errors on printed bill photos', `${s.fields_right} of ${s.fields} fields read right`],
+    h && [`${h.silent_errors} vs ${h.baseline_silent_errors ?? '—'}`, 'silent errors on 40 harder photos', 'with our checks, against a plain AI reader'],
+    [`${p.cards.length}`, 'rule cards with dates and citations', `${p.examples} worked examples, each run as a test`],
+    [`${Object.keys(NAMES).length}`, 'languages, text and voice', 'chosen by the person, never assumed'],
+  ].filter(Boolean) : [];
+  return (
+    <section id="proof" aria-labelledby="proof-h" className="border-t border-gray-300 bg-white">
+      <div className={`${wrap} py-16 sm:py-20`}>
+        <h2 id="proof-h" className="serif scroll-mt-16 text-4xl font-bold">What you can check yourself</h2>
+        <p className="mt-2 max-w-2xl text-gray-600">A silent error is a wrong field that nothing stopped. Every bill is fictional.</p>
+        {failed ? <p role="alert" className="mt-6">The figures could not be loaded. Reload the page to try again.</p> : (
+          <dl className="mt-8 border-b border-gray-300">
+            {(rows.length ? rows : [0, 1, 2, 3].map(() => null)).map((r, i) => (
+              <div key={i} className="grid items-baseline gap-x-6 border-t border-gray-300 py-4 sm:grid-cols-[10rem_1fr_1fr]">
+                {r ? (<><dt className="order-2 font-semibold">{r[1]}</dt>
+                        <dd className="serif order-1 text-3xl font-bold tabular-nums text-accent-800">{r[0]}</dd>
+                        <dd className="order-3 text-sm text-gray-600">{r[2]}</dd></>)
+                   : <div className="skeleton h-10 rounded sm:col-span-3" aria-hidden="true" />}
+              </div>
+            ))}
+          </dl>
+        )}
+        <button type="button" onClick={onProof} className="mt-4 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-accent-700 underline">
+          <FileSearch className="h-4 w-4" aria-hidden="true" />What is real and what is simulated
+        </button>
+      </div>
+    </section>
+  );
+}
+
 export default function Tour({ clients = [] }) {
   const { all, a, pick, choice, setChoice } = useSample(clients);
   const [others, setOthers] = useState(null);  // null: loading
   const [kind, setKind] = useState('W1');
   const [on, setOn] = useState(0);
+  const [proof, setProof] = useState(false);
   useEffect(() => { getBills().then(setOthers).catch(() => setOthers([])); }, []);
   const bills = [a && { ...a, kind: 'W1', amount: a.value },
     ...(others ?? [])].filter(Boolean);
-  const b = bills.find((x) => x.kind === kind) ?? bills[0];
+  // the picked bill; another one stands in only once the sample has failed, never while it loads (the page would show the wrong case first)
+  const b = bills.find((x) => x.kind === kind) ?? (all === null ? undefined : bills[0]);
   const k = KINDS[b?.kind ?? 'W1'];
 
   // the step in view is the one crossing the middle of the screen
@@ -199,7 +238,7 @@ export default function Tour({ clients = [] }) {
           <a href={OPEN_HREF} className="inline-flex min-h-11 items-center rounded-lg border border-gray-400 px-3 text-sm font-semibold hover:bg-white">Open the CA's day</a>
         </nav>
       </header>
-      {b && <PhoneRail on={on} kind={b.kind} />}
+      <PhoneRail on={on} kind={b?.kind ?? kind} />
 
       <div className={`${wrap} lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-x-12`}>
         {b ? <Rail on={on} kind={b.kind} /> : <div className="hidden lg:block" />}
@@ -211,10 +250,10 @@ export default function Tour({ clients = [] }) {
               <fieldset className="mt-6">
                 <legend className="text-sm font-semibold text-gray-600">Pick a bill to follow</legend>
                 <div className="mt-2 flex flex-wrap gap-2">
-                  {(bills.length ? bills : [{ kind: 'W1' }, { kind: 'W2' }, { kind: 'W3' }]).map((x) => (
-                    <button key={x.kind} type="button" disabled={!x.supplier} aria-pressed={b?.kind === x.kind} onClick={() => setKind(x.kind)}
-                            className={`min-h-11 rounded-full border px-4 text-sm font-semibold ${b?.kind === x.kind ? 'border-accent-800 bg-accent-800 text-white' : 'border-gray-400 bg-white hover:bg-gray-50'}`}>
-                      {KINDS[x.kind].label}
+                  {Object.keys(KINDS).map((id) => (  /* all three always, so the row does not grow as the bills arrive */
+                    <button key={id} type="button" disabled={!bills.some((x) => x.kind === id)} aria-pressed={b?.kind === id} onClick={() => setKind(id)}
+                            className={`min-h-11 rounded-full border px-4 text-sm font-semibold ${b?.kind === id ? 'border-accent-800 bg-accent-800 text-white' : 'border-gray-400 bg-white hover:bg-gray-50'}`}>
+                      {KINDS[id].label}
                     </button>
                   ))}
                 </div>
@@ -236,7 +275,14 @@ export default function Tour({ clients = [] }) {
           ))}
         </main>
       </div>
-      <footer className={`${wrap} py-6 text-sm text-gray-600`}>Vouchsafe prepares. A person approves and files. It never moves money.</footer>
+      {/* below the steps, so held back until they are drawn: before the data they would show, then be pushed away */}
+      {all !== null && others !== null && (
+        <>
+          <Numbers onProof={() => setProof(true)} />
+          <footer className={`${wrap} py-6 text-sm text-gray-600`}>Vouchsafe prepares. A person approves and files. It never moves money.</footer>
+        </>
+      )}
+      {proof && <Proof onClose={() => setProof(false)} />}
     </div>
   );
 }

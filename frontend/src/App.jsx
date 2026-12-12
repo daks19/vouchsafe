@@ -4,7 +4,7 @@ import { Plus } from 'lucide-react';
 import { AccountMenu, ClientSwitcher, pill } from './components/shell/AccountBar';
 import { addSampleClient, getMe, getMode, getMyClients, setWorkspace, signOut, startDemo, whenSignedOut } from './api';
 import SignIn from './components/landing/SignIn';
-import Landing from './components/landing/Landing';
+import Tour from './components/landing/Tour';
 import { AddClient, ClientFiles } from './components/clients/ClientSetup';
 import People from './components/clients/People';
 import { caseFromHash, useHash } from './pages/work/Today';
@@ -15,10 +15,6 @@ import { routeFor, splitHash } from './route';
 // The work screens are a separate download: the landing page does not need them, and the page asks for them once idle.
 const loadWorkspace = () => import('./Workspace');
 const Workspace = lazy(loadWorkspace);
-// The new landing, opened only at /?landing=new until every step is built; its own download, so today's landing stays light.
-const Tour = lazy(() => import('./components/landing/Tour'));
-const tour = typeof location !== 'undefined' && new URLSearchParams(location.search).get('landing') === 'new';
-const Front = ({ clients }) => (tour ? <Suspense fallback={null}><Tour clients={clients} /></Suspense> : <Landing clients={clients} />);
 const Loading = ({ children }) => <PageError><Suspense fallback={<p role="status" className="p-6 text-sm text-gray-600">Loading the page…</p>}>{children}</Suspense></PageError>;
 
 // index.html drew the landing's top before any script, so the server opens on the landing: keep it, don't flash "Loading…".
@@ -109,10 +105,10 @@ export default function App() {
   const page = pages.find((p) => p.path === routeFor(hash, real && !sample));  // the sample practice opens on the landing page
   const landing = (!real || sample) && !page;  // the public demo opens on the landing page (the back button returns to it)
   // The landing needs no sign-in, so it draws now; the visitor's practice is made behind it (its one instance stays mounted).
-  if (((mode === null && painted) || (mode === 'real' && sample && me === undefined)) && landing) return <Front clients={clients} />;
+  if (((mode === null && painted) || (mode === 'real' && sample && me === undefined)) && landing) return <Tour clients={clients} />;
   if (mode === null || (mode === 'real' && me === undefined)) return <p className="p-6 text-gray-500">Loading…</p>;
   if (real && !me) return <SignIn onDone={() => { window.location.hash = 'today'; load(); }} />;
-  if (landing) return <Front clients={clients} />;
+  if (landing) return <Tour clients={clients} />;
   const shell = (children, current = page?.path ?? 'cases') => <Shell pages={pages} current={current}>{children}</Shell>;
   if (page?.component) return shell(
     <PageError key={page.path}>

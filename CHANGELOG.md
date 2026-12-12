@@ -5,7 +5,7 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Added
-- **A new landing, being built at `/?landing=new`.** One bill goes down the page and a rail shows whose turn it is:
+- **A new landing.** One bill goes down the page and a rail shows whose turn it is:
   Software, then the shop or the supplier, then the CA, then You, who file. The visitor picks one of three bills, each
   a different kind of case (on the portal with no bill, not on GSTR-2B, a cancelled registration), and every step
   says what happens to that bill. The rail works with Tab and the arrow keys, each step has its own link, and Back
@@ -15,8 +15,7 @@ All notable changes to this project. Newest first. Dates are when the work lande
   and hold; the exact words' fingerprint is shown). Steps 6 to 9 follow the same case to its end, run on a copy:
   Answer (the shop's phone, the supplier's fix day by day, or the proof the shop has), Decide (the CA's real choices
   for that record; Reject only on the CA's click), Prepare (the client's GSTR-3B Table 4 figure and what is kept out,
-  this bill's line lit) and File (open this exact case in the CA's day). Today's landing stays at `/` until the new
-  one replaces it, and doesn't download it. `/api/demo/bills` gives the two bills beside the shop's question;
+  this bill's line lit) and File (open this exact case in the CA's day). `/api/demo/bills` gives the two bills beside the shop's question;
   `/api/demo/bill-read` the sample photo's reading.
 - **GST in pictures.** Return pack shows where the month's GST goes as a flow chart (ready, held back, each with its
   figure); GSTR-3B draft says Table 4 in plain words, with the form code beside each line; Deadlines and Today show
@@ -93,6 +92,9 @@ All notable changes to this project. Newest first. Dates are when the work lande
 - `itc.rule_37a@2`: same dates; cites the notification that inserted the rule (26/2022-CT).
 
 ### Changed
+- **The new landing is the front page.** `/` now follows one of three bills through nine steps (it was at
+  `/?landing=new`). The first screen is drawn from `index.html` before any script, and the page without JavaScript
+  tells the same story. The old one-invoice landing is gone; its proof figures moved to the end of the new one.
 - **New colours across the whole app.** Deep forest ink on warm paper, one teal accent, a stamp red for what is blocked
   and haldi yellow for highlights; the navy and blue are gone, and so is pure black. Done in the colour scales
   (`frontend/src/index.css`), so every page, badge, chart, the print-out and the app icon change together. Success is

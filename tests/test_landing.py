@@ -3,8 +3,8 @@
 import re
 from pathlib import Path
 
-from gstagent import data, language
-from gstagent.agent import cases, demo
+from gstagent import language, practice
+from gstagent.agent import demo
 
 FRONT = Path(__file__).resolve().parents[1] / "frontend"
 
@@ -14,27 +14,62 @@ def story() -> str:
     return re.search(r"<noscript>(.*?)</noscript>", page, re.S).group(1)
 
 
-def test_the_story_without_javascript_shows_the_sample_invoice_and_its_three_places():
-    html = story()
-    landing = (FRONT / "src" / "components" / "landing" / "Landing.jsx").read_text(encoding="utf-8")
-    titles = re.findall(r"""^  \[(?:'([^']+)'|"([^"]+)"),""", landing.split("const STAGES = [")[1].split("];")[0], re.M)
-    assert len(titles) == 3 and all((a or b) in html for a, b in titles)
-    case = next(c for c in demo.cases_for(demo.TestClient(demo.mock_app)) if c["case_id"].endswith("CP/7781"))
-    f = case["facts"]
-    assert f["supplier"] in html and f["invoice_no"] in html and "₹73,160" in html and "Did this order arrive?" in html
+STEP = re.compile(r"\{ id: '(\w+)', title: '([^']+)'")
+
+
+def inr(value: str) -> str:
+    """'64310.00' -> '₹64,310': the Indian grouping, no paise, as the page writes it."""
+    whole = str(int(float(value)))
+    head, tail = whole[:-3], whole[-3:]
+    return "₹" + ",".join(filter(None, [head[:-4], head[-4:-2], head[-2:], tail]))
+
+
+def first_paint() -> str:
+    page = (FRONT / "index.html").read_text(encoding="utf-8")
+    return page.split("<!-- first-paint:")[1].split("<!-- /first-paint -->")[0]
+
+
+def tour() -> str:
+    return (FRONT / "src" / "components" / "landing" / "Tour.jsx").read_text(encoding="utf-8")
+
+
+def test_the_story_without_javascript_follows_three_bills_through_nine_steps():
+    html, src = story(), tour()
+    steps = STEP.findall(src)
+    assert len(steps) == 10 and all(title in html for _, title in steps)
+    en = next(s for s in practice.samples() if s["lang"] == "en-IN")
+    for b in [en | {"amount": en["value"]}, *practice.bills()]:
+        assert b["supplier"] in html and inr(b["amount"]) in html, b["supplier"]
+        assert b.get("invoice_no") is None or b["invoice_no"] in html
+    assert all(label in html for label in re.findall(r"label: '([^']+)'", src.split("const KINDS")[1].split("};")[0]))
+    assert "CP/7781" not in html  # the old landing's invoice
     assert "fictional" in html and "simulated" in html
 
 
 def test_the_story_without_javascript_shows_several_languages_and_names_them_all():
-    html = story()
-    english = next(t for t in demo.RECORDED if t.startswith("Chamundi Packaging invoice CP/7781") and "arrive?" in t)
-    shown = [lang for lang, text in demo.RECORDED[english].items() if text in html]
+    flat = " ".join(story().split())
+    shown = [s["lang"] for s in practice.samples() if s["lang"] != "en-IN" and " ".join(s["text"].split()) in flat]
     assert len(shown) >= 3, shown
-    assert all(f'lang="{"or" if code == "od-IN" else code[:2]}"' in html for code in language.LANGUAGES)
+    assert all(f'lang="{"or" if code == "od-IN" else code[:2]}"' in story() for code in language.LANGUAGES)
+
+
+def test_the_first_paint_matches_the_landing_before_its_data():
+    page, src = first_paint(), tour()
+    w1 = src.split("W1: {")[1].split("},")[0]
+    q, line = re.search(r"q: '([^']+)'", w1)[1], re.search(r"line: '([^']+)'", w1)[1]
+    assert f">{q}</h1>" in page and line in page
+    assert all(label in page for label in re.findall(r"label: '([^']+)'", src.split("const KINDS")[1].split("};")[0]))
+    assert "Pick a bill to follow" in page and 'href="#read"' in page and "Follow it, step by step" in page
+    kept = re.search(r"!/\^#\(([^)]+)\)\$/", (FRONT / "index.html").read_text(encoding="utf-8"))[1].split("|")
+    assert sorted(kept) == sorted([i for i, _ in STEP.findall(src)] + ["proof"])
+
+
+def test_no_page_shares_an_address_with_a_landing_step():
+    paths = set(re.findall(r"path: '([^']+)'", (FRONT / "src" / "pages.js").read_text(encoding="utf-8")))
+    assert paths and not paths & {i for i, _ in STEP.findall(tour())}
 
 
 def test_every_sample_language_offers_the_three_answers_and_the_offline_demo_reads_them():
-    from gstagent import practice
     for s in practice.samples():
         assert set(s["replies"]) == {"arrived", "still_coming", "never_ordered"}, s["lang"]
         for answer, said in s["replies"].items():
@@ -44,9 +79,5 @@ def test_every_sample_language_offers_the_three_answers_and_the_offline_demo_rea
 
 def test_every_sample_message_carries_its_amount_as_the_page_writes_it():
     # the page marks this exact string, then swaps it to show that a changed amount is blocked
-    from gstagent import practice
     for s in practice.samples():
-        whole = str(int(float(s["value"])))
-        head, tail = whole[:-3], whole[-3:]
-        grouped = ",".join(filter(None, [head[:-4], head[-4:-2], head[-2:], tail]))
-        assert f"₹{grouped}" in s["text"], (s["lang"], grouped, s["value"])
+        assert inr(s["value"]) in s["text"], (s["lang"], s["value"])
