@@ -162,6 +162,14 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-12 (submission prep) · Dakshan
+- Branch `dakshan/readme-real`: README status brought up to 12 Dec, and a "real, simulated or done by hand" section
+  (the CA downloads GSTR-2B, acts in IMS from our list, and files; messages in real use only to linked chats).
+- Deck (private Claude artifact, link in the 30 Nov entry) updated: rule counts, real vs simulated vs by hand, and the
+  real-bill accuracy card now says "Next" (no real bills scored yet).
+- Still open on the deck, for the team: the problem slide's two numbers (with sources), the ask, the price.
+- `dakshan/heading-font` (#112) is open: merge it, then PageSpeed mobile can be re-run.
+
 ### 2026-12-12 (landing first paint) · Dakshan
 - After #110 went live, PageSpeed: **desktop 96, mobile 83** (layout shift 0, largest paint 4.7 s: the heading waited for
   the script). The first mobile run right after the deploy scored 65: the sample invoice failed to load (the landing's
