@@ -46,7 +46,7 @@ and a better first look. Every phase ends in a merged PR, a browser click-throug
 | | **Draft e-way bill from a bill**: prefilled from the bill, vehicle / PIN / HSN / distance checked with the `ewb.*` rule cards, validity worked out, a SIMULATED number and portal-format JSON | A bill over ₹50,000 gives a draft that passes the checks; a wrong vehicle number or PIN is caught; the number is marked SIMULATED. This covers the problem statement's "held consignments" | Medium | Dakshan | Done 10 Dec (`dakshan/g2-returns`) |
 | **G3** | **Team and roles**: Settings → Team, invite an article assistant; roles CA / assistant / owner; only the CA approves outward actions | An assistant can work cases but their Approve is refused (tested); the audit trail names who did what | Medium | Dakshan | Done 10 Dec (`dakshan/g3-team`) |
 | | **Bring your books**: upload the purchase register and GSTR-2B with a preview of accepted and skipped rows, the first error per file and the fix, before anything replaces the month | A bad period or a malformed row is explained and nothing changes until the CA confirms; a clean file opens cases | Medium | Dakshan | Done 10 Dec (`dakshan/g3-team`) |
-| **G4** | **Landing redesign** with original motion: the phone's question becomes a case card, the card becomes the CA's decision, an audit stamp lands on it; GSAP ScrollTrigger + Lenis on the landing only, plainer motion inside the app; a static frame and reading order with reduced motion | Lighthouse performance ≥ 90 on mobile; reduced motion shows the static frame; the story reads with JavaScript off | Medium–large | Dakshan | Page redesigned (10 Dec): the slip moves between three stages on scroll (plain CSS, no GSAP or Lenis), stills with reduced motion, reads without JavaScript. Largest paint 2.7 s on a throttled phone (own measure, before the heading font). PageSpeed 12 Dec after #110: desktop 96, mobile 83. **Left:** mobile ≥ 90 (heading drawn from `index.html`, `dakshan/landing-first-paint`) |
+| **G4** | **Landing redesign** with original motion: the phone's question becomes a case card, the card becomes the CA's decision, an audit stamp lands on it; GSAP ScrollTrigger + Lenis on the landing only, plainer motion inside the app; a static frame and reading order with reduced motion | Lighthouse performance ≥ 90 on mobile; reduced motion shows the static frame; the story reads with JavaScript off | Medium–large | Dakshan | New landing at `/` (12 Dec, swap PR). **Left:** PageSpeed after deploy; phase 4. |
 | | **App UI pass**: tables, empty states, sidebar and Today | Each page checked at 1914 px and 375 px; no squeezed columns; contrast AA | Medium | Dakshan | Done headless 10 Dec; **left:** a real phone and Safari |
 
 **Not building** (a full accounting suite: weeks of work, and not what Vouchsafe is for): sales and
@@ -161,6 +161,20 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
+
+### 2026-12-12 (the landing swap, phase 3 of the redesign) · Dakshan
+- Branch `dakshan/landing-swap`: `Tour` is the page at `/`; the old landing's code and its scroll-story CSS are gone,
+  and its proof figures moved to the end of `Tour`. `index.html` draws the new header, phone bar and hero before any
+  script, and its no-JavaScript story follows the three bills through the nine steps. Tests in `tests/test_landing.py`
+  keep both in step with `Tour.jsx` and keep the keep-list equal to the step ids.
+- Fixed on the way: the bills section showed one button until the other two arrived, and bills arriving before the
+  sample showed the wrong case first; both moved the page. The proof section and footer now wait for the data, and the
+  page always reserves its scrollbar.
+- Measured here (local, built): layout shift 0 at 375 and at 1440 px; largest paint is the heading (H1#hero-h) at 72 to
+  96 ms local. Contrast: 0 pairs under 4.5. Not checked: a real phone, PageSpeed (until it deploys), ESLint (the repo
+  has no ESLint config).
+- **Next:** PageSpeed on the live demo (Task 6 of the plan), then phase 4: real phone and Safari, native-speaker pass,
+  Lighthouse, `docs/LANDING_QA.md`.
 
 ### 2026-12-12 (landing steps 6 to 9, phase 3 of the redesign) · Dakshan
 - Branch `dakshan/landing-end`: Answer, Decide, Prepare and File in `components/landing/Steps.jsx`. `practice.later`
