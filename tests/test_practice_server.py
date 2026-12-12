@@ -87,7 +87,9 @@ def approve_first(c: TestClient, client_id: int) -> str:
 
 def test_start_gives_a_practice_of_15(tmp_path):
     c = TestClient(practice_app(tmp_path))
-    assert c.get("/api/mode").json() == {"mode": "real", "sample": True, "signup_code": False, "lang": None}
+    assert c.get("/api/mode").json() == {
+        "mode": "real", "sample": True, "signup_code": False, "lang": None, "signup_open": False,
+        "demo_login": {"email": "demo@vouchsafe.app", "password": ""}}
     assert c.get("/api/me").status_code == 401
     assert c.post("/api/demo/start").status_code == 200
     names = list(ids(c))
@@ -406,3 +408,73 @@ def test_a_visitor_during_the_start_up_build_waits_for_it(monkeypatch):
     for t in callers:
         t.join()
     assert len(built) == 1 and got == [[{"lang": "en-IN"}]] * 3  # built once, not once per caller
+
+
+DEMO = {"email": "demo@vouchsafe.app", "password": "demopass1"}
+
+
+def demo_app(tmp_path, supabase, monkeypatch):
+    monkeypatch.setenv("DEMO_LOGIN_PASSWORD", "demopass1")
+    supabase.users[DEMO["email"]] = "demopass1"
+    return practice_app(tmp_path)
+
+
+def test_mode_shows_the_demo_login(tmp_path, monkeypatch):
+    monkeypatch.setenv("DEMO_LOGIN_PASSWORD", "demopass1")
+    m = TestClient(practice_app(tmp_path)).get("/api/mode").json()
+    assert m["demo_login"] == DEMO and m["signup_open"] is False
+
+
+def test_demo_login_keeps_this_browsers_copy(tmp_path, supabase, monkeypatch):
+    c = visitor(demo_app(tmp_path, supabase, monkeypatch))
+    before = c.get("/api/me").json()
+    assert before["demo_in"] is False
+    r = c.post("/api/auth/signin", json={"email": " Demo@Vouchsafe.app ", "password": "demopass1"})
+    assert r.status_code == 200
+    after = c.get("/api/me").json()
+    assert after["id"] == before["id"] and after["demo_in"] is True
+
+
+def test_two_demo_logins_never_share_a_copy(tmp_path, supabase, monkeypatch):
+    app = demo_app(tmp_path, supabase, monkeypatch)
+    a, b = TestClient(app), TestClient(app)
+    for c in (a, b):
+        assert c.post("/api/auth/signin", json=DEMO).status_code == 200
+    assert a.get("/api/me").json()["id"] != b.get("/api/me").json()["id"]
+
+
+def test_wrong_demo_password_is_refused_and_counted(tmp_path, supabase, monkeypatch):
+    c = TestClient(demo_app(tmp_path, supabase, monkeypatch))
+    for _ in range(5):
+        assert c.post("/api/auth/signin", json={**DEMO, "password": "wrong-pass"}).status_code == 400
+    r = c.post("/api/auth/signin", json=DEMO)  # the right password too: the throttle answers as it always has
+    assert r.status_code == 400 and "Too many tries" in r.json()["detail"]
+
+
+def test_dropped_copy_gets_a_fresh_one_on_demo_login(tmp_path, supabase, monkeypatch):
+    now = [1000.0]
+    monkeypatch.setattr(workspaces, "clock", lambda: now[0])
+    app = demo_app(tmp_path, supabase, monkeypatch)
+    old = visitor(app)
+    now[0] += workspaces.IDLE + 1
+    visitor(app)  # drops the idle copy
+    assert old.get("/api/me").status_code == 401
+    assert old.post("/api/auth/signin", json=DEMO).status_code == 200
+    assert old.get("/api/me").json()["demo_in"] is True
+
+
+def test_public_sign_up_makes_the_account_only(tmp_path, supabase):
+    c = TestClient(practice_app(tmp_path))
+    body = {"email": "c@ca.in", "name": "CA", "password": "longpass1"}
+    assert c.post("/api/auth/signup", json=body).json() == {"ok": True, "ready": True}
+    assert supabase.users["c@ca.in"] == "longpass1"
+    assert c.get("/api/me").status_code == 401
+    assert c.post("/api/auth/signin", json={"email": "c@ca.in", "password": "longpass1"}).json() == {"ok": True, "ready": True}
+    assert c.get("/api/me").status_code == 401
+    assert c.post("/api/auth/signup", json={**body, "email": DEMO["email"]}).status_code == 400
+
+
+def test_demo_login_without_supabase_needs_no_password(tmp_path):
+    c = TestClient(practice_app(tmp_path))
+    assert c.post("/api/auth/signin", json={"email": DEMO["email"], "password": "anything"}).status_code == 200
+    assert c.get("/api/me").json()["demo_in"] is True
