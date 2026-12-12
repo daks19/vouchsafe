@@ -50,13 +50,13 @@ export default function CaseQueue({ cases, readiness, atStake, parts, selectedId
           </h2>
           <label className="relative ml-auto min-w-[8rem] flex-1 max-w-xs">
             <span className="sr-only">Search cases</span>
-            <Search aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+            <Search aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
             <input className="form-input-base w-full py-1.5 text-sm" style={{ paddingLeft: '2rem', paddingRight: '2rem' }}
                    placeholder="Supplier, invoice or issue" value={query}
                    onChange={(e) => setQuery(e.target.value)} />
             {query && (
               <button type="button" aria-label="Clear search" onClick={() => setQuery('')}
-                      className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-1 text-gray-400 hover:text-gray-700"><X className="h-3.5 w-3.5" /></button>
+                      className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-1 text-gray-500 hover:text-gray-700"><X className="h-3.5 w-3.5" /></button>
             )}
           </label>
           <label className="flex shrink-0 items-center text-xs text-gray-600"><span className="sr-only">Sort</span>

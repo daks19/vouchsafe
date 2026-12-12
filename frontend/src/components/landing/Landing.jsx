@@ -18,7 +18,7 @@ const day = (iso) => new Date(`${iso}T00:00:00+05:30`).toLocaleDateString('en-IN
 // the hero's card has this height before the sample arrives and after, so the page does not jump when it does
 const CARD = 'min-h-[340px]';
 const primary = 'inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-accent-800 px-5 font-semibold text-white hover:bg-accent-900';
-const secondary = 'min-h-12 items-center justify-center rounded-lg border border-[#8E8570] px-5 font-semibold text-[#17222B] hover:bg-white';
+const secondary = 'min-h-12 items-center justify-center rounded-lg border border-gray-400 px-5 font-semibold text-gray-900 hover:bg-white';
 const wrap = 'mx-auto max-w-6xl px-4 sm:px-6';
 
 // What each answer leads to, as the agent really routes it (agent/graph.py). Every message and IMS action still
@@ -55,10 +55,10 @@ function Slip({ a, stamp }) {
       <div className="slip">
         <p className="flex flex-wrap items-baseline justify-between gap-x-3 pb-2">
           <span className="font-mono text-base font-bold text-accent-700">{a.invoice_no}</span>
-          <span className="text-xs text-[#5B5443]">GST portal (simulated)</span>
+          <span className="text-xs text-gray-600">GST portal (simulated)</span>
         </p>
         <p className="serif rule-dashed pt-2 text-2xl font-bold leading-tight">{a.supplier}</p>
-        <p className="mt-1 text-sm text-[#5B5443]">{day(a.invoice_date)}, billed to {a.client} (fictional)</p>
+        <p className="mt-1 text-sm text-gray-600">{day(a.invoice_date)}, billed to {a.client} (fictional)</p>
         <p className="rule-dashed mt-3 flex items-baseline justify-between gap-4 pt-3">
           <span className="text-sm">Invoice amount</span>
           <span className="serif text-3xl font-bold tabular-nums">{rupees(a.value)}</span>
@@ -75,19 +75,19 @@ function Phone({ a, choice, setChoice }) {
   return (
     <div className="handset">
       <div className="screen">
-        <p className="mb-2 text-xs font-semibold text-[#5B5443]">{name}'s phone (receives goods at the shop)</p>
+        <p className="mb-2 text-xs font-semibold text-gray-600">{name}'s phone (receives goods at the shop)</p>
         <p lang={tag(a.lang)} className="mr-4 rounded-2xl rounded-tl-sm bg-white px-3 py-2 text-sm leading-[1.7] [overflow-wrap:anywhere]">{a.text}</p>
         {setChoice && (
           <>
             <p lang={tag(a.lang)} className="ml-8 mt-2 rounded-2xl rounded-tr-sm bg-accent-100 px-3 py-2 text-sm font-semibold leading-[1.7] [overflow-wrap:anywhere]" aria-live="polite">{a.replies[choice]}</p>
-            <p className="mt-3 text-xs font-semibold text-[#5B5443]">Answer as {name}:</p>
+            <p className="mt-3 text-xs font-semibold text-gray-600">Answer as {name}:</p>
             <div className="mt-1 grid grid-cols-3 gap-1.5" role="group" aria-label={`Answer as ${name}`}>
               {Object.entries(ANSWERS).map(([key, v]) => (
                 <button key={key} type="button" aria-pressed={choice === key} onClick={() => setChoice(key)}
-                        className={`min-h-11 rounded-xl border px-1 text-[0.8rem] font-semibold leading-tight ${choice === key ? 'border-accent-800 bg-accent-800 text-white' : 'border-[#8E8570] bg-white'}`}>{v.label}</button>
+                        className={`min-h-11 rounded-xl border px-1 text-[0.8rem] font-semibold leading-tight ${choice === key ? 'border-accent-800 bg-accent-800 text-white' : 'border-gray-400 bg-white'}`}>{v.label}</button>
               ))}
             </div>
-            <p className="mt-2 text-xs text-[#5B5443]">Example replies: nothing here is saved to the case.</p>
+            <p className="mt-2 text-xs text-gray-600">Example replies: nothing here is saved to the case.</p>
           </>
         )}
       </div>
@@ -100,15 +100,15 @@ function CaseFace({ a, choice }) {
   const name = a.to.split(' (')[0];
   const v = ANSWERS[choice];
   return (
-    <div className="text-[#17222B]">
+    <div className="text-gray-900">
       <span className="folder-tab">The CA's file · {a.invoice_no}</span>
       <div className="folder">
         <div className="rounded-md bg-white px-4 py-3">
-          <p className="text-sm text-[#5B5443]">{name} said</p>
+          <p className="text-sm text-gray-600">{name} said</p>
           <p lang={tag(a.lang)} className="mt-1 text-xl font-bold leading-relaxed [overflow-wrap:anywhere]">{a.replies[choice]}</p>
           <dl className="mt-3 divide-y divide-gray-200 border-t border-gray-200 text-sm">
             {[['Vouchsafe read it as', v.read], ['What it does next', v.next], ['Waiting for', v.waits]].map(([k, val]) => (
-              <div key={k} className="flex justify-between gap-4 py-2"><dt className="shrink-0 text-[#5B5443]">{k}</dt><dd className="text-right font-semibold">{val}</dd></div>
+              <div key={k} className="flex justify-between gap-4 py-2"><dt className="shrink-0 text-gray-600">{k}</dt><dd className="text-right font-semibold">{val}</dd></div>
             ))}
           </dl>
         </div>
@@ -129,13 +129,13 @@ function Counter({ a }) {
 // Every language by its own name, in one picker. Until the list arrives the picker is a disabled English, same size.
 function Languages({ all, lang, pick }) {
   return (
-    <div className="border-y border-[#CFC4A9]">
+    <div className="border-y border-gray-300">
       <label className={`${wrap} flex flex-wrap items-center gap-3 py-3`}>
-        <span className="text-sm text-[#5B5443]">The shop reads it in</span>
-        <select value={lang} disabled={!all} onChange={(e) => pick(e.target.value)} className="min-h-11 rounded-full border border-[#17222B] bg-white px-4 text-sm font-semibold">
+        <span className="text-sm text-gray-600">The shop reads it in</span>
+        <select value={lang} disabled={!all} onChange={(e) => pick(e.target.value)} className="min-h-11 rounded-full border border-gray-900 bg-white px-4 text-sm font-semibold">
           {all ? all.map((x) => <option key={x.lang} value={x.lang} lang={tag(x.lang)}>{NAMES[x.lang] ?? x.lang}</option>) : <option value={lang}>{NAMES[lang]}</option>}
         </select>
-        <span className="text-sm text-[#5B5443]">{LANGUAGES.length} languages</span>
+        <span className="text-sm text-gray-600">{LANGUAGES.length} languages</span>
       </label>
     </div>
   );
@@ -231,7 +231,7 @@ function Asks({ a }) {
   const before = head.trim().split(/\s+/).slice(-4).join(' '), after = tail.trim().split(/\s+/).slice(0, 4).join(' ');  // whole words, in any script
   const line = (label, amount) => (
     <p className="py-1.5">
-      <span className="block text-xs font-semibold text-[#5B5443]">{label}</span>
+      <span className="block text-xs font-semibold text-gray-600">{label}</span>
       <span lang={tag(a.lang)} className="text-base leading-[1.8] [overflow-wrap:anywhere]">…{before} {amount} {after}…</span>
     </p>
   );
@@ -243,12 +243,12 @@ function Asks({ a }) {
         <button type="button" aria-pressed={changed} onClick={() => setChanged(!changed)} className={`mt-5 inline-flex ${secondary}`}>
           {changed ? 'Put the amount back' : 'What if the AI changed the amount?'}
         </button>
-        <p className="mt-3 max-w-md text-sm text-[#5B5443]">An example of the number check that runs on every message in the app.</p>
+        <p className="mt-3 max-w-md text-sm text-gray-600">An example of the number check that runs on every message in the app.</p>
       </div>
       <div className="slip-wrap max-w-md justify-self-center lg:justify-self-end">
         <div className="slip">
           {line('Approved words', <strong>{real}</strong>)}
-          {changed && line('Changed by the AI', <mark className="rounded bg-[#F6D5D0] px-1 font-bold text-[var(--stamp)]">{fake}</mark>)}
+          {changed && line('Changed by the AI', <mark className="rounded bg-red-100 px-1 font-bold text-[var(--stamp)]">{fake}</mark>)}
           <p role="status" className="rule-dashed mt-2 flex min-h-12 items-center justify-between gap-4 pt-3 text-sm">
             <span>{changed ? `Not sent: ${fake} is not a figure of this case.` : 'Waiting for approval. Nothing is sent yet.'}</span>
             <span key={String(changed)} className="stamp stamp-in">{changed ? 'Blocked' : 'Your OK?'}</span>
@@ -271,17 +271,17 @@ function Numbers({ onProof }) {
     [`${LANGUAGES.length}`, 'languages, text and voice', 'chosen by the person, never assumed'],
   ].filter(Boolean) : [];
   return (
-    <section id="proof" aria-labelledby="proof-h" className="border-t border-[#CFC4A9] bg-[#FFFDF6]">
+    <section id="proof" aria-labelledby="proof-h" className="border-t border-gray-300 bg-white">
       <div className={`${wrap} py-16 sm:py-20`}>
         <h2 id="proof-h" className="serif scroll-mt-16 text-4xl font-bold">What you can check yourself</h2>
-        <p className="mt-2 max-w-2xl text-[#5B5443]">A silent error is a wrong field that nothing stopped. Every bill is fictional.</p>
+        <p className="mt-2 max-w-2xl text-gray-600">A silent error is a wrong field that nothing stopped. Every bill is fictional.</p>
         {failed ? <p role="alert" className="mt-6">The figures could not be loaded. Reload the page to try again.</p> : (
-          <dl className="mt-8 border-b border-[#CFC4A9]">
+          <dl className="mt-8 border-b border-gray-300">
             {(rows.length ? rows : [0, 1, 2, 3].map(() => null)).map((r, i) => (
-              <div key={i} className="grid items-baseline gap-x-6 border-t border-[#CFC4A9] py-4 sm:grid-cols-[10rem_1fr_1fr]">
+              <div key={i} className="grid items-baseline gap-x-6 border-t border-gray-300 py-4 sm:grid-cols-[10rem_1fr_1fr]">
                 {r ? (<><dt className="order-2 font-semibold">{r[1]}</dt>
                         <dd className="serif order-1 text-3xl font-bold tabular-nums text-accent-800">{r[0]}</dd>
-                        <dd className="order-3 text-sm text-[#5B5443]">{r[2]}</dd></>)
+                        <dd className="order-3 text-sm text-gray-600">{r[2]}</dd></>)
                    : <div className="skeleton h-10 rounded sm:col-span-3" aria-hidden="true" />}
               </div>
             ))}
@@ -301,7 +301,7 @@ export default function Landing({ clients = [] }) {
   const { all, a, lang, href, pick, choice, setChoice } = useSample(clients);
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-20 border-b border-[#CFC4A9] bg-[var(--paper)]">
+      <header className="sticky top-0 z-20 border-b border-gray-300 bg-[var(--paper)]">
         <nav className={`${wrap} flex items-center justify-between gap-3 py-2`} aria-label="Main">
           <a href="#top" className="flex min-h-11 items-center gap-2">
             <span aria-hidden="true" className="serif grid h-8 w-8 place-items-center rounded-lg bg-accent-800 text-lg font-bold text-white">V</span>
@@ -311,7 +311,7 @@ export default function Landing({ clients = [] }) {
             <a href="#how" className="inline-flex min-h-11 items-center hover:underline">One invoice</a>
             <a href="#proof" className="inline-flex min-h-11 items-center hover:underline">Proof</a>
           </div>
-          <a href={OPEN_HREF} className="inline-flex min-h-11 items-center rounded-lg border border-[#8E8570] px-3 text-sm font-semibold hover:bg-white sm:ml-3">Open the CA's day</a>
+          <a href={OPEN_HREF} className="inline-flex min-h-11 items-center rounded-lg border border-gray-400 px-3 text-sm font-semibold hover:bg-white sm:ml-3">Open the CA's day</a>
         </nav>
       </header>
 
@@ -327,7 +327,7 @@ export default function Landing({ clients = [] }) {
               <div className="flex min-h-12 flex-col gap-3 sm:flex-row sm:items-center">
                 <a href={OPEN_HREF} className={primary}>Open the CA's day</a>
               </div>
-              <p className="mt-4 text-sm text-[#5B5443]">No sign-in. All data is fictional and the GST portal is simulated.</p>
+              <p className="mt-4 text-sm text-gray-600">No sign-in. All data is fictional and the GST portal is simulated.</p>
             </div>
             <div className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-center">
               {all === null ? <div className={`skeleton mx-auto h-[340px] w-full max-w-md rounded-3xl ${CARD}`} aria-hidden="true" />
@@ -338,7 +338,7 @@ export default function Landing({ clients = [] }) {
 
         {all?.length !== 0 && <Languages all={all} lang={a?.lang ?? lang} pick={pick} />}
 
-        <section id="how" aria-labelledby="how-h" className="scroll-mt-16 bg-[#102636] text-white">
+        <section id="how" aria-labelledby="how-h" className="scroll-mt-16 bg-gray-900 text-white">
           <div className={`${wrap} py-16 sm:py-20`}>
             <h2 id="how-h" className="serif text-4xl font-bold sm:text-5xl">One invoice, three places</h2>
             {a ? <Journey a={a} choice={choice} setChoice={setChoice} /> : all === null ? <div className="skeleton mt-8 h-64 rounded" aria-hidden="true" />
@@ -367,7 +367,7 @@ export default function Landing({ clients = [] }) {
           </div>
         </section>
       </main>
-      <footer className={`${wrap} py-6 text-sm text-[#5B5443]`}>Vouchsafe prepares. A person approves and files. It never moves money.</footer>
+      <footer className={`${wrap} py-6 text-sm text-gray-600`}>Vouchsafe prepares. A person approves and files. It never moves money.</footer>
       {proof && <Proof onClose={() => setProof(false)} />}
     </div>
   );

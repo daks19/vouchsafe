@@ -311,7 +311,7 @@ export default function CaseDetail({ detail: d, busy, onApprove, onAskOwner, onD
                   const Icon = all ? CheckCircle2 : Circle;
                   return (
                     <li key={e.doc} className="flex items-center gap-2 px-3 py-1.5">
-                      <Icon className={`w-4 h-4 shrink-0 ${all ? 'text-green-600' : none ? 'text-gray-400' : 'text-amber-600'}`} aria-hidden="true" />
+                      <Icon className={`w-4 h-4 shrink-0 ${all ? 'text-green-600' : none ? 'text-gray-500' : 'text-amber-700'}`} aria-hidden="true" />
                       <span className="flex-1">{DOCUMENT[e.doc] ?? e.doc}
                         {!e.named_in_judgment && <span className="text-xs text-gray-500"> (also worth having)</span>}</span>
                       <span className={`text-xs ${all ? 'text-green-700' : none ? 'text-gray-600' : 'text-amber-800'}`}>

@@ -31,7 +31,7 @@ function Bar({ account }) {
     <header className="border-b border-gray-200 bg-white px-6 py-3 flex flex-wrap items-center gap-x-4 gap-y-2">
       <div className="flex items-center gap-2.5">
         <span aria-hidden="true" className="grid h-8 w-8 place-items-center rounded-lg bg-accent-600 font-display text-lg font-bold text-white">V</span>
-        <h1 className="text-xl font-display font-bold text-gray-900">Vouchsafe <span className="font-medium text-gray-400">CA workspace</span></h1>
+        <h1 className="text-xl font-display font-bold text-gray-900">Vouchsafe <span className="font-medium text-gray-500">CA workspace</span></h1>
       </div>
       {account.clients.length > 0 && <ClientSwitcher account={account} />}
       <div className="ml-auto"><AccountMenu account={account} /></div>

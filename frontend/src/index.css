@@ -12,82 +12,169 @@
   --dur-base: 200ms;
   --dur-slow: 250ms;
   --dur-exit: 160ms;
-  /* Accent — brand blue scale, interpolated (HSL, consistent hue ~194-206°)
-     through 4 fixed brand anchors so the full 50-950 ramp stays smooth:
-       300 = Sky Blue (Light) #81C3D7
-       500 = Cerulean          #3A7CA5
-       600 = Baltic Blue       #2F6690
-       800 = Yale Blue         #16425B
-     50/100/200 extrapolate lighter, 900/950 extrapolate darker; every other
-     step is a straight HSL blend between its two nearest anchors — not
-     hand-picked, so hover/active states stay visually coherent. */
-  --color-accent-50:  #F6F8F9;
-  --color-accent-100: #D4E2E9;
-  --color-accent-200: #ADD0DD;
-  --color-accent-300: #81C3D7;
-  --color-accent-400: #55A3C6;
-  --color-accent-500: #3A7CA5;
-  --color-accent-600: #2F6690;
-  --color-accent-700: #215577;
-  --color-accent-800: #16425B;
-  --color-accent-900: #0E2F41;
-  --color-accent-950: #071C27;
+  /* Palette (decided 12 Dec 2026): deep forest ink on warm paper, one teal accent, a stamp red, haldi for fills.
+     Each scale runs 50-950 in OKLCH on Tailwind's own lightness ladder, with the palette's colours kept exact:
+     accent-100 tint #E0EAE9, accent-600 #376769; gray-50 paper #F9F7F2, gray-600 muted #3C554E, gray-900 ink #0C2B22;
+     red-600 stamp #A8321C; amber-500 haldi #E3A21A (fills only, never text), amber-800 haldi text #7A5200.
+     No pure black. Green is not "OK": a status always has an icon and a label, so colour is never the only signal. */
+  --color-accent-50: #F5FCFB;
+  --color-accent-100: #E0EAE9;
+  --color-accent-200: #CFDCDB;
+  --color-accent-300: #B6C9C8;
+  --color-accent-400: #87A4A4;
+  --color-accent-500: #5C8283;
+  --color-accent-600: #376769;
+  --color-accent-700: #2A5152;
+  --color-accent-800: #173F41;
+  --color-accent-900: #032E30;
+  --color-accent-950: #001B1C;
 
-  /* Alabaster Grey — the palette's neutral, used to warm up flat surfaces
-     (page background, muted panel fills) so they read as part of the same
-     palette instead of a generic cool slate grey next to a warm blue accent. */
-  --color-alabaster-50:  #FBFBFA;
-  --color-alabaster-100: #F3F4F1;
-  --color-alabaster-200: #D9DCD6;
-  --color-alabaster-300: #C2C6BD;
+  /* Paper and ink greys: page, borders, body text. Text steps (500 and darker) hold 4.5:1 on white and on gray-200. */
+  --color-white: #FFFEFB;
+  --color-gray-50: #F9F7F2;
+  --color-gray-100: #EEECE6;
+  --color-gray-200: #DCDCD3;
+  --color-gray-300: #C3C5BA;
+  --color-gray-400: #919A8E;
+  --color-gray-500: #5C6E63;
+  --color-gray-600: #3C554E;
+  --color-gray-700: #2B453D;
+  --color-gray-800: #1C382F;
+  --color-gray-900: #0C2B22;
+  --color-gray-950: #031B14;
 
-  /* Paper: Tailwind's greys and white, warmed, so every page sits on the same paper as the landing page.
-     Text steps (500-900) stay at 4.5:1 or better on the paper background. */
-  --color-white:    #FFFDF8;
-  --color-gray-50:  #F9F5EB;
-  --color-gray-100: #F0E9D9;
-  --color-gray-200: #E2D9C3;
-  --color-gray-300: #CFC4A9;
-  --color-gray-400: #A39A83;
-  --color-gray-500: #6B6350;
-  --color-gray-600: #575041;
-  --color-gray-700: #433E32;
-  --color-gray-800: #2A2A25;
-  --color-gray-900: #17222B;
+  /* Stamp red: blocked, never ordered, errors. */
+  --color-red-50: #FFF8F7;
+  --color-red-100: #FFEBE7;
+  --color-red-200: #FFD6CD;
+  --color-red-300: #FEB8A8;
+  --color-red-400: #EE7F68;
+  --color-red-500: #CB533C;
+  --color-red-600: #A8321C;
+  --color-red-700: #8B1B04;
+  --color-red-800: #6D1101;
+  --color-red-900: #4F0A01;
+  --color-red-950: #300400;
 
-  /* Surface system (light) */
-  --color-surface-0:   #ffffff;
-  --color-surface-50:  #f8fafc;
-  --color-surface-100: #f1f5f9;
-  --color-surface-200: #e2e8f0;
-  --color-surface-300: #cbd5e1;
-  --color-surface-400: #94a3b8;
-  --color-surface-500: #64748b;
-  --color-surface-600: #475569;
-  --color-surface-700: #334155;
-  --color-surface-800: #1e293b;
-  --color-surface-900: #0f172a;
+  /* Haldi: highlights and warnings. 500 and lighter are fills only; text uses 700 and darker. */
+  --color-amber-50: #FFF9F1;
+  --color-amber-100: #FFF2E0;
+  --color-amber-200: #FFE8C4;
+  --color-amber-300: #FED89D;
+  --color-amber-400: #F6BB54;
+  --color-amber-500: #E3A21A;
+  --color-amber-600: #B88110;
+  --color-amber-700: #96680C;
+  --color-amber-800: #7A5200;
+  --color-amber-900: #4E3301;
+  --color-amber-950: #211300;
 
-  /* Semantic status */
-  --color-success-50:  #ecfdf5;
-  --color-success-100: #d1fae5;
-  --color-success-500: #10b981;
-  --color-success-600: #059669;
-  --color-warning-50:  #fffbeb;
-  --color-warning-100: #fef3c7;
-  --color-warning-400: #fbbf24;
-  --color-warning-500: #f59e0b;
-  --color-danger-50:   #fef2f2;
-  --color-danger-100:  #fee2e2;
-  --color-danger-400:  #f87171;
-  --color-danger-500:  #ef4444;
-  --color-danger-600:  #dc2626;
-
-  /* Supporting indigo & violet */
-  --color-indigo-50:  #eef2ff;
-  --color-indigo-100: #e0e7ff;
-  --color-indigo-500: #6366f1;
-  --color-indigo-600: #4f46e5;
+  /* One brand family: success is the accent with a tick, and the few other hues in the code fold into the palette. */
+  --color-emerald-50: var(--color-accent-50);
+  --color-emerald-100: var(--color-accent-100);
+  --color-emerald-200: var(--color-accent-200);
+  --color-emerald-300: var(--color-accent-300);
+  --color-emerald-400: var(--color-accent-400);
+  --color-emerald-500: var(--color-accent-500);
+  --color-emerald-600: var(--color-accent-600);
+  --color-emerald-700: var(--color-accent-700);
+  --color-emerald-800: var(--color-accent-800);
+  --color-emerald-900: var(--color-accent-900);
+  --color-emerald-950: var(--color-accent-950);
+  --color-green-50: var(--color-accent-50);
+  --color-green-100: var(--color-accent-100);
+  --color-green-200: var(--color-accent-200);
+  --color-green-300: var(--color-accent-300);
+  --color-green-400: var(--color-accent-400);
+  --color-green-500: var(--color-accent-500);
+  --color-green-600: var(--color-accent-600);
+  --color-green-700: var(--color-accent-700);
+  --color-green-800: var(--color-accent-800);
+  --color-green-900: var(--color-accent-900);
+  --color-green-950: var(--color-accent-950);
+  --color-sky-50: var(--color-accent-50);
+  --color-sky-100: var(--color-accent-100);
+  --color-sky-200: var(--color-accent-200);
+  --color-sky-300: var(--color-accent-300);
+  --color-sky-400: var(--color-accent-400);
+  --color-sky-500: var(--color-accent-500);
+  --color-sky-600: var(--color-accent-600);
+  --color-sky-700: var(--color-accent-700);
+  --color-sky-800: var(--color-accent-800);
+  --color-sky-900: var(--color-accent-900);
+  --color-sky-950: var(--color-accent-950);
+  --color-cyan-50: var(--color-accent-50);
+  --color-cyan-100: var(--color-accent-100);
+  --color-cyan-200: var(--color-accent-200);
+  --color-cyan-300: var(--color-accent-300);
+  --color-cyan-400: var(--color-accent-400);
+  --color-cyan-500: var(--color-accent-500);
+  --color-cyan-600: var(--color-accent-600);
+  --color-cyan-700: var(--color-accent-700);
+  --color-cyan-800: var(--color-accent-800);
+  --color-cyan-900: var(--color-accent-900);
+  --color-cyan-950: var(--color-accent-950);
+  --color-blue-50: var(--color-accent-50);
+  --color-blue-100: var(--color-accent-100);
+  --color-blue-200: var(--color-accent-200);
+  --color-blue-300: var(--color-accent-300);
+  --color-blue-400: var(--color-accent-400);
+  --color-blue-500: var(--color-accent-500);
+  --color-blue-600: var(--color-accent-600);
+  --color-blue-700: var(--color-accent-700);
+  --color-blue-800: var(--color-accent-800);
+  --color-blue-900: var(--color-accent-900);
+  --color-blue-950: var(--color-accent-950);
+  --color-indigo-50: var(--color-gray-50);
+  --color-indigo-100: var(--color-gray-100);
+  --color-indigo-200: var(--color-gray-200);
+  --color-indigo-300: var(--color-gray-300);
+  --color-indigo-400: var(--color-gray-400);
+  --color-indigo-500: var(--color-gray-500);
+  --color-indigo-600: var(--color-gray-600);
+  --color-indigo-700: var(--color-gray-700);
+  --color-indigo-800: var(--color-gray-800);
+  --color-indigo-900: var(--color-gray-900);
+  --color-indigo-950: var(--color-gray-950);
+  --color-violet-50: var(--color-gray-50);
+  --color-violet-100: var(--color-gray-100);
+  --color-violet-200: var(--color-gray-200);
+  --color-violet-300: var(--color-gray-300);
+  --color-violet-400: var(--color-gray-400);
+  --color-violet-500: var(--color-gray-500);
+  --color-violet-600: var(--color-gray-600);
+  --color-violet-700: var(--color-gray-700);
+  --color-violet-800: var(--color-gray-800);
+  --color-violet-900: var(--color-gray-900);
+  --color-violet-950: var(--color-gray-950);
+  --color-alabaster-50: var(--color-gray-50);
+  --color-alabaster-100: var(--color-gray-100);
+  --color-alabaster-200: var(--color-gray-200);
+  --color-alabaster-300: var(--color-gray-300);
+  --color-surface-50: var(--color-gray-50);
+  --color-surface-100: var(--color-gray-100);
+  --color-surface-200: var(--color-gray-200);
+  --color-surface-300: var(--color-gray-300);
+  --color-surface-400: var(--color-gray-400);
+  --color-surface-500: var(--color-gray-500);
+  --color-surface-600: var(--color-gray-600);
+  --color-surface-700: var(--color-gray-700);
+  --color-surface-800: var(--color-gray-800);
+  --color-surface-900: var(--color-gray-900);
+  --color-surface-0: var(--color-white);
+  --color-success-50: var(--color-accent-50);
+  --color-success-100: var(--color-accent-100);
+  --color-success-500: var(--color-accent-500);
+  --color-success-600: var(--color-accent-600);
+  --color-warning-50: var(--color-amber-50);
+  --color-warning-100: var(--color-amber-100);
+  --color-warning-400: var(--color-amber-400);
+  --color-warning-500: var(--color-amber-500);
+  --color-danger-50: var(--color-red-50);
+  --color-danger-100: var(--color-red-100);
+  --color-danger-400: var(--color-red-400);
+  --color-danger-500: var(--color-red-500);
+  --color-danger-600: var(--color-red-600);
 
   /* Corners: controls 10px, grouped surfaces 14px, so nested corners sit inside each other */
   --radius-lg: 0.625rem;
@@ -105,14 +192,15 @@
      tailwind.config.js, so every shadow-card/-md/-lg/-accent class used
      across the app rendered with zero elevation; defining them here in the
      @theme block Tailwind v4 actually reads is what makes them apply. */
-  --shadow-card:     0 1px 2px 0 rgba(15, 23, 42, 0.04), 0 1px 3px 0 rgba(15, 23, 42, 0.06);
-  --shadow-card-md:  0 2px 6px -1px rgba(15, 23, 42, 0.07), 0 4px 10px -3px rgba(15, 23, 42, 0.06);
-  --shadow-card-lg:  0 8px 20px -6px rgba(15, 23, 42, 0.10), 0 3px 8px -3px rgba(15, 23, 42, 0.06);
-  --shadow-accent:   0 4px 14px -2px rgba(58, 124, 165, 0.28);
+  --shadow-card:     0 1px 2px 0 rgba(12, 43, 34, 0.04), 0 1px 3px 0 rgba(12, 43, 34, 0.06);
+  --shadow-card-md:  0 2px 6px -1px rgba(12, 43, 34, 0.07), 0 4px 10px -3px rgba(12, 43, 34, 0.06);
+  --shadow-card-lg:  0 8px 20px -6px rgba(12, 43, 34, 0.10), 0 3px 8px -3px rgba(12, 43, 34, 0.06);
+  --shadow-accent:   0 4px 14px -2px rgba(55, 103, 105, 0.28);
 }
 
 /* ─── Base ──────────────────────────────────────────────────── */
-:root { --paper: #F6F1E6; --counter: #E8DDC4; --ink: #17222B; --stamp: #9B2C1F; }
+:root { --paper: #F9F7F2; --counter: #E8DDC4; --ink: #0C2B22; --muted: #3C554E; --accent: #376769; --tint: #E0EAE9;
+        --stamp: #A8321C; --haldi: #E3A21A; --haldi-text: #7A5200; }
 @layer base {
   h1, h2 { font-family: var(--font-display); font-optical-sizing: auto; }
 }
@@ -137,7 +225,7 @@ body {
   font-size: 32px;
   line-height: 1.2;
   font-weight: 700;
-  color: #1F2937;
+  color: var(--color-gray-800);
   letter-spacing: -0.01em;
 }
 .text-section-title {
@@ -145,32 +233,32 @@ body {
   font-size: 20px;
   line-height: 1.3;
   font-weight: 600;
-  color: #1F2937;
+  color: var(--color-gray-800);
 }
 .text-card-title {
   font-size: 16px;
   line-height: 1.4;
   font-weight: 600;
-  color: #1F2937;
+  color: var(--color-gray-800);
 }
 .text-body {
   font-size: 14px;
   line-height: 1.6;
   font-weight: 500;
-  color: #334155;
+  color: var(--color-gray-700);
 }
 .text-caption {
   font-size: 12px;
   line-height: 1.5;
   font-weight: 500;
-  color: #94a3b8;
+  color: var(--color-gray-400);
 }
 
 /* ─── Scrollbar ────────────────────────────────────────────── */
 ::-webkit-scrollbar          { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track    { background: transparent; }
-::-webkit-scrollbar-thumb    { background: #cbd5e1; border-radius: 999px; }
-::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+::-webkit-scrollbar-thumb    { background: var(--color-gray-300); border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: var(--color-gray-400); }
 
 /* ─── Premium Glassmorphism & Cards ─────────────────────────── */
 .card {
@@ -184,8 +272,8 @@ body {
   transition: all var(--dur-base) var(--ease-out);
 }
 .card-hover:hover {
-  box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.06), 0 8px 10px -6px rgba(15, 23, 42, 0.04);
-  border-color: #cbd5e1;
+  box-shadow: 0 10px 25px -5px rgba(12, 43, 34, 0.06), 0 8px 10px -6px rgba(12, 43, 34, 0.04);
+  border-color: var(--color-gray-300);
   transform: translateY(-2px);
 }
 
@@ -193,13 +281,13 @@ body {
   transition: all var(--dur-base) var(--ease-out); 
 }
 .glass-hover:hover {
-  background: #ffffff;
-  border-color: #3A7CA5;
+  background: var(--color-white);
+  border-color: var(--color-accent-600);
   box-shadow: 0 12px 24px -6px rgba(58, 124, 165, 0.14), 0 4px 6px -2px rgba(0, 0, 0, 0.03);
 }
 
 .glass-accent {
-  background: linear-gradient(135deg, #F6F8F9 0%, #ffffff 100%);
+  background: linear-gradient(135deg, var(--color-accent-50) 0%, var(--color-white) 100%);
   border: 1px solid rgba(58, 124, 165, 0.3);
 }
 
@@ -215,28 +303,28 @@ body {
   padding: 10px 14px;
   font-size: 14px;
   line-height: 1.55;
-  color: #0f172a;
+  color: var(--color-gray-900);
   font-family: var(--font-sans);
   transition: all var(--dur-base) var(--ease-out);
-  box-shadow: 0 1px 2px 0 rgba(15, 23, 42, 0.03);
+  box-shadow: 0 1px 2px 0 rgba(12, 43, 34, 0.03);
 }
 
 .form-input-base::placeholder {
-  color: #94a3b8;
+  color: var(--color-gray-400);
   font-size: 13.5px;
 }
 
 .form-input-base:hover {
-  border-color: #cbd5e1;
-  background: #fafbfc;
+  border-color: var(--color-gray-300);
+  background: var(--color-white);
 }
 
 .form-input-base:focus {
   outline: none;
-  border-color: #3A7CA5;
-  background: #ffffff;
-  box-shadow: 0 0 0 3.5px rgba(58, 124, 165, 0.35), 0 1px 2px 0 rgba(15, 23, 42, 0.04);
-  color: #0f172a;
+  border-color: var(--color-accent-600);
+  background: var(--color-white);
+  box-shadow: 0 0 0 3.5px rgba(58, 124, 165, 0.35), 0 1px 2px 0 rgba(12, 43, 34, 0.04);
+  color: var(--color-gray-900);
 }
 
 /* Textarea */
@@ -271,20 +359,20 @@ select.form-input-base {
   font-weight: 700;
   letter-spacing: 0.07em;
   text-transform: uppercase;
-  color: #475569;
+  color: var(--color-gray-600);
   font-family: var(--font-sans);
 }
 
 /* ─── Character Counter ─────────────────────────────────────── */
 .char-counter {
   font-size: 10px;
-  color: #94a3b8;
+  color: var(--color-gray-400);
   font-family: var(--font-mono);
   font-weight: 600;
   transition: color 0.2s;
 }
-.char-counter.active { color: #3A7CA5; }
-.char-counter.warn   { color: #f59e0b; }
+.char-counter.active { color: var(--color-accent-600); }
+.char-counter.warn   { color: var(--color-amber-500); }
 
 /* Badge styling now lives in the <Badge> component (src/components/ui/Badge.jsx)
    so variant/icon/size stay in one reusable place instead of duplicated CSS. */
@@ -307,7 +395,7 @@ select.form-input-base {
 /* loading placeholder: the shape of what is coming, with a slow sheen */
 .skeleton {
   border-radius: 6px;
-  background: linear-gradient(90deg, #eef2f6 25%, #f7f9fb 50%, #eef2f6 75%);
+  background: linear-gradient(90deg, var(--color-gray-100) 25%, var(--color-gray-50) 50%, var(--color-gray-100) 75%);
   background-size: 200% 100%;
   animation: sheen 1.4s linear infinite;
 }
@@ -330,8 +418,8 @@ tbody tr:hover { background-color: rgba(47, 102, 144, 0.045); }
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: linear-gradient(135deg, #3A7CA5 0%, #2F6690 100%);
-  color: #ffffff;
+  background: linear-gradient(135deg, var(--color-accent-600) 0%, var(--color-accent-700) 100%);
+  color: var(--color-white);
   font-weight: 700;
   font-size: 13px;
   padding: 10px 20px;
@@ -339,10 +427,10 @@ tbody tr:hover { background-color: rgba(47, 102, 144, 0.045); }
   border: none;
   cursor: pointer;
   transition: all var(--dur-base) var(--ease-out);
-  box-shadow: 0 2px 10px rgba(58, 124, 165, 0.28);
+  box-shadow: 0 2px 10px rgba(55, 103, 105, 0.28);
 }
 .btn-primary:hover {
-  background: linear-gradient(135deg, #55A3C6 0%, #3A7CA5 100%);
+  background: linear-gradient(135deg, var(--color-accent-500) 0%, var(--color-accent-600) 100%);
   box-shadow: 0 6px 18px rgba(58, 124, 165, 0.38);
   transform: translateY(-1.5px);
 }
@@ -363,21 +451,21 @@ tbody tr:hover { background-color: rgba(47, 102, 144, 0.045); }
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: #ffffff;
-  color: #334155;
+  background: var(--color-white);
+  color: var(--color-gray-700);
   font-weight: 600;
   font-size: 13px;
   padding: 10px 20px;
   border-radius: 12px;
-  border: 1.5px solid #e2e8f0;
+  border: 1.5px solid var(--color-gray-200);
   cursor: pointer;
   transition: all var(--dur-base) var(--ease-out);
-  box-shadow: 0 1px 2px 0 rgba(15, 23, 42, 0.03);
+  box-shadow: 0 1px 2px 0 rgba(12, 43, 34, 0.03);
 }
 .btn-secondary:hover {
-  background: #f8fafc;
-  border-color: #cbd5e1;
-  color: #0f172a;
+  background: var(--color-gray-50);
+  border-color: var(--color-gray-300);
+  color: var(--color-gray-900);
   transform: translateY(-1px);
 }
 
@@ -387,8 +475,8 @@ tbody tr:hover { background-color: rgba(47, 102, 144, 0.045); }
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: #dc2626;
-  color: #ffffff;
+  background: var(--color-red-600);
+  color: var(--color-white);
   font-weight: 700;
   font-size: 13px;
   padding: 10px 20px;
@@ -399,7 +487,7 @@ tbody tr:hover { background-color: rgba(47, 102, 144, 0.045); }
   box-shadow: 0 2px 10px rgba(220, 38, 38, 0.22);
 }
 .btn-danger:hover {
-  background: #b91c1c;
+  background: var(--color-red-700);
   box-shadow: 0 6px 16px rgba(220, 38, 38, 0.3);
   transform: translateY(-1px);
 }
@@ -417,7 +505,7 @@ tbody tr:hover { background-color: rgba(47, 102, 144, 0.045); }
   justify-content: center;
   gap: 8px;
   background: transparent;
-  color: #64748b;
+  color: var(--color-gray-500);
   font-weight: 600;
   font-size: 13px;
   padding: 10px 16px;
@@ -427,8 +515,8 @@ tbody tr:hover { background-color: rgba(47, 102, 144, 0.045); }
   transition: all var(--dur-base) var(--ease-out);
 }
 .btn-ghost:hover {
-  background: #f1f5f9;
-  color: #1F2937;
+  background: var(--color-gray-100);
+  color: var(--color-gray-800);
 }
 
 /* ─── Outline button ─────────────────────────────────────────── */
@@ -438,18 +526,18 @@ tbody tr:hover { background-color: rgba(47, 102, 144, 0.045); }
   justify-content: center;
   gap: 8px;
   background: transparent;
-  color: #2F6690;
+  color: var(--color-accent-700);
   font-weight: 700;
   font-size: 13px;
   padding: 10px 20px;
   border-radius: 12px;
-  border: 1.5px solid #81C3D7;
+  border: 1.5px solid var(--color-accent-300);
   cursor: pointer;
   transition: all var(--dur-base) var(--ease-out);
 }
 .btn-outline:hover {
-  background: #F6F8F9;
-  border-color: #3A7CA5;
+  background: var(--color-accent-50);
+  border-color: var(--color-accent-600);
 }
 
 /* ─── Glow accent ───────────────────────────────────────────── */
@@ -499,7 +587,7 @@ circle {
 @media (prefers-contrast: more) {
   .material { background-color: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; }
   .card { border-color: rgba(60, 60, 67, 0.55); }
-  .text-gray-500, .text-gray-600 { color: #1f2937; }
+  .text-gray-500, .text-gray-600 { color: var(--color-gray-800); }
 }
 /* the first Tab stop: off screen until it has the focus */
 .skip { position: fixed; left: 0.5rem; top: -6rem; z-index: 60; background: var(--color-accent-800); color: var(--color-white);
@@ -527,8 +615,8 @@ table { font-variant-numeric: tabular-nums; }
 
 /* ─── Demo guide: the button the presenter presses next ───── */
 [data-guide]::before { content: 'Do this: '; font-weight: 700; }
-[data-guide] { outline: 3px solid #f59e0b; outline-offset: 3px; animation: guide-pulse 1.4s var(--ease-in-out) 2; }  /* twice, then a steady outline */
-@keyframes guide-pulse { 50% { outline-color: #fcd34d; } }
+[data-guide] { outline: 3px solid var(--color-amber-500); outline-offset: 3px; animation: guide-pulse 1.4s var(--ease-in-out) 2; }  /* twice, then a steady outline */
+@keyframes guide-pulse { 50% { outline-color: var(--color-amber-300); } }
 
 /* Every Indian script in Noto Sans; Devanagari needs more line height. Figures line up in tables. */
 :lang(hi), :lang(mr), :lang(bn), :lang(ta), :lang(te), :lang(kn), :lang(ml), :lang(gu), :lang(pa), :lang(or) {
@@ -578,13 +666,13 @@ dialog::backdrop { transition: opacity var(--dur-base) var(--ease-out); }
 /* a delivery slip: scalloped where it was torn from the pad */
 .slip-wrap { filter: drop-shadow(0 1px 1px rgb(60 45 15 / 0.18)) drop-shadow(0 18px 22px rgb(60 45 15 / 0.2)); }
 .slip {
-  background: #FFFDF6; color: var(--ink); padding: 0.9rem 1.25rem 1.1rem;
+  background: var(--color-white); color: var(--ink); padding: 0.9rem 1.25rem 1.1rem;
   mask: radial-gradient(circle 5px at 50% 0, #0000 98%, #000) 0 0 / 18px 51% repeat-x,
         radial-gradient(circle 5px at 50% 100%, #0000 98%, #000) 0 100% / 18px 51% repeat-x;
 }
 .slip-tight { padding: 0.5rem 1rem 0.65rem; }  /* on a case, where the Approve button must stay in view */
 .slip-tight .stamp { rotate: 4deg; font-size: 0.7rem; }  /* nearly level, so it never covers the lines under it */
-.rule-dashed { border-top: 1px dashed #A89F89; }
+.rule-dashed { border-top: 1px dashed var(--color-gray-400); }
 
 /* a rubber stamp: the words carry the meaning, the colour only draws the eye */
 .stamp {
@@ -594,13 +682,13 @@ dialog::backdrop { transition: opacity var(--dur-base) var(--ease-out); }
 }
 /* spaced capitals break Indian scripts apart, so a stamp in one is set plainly */
 .stamp[lang]:not([lang|="en"]) { letter-spacing: 0; text-transform: none; font-size: 0.95rem; white-space: normal; }
-.stamp-done { color: #1F5C3A; }
+.stamp-done { color: var(--color-accent-700); }
 .stamp-wait { color: var(--color-accent-700); }
 .stamp-in { animation: stamp-in 380ms var(--ease-out) both; }
 @keyframes stamp-in { from { opacity: 0; transform: rotate(-16deg) scale(1.8); } }
 
-.handset { background: #131B22; border-radius: 2rem; padding: 0.5rem; box-shadow: 0 24px 40px -24px rgb(10 15 20 / 0.6); }
-.screen { background: #EFE9DC; color: var(--ink); border-radius: 1.55rem; padding: 0.75rem; }
+.handset { background: var(--color-gray-950); border-radius: 2rem; padding: 0.5rem; box-shadow: 0 24px 40px -24px rgb(10 15 20 / 0.6); }
+.screen { background: var(--color-gray-100); color: var(--ink); border-radius: 1.55rem; padding: 0.75rem; }
 .folder-tab { display: inline-block; background: #E4CB8F; color: #3D2F0B; border-radius: 0.6rem 0.6rem 0 0; padding: 0.3rem 1rem; font-size: 0.8rem; font-weight: 700; }
 .folder { background: #E4CB8F; border-radius: 0 0.6rem 0.6rem 0.6rem; padding: 0.5rem; }
 
