@@ -61,13 +61,16 @@ export function Portfolio({ demo }) {
         col('why', 'Why', undefined, { hide: true }), w('you', 'On you'), w('shop', 'On the shop'), w('supplier', 'On suppliers'),
         col('days_left', 'Days left', undefined, { hide: true })]} />
       {data && (
-        <div className="grid gap-3 lg:grid-cols-2">
+        <details className="card p-0" open={Boolean(pick)}>
+          <summary className="flex min-h-11 cursor-pointer items-center px-4 font-bold text-gray-900">Charts: clients by priority, cases by type</summary>
+          <div className="grid gap-3 p-4 pt-1 lg:grid-cols-2">
           <BarChart title="Clients by priority" sub="Pick a bar to list those clients." group="Priority" unit="clients"
                     rows={data.by_priority.map((b) => ({ key: b.key, label: PRIORITY[b.key][0], value: b.count, fill: PRIORITY[b.key][1] }))}
                     picked={pick} onPick={setPick} />
           <BarChart title="Open cases by type, all clients" sub="Cases not yet resolved or declined." group="Case type" unit="cases"
                     rows={data.by_type.map((b) => ({ key: b.key, label: WORKFLOW[b.key].label, value: b.count }))} />
-        </div>
+          </div>
+        </details>
       )}
     </Page>
   );
