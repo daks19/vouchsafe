@@ -6,7 +6,7 @@ import DecisionPanel from './DecisionPanel';
 import PhoneChat from './PhoneChat';
 import LiveRegion from '../ui/LiveRegion';
 import Journey from './Journey';
-import { BTN, READ_AS, amountOf, dmy, historyLine, issueOf, nameOf, nextStep, sourceOf } from './caseWords';
+import { BTN, READ_AS, amountOf, daysAway, dmy, historyLine, issueOf, nameOf, nextStep, sourceOf } from './caseWords';
 import { DOCUMENT, LANGUAGE, STATUS, TURN, WORKFLOW, istDate, istTime, htmlLang } from '../../status';
 
 const H = ({ children, id }) => <h3 id={id} className="mb-2 font-display text-base font-bold text-gray-900">{children}</h3>;
@@ -196,7 +196,7 @@ export default function CaseDetail({ detail: d, busy, onApprove, onAskOwner, onD
           </div>
         </div>
         {soonest && <p className="text-sm text-gray-700">{soonest.label}: <span className="font-semibold">{dmy(soonest.date)}</span>{' '}
-          ({soonest.days_left < 0 ? `${-soonest.days_left} days ago` : `${soonest.days_left} days left`})</p>}
+          ({daysAway(soonest.days_left)})</p>}
       </div>
 
       <Journey detail={d} />
@@ -316,7 +316,7 @@ export default function CaseDetail({ detail: d, busy, onApprove, onAskOwner, onD
           {history.map((x, i) => (
             <li key={i} className="flex gap-3">
               <time className="shrink-0 font-mono text-xs leading-5 text-gray-600" dateTime={x.at} title="Indian time (IST)">{istTime(x.at).slice(0, 5)}</time>
-              <span className={`shrink-0 self-start rounded px-1.5 text-[11px] font-semibold leading-5 ${x.source[1]}`}>{x.source[0]}</span>
+              <span className={`shrink-0 self-start rounded px-1.5 text-xs font-semibold leading-5 ${x.source[1]}`}>{x.source[0]}</span>
               <span className="[overflow-wrap:anywhere]">{x.text}</span>
             </li>
           ))}
@@ -330,7 +330,7 @@ export default function CaseDetail({ detail: d, busy, onApprove, onAskOwner, onD
                 className={`rounded-lg border px-2.5 py-1 text-xs ${x.days_left < 15 ? 'border-red-300 bg-red-50 text-red-800'
                   : x.days_left < 45 ? 'border-amber-300 bg-amber-50 text-amber-900' : 'border-gray-200 bg-gray-50 text-gray-700'}`}>
               {x.label}: <span className="font-semibold">{dmy(x.date)}</span>
-              {' '}({x.days_left < 0 ? `${-x.days_left} days ago` : `${x.days_left} days left`})
+              {' '}({daysAway(x.days_left)})
             </li>
           ))}
         </ul>
