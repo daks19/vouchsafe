@@ -12,22 +12,22 @@
   --dur-base: 200ms;
   --dur-slow: 250ms;
   --dur-exit: 160ms;
-  /* Palette (decided 12 Dec 2026): deep forest ink on warm paper, one teal accent, a stamp red, haldi for fills.
-     Each scale runs 50-950 in OKLCH on Tailwind's own lightness ladder, with the palette's colours kept exact:
-     accent-100 tint #E0EAE9, accent-600 #376769; gray-50 paper #F9F7F2, gray-600 muted #3C554E, gray-900 ink #0C2B22;
+  /* Palette (Sprezza only, decided 12 Dec 2026): deep forest ink on warm paper and nothing else; the accent scale is
+     that same green, mixed from paper to muted #3C554E (accent-600) to forest #0C2B22 (accent-900). The stamp red and
+     haldi below are kept for statuses only. gray-50 paper #F9F7F2, gray-600 muted #3C554E, gray-900 ink #0C2B22;
      red-600 stamp #A8321C; amber-500 haldi #E3A21A (fills only, never text), amber-800 haldi text #7A5200.
      No pure black. Green is not "OK": a status always has an icon and a label, so colour is never the only signal. */
-  --color-accent-50: #F5FCFB;
-  --color-accent-100: #E0EAE9;
-  --color-accent-200: #CFDCDB;
-  --color-accent-300: #B6C9C8;
-  --color-accent-400: #87A4A4;
-  --color-accent-500: #5C8283;
-  --color-accent-600: #376769;
-  --color-accent-700: #2A5152;
-  --color-accent-800: #173F41;
-  --color-accent-900: #032E30;
-  --color-accent-950: #001B1C;
+  --color-accent-50: #F0EFEA;
+  --color-accent-100: #E0E2DD;
+  --color-accent-200: #CCD0CB;
+  --color-accent-300: #B1B9B4;
+  --color-accent-400: #8F9C96;
+  --color-accent-500: #697C75;
+  --color-accent-600: #3C554E;
+  --color-accent-700: #2A453D;
+  --color-accent-800: #1A382F;
+  --color-accent-900: #0C2B22;
+  --color-accent-950: #071A14;
 
   /* Paper and ink greys: page, borders, body text. Text steps (500 and darker) hold 4.5:1 on white and on gray-200. */
   --color-white: #FFFEFB;
@@ -199,10 +199,10 @@
 }
 
 /* ─── Base ──────────────────────────────────────────────────── */
-:root { --paper: #F9F7F2; --counter: #E8DDC4; --ink: #0C2B22; --muted: #3C554E; --accent: #376769; --tint: #E0EAE9;
+:root { --paper: #F9F7F2; --counter: #E0E2DD; --ink: #0C2B22; --muted: #3C554E; --accent: #3C554E; --tint: #E0E2DD;
         --stamp: #A8321C; --haldi: #E3A21A; --haldi-text: #7A5200; }
 @layer base {
-  h1, h2 { font-family: var(--font-display); font-optical-sizing: auto; }
+  h1, h2, h3 { font-family: var(--font-display); font-optical-sizing: auto; }
 }
 /* a scrollbar that arrives when the page grows must not narrow it: the first screen would reflow */
 html { scrollbar-gutter: stable; }
@@ -213,11 +213,15 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   min-height: 100vh;
-  font-size: 15px;
-  line-height: 1.5;
+  font-size: 16px;
+  line-height: 1.55;
 }
-/* a phone is held closer and tapped: the whole type scale steps up (15px body text becomes 17) */
-@media (max-width: 639px) { html { font-size: 106.25%; } body { font-size: 17px; } }
+/* everything one step larger than the browser's default (rem sizes follow), and a phone one more step: it is held
+   closer and tapped */
+html { font-size: 106.25%; }
+@media (max-width: 639px) { html { font-size: 112.5%; } body { font-size: 17px; } }
+/* the bill on a case, set on a tinted desk so the eye lands there first */
+.desk { background: var(--tint); border-radius: 1.25rem; padding: 1.25rem 1.25rem 1rem; }
 
 /* ─── Typography scale ───────────────────────────────────────
    Named scale so pages can move off scattered arbitrary text-[Npx]

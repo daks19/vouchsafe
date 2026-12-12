@@ -9,7 +9,7 @@ import Journey from './Journey';
 import { BTN, READ_AS, amountOf, dmy, historyLine, issueOf, nameOf, nextStep, sourceOf } from './caseWords';
 import { DOCUMENT, LANGUAGE, STATUS, TURN, WORKFLOW, istDate, istTime, htmlLang } from '../../status';
 
-const H = ({ children, id }) => <h3 id={id} className="text-xs font-bold uppercase tracking-[0.15em] text-gray-600 mb-2">{children}</h3>;
+const H = ({ children, id }) => <h3 id={id} className="mb-2 font-display text-base font-bold text-gray-900">{children}</h3>;
 
 // The next-step card's colour says whose move it is: amber only when it needs someone on this page.
 const TONE = {
@@ -30,7 +30,7 @@ function GuardTest({ caseId, translated, lang }) {
   return (
     <div className="space-y-2">
       <button type="button" onClick={run}
-              className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-dashed border-red-400 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50">
+              className="inline-flex min-h-8 items-center gap-1.5 text-sm text-gray-600 underline decoration-gray-400 underline-offset-2 hover:text-gray-900">
         <ShieldAlert className="w-3.5 h-3.5" aria-hidden="true" />Demo: what if the AI changed an amount?
       </button>
       {err && <p className="text-xs text-red-700">{err}</p>}
@@ -136,6 +136,7 @@ function Said({ d }) {
 
 export default function CaseDetail({ detail: d, busy, onApprove, onAskOwner, onDecide, onRetry, onCheck, channel, demo = true, nextHref = null, controls = null }) {
   const f = d.facts, w = d.waiting, step = nextStep(d), amount = amountOf(f);
+  const soonest = d.deadlines?.length ? [...d.deadlines].sort((a, b) => a.days_left - b.days_left)[0] : null;
   const history = d.timeline.map((e) => ({ at: e.at, text: historyLine(e, f), source: sourceOf(e) })).filter((x) => x.text);
 
   // After any change (an action here, or a reply arriving by phone), say what happened and who moves next.
@@ -170,8 +171,8 @@ export default function CaseDetail({ detail: d, busy, onApprove, onAskOwner, onD
         </div>
       )}
 
-      <div className="space-y-2">
-        <h2 className="text-xl font-display font-bold leading-snug text-gray-900">{issueOf(d)}</h2>
+      <div className="desk space-y-3">
+        <h2 className="font-display text-2xl font-bold leading-snug text-gray-900">{issueOf(d)}</h2>
         {/* the invoice, drawn the same way wherever it goes: its number top left */}
         <div className="slip-wrap">
           <div className="slip slip-tight">
@@ -194,6 +195,8 @@ export default function CaseDetail({ detail: d, busy, onApprove, onAskOwner, onD
             </div>
           </div>
         </div>
+        {soonest && <p className="text-sm text-gray-700">{soonest.label}: <span className="font-semibold">{dmy(soonest.date)}</span>{' '}
+          ({soonest.days_left < 0 ? `${-soonest.days_left} days ago` : `${soonest.days_left} days left`})</p>}
       </div>
 
       <Journey detail={d} />
@@ -228,19 +231,6 @@ export default function CaseDetail({ detail: d, busy, onApprove, onAskOwner, onD
         )}
       </section>
 
-      <section aria-labelledby="case-history">
-        <H id="case-history">What happened</H>
-        <ol className="space-y-1 text-sm text-gray-800">
-          {history.map((x, i) => (
-            <li key={i} className="flex gap-3">
-              <time className="shrink-0 font-mono text-xs leading-5 text-gray-600" dateTime={x.at} title="Indian time (IST)">{istTime(x.at).slice(0, 5)}</time>
-              <span className={`shrink-0 self-start rounded px-1.5 text-[11px] font-semibold leading-5 ${x.source[1]}`}>{x.source[0]}</span>
-              <span className="[overflow-wrap:anywhere]">{x.text}</span>
-            </li>
-          ))}
-        </ol>
-      </section>
-
       {d.compare && (
         <div>
           <H>Bill vs what the supplier filed</H>
@@ -265,18 +255,6 @@ export default function CaseDetail({ detail: d, busy, onApprove, onAskOwner, onD
         </div>
       )}
 
-      {d.deadlines?.length > 0 && (
-        <ul className="flex flex-wrap gap-2" aria-label="Deadlines">
-          {d.deadlines.map((x) => (
-            <li key={x.rule}
-                className={`rounded-lg border px-2.5 py-1 text-xs ${x.days_left < 15 ? 'border-red-300 bg-red-50 text-red-800'
-                  : x.days_left < 45 ? 'border-amber-300 bg-amber-50 text-amber-900' : 'border-gray-200 bg-gray-50 text-gray-700'}`}>
-              {x.label}: <span className="font-semibold">{dmy(x.date)}</span>
-              {' '}({x.days_left < 0 ? `${-x.days_left} days ago` : `${x.days_left} days left`})
-            </li>
-          ))}
-        </ul>
-      )}
       <PhoneChat detail={d} channel={channel} demo={demo} />
 
       {d.workflow === 'W3' && d.snapshots.length > 0 && (
@@ -329,9 +307,35 @@ export default function CaseDetail({ detail: d, busy, onApprove, onAskOwner, onD
 
       <details className="group rounded-xl border border-gray-200 print:border-0">
         <summary className="no-print cursor-pointer select-none px-4 py-2.5 min-h-10 text-sm font-semibold text-gray-800 hover:bg-gray-50 rounded-xl">
-          Details: rules, exact texts, full log ({d.timeline.length} events)
+          History, deadlines, rules and exact texts
         </summary>
         <div className="space-y-5 px-4 pb-4 pt-2">
+          <section aria-labelledby="case-history">
+        <H id="case-history">What happened</H>
+        <ol className="space-y-1 text-sm text-gray-800">
+          {history.map((x, i) => (
+            <li key={i} className="flex gap-3">
+              <time className="shrink-0 font-mono text-xs leading-5 text-gray-600" dateTime={x.at} title="Indian time (IST)">{istTime(x.at).slice(0, 5)}</time>
+              <span className={`shrink-0 self-start rounded px-1.5 text-[11px] font-semibold leading-5 ${x.source[1]}`}>{x.source[0]}</span>
+              <span className="[overflow-wrap:anywhere]">{x.text}</span>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      {d.deadlines?.length > 0 && (
+        <ul className="flex flex-wrap gap-2" aria-label="Deadlines">
+          {d.deadlines.map((x) => (
+            <li key={x.rule}
+                className={`rounded-lg border px-2.5 py-1 text-xs ${x.days_left < 15 ? 'border-red-300 bg-red-50 text-red-800'
+                  : x.days_left < 45 ? 'border-amber-300 bg-amber-50 text-amber-900' : 'border-gray-200 bg-gray-50 text-gray-700'}`}>
+              {x.label}: <span className="font-semibold">{dmy(x.date)}</span>
+              {' '}({x.days_left < 0 ? `${-x.days_left} days ago` : `${x.days_left} days left`})
+            </li>
+          ))}
+        </ul>
+      )}
+
           {w?.text_en && w.text_en !== w.text && (
             <div><H>The same message in English</H>
               <p className="text-sm text-gray-800 whitespace-pre-line [overflow-wrap:anywhere]" lang="en">{w.text_en}</p></div>

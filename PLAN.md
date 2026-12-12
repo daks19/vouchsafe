@@ -162,6 +162,14 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+**12 Dec (Dakshan, agent): landing film.** The scroll-played film is built (`landing/FilmStage.jsx`, `filmTimeline.js`,
+`phases.js`, `TryIt.jsx`); the old Film, filmScrub and chapters are gone. Checked at 1440 px for all three bills; tests
+green. Not checked: the phone layout, CLS at 390 px, a long Tamil or Telugu message at 1024 px.
+Later the same day: the app's header (round logo, a calendar of every filing date in place of the period, search on
+the right), the client picker in the side menu, larger type with serif headings, and calmer pages (no all-caps
+labels, plain number tiles, a decluttered case). A cron-job.org job opens the demo every 5 minutes so Render does
+not sleep. Checked at 1600 px; the 375 px phone pass is still to do.
+
 ### 2026-12-12 (the landing swap, phase 3 of the redesign) · Dakshan
 - Branch `dakshan/landing-swap`: `Tour` is the page at `/`; the old landing's code and its scroll-story CSS are gone,
   and its proof figures moved to the end of `Tour`. `index.html` draws the new header, phone bar and hero before any

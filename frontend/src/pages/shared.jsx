@@ -56,7 +56,7 @@ export function Chips({ options, value, onPick }) {
 // failed: the page's data never loaded, so show the error alone, not empty lists that say "nothing here"
 export function Page({ title, sub, error, failed, retry, actions, children }) {
   return (
-    <main className="animate-fade-in-up space-y-4 p-4 sm:p-6">
+    <main className="animate-fade-in-up space-y-6 p-4 sm:px-8 sm:py-7">
       <PageHeader title={title} sub={sub}>{actions}</PageHeader>
       {error && (
         <p role="alert" className="flex flex-wrap items-center gap-3 rounded-lg bg-red-50 p-3 text-sm text-red-800">
