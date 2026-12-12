@@ -3,7 +3,7 @@ import { Briefcase, Cog, Smartphone, Stamp, Truck } from 'lucide-react';
 import { getBills } from '../../api';
 import { rupees } from '../case/caseWords';
 import { CaseFace, OPEN_HREF, Phone, day, primary, useSample, wrap } from './Landing';
-import { ApproveStep, CheckStep, DraftStep, GuardStep, ReadStep } from './Steps';
+import { ApproveStep, CheckStep, DecideStep, DraftStep, Evidence, GuardStep, PrepareStep, ReadStep, SupplierDays } from './Steps';
 
 // The new landing, opened at /?landing=new while it is built: one bill goes down the page, and a rail shows whose
 // turn it is. It stops at "You": Vouchsafe prepares, a person files.
@@ -139,7 +139,7 @@ function Chapter({ s, i, b, children }) {
   return (
     <section id={s.id} aria-labelledby={`${s.id}-h`} className="min-h-[26rem] scroll-mt-32 border-t border-gray-300 py-14 lg:scroll-mt-20">
       <p className="flex items-center gap-2 text-sm font-semibold text-accent-700">
-        <Icon className="h-4 w-4" aria-hidden="true" />{s.who === 'asked' && !KINDS[b.kind].asked ? 'No one to ask' : `${who}'s turn`} · step {i} of {STEPS.length - 1}
+        <Icon className="h-4 w-4" aria-hidden="true" />{s.who === 'asked' && !KINDS[b.kind].asked ? 'No one to ask' : who === 'You' ? 'Your turn' : `${who}'s turn`} · step {i} of {STEPS.length - 1}
       </p>
       <h2 id={`${s.id}-h`} className="serif mt-2 text-4xl font-bold sm:text-5xl">{s.title}</h2>
       <p className="mt-3 max-w-xl text-lg leading-relaxed">{say(s, b)}</p>
@@ -169,19 +169,27 @@ export default function Tour({ clients = [] }) {
     return () => seen.disconnect();
   }, [!!b]);  // eslint-disable-line react-hooks/exhaustive-deps
 
+  // this bill's client in the visitor's own copy of the practice (ids differ per copy): its case and its return pack
+  const mine = b && clients.find((c) => c.name === b.client);
   const slot = b && {
     read: <ReadStep b={b} />,
     check: <CheckStep b={b} />,
     draft: <DraftStep key={b.case_id + b.lang} b={b} langs={b.kind === 'W1' && all?.length > 1 ? all.map((x) => x.lang) : null} pick={pick} />,
     guard: <GuardStep key={b.case_id + b.lang} b={b} />,
     approve: <ApproveStep key={b.case_id + b.lang} b={b} />,
-  };
-  const shop = b?.kind === 'W1' && a && {
-    answer: <div className="max-w-sm"><Phone a={a} choice={choice} setChoice={setChoice} /></div>,
-    decide: <div className="max-w-md"><CaseFace a={a} choice={choice} /></div>,
+    answer: { W1: <div className="max-w-sm"><Phone a={a} choice={choice} setChoice={setChoice} /></div>, W2: <SupplierDays b={b} />, W3: <Evidence b={b} /> }[b.kind],
+    decide: <DecideStep key={b.case_id} b={b} face={b.kind === 'W1' && <div className="max-w-md"><CaseFace a={a} choice={choice} /></div>}
+                        decision={b.kind === 'W1' && choice !== 'never_ordered' ? null : b.later.decision} />,
+    prepare: <PrepareStep b={b} pack={mine && `#return-pack?client=${mine.id}`} />,
+    file: (
+      <div className="flex flex-wrap gap-3">
+        {mine && <a href={`#case/${mine.id}/${encodeURIComponent(b.case_id)}`} className={primary}>Follow this case in the CA's day</a>}
+        <a href={OPEN_HREF} className="inline-flex min-h-12 items-center rounded-lg border border-gray-400 px-5 font-semibold hover:bg-white">Open the CA's day</a>
+      </div>
+    ),
   };
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen overflow-x-clip">{/* a stamp lands at 1.8x size: never let it widen the page */}
       <header className="sticky top-0 z-20 border-b border-gray-300 bg-[var(--paper)]">
         <nav className={`${wrap} flex items-center justify-between gap-3 py-2`} aria-label="Main">
           <a href="#top" className="flex min-h-11 items-center gap-2">
@@ -223,7 +231,7 @@ export default function Tour({ clients = [] }) {
 
           {b && STEPS.slice(1).map((s, i) => (
             <Chapter key={s.id} s={s} i={i + 1} b={b}>
-              {slot?.[s.id] ?? shop?.[s.id] ?? (s.id === 'file' ? <a href={OPEN_HREF} className={primary}>Open the CA's day</a> : undefined)}
+              {slot?.[s.id]}
             </Chapter>
           ))}
         </main>

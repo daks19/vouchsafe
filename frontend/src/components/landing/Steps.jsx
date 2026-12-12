@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, X } from 'lucide-react';
 import { getBillRead } from '../../api';
-import { rupees } from '../case/caseWords';
+import { money as rupees } from '../../pages/shared';
 import { NAMES, day, tag } from './Landing';
+import { CHOICE, DOCUMENT } from '../../status';
 
 // Steps 1 to 5 of the new landing, for whichever bill the visitor follows. Everything shown comes from the app:
 // the case's own records, rule cards, draft, number guard and approval hash; the photo read is a recorded AI reply.
@@ -217,6 +218,94 @@ export function ApproveStep({ b }) {
           {state === 'done' && <span className="stamp stamp-in shrink-0">Approved</span>}
         </p>
       </div></div>
+    </div>
+  );
+}
+
+// ─── Steps 6 to 9: the case driven to its end in a throwaway copy of the client (the server's `later`) ───
+
+const mark = (ok) => (ok ? <Check className="h-4 w-4 shrink-0" aria-hidden="true" /> : <X className="h-4 w-4 shrink-0" aria-hidden="true" />);
+
+// the supplier's side, as the case recorded it: message sent, the portal checked each day, the bill found
+export function SupplierDays({ b }) {
+  const shown = b.later.timeline.filter((e) => ['supplier.messaged', 'portal.checked', 'case.closed'].includes(e.kind));
+  return (
+    <ol className={`${card} grid max-w-2xl gap-3`}>
+      {shown.map((e, i) => <li key={i} className="flex gap-3"><span className="font-mono text-sm text-gray-600">{i + 1}.</span><span>{e.summary}</span></li>)}
+      <li className="text-sm text-gray-600">From the case's own record, run on a copy. Days pass in the simulation.</li>
+    </ol>
+  );
+}
+
+// no one to ask: what proof the shop has, and what the judgment names that is still missing
+export function Evidence({ b }) {
+  return (
+    <ul className={`${card} grid max-w-2xl gap-2`}>
+      {b.evidence.map((d) => (
+        <li key={d.doc} className="flex items-center gap-2">
+          {mark(d.have === d.of)}<span className="font-semibold">{DOCUMENT[d.doc] ?? d.doc}</span>
+          <span className="ml-auto text-sm text-gray-600">{d.have} of {d.of}{d.named_in_judgment ? ' · named in the judgment' : ''}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// The CA's choices, as the real record allows them. Picking one records nothing: on this page nothing changes.
+function Choices({ decision }) {
+  const [picked, setPicked] = useState(null);
+  return (
+    <div className="grid max-w-2xl gap-3">
+      <p className="font-semibold">The CA's choices for this record</p>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="The CA's choices">
+        {decision.options.map((o) => (
+          <button key={o} type="button" aria-pressed={picked === o} onClick={() => setPicked(o)}
+                  className={`min-h-11 rounded-full border px-4 text-sm font-semibold ${picked === o ? 'border-accent-800 bg-accent-800 text-white' : 'border-gray-400 bg-white'}`}>{CHOICE[o] ?? o}</button>
+        ))}
+      </div>
+      {decision.missing.length > 0 && <p className="text-sm text-gray-600">Still missing: {decision.missing.map((k) => DOCUMENT[k] ?? k).join(', ')}.</p>}
+      <p role="status" className="text-sm">
+        {picked ? `The CA picked “${CHOICE[picked] ?? picked}”. Only this click records it, on the simulated IMS; the CA applies it on the GST portal.`
+          : decision.options.includes('reject') ? 'Reject is one of the choices, and only the CA can make it. Vouchsafe never rejects on its own.'
+          : 'The CA judges whether the proof is enough.'}
+      </p>
+    </div>
+  );
+}
+
+export function DecideStep({ b, face, decision = b.later.decision }) {
+  const d = decision;
+  return (
+    <div className="grid gap-6">
+      {face}
+      {d ? <Choices decision={d} /> : b.kind === 'W2' && (
+        <p className={`${card} flex max-w-2xl items-start gap-2`}>{mark(true)}<span>{b.later.outcome} No decision was needed; had the bill never shown, the case would wait for the CA.</span></p>
+      )}
+    </div>
+  );
+}
+
+// the client's GSTR-3B Table 4, from code: what can be claimed, and what is kept out and why (this bill's line lit)
+export function PrepareStep({ b, pack }) {
+  const g = b.later.gstr3b;
+  const mine = b.kind === 'W1' ? 'On the portal, no bill' : 'Held back';
+  return (
+    <div className="grid max-w-2xl gap-4">
+      <div className={card}>
+        <p className="text-sm text-gray-600">{b.client} · GSTR-3B Table 4(A)(5), ready for the CA to claim</p>
+        <p className="serif mt-1 text-4xl font-bold tabular-nums">{rupees(g.ready)}</p>
+        <p className="text-sm text-gray-600">on {g.bills} bills that match GSTR-2B with no open case</p>
+        <dl className="mt-4 divide-y divide-gray-200 border-t border-gray-200 text-sm">
+          {g.not_in_4a.map((l) => (
+            <div key={l.line} className={`grid gap-1 py-2 sm:grid-cols-[1fr_auto] ${l.line === mine ? 'rounded bg-amber-100 px-2' : ''}`}>
+              <dt className="font-semibold">{l.line}{l.line === mine ? ' (this bill is here)' : ''}</dt>
+              <dd className="font-semibold tabular-nums sm:text-right">{rupees(l.gst)} · {l.bills} bill{l.bills === 1 ? '' : 's'}</dd>
+              <dd className="text-gray-600 sm:col-span-2">{l.why}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+      <p className="text-sm text-gray-600">Every figure comes from code, not from the AI.{pack && <> <a href={pack} className="font-semibold text-accent-700 underline">Open the full return pack</a> to print it.</>}</p>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 """The sample practice served: each client starts mid-month, each visitor gets their own copy."""
 
 import json
+from decimal import Decimal
 import threading
 import time
 from urllib.parse import quote
@@ -332,11 +333,21 @@ def test_landing_steps_carry_the_real_checks(tmp_path):
     hash a person approves, the real number guard blocking a changed amount, and the rule cards with their citations."""
     app = practice_app(tmp_path)
     c = visitor(app)
+    mine = {x["name"]: x["id"] for x in c.get("/api/clients").json()}
     for b in c.get("/api/demo/samples").json() + c.get("/api/demo/bills").json():
         assert len(b["sha256"]) == 64 and b["text"]
         g = b["guard"]
         assert g["blocked"] and g["fake"] in g["text"] and g["real"] in b["text"] and not g["approval_still_valid"]
         assert b["rules"] and all(r["id"] and r["citation"] for r in b["rules"])
+        # the steps after approval: the case driven to its end in a throwaway copy, and the client's GSTR-3B pack
+        end = b["later"]
+        assert end["outcome"] and end["timeline"] and Decimal(end["gstr3b"]["ready"]) > 0 and end["gstr3b"]["not_in_4a"]
+        assert ("W2" in b["case_id"]) == (end["decision"] is None)  # the supplier's fix needs no CA decision
+        if end["decision"]:
+            assert end["decision"]["options"] and ("reject" in end["decision"]["options"]) == ("W1" in b["case_id"])
+        # "Open the return pack" shows the same figure: the visitor's own copy of that client
+        theirs = c.get(f"/api/w/{mine[b['client']]}/gstr3b").json()["table4"]
+        assert end["gstr3b"]["ready"] == next(r for r in theirs if r["code"] == "4(A)(5)")["total"], b["client"]
     read = c.get("/api/demo/bill-read").json()
     assert read["fields"][0] == {"label": "Supplier", "value": "NANDI HARDWARE"}
     assert {"label": "Invoice number", "value": "NH/2291"} in read["fields"]

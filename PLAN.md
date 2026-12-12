@@ -162,6 +162,17 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-12 (landing steps 6 to 9, phase 3 of the redesign) · Dakshan
+- Branch `dakshan/landing-end`: Answer, Decide, Prepare and File in `components/landing/Steps.jsx`. `practice.later`
+  drives each bill's case to its end in a throwaway copy (the shop's scripted answer, the CA's demo choice) and keeps
+  what the CA was offered, the timeline, and the client's GSTR-3B Table 4(A)(5) figure with what is kept out of it.
+- A test checks every bill's figure equals what "Open the full return pack" shows in the visitor's own copy, and that
+  Reject is among the CA's choices only where the IMS record allows it.
+- File links to this exact case in the CA's day. Fixed: "You's turn" now reads "Your turn"; the hero stamp's landing
+  animation no longer widens the page on a phone for a moment.
+- Checked here: all three bills, desktop and 375 px; the case link opens the case; contrast passes.
+- **Next:** the swap PR: the new landing at `/`, its first paint in `index.html`, then a PageSpeed check.
+
 ### 2026-12-12 (landing steps 1 to 5, phase 2 of the redesign) · Dakshan
 - Branch `dakshan/landing-steps`: `components/landing/Steps.jsx` (Read, Check, Draft, Guard, Approve) at `/?landing=new`.
   All of it comes from the case itself (`practice.card`): the draft awaiting approval and its hash, the real number
