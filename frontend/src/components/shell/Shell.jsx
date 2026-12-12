@@ -6,6 +6,7 @@ import { rank } from '../../search';
 import Tabs from './Tabs';
 import Ask from './Ask';
 import Replies from './Replies';
+import { useHash } from '../../pages/work/Today';
 import Calendar from './Calendar';
 import { ClientPick } from './AccountBar';
 
@@ -42,6 +43,7 @@ export default function Shell({ pages, current, account, children }) {
   const body = useRef(null);  // the page itself, past the menu and the open-case tabs
   const last = useRef(current);
   const groups = [...new Set(pages.map((p) => p.group))];
+  const hash = useHash();
   const here = pages.find((p) => p.path === current);
 
   // A result names the invoice, the supplier and the client before it is opened. Only what the server lets this
@@ -105,14 +107,15 @@ export default function Shell({ pages, current, account, children }) {
   useEffect(() => { window.scrollTo(0, 0); }, []);  // arriving from the landing page: start at the top
   // on a page change: its name in the tab, and focus on its heading
   useEffect(() => {
-    const title = pages.find((p) => p.path === current)?.title;
+    const open = hash.match(/^#case\/\d+\/([^?]+)/);  // an open case names itself: "Case CPM/3113"
+    const title = open ? `Case ${decodeURIComponent(open[1]).split(/[|:]/).pop()}` : pages.find((p) => p.path === current)?.title;
     if (title) document.title = `${title} · Vouchsafe`;
     if (last.current === current) return;
     last.current = current;
     const h1 = main.current.querySelector('h1');
     window.scrollTo(0, 0);  // a new page starts at its top, not where the last one was scrolled
     if (h1) { h1.tabIndex = -1; h1.focus({ preventScroll: true }); }
-  }, [current, pages]);
+  }, [current, pages, hash]);
 
   const item = (p, onClick, extra = '') => (
     <a key={p.path} href={`#${p.path}`} onClick={onClick} aria-current={p.path === current ? 'page' : undefined}
@@ -206,7 +209,7 @@ export default function Shell({ pages, current, account, children }) {
         </ul>
         <p className="mt-2 px-1 text-xs text-gray-600">↑ ↓ to move, Enter to open, Esc to close</p>
       </dialog>
-      <div ref={main} className="min-w-0"><Tabs key={tabsKey()} storeKey={tabsKey()} pages={pages} /><div ref={body} tabIndex={-1} className="vt-page focus:outline-none">{children}</div></div>
+      <div ref={main} className="min-w-0"><Tabs key={tabsKey()} storeKey={tabsKey()} pages={pages} /><div ref={body} tabIndex={-1} className="vt-page pb-24 focus:outline-none">{children}</div></div>
       </div>
       <Ask key={tabsKey()} className="no-print fixed bottom-6 right-6 z-40 inline-flex h-14 items-center gap-2 rounded-full bg-[var(--ink)] px-5 font-semibold text-[var(--paper)] shadow-lg hover:bg-accent-900 max-[639px]:bottom-24 max-[639px]:right-4 max-[639px]:w-14 max-[639px]:justify-center max-[639px]:px-0 max-[639px]:[&>span]:sr-only" />
     </div>
