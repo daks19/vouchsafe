@@ -87,6 +87,7 @@ From 1 Dec Dakshan leads the build; Sachin's started tasks moved to him (see the
 | Before 9 Dec | Phone session: café path live on Telegram (timed), pull the Wi-Fi mid-run, print the W3 evidence pack once | Dakshan | Open (the pack was checked as a PDF 10 Dec, not on paper) |
 | Anytime | W2 amount mismatch: books vs portal side by side, the differing cells highlighted | Dakshan | Done 1 Dec (#35) |
 | Anytime | Why 2 of 6 Telegram sends took ~50 s (text first, then the voice upload); needs the bot keys and the demo chat | *open* | Not started |
+| 13 Dec | Auth page: Supabase accounts, a demo login, the demo opens after it | Dakshan | Built on `dakshan/auth-page` (13 Dec); the PR is not opened. Live demo login checked against the real project |
 | 9–10 Dec | Full rehearsals; a helper holds the phone as Manju (or Dakshan plays both) | Dakshan | |
 | 11–12 Dec | Record the video | Dakshan | |
 | 13 Dec | Submit | Dakshan | |
@@ -173,6 +174,12 @@ caught it. Translations for the new texts are recorded. Not verified: the notifi
 gazette; a CA should confirm the GSTR-3B 4(A)(5) netting and the QRMP "one tax period" Pending limit; the field check
 (`docs/field-check.md`) has not been run, so nothing about it may be claimed. W4 is off for real clients unless
 `W4_REAL=1`. Next: final review, then a PR.
+
+**13 Dec (Dakshan, agent): auth page.** Passwords go to Supabase Auth from the server (`supa.py`) when its three values
+are set; the demo has a shared demo login that opens each browser's own practice copy, and Create account there makes
+the account only. Checked live: the demo user exists in the `vouchsafe` project (Tokyo region) and signs in. Not done:
+Render's environment values, Google sign-in, password reset, the landing rework (waiting for references).
+Next: open the PR, add the five values on Render, then the landing rework.
 
 **12 Dec (Dakshan, agent): landing film.** The scroll-played film is built (`landing/FilmStage.jsx`, `filmTimeline.js`,
 `phases.js`, `TryIt.jsx`); the old Film, filmScrub and chapters are gone. Checked at 1440 px for all three bills; tests
