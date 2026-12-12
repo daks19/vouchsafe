@@ -32,7 +32,7 @@ export default function Desk({ b, a, bill, all, pick, choice, setChoice }) {
           </select>
         </label>
       )}
-      <Decide b={b} />
+      {b.kind !== 'W1' && <Decide b={b} />}
     </div>,
     <Table b={b} />,
   ];
