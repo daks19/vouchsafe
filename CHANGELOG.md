@@ -7,7 +7,8 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ### Changed
 - **A calendar in the header.** In place of the period and language, a calendar button shows the next due date; open,
   it shows the month with every filing date marked (this client's forms and the other clients' GSTR-3B dates), the
-  list under it, the period and language, and "Add to my calendar".
+  list under it, the period and language, and "Add to my calendar". The other clients' dates load when the calendar is first
+  opened, so no page waits for them.
 - **Every page calmer.** Summary headings lose their all-caps label and get a larger serif sentence; number tiles are
   plain white with the colour only on a figure that needs someone; page titles are larger with more room between
   sections.
