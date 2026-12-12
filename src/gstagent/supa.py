@@ -13,6 +13,7 @@ from gstagent.accounts import AccountError
 log = logging.getLogger(__name__)
 TIMEOUT = 10
 TRANSPORT: httpx.BaseTransport | None = None  # tests put a fake here
+READY = "Your account is ready. We'll set up your practice and send you the link."
 TAKEN = "An account with this email already exists. Sign in instead."
 
 

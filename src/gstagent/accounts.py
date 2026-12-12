@@ -81,8 +81,9 @@ class Store:
             return self.conn.execute(sql, args).lastrowid
 
     # --- users and sessions ---------------------------------------------------------------------------------
-    def sign_up(self, email: str, name: str, password: str, code: str = "") -> int:
-        """`code` must be one of the server's invite codes (SIGNUP_CODES, comma-separated) when it has any."""
+    def check_sign_up(self, email: str, name: str, password: str, code: str = "") -> None:
+        """The sign-up rules, before any account is made. `code` must be one of the server's invite codes
+        (SIGNUP_CODES, comma-separated) when it has any."""
         codes = [c.strip() for c in os.environ.get("SIGNUP_CODES", "").split(",") if c.strip()]
         invited = self._one("SELECT 1 FROM members WHERE email = ?", email.strip().lower()) is not None
         if codes and not invited and not any(hmac.compare_digest(code.strip(), c) for c in codes):
@@ -94,6 +95,14 @@ class Store:
             raise AccountError("Enter your name.")
         if len(password) < MIN_PASSWORD:
             raise AccountError(f"Use a password of at least {MIN_PASSWORD} characters.")
+
+    def user_id(self, email: str) -> int | None:
+        row = self._one("SELECT id FROM users WHERE email = ?", email.strip().lower())
+        return row["id"] if row else None
+
+    def sign_up(self, email: str, name: str, password: str, code: str = "") -> int:
+        self.check_sign_up(email, name, password, code)
+        email = email.strip().lower()
         try:
             return self._write("INSERT INTO users (email, name, pw_hash, created) VALUES (?, ?, ?, ?)",
                                email, name.strip(), hash_password(password), time.time())

@@ -28,7 +28,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
 
-from gstagent import data, gstin, language, portfolio
+from gstagent import data, gstin, language, portfolio, supa
 from gstagent import today as today_page
 from gstagent.accounts import SESSION_DAYS, AccountError, Store, Throttle
 from gstagent.agent.cases import CAFE_HELPER
@@ -437,7 +437,7 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
 
     @app.exception_handler(AccountError)
     async def account_error(request: Request, e: AccountError):
-        return JSONResponse({"detail": str(e)}, status_code=400)
+        return JSONResponse({"detail": str(e)}, status_code=503 if isinstance(e, supa.Unreachable) else 400)
 
     app.get("/api/proof")(proof)  # the same for every client, and public: no sign-in
 
@@ -543,6 +543,14 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
     @app.post("/api/auth/signup")
     def sign_up(body: SignUp, request: Request, response: Response):
         fixed()
+        if supa.configured():  # the password lives in Supabase; the local row only holds the practice
+            store.check_sign_up(body.email, body.name, body.password, body.code)
+            try:
+                supa.create_user(body.email, body.password, body.name)
+            except AccountError as e:
+                if str(e) != supa.TAKEN:
+                    raise
+                supa.sign_in(body.email, body.password)  # made on the public site: turned on by this invite
         return start_session(request, response, store.sign_up(body.email, body.name, body.password, body.code))
 
     @app.post("/api/auth/signin")
@@ -550,9 +558,16 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
         fixed()
         throttle.check(body.email)
         try:
-            uid = store.sign_in(body.email, body.password)
-        except AccountError:
-            throttle.failure(body.email)
+            if supa.configured():
+                supa.sign_in(body.email, body.password)
+                uid = store.user_id(body.email)
+                if uid is None:
+                    raise AccountError(supa.READY)
+            else:
+                uid = store.sign_in(body.email, body.password)
+        except AccountError as e:
+            if not isinstance(e, supa.Unreachable) and str(e) != supa.READY:  # not the visitor's wrong tries
+                throttle.failure(body.email)
             raise
         return start_session(request, response, uid)
 
