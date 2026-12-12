@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#215577" />
+    <meta name="theme-color" content="#376769" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -18,7 +18,7 @@
     <!-- first-paint: the landing's top, drawn before any script (a copy of Landing.jsx's header and hero; React
          replaces it). A real install, which opens on sign-in, is sent the page without it (workspaces.py). -->
     <div id="root"><div id="first-paint" class="min-h-screen">
-      <header class="sticky top-0 z-20 border-b border-[#CFC4A9] bg-[var(--paper)]">
+      <header class="sticky top-0 z-20 border-b border-gray-300 bg-[var(--paper)]">
         <nav class="mx-auto max-w-6xl px-4 sm:px-6 flex items-center justify-between gap-3 py-2" aria-label="Main">
           <a href="#top" class="flex min-h-11 items-center gap-2">
             <span aria-hidden="true" class="serif grid h-8 w-8 place-items-center rounded-lg bg-accent-800 text-lg font-bold text-white">V</span>
@@ -28,7 +28,7 @@
             <a href="#how" class="inline-flex min-h-11 items-center hover:underline">One invoice</a>
             <a href="#proof" class="inline-flex min-h-11 items-center hover:underline">Proof</a>
           </div>
-          <a href="#today" class="inline-flex min-h-11 items-center rounded-lg border border-[#8E8570] px-3 text-sm font-semibold hover:bg-white sm:ml-3">Open the CA's day</a>
+          <a href="#today" class="inline-flex min-h-11 items-center rounded-lg border border-gray-400 px-3 text-sm font-semibold hover:bg-white sm:ml-3">Open the CA's day</a>
         </nav>
       </header>
       <main id="top">
@@ -42,7 +42,7 @@
               <div class="flex min-h-12 flex-col gap-3 sm:flex-row sm:items-center">
                 <a href="#today" class="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-accent-800 px-5 font-semibold text-white hover:bg-accent-900">Open the CA's day</a>
               </div>
-              <p class="mt-4 text-sm text-[#5B5443]">No sign-in. All data is fictional and the GST portal is simulated.</p>
+              <p class="mt-4 text-sm text-gray-600">No sign-in. All data is fictional and the GST portal is simulated.</p>
             </div>
             <div class="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-center">
               <div class="skeleton mx-auto h-[340px] w-full max-w-md rounded-3xl min-h-[340px]" aria-hidden="true"></div>

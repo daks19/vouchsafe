@@ -75,7 +75,7 @@ export default function BillUpload({ busy, act, onOpen }) {
                 <dt className="text-gray-500">{label}</dt>
                 <dd className="text-right text-gray-900 break-all">
                   {result.read[k]?.value ?? <span className="text-amber-700">unclear</span>}
-                  {result.read[k]?.value != null && <span className="ml-1 text-gray-400">{Math.round(result.read[k].confidence * 100)}%</span>}
+                  {result.read[k]?.value != null && <span className="ml-1 text-gray-500">{Math.round(result.read[k].confidence * 100)}%</span>}
                 </dd>
               </div>
             ))}

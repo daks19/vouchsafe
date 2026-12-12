@@ -80,6 +80,11 @@ All notable changes to this project. Newest first. Dates are when the work lande
 - `itc.rule_37a@2`: same dates; cites the notification that inserted the rule (26/2022-CT).
 
 ### Changed
+- **New colours across the whole app.** Deep forest ink on warm paper, one teal accent, a stamp red for what is blocked
+  and haldi yellow for highlights; the navy and blue are gone, and so is pure black. Done in the colour scales
+  (`frontend/src/index.css`), so every page, badge, chart, the print-out and the app icon change together. Success is
+  the teal with a tick: a status always keeps its icon and words, so colour is never the only signal. Every text colour
+  the code uses was measured against its background: 4.5:1 or better.
 - **The landing loads faster on a phone.** It draws as soon as the server answers, while the visitor's practice is made
   behind it; the language bar and the invoice card keep their size so the page no longer jumps; the fonts load beside the
   page instead of in front of it; and the cases workspace is a separate download, fetched once the first screen is up

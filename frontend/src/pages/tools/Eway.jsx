@@ -57,19 +57,19 @@ function TripCheck() {
 const SAMPLE_DRAFT = { hsn: '8413', vehicle_no: 'TN38AB1234', from_pin: '641001', to_pin: '570001', distance_km: '205' };
 // A drafted e-way bill as paper, so the CA sees what would travel with the goods. The number is SIMULATED.
 function EwaySlip({ out, bill, v }) {
-  const row = (label, value) => <div className="flex items-baseline justify-between gap-4 py-1"><dt className="text-sm text-[#5B5443]">{label}</dt><dd className="text-right font-semibold tabular-nums">{value}</dd></div>;
+  const row = (label, value) => <div className="flex items-baseline justify-between gap-4 py-1"><dt className="text-sm text-gray-600">{label}</dt><dd className="text-right font-semibold tabular-nums">{value}</dd></div>;
   return (
     <div className="slip-wrap">
       <div className="slip">
         <p className="flex flex-wrap items-baseline justify-between gap-x-3 pb-2">
-          <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[#5B5443]">E-way bill, Part A</span>
-          <span className="text-xs text-[#5B5443]">Draft · portal simulated</span>
+          <span className="text-xs font-semibold uppercase tracking-[0.12em] text-gray-600">E-way bill, Part A</span>
+          <span className="text-xs text-gray-600">Draft · portal simulated</span>
         </p>
         <p className="rule-dashed pt-2 font-mono text-2xl font-bold tracking-wider text-accent-700">{out.number}</p>
         <p className="serif mt-1 text-xl font-bold leading-tight">{bill.supplier}</p>
-        <p className="text-sm text-[#5B5443]">Invoice {out.invoice_no} · {money(bill.value)}</p>
+        <p className="text-sm text-gray-600">Invoice {out.invoice_no} · {money(bill.value)}</p>
         <p className="rule-dashed mt-3 flex items-center gap-2 pt-3 font-mono text-lg font-bold">
-          <span>{v.from_pin}</span><span aria-hidden="true" className="h-px flex-1 border-t-2 border-dotted border-[#A89F89]" /><span className="sr-only">to</span><span>{v.to_pin}</span>
+          <span>{v.from_pin}</span><span aria-hidden="true" className="h-px flex-1 border-t-2 border-dotted border-gray-400" /><span className="sr-only">to</span><span>{v.to_pin}</span>
         </p>
         <dl className="mt-1">
           {row('Distance', `${v.distance_km} km`)}{row('Vehicle', v.vehicle_no.toUpperCase())}{row('HSN', v.hsn)}

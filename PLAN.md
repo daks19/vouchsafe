@@ -162,6 +162,15 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-12 (palette) · Dakshan
+- Branch `dakshan/palette`: the app's colours change in one place, the Tailwind scales in `frontend/src/index.css`
+  (paper #F9F7F2, ink #0C2B22, muted #3C554E, accent #376769, tint #E0EAE9, stamp #A8321C, haldi #E3A21A for fills,
+  haldi text #7A5200). Other hues in the code (emerald, sky, blue, indigo, violet) now point at these. Landing and
+  e-way colours written by hand moved to the scales; the app icons and the theme colour are the new teal.
+- Checked: every text and background pair the code uses is 4.5:1 or better (the faint ones are decorative or icons at
+  3:1 or better); screenshots of the landing and every page before and after, phone views, and the printed return pack.
+- **Next:** the landing redesign, which builds on these colours.
+
 ### 2026-12-12 (landing first paint) · Dakshan
 - After #110 went live, PageSpeed: **desktop 96, mobile 83** (layout shift 0, largest paint 4.7 s: the heading waited for
   the script). The first mobile run right after the deploy scored 65: the sample invoice failed to load (the landing's
