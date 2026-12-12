@@ -46,7 +46,7 @@ and a better first look. Every phase ends in a merged PR, a browser click-throug
 | | **Draft e-way bill from a bill**: prefilled from the bill, vehicle / PIN / HSN / distance checked with the `ewb.*` rule cards, validity worked out, a SIMULATED number and portal-format JSON | A bill over ₹50,000 gives a draft that passes the checks; a wrong vehicle number or PIN is caught; the number is marked SIMULATED. This covers the problem statement's "held consignments" | Medium | Dakshan | Done 10 Dec (`dakshan/g2-returns`) |
 | **G3** | **Team and roles**: Settings → Team, invite an article assistant; roles CA / assistant / owner; only the CA approves outward actions | An assistant can work cases but their Approve is refused (tested); the audit trail names who did what | Medium | Dakshan | Done 10 Dec (`dakshan/g3-team`) |
 | | **Bring your books**: upload the purchase register and GSTR-2B with a preview of accepted and skipped rows, the first error per file and the fix, before anything replaces the month | A bad period or a malformed row is explained and nothing changes until the CA confirms; a clean file opens cases | Medium | Dakshan | Done 10 Dec (`dakshan/g3-team`) |
-| **G4** | **Landing redesign** with original motion: the phone's question becomes a case card, the card becomes the CA's decision, an audit stamp lands on it; GSAP ScrollTrigger + Lenis on the landing only, plainer motion inside the app; a static frame and reading order with reduced motion | Lighthouse performance ≥ 90 on mobile; reduced motion shows the static frame; the story reads with JavaScript off | Medium–large | Dakshan | New landing at `/` (12 Dec, swap PR). **Left:** PageSpeed after deploy; phase 4. |
+| **G4** | **Landing redesign** with original motion: the phone's question becomes a case card, the card becomes the CA's decision, an audit stamp lands on it; GSAP ScrollTrigger + Lenis on the landing only, plainer motion inside the app; a static frame and reading order with reduced motion | Lighthouse performance ≥ 90 on mobile; reduced motion shows the static frame; the story reads with JavaScript off | Medium–large | Dakshan | New landing at `/` (12 Dec, swap PR). Reworked 13 Dec as one surface with a case desk (no scroll film, no GSAP or Lenis). **Left:** PageSpeed after deploy; the app pages review. |
 | | **App UI pass**: tables, empty states, sidebar and Today | Each page checked at 1914 px and 375 px; no squeezed columns; contrast AA | Medium | Dakshan | Done headless 10 Dec; **left:** a real phone and Safari |
 
 **Not building** (a full accounting suite: weeks of work, and not what Vouchsafe is for): sales and
@@ -162,6 +162,14 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
+
+**13 Dec (Dakshan, agent): landing desk.** The landing is one surface of about 2,000 px (was 9,764): a hero with the
+case's question and one "Open the demo" button, and beside it a desk that plays the case's five steps in place (every
+4.5 s, paused by hover, focus, a hidden tab or a click; a pause button; the answer step takes the shop's answer and the
+language). Then the figures in a row, a tagline whose words light up, five FAQ answers, the footer. The scroll film,
+"Try it", Lenis, GSAP and the placeholder clip are gone; all motion is short CSS transitions (150/250 ms). Checked in
+the browser at 320, 390, 1024 and 1440 px and with a Tamil message; not checked: reduced motion in a real browser,
+Lighthouse. Next: the app pages review (Today, Cases, a case page) as one ranked list for Dakshan to pick from.
 
 **13 Dec (Dakshan, agent): auth page.** Passwords go to Supabase Auth from the server (`supa.py`) when its three values
 are set; the demo has a shared demo login that opens each browser's own practice copy, and Create account there makes

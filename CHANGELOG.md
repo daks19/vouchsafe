@@ -14,6 +14,12 @@ All notable changes to this project. Newest first. Dates are when the work lande
 - **Which model, at what effort** (AGENTS.md): a table of the model and effort for each kind of work.
 
 ### Changed
+- **The landing is one surface, with a case desk in the hero.** About 2,000 px instead of 9,764. The hero asks the
+  case's question and has one button, "Open the demo"; beside it a desk plays the five steps of the picked case in
+  place, one every 4.5 seconds (paused by hover, focus, a hidden tab or a click, with a pause button). The shop's
+  answer and the message language moved into its fourth step. Below: the figures in a row, a tagline, five questions and
+  answers. The scroll-played film, the "Try it" section, smooth scrolling (Lenis), GSAP and the placeholder clip are
+  removed; motion is short CSS transitions only, and none plays with reduced motion.
 - **A calendar in the header.** In place of the period and language, a calendar button shows the next due date; open,
   it shows the month with every filing date marked (this client's forms and the other clients' GSTR-3B dates), the
   list under it, the period and language, and "Add to my calendar". The other clients' dates load when the calendar is first
