@@ -1,15 +1,16 @@
 # Vouchsafe (gst-agent)
 
-An agent that runs a micro business's GST close, from the bills in its WhatsApp chat to a CA-ready pack.
+An agent that runs a micro business's GST close, from the shop's bill photos to a CA-ready pack.
 It chases the suppliers whose filings put the owner's input credit at risk, explains to the owner in
-his own language what is about to be filed in his name, and **stops at the line where a professional files**.
+their own language what is about to be filed in their name, and **stops at the line where a professional files**.
 
-> **Status: P0 pipeline done; agent loop and CA dashboard built.** A bill photo goes through an LLM's vision (Gemini by default)
-> (`extract.py`), Python validators (`validate.py`) and the matcher + rule cards into a CA exception queue
-> (`ca_queue.py`). A LangGraph agent (`agent/`) runs the three workflows on each mismatch, pausing for the
-> owner's approval before every outward action; every hand-off waits for the CA's decision on a dashboard
-> (`dashboard.py` + `frontend/`). Synthetic data, simulated GST portal and message channel.
-> Sarvam voice is tested live; the live demo channel is a Telegram bot (WhatsApp needs a verified business). See [PLAN.md](PLAN.md).
+> **Status (12 Dec 2026): working prototype.** A CA signs in, adds a client, and uploads its GSTR-2B, purchase
+> register and bill photos. A bill photo goes through an LLM's vision (Gemini by default, `extract.py`), Python
+> validators (`validate.py`) and the matcher + rule cards; each mismatch opens a case. A LangGraph agent (`agent/`)
+> runs the three workflows, asking the right person in their own language (text or voice), and waits for approval
+> before every outward action; every hand-off waits for the CA's decision on the dashboard (`dashboard.py` +
+> `frontend/`), which also drafts GSTR-3B Table 4 and e-way bills. The public demo is a sample practice of 15
+> fictional clients. What is real, simulated or done by hand: [below](#what-is-real-simulated-or-done-by-hand).
 
 Build plan: [PLAN.md](PLAN.md) · Demo script: [docs/DEMO.md](docs/DEMO.md) · Rules for contributors and AI agents: [AGENTS.md](AGENTS.md) · Changes: [CHANGELOG.md](CHANGELOG.md)
 
@@ -20,7 +21,7 @@ It sleeps when idle, so the first visit can take up to a minute.)
 
 ```bash
 uv sync
-uv run pytest -q                                    # 369 tests: rule cards, matcher, guard, mock portal, bill pipeline, agent, languages, channels, dashboard
+uv run pytest -q                                    # 675 tests: rule cards, matcher, guard, mock portal, bill pipeline, agent, languages, channels, dashboard
 uv run python -m gstagent.demo                      # reconciliation + rule checks on the synthetic trader
 uv run python -m gstagent.synth.generate            # regenerate data/synthetic (deterministic, --seed 7)
 uv run uvicorn gstagent.mock_gstn.app:app --port 8100   # simulated GST portal; docs at /docs
@@ -176,14 +177,24 @@ dashboard's small UI parts are adapted from IPO SHERPA, built by members of this
 | GSTIN position-14 OCR repair | TrustBill AI (IJERT, May 2026) | `gstin.py`, but only when the checksum passes and never for D/C GSTINs |
 | "No model ever produces a figure" | Pucca (idea credit; source not found) | `guard.py` |
 
-## Simulated or not yet built
+## What is real, simulated or done by hand
 
-- **GST portal**: simulated (`mock_gstn`). Real GSTN/GSP access is not available to student teams.
+**Real:** sign-in (email and password), clients and their uploads (GSTR-2B JSON, purchase register CSV, bill photos),
+bill reading with Python checks, rule cards, the agent and its approvals, messages in 11 languages over Telegram
+(voice through Sarvam), the CA dashboard, team roles, and the drafts (GSTR-3B Table 4, e-way bill).
+
+**By hand, on purpose:** the CA downloads GSTR-2B from the GST portal and uploads it; IMS actions (Accept / Pending /
+Reject) are taken on the portal from Vouchsafe's prepared list; a person files every return. Vouchsafe has no GSP access.
+
+**Simulated:**
+
+- **GST portal** in the demo: simulated (`mock_gstn`). Real GSTN/GSP access is not available to student teams.
 - **E-way bill portal, e-invoice IRP**: no portal connection. Vouchsafe drafts an e-way bill with a number marked
   SIMULATED and portal-format JSON; nothing is generated on the real portal.
-- **Messages to the shop and suppliers**: simulated; the agent records them in each case's outbox. On the
-  dashboard with `--channel telegram`, only the shop's (W1) messages go out for real, to the demo chat.
-- **IMS actions** (Accept / Pending / Reject): saved on the mock portal only, on the CA's click.
+- **Messages in the public demo**: simulated; the agent records them in each case's outbox. With `--channel telegram`
+  the demo sends only to the one demo chat. In real use (`--real`) a message goes only to a person who linked their own
+  Telegram chat from the client's People page.
+- **IMS actions in the demo**: saved on the mock portal only, on the CA's click.
 - **WhatsApp**: adapter built (`channels/whatsapp.py`), but Meta locks a new account until the business is verified,
   so the prototype uses a Telegram bot.
 - **Voice**: Sarvam STT/TTS (`channels/voice.py`), tested live.
