@@ -9,8 +9,12 @@ All notable changes to this project. Newest first. Dates are when the work lande
   Software, then the shop or the supplier, then the CA, then You, who file. The visitor picks one of three bills, each
   a different kind of case (on the portal with no bill, not on GSTR-2B, a cancelled registration), and every step
   says what happens to that bill. The rail works with Tab and the arrow keys, each step has its own link, and Back
-  works. Most steps' hands-on parts come next. Today's landing stays at `/` until the new one is finished, and doesn't
-  download it. `/api/demo/bills` gives the two bills beside the shop's question.
+  works. Steps 1 to 5 are hands-on: Read (the books beside GSTR-2B, and a sample bill photo read field by field from
+  the AI's recorded reply), Check (the gap lit, with the case's rule cards and citations), Draft (in the shop's or
+  supplier's language, or English), Guard (the app's own number check blocking a changed amount) and Approve (press
+  and hold; the exact words' fingerprint is shown). Steps 6 to 9 come next. Today's landing stays at `/` until the new
+  one is finished, and doesn't download it. `/api/demo/bills` gives the two bills beside the shop's question;
+  `/api/demo/bill-read` the sample photo's reading.
 - **GST in pictures.** Return pack shows where the month's GST goes as a flow chart (ready, held back, each with its
   figure); GSTR-3B draft says Table 4 in plain words, with the form code beside each line; Deadlines and Today show
   the next 45 days on a line, each due date labelled. The chart library downloads only on Return pack, and if it

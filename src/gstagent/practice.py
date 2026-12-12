@@ -134,11 +134,11 @@ def _samples() -> list[dict]:
         _, spec, cid, ws = best
         used.add(spec["slug"])
         case = ws.get(f"/api/cases/{cid}").json()
-        w, f = case["waiting"], case["facts"]
-        return {"lang": lang, "client": spec["trade_name"], "case_id": cid, "to": w["to"], "text": w["text"],
+        f = case["facts"]
+        return {"lang": lang, "client": spec["trade_name"], "case_id": cid, **card(ws, cid),
                 "reply": demo.REPLIES[lang],
                 "replies": {"arrived": demo.ARRIVED[lang], "still_coming": demo.STILL_COMING[lang],
-                            "never_ordered": demo.REPLIES[lang]}, **{k: f[k] for k in ("supplier", "invoice_no", "invoice_date", "value")}}
+                            "never_ordered": demo.REPLIES[lang]}, **{k: f[k] for k in ("supplier", "invoice_no", "invoice_date", "value", "tax")}}
 
     found = {lang: first_question(lang, [s for s in specs if s["language"] == lang]) for lang in LANGUAGES if lang != "en-IN"}
     found["en-IN"] = first_question("en-IN", [s for s in specs if s["slug"] not in used])
@@ -176,10 +176,37 @@ def _bills() -> list[dict]:
     out = []
     for _, kind, _, cid, spec, ws in (w2, w3):
         f = ws.get(f"/api/cases/{cid}").json()["facts"]
-        out.append({"kind": kind, "client": spec["trade_name"], "case_id": cid, "supplier": f["supplier"],
-                    **({"invoice_no": f["invoice_no"], "invoice_date": f["invoice_date"], "amount": f["at_risk"]}
+        out.append({"kind": kind, "client": spec["trade_name"], "case_id": cid, "supplier": f["supplier"], **card(ws, cid),
+                    **({"invoice_no": f["invoice_no"], "invoice_date": f["invoice_date"], "amount": f["at_risk"],
+                        "taxable": f["taxable"], "problem": f["problem"]}
                        if kind == "W2" else {"effective_from": f["effective_from"], "amount": f["exposed_tax"]})})
     return out
+
+
+def card(ws: TestClient, cid: str) -> dict:
+    """What the landing's steps show of one case, all from the app itself: the draft awaiting approval and the hash a
+    person approves, the real number guard on a changed amount, the rule cards with a citation each, the dates, and
+    (for a cancelled registration) the bills it covers."""
+    case = ws.get(f"/api/cases/{cid}").json()
+    w = case["waiting"]
+    return {"to": w["to"], "text": w["text"], "text_en": w.get("text_en"), "lang": w["lang"], "sha256": w["sha256"],
+            "guard": ws.get(f"/api/cases/{cid}/guard-test").json(),
+            "rules": [{"id": r["id"], "title": r["title"], "citation": r["citations"][0]} for r in case["rules"]],
+            "deadlines": case["deadlines"], "bills": [x["invoice_no"] for x in case["snapshots"]]}
+
+
+READ_FIELDS = (("supplier_name", "Supplier"), ("supplier_gstin", "Supplier GSTIN"), ("invoice_no", "Invoice number"),
+               ("invoice_date_printed", "Date"), ("taxable_value", "Taxable value"), ("cgst", "CGST"), ("sgst", "SGST"),
+               ("igst", "IGST"), ("total", "Total"))
+
+
+@functools.cache
+def bill_read() -> dict:
+    """The landing's example of a bill photo read: the AI's recorded reply for a sample bill, field by field."""
+    from gstagent.dashboard import SAMPLE_BILLS
+
+    reply = json.loads((SAMPLE_BILLS / "nandi_missing_in_2b.reply.json").read_text())
+    return {"fields": [{"label": label, "value": reply[k]["value"]} for k, label in READ_FIELDS if reply.get(k)]}
 
 
 def record() -> None:

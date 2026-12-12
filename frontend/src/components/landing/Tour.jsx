@@ -2,7 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Briefcase, Cog, Smartphone, Stamp, Truck } from 'lucide-react';
 import { getBills } from '../../api';
 import { rupees } from '../case/caseWords';
-import { CaseFace, NAMES, OPEN_HREF, Phone, day, primary, tag, useSample, wrap } from './Landing';
+import { CaseFace, OPEN_HREF, Phone, day, primary, useSample, wrap } from './Landing';
+import { ApproveStep, CheckStep, DraftStep, GuardStep, ReadStep } from './Steps';
 
 // The new landing, opened at /?landing=new while it is built: one bill goes down the page, and a rail shows whose
 // turn it is. It stops at "You": Vouchsafe prepares, a person files.
@@ -148,12 +149,12 @@ function Chapter({ s, i, b, children }) {
 }
 
 export default function Tour({ clients = [] }) {
-  const { all, a, lang, pick, choice, setChoice } = useSample(clients);
+  const { all, a, pick, choice, setChoice } = useSample(clients);
   const [others, setOthers] = useState(null);  // null: loading
   const [kind, setKind] = useState('W1');
   const [on, setOn] = useState(0);
   useEffect(() => { getBills().then(setOthers).catch(() => setOthers([])); }, []);
-  const bills = [a && { kind: 'W1', client: a.client, supplier: a.supplier, invoice_no: a.invoice_no, invoice_date: a.invoice_date, amount: a.value },
+  const bills = [a && { ...a, kind: 'W1', amount: a.value },
     ...(others ?? [])].filter(Boolean);
   const b = bills.find((x) => x.kind === kind) ?? bills[0];
   const k = KINDS[b?.kind ?? 'W1'];
@@ -168,8 +169,14 @@ export default function Tour({ clients = [] }) {
     return () => seen.disconnect();
   }, [!!b]);  // eslint-disable-line react-hooks/exhaustive-deps
 
-  const slot = b?.kind === 'W1' && a && {
-    draft: <div className="max-w-sm"><Phone a={a} /></div>,
+  const slot = b && {
+    read: <ReadStep b={b} />,
+    check: <CheckStep b={b} />,
+    draft: <DraftStep key={b.case_id + b.lang} b={b} langs={b.kind === 'W1' && all?.length > 1 ? all.map((x) => x.lang) : null} pick={pick} />,
+    guard: <GuardStep key={b.case_id + b.lang} b={b} />,
+    approve: <ApproveStep key={b.case_id + b.lang} b={b} />,
+  };
+  const shop = b?.kind === 'W1' && a && {
     answer: <div className="max-w-sm"><Phone a={a} choice={choice} setChoice={setChoice} /></div>,
     decide: <div className="max-w-md"><CaseFace a={a} choice={choice} /></div>,
   };
@@ -204,13 +211,6 @@ export default function Tour({ clients = [] }) {
                   ))}
                 </div>
               </fieldset>
-              {b?.kind === 'W1' && all?.length > 1 && (
-                <label className="mt-4 flex flex-wrap items-center gap-3 text-sm text-gray-600">The shop reads it in
-                  <select value={a?.lang ?? lang} onChange={(e) => pick(e.target.value)} className="min-h-11 rounded-full border border-gray-900 bg-white px-4 font-semibold text-gray-900">
-                    {all.map((x) => <option key={x.lang} value={x.lang} lang={tag(x.lang)}>{NAMES[x.lang] ?? x.lang}</option>)}
-                  </select>
-                </label>
-              )}
               <p className="mt-5"><a href="#read" className={primary}>Follow it, step by step</a></p>
               <p className="mt-4 text-sm text-gray-600">No sign-in. All data is fictional and the GST portal is simulated.</p>
             </div>
@@ -223,7 +223,7 @@ export default function Tour({ clients = [] }) {
 
           {b && STEPS.slice(1).map((s, i) => (
             <Chapter key={s.id} s={s} i={i + 1} b={b}>
-              {slot?.[s.id] ?? (s.id === 'file' ? <a href={OPEN_HREF} className={primary}>Open the CA's day</a> : undefined)}
+              {slot?.[s.id] ?? shop?.[s.id] ?? (s.id === 'file' ? <a href={OPEN_HREF} className={primary}>Open the CA's day</a> : undefined)}
             </Chapter>
           ))}
         </main>

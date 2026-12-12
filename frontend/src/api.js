@@ -66,6 +66,7 @@ export const getImsList = () => call('/api/ims-list');
 export const getProof = () => call('/api/proof');
 export const getSamples = () => call('/api/demo/samples');
 export const getBills = () => call('/api/demo/bills');
+export const getBillRead = () => call('/api/demo/bill-read');
 export const getCosts = () => call('/api/costs');
 export const getOwner = (lang) => call(lang ? `/api/owner?lang=${lang}` : '/api/owner');
 export const ownerAudio = (card, lang) => route(`/api/owner/speak?card=${id(card)}&lang=${lang}`);
