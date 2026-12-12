@@ -745,40 +745,6 @@ dialog::backdrop { transition: opacity var(--dur-base) var(--ease-out); }
 .desk-guard { background: var(--color-accent-100); color: inherit; border-radius: 0.3rem; padding: 0 0.2rem; font-weight: 600;
               outline: 2px solid var(--color-accent-600); outline-offset: 1px; }
 
-/* The landing film (components/landing/FilmStage.jsx): five phases of words, and one bill with the app's pieces around it.
-   A phone or less motion: each phase shows a still of its last frame. A wide screen with motion: the words scroll on the left,
-   the film stays in view on the right, blurred and faded, its edge bleeding under the words; filmTimeline.js plays it. */
-.film { border-top: 1px solid var(--color-gray-300); }
-.phase { padding-block: 3.5rem; border-bottom: 1px solid var(--color-gray-200); }
-.film-layer { display: none; }
-.film-card { background: var(--color-white); border: 1px solid var(--color-gray-300); border-radius: 1rem; padding: 0.75rem 1rem;
-             box-shadow: 0 18px 30px -22px rgb(30 25 15 / 0.45); }
-.film-guard { background: var(--color-accent-100); color: inherit; border-radius: 0.3rem; padding: 0 0.2rem; font-weight: 700;
-              outline: 2px solid var(--color-accent-600); outline-offset: 1px; }
-@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
-  .film { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .film-words { grid-column: 1; grid-row: 1; position: relative; z-index: 1; }
-  .phase { min-height: 110vh; display: grid; place-items: center; text-align: center; border: 0; padding-inline: 2rem; }
-  .phase-text { max-width: 30rem; padding: 2rem 1.5rem; border-radius: 2rem;
-                background: radial-gradient(closest-side, var(--paper) 70%, rgb(249 247 242 / 0)); }
-  .phase-still { display: none; }
-  .film-layer { display: block; grid-column: 2; grid-row: 1; position: sticky; top: 61px; height: calc(100vh - 61px);
-                margin-inline-start: -14vw; overflow: hidden; opacity: 0.45; filter: blur(3px);
-                mask-image: linear-gradient(to right, transparent, #000 28%); }
-  .film-video { position: relative; top: 50%; translate: 0 -50%; margin-inline-start: 14vw; width: calc(100% - 14vw - 3rem); aspect-ratio: 16 / 9; object-fit: cover; border-radius: 1.5rem; }
-  .film-canvas { position: relative; width: 640px; height: min(620px, 100%); top: 50%; translate: 0 -50%; margin-inline-start: 14vw; }
-  .film-canvas > [data-piece] { position: absolute; opacity: 0; }
-  .film-at-bill { position: absolute; left: 20px; top: 14%; width: 300px; z-index: 2; }
-  .film-at-record { left: 340px; top: 17%; width: 280px; }
-  .film-link { left: 300px; top: 31%; width: 48px; height: 3px; background: var(--color-accent-600); transform-origin: left center; }
-  .film-at-count { left: 20px; top: 64%; width: 230px; }
-  .film-at-message { left: 290px; top: 40%; width: 330px; }
-  .film-at-approval { left: 290px; top: 76%; width: 330px; }
-  .film-at-answer { left: 380px; top: 8%; }
-  .film-at-decide { left: 20px; top: 70%; width: 330px; }
-  .film-at-table { left: 40px; top: 44%; width: 520px; }
-}
-
 /* the landing: press feedback, first-load entrance, tagline, FAQ */
 .btn-press { transition: transform 150ms var(--ease-out), background-color 150ms var(--ease-out); }
 .btn-press:not(:disabled):active { transform: scale(0.96); }
