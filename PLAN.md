@@ -162,6 +162,15 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+### 2026-12-12 (heading font) · Dakshan
+- After #111 went live, PageSpeed mobile **84**, largest paint still 4.5 s: the heading drawn from `index.html` paints in the
+  fallback font, Fraunces arrives from Google, then React's copy (now in the wider font) counts as a new, larger paint.
+  Reproduced on a test page (the second heading was reported, 34,304 against 27,702).
+- Branch `dakshan/heading-font`: Fraunces bold (Latin and Latin-extended, about 67 KB, with its licence) served from
+  `frontend/public/fonts/`, declared and preloaded in `index.html`; Google now serves only the medium weight.
+- Checked here: the bold font is in by 23 ms, before the first paint; one largest paint (the heading); no layout shift;
+  ₹ draws in Fraunces. **Not measured:** PageSpeed on the live site: run it after the merge.
+
 ### 2026-12-12 (landing first paint) · Dakshan
 - After #110 went live, PageSpeed: **desktop 96, mobile 83** (layout shift 0, largest paint 4.7 s: the heading waited for
   the script). The first mobile run right after the deploy scored 65: the sample invoice failed to load (the landing's

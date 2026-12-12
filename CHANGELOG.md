@@ -87,6 +87,9 @@ All notable changes to this project. Newest first. Dates are when the work lande
 - **The landing's heading shows before any script runs.** `index.html` carries the top of the landing, and React takes
   it over without a jump; an address that opens a page (`#today`, a case) skips it, and a real install, which opens on
   sign-in, is sent the page without it.
+- **The bold heading font comes from Vouchsafe itself**, fetched first (Fraunces, SIL Open Font License, in
+  `frontend/public/fonts/`). Loaded late from Google, it arrived between the first paint and React's, so React's wider
+  copy of the heading counted as a new, later paint on phones.
 - **The first visit after a deploy gets the sample invoice.** The landing's questions are built once at start-up; a
   visitor who comes during that build waits for it instead of building a second copy beside it, and the page asks
   once more if the first try fails.
