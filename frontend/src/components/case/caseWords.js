@@ -104,3 +104,6 @@ export const BTN = {
   primary: 'inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-accent-600 px-4 py-2 text-sm font-semibold text-white hover:bg-accent-700 disabled:opacity-50',
   secondary: 'inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-gray-400 bg-white px-4 py-2 text-sm font-semibold text-gray-800 hover:bg-gray-50 disabled:opacity-50',
 };
+
+// "in 1 day", "4 days ago": the one place that says how far a date is
+export const daysAway = (n) => (n === 0 ? 'today' : n > 0 ? `${n} day${n === 1 ? '' : 's'} left` : `${-n} day${n === -1 ? '' : 's'} ago`);
