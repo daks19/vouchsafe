@@ -46,6 +46,7 @@ uv run python -m gstagent.dashboard                             # rehearsal: off
 uv run python -m gstagent.dashboard --lang ta-IN --channel telegram   # W1 to the Telegram demo chat (live LLM + voice)
 uv run python -m gstagent.dashboard --real                      # the product: CAs sign in, each sees only their clients (data in var/)
 uv run python -m gstagent.dashboard --real --channel telegram   # + each person's own Telegram (People page links)
+uv run python -m gstagent.supa                                      # accounts in Supabase (3 values in .env): makes the demo login
 # On the page, "Add a bill photo" reads, checks and matches a photo; a bill the supplier hasn't reported opens a W2 case.
 # Offline it reads only the three sample photos (their recorded replies); live it reads any photo.
 

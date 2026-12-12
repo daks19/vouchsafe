@@ -4,6 +4,15 @@ All notable changes to this project. Newest first. Dates are when the work lande
 
 ## [Unreleased]
 
+### Added
+- **An auth page with a demo login, and accounts in Supabase.** The sign-in page shows the demo email and password
+  with a "Use the demo login" button; the public demo's pages open only after it. Each browser that signs in with it
+  still gets its own private copy of the sample practice. Create account on the public demo makes a real account and
+  says "Your account is ready. We'll set up your practice and send you the link." On the product server, passwords
+  are checked by Supabase when its three values are in `.env`; without them the local store is used as before.
+  `uv run python -m gstagent.supa` makes the demo login in Supabase. See `docs/deploy.md`.
+- **Which model, at what effort** (AGENTS.md): a table of the model and effort for each kind of work.
+
 ### Changed
 - **A calendar in the header.** In place of the period and language, a calendar button shows the next due date; open,
   it shows the month with every filing date marked (this client's forms and the other clients' GSTR-3B dates), the

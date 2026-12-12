@@ -16,7 +16,7 @@ the right person about each mismatch and keeps evidence. It prepares. A human ap
 
 ```bash
 uv sync
-uv run pytest -q                       # must stay green; currently 679 tests
+uv run pytest -q                       # must stay green; currently 695 tests
 uv run python -m gstagent.demo         # reconciliation on the synthetic trader
 uv run python -m gstagent.accuracy     # bill-reading accuracy on 40 synthetic photos (live; --offline rescores)
 uv run python -m gstagent.ca_queue tests/fixtures/bills/nandi_missing_in_2b.png \
@@ -64,6 +64,24 @@ Python 3.12, managed with `uv`. Add packages with `uv add` (runtime) or `uv add 
   (Lyzr Agent Studio, text only; bill photos go to Gemini).
   If Gemini is busy, Groq is tried when its key is set too (and the other way round). Default models are in `llm.py`; `LLM_MODEL` overrides one. See `.env.example`. Don't change the defaults
   without the team's say. Google may use free-tier data for training: fictional data only on the free tier.
+
+## Which model, at what effort
+
+At the start of a task, and whenever the work changes kind, tell the person in one line which model and effort
+this table suggests, if the session runs a different one. They switch it themselves (`/model`, effort setting).
+
+| Work | Model | Effort |
+|---|---|---|
+| Deciding what to build: design talks, specs, plans, landing or UI direction | Opus | high |
+| Tax law: rule cards, citations, anything a CA would sign off | Opus | xhigh |
+| The whole-branch review before a PR; a bug nobody can explain | Opus | xhigh |
+| Building from a written plan: features, pages, tests, moved figures | Sonnet | medium |
+| UI polish from a clear request (spacing, copy, one component) | Sonnet | medium |
+| Small edits: docs, CHANGELOG, a rename, one failing test with a known cause | Haiku | low |
+| Reading logs, searching the code, checking what a page shows | Haiku | low |
+
+Use `max` only when asked: it costs the most. Drop a step (Opus to Sonnet, high to medium) once the decisions are
+made and the rest is following them; step up when the same mistake comes back twice.
 
 ## Working rules
 
