@@ -234,6 +234,13 @@ not sleep. Checked at 1600 px; the 375 px phone pass is still to do.
   `frontend/public/fonts/`, declared and preloaded in `index.html`; Google now serves only the medium weight.
 - Checked here: the bold font is in by 23 ms, before the first paint; one largest paint (the heading); no layout shift;
   ₹ draws in Fraunces. **Not measured:** PageSpeed on the live site: run it after the merge.
+### 2026-12-12 (submission prep) · Dakshan
+- Branch `dakshan/readme-real`: README status brought up to 12 Dec, and a "real, simulated or done by hand" section
+  (the CA downloads GSTR-2B, acts in IMS from our list, and files; messages in real use only to linked chats).
+- Deck (private Claude artifact, link in the 30 Nov entry) updated: rule counts, real vs simulated vs by hand, and the
+  real-bill accuracy card now says "Next" (no real bills scored yet).
+- Still open on the deck, for the team: the problem slide's two numbers (with sources), the ask, the price.
+- `dakshan/heading-font` (#112) is open: merge it, then PageSpeed mobile can be re-run.
 
 ### 2026-12-12 (landing first paint) · Dakshan
 - After #110 went live, PageSpeed: **desktop 96, mobile 83** (layout shift 0, largest paint 4.7 s: the heading waited for
