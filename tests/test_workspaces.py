@@ -811,3 +811,30 @@ def test_supabase_down_is_503(tmp_path, supabase):
     supabase.down = True
     r = TestClient(real(tmp_path)).post("/api/auth/signin", json={"email": "a@ca.in", "password": "longpass1"})
     assert r.status_code == 503 and "isn't reachable" in r.json()["detail"]
+
+
+def test_an_old_local_account_cannot_be_taken_over_by_signing_up(tmp_path, supabase):
+    app = real(tmp_path)
+    app.store.sign_up("old@ca.in", "Old", "oldpassword1")  # made before Supabase was set up
+    r = TestClient(app).post("/api/auth/signup", json={"email": "old@ca.in", "name": "X", "password": "attacker-pw1"})
+    assert r.status_code == 400 and "already exists" in r.json()["detail"]
+    assert "old@ca.in" not in supabase.users
+
+
+def test_an_old_local_account_signs_in_once_and_moves_to_supabase(tmp_path, supabase):
+    app = real(tmp_path)
+    app.store.sign_up("old@ca.in", "Old", "oldpassword1")
+    c = TestClient(app)
+    assert c.post("/api/auth/signin", json={"email": "old@ca.in", "password": "wrong-pass"}).status_code == 400
+    assert c.post("/api/auth/signin", json={"email": "old@ca.in", "password": "oldpassword1"}).status_code == 200
+    assert supabase.users["old@ca.in"] == "oldpassword1"
+
+
+def test_guessing_through_create_account_is_throttled(tmp_path, supabase, monkeypatch):
+    app = real(tmp_path)
+    supabase.users["b@ca.in"] = "longpass1"  # made on the public site
+    body = {"email": "b@ca.in", "name": "CA"}
+    for _ in range(5):
+        assert TestClient(app).post("/api/auth/signup", json={**body, "password": "guess-pass1"}).status_code == 400
+    r = TestClient(app).post("/api/auth/signup", json={**body, "password": "longpass1"})
+    assert r.status_code == 400 and "Too many tries" in r.json()["detail"]
