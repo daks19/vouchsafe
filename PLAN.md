@@ -46,7 +46,7 @@ and a better first look. Every phase ends in a merged PR, a browser click-throug
 | | **Draft e-way bill from a bill**: prefilled from the bill, vehicle / PIN / HSN / distance checked with the `ewb.*` rule cards, validity worked out, a SIMULATED number and portal-format JSON | A bill over ₹50,000 gives a draft that passes the checks; a wrong vehicle number or PIN is caught; the number is marked SIMULATED. This covers the problem statement's "held consignments" | Medium | Dakshan | Done 10 Dec (`dakshan/g2-returns`) |
 | **G3** | **Team and roles**: Settings → Team, invite an article assistant; roles CA / assistant / owner; only the CA approves outward actions | An assistant can work cases but their Approve is refused (tested); the audit trail names who did what | Medium | Dakshan | Done 10 Dec (`dakshan/g3-team`) |
 | | **Bring your books**: upload the purchase register and GSTR-2B with a preview of accepted and skipped rows, the first error per file and the fix, before anything replaces the month | A bad period or a malformed row is explained and nothing changes until the CA confirms; a clean file opens cases | Medium | Dakshan | Done 10 Dec (`dakshan/g3-team`) |
-| **G4** | **Landing redesign** with original motion: the phone's question becomes a case card, the card becomes the CA's decision, an audit stamp lands on it; GSAP ScrollTrigger + Lenis on the landing only, plainer motion inside the app; a static frame and reading order with reduced motion | Lighthouse performance ≥ 90 on mobile; reduced motion shows the static frame; the story reads with JavaScript off | Medium–large | Dakshan | Page redesigned (10 Dec): the slip moves between three stages on scroll (plain CSS, no GSAP or Lenis), stills with reduced motion, reads without JavaScript. Largest paint 2.7 s on a throttled phone (own measure, before the heading font). **Left:** a Lighthouse score |
+| **G4** | **Landing redesign** with original motion: the phone's question becomes a case card, the card becomes the CA's decision, an audit stamp lands on it; GSAP ScrollTrigger + Lenis on the landing only, plainer motion inside the app; a static frame and reading order with reduced motion | Lighthouse performance ≥ 90 on mobile; reduced motion shows the static frame; the story reads with JavaScript off | Medium–large | Dakshan | Page redesigned (10 Dec): the slip moves between three stages on scroll (plain CSS, no GSAP or Lenis), stills with reduced motion, reads without JavaScript. Largest paint 2.7 s on a throttled phone (own measure, before the heading font). PageSpeed 12 Dec after #110: desktop 96, mobile 83. **Left:** mobile ≥ 90 (heading drawn from `index.html`, `dakshan/landing-first-paint`) |
 | | **App UI pass**: tables, empty states, sidebar and Today | Each page checked at 1914 px and 375 px; no squeezed columns; contrast AA | Medium | Dakshan | Done headless 10 Dec; **left:** a real phone and Safari |
 
 **Not building** (a full accounting suite: weeks of work, and not what Vouchsafe is for): sales and
@@ -161,6 +161,16 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
+
+### 2026-12-12 (landing first paint) · Dakshan
+- After #110 went live, PageSpeed: **desktop 96, mobile 83** (layout shift 0, largest paint 4.7 s: the heading waited for
+  the script). The first mobile run right after the deploy scored 65: the sample invoice failed to load (the landing's
+  questions were being built twice at once on the small host) and the page jumped.
+- Branch `dakshan/landing-first-paint`: `index.html` draws the landing's top before any script; the questions are built
+  once and a visitor during the build waits for it; the page asks again once if it fails.
+- Checked here at 375 and 1280 px: largest paint = first paint (the heading, about 0.3 s), no layout shift, `#today` opens
+  without the landing flashing, a real install (`--real`) gets the page without it. 675 tests and 7 frontend tests pass.
+- **Not measured:** the PageSpeed score on the live site: run it after the merge. Not tried: JavaScript off in a browser.
 
 ### 2026-12-12 (landing speed) · Dakshan
 - Branch `dakshan/landing-speed`. PageSpeed on the live demo, 12 Dec: **desktop 93, mobile 59** (largest paint 4.8 s, layout

@@ -23,7 +23,7 @@ from typing import Callable
 
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
@@ -101,6 +101,11 @@ def person_of(case_id: str, to: str, ctin: str | None) -> str:
     if case_id.startswith("W1:"):
         return "cafe" if to == CAFE_HELPER else "receiver"
     return f"supplier:{ctin}"
+
+
+def without_first_paint(page: str) -> str:
+    """index.html without the landing's top that it draws before any script (between its first-paint markers)."""
+    return re.sub(r"<!-- first-paint:.*?<!-- /first-paint -->", '<div id="root"></div>', page, count=1, flags=re.S)
 
 
 def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "none", tg=telegram,
@@ -762,6 +767,10 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
 
     dist = Path(__file__).resolve().parents[2] / "frontend" / "dist"
     if dist.is_dir():
+        if practice is None:  # a real install opens on sign-in, so not on the demo landing drawn ahead of the script
+            page = without_first_paint((dist / "index.html").read_text(encoding="utf-8"))
+            for path in ("/", "/index.html"):
+                app.get(path, include_in_schema=False)(lambda: HTMLResponse(page))
         app.mount("/", StaticFiles(directory=dist, html=True), name="page")
 
     async def router(scope, receive, send):

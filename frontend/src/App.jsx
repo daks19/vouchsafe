@@ -17,6 +17,9 @@ const loadWorkspace = () => import('./Workspace');
 const Workspace = lazy(loadWorkspace);
 const Loading = ({ children }) => <PageError><Suspense fallback={<p role="status" className="p-6 text-sm text-gray-600">Loading the page…</p>}>{children}</Suspense></PageError>;
 
+// index.html drew the landing's top before any script, so the server opens on the landing: keep it, don't flash "Loading…".
+const painted = typeof document !== 'undefined' && !!document.getElementById('first-paint');
+
 const lastClient = { // per-browser convenience only: which client was open last
   get: () => { try { return Number(localStorage.getItem('vs-client')) || null; } catch { return null; } },
   set: (id) => { try { localStorage.setItem('vs-client', String(id)); } catch { /* private window */ } },
@@ -102,7 +105,7 @@ export default function App() {
   const page = pages.find((p) => p.path === routeFor(hash, real && !sample));  // the sample practice opens on the landing page
   const landing = (!real || sample) && !page;  // the public demo opens on the landing page (the back button returns to it)
   // The landing needs no sign-in, so it draws now; the visitor's practice is made behind it (its one instance stays mounted).
-  if (mode === 'real' && sample && me === undefined && landing) return <Landing clients={clients} />;
+  if (((mode === null && painted) || (mode === 'real' && sample && me === undefined)) && landing) return <Landing clients={clients} />;
   if (mode === null || (mode === 'real' && me === undefined)) return <p className="p-6 text-gray-500">Loading…</p>;
   if (real && !me) return <SignIn onDone={() => { window.location.hash = 'today'; load(); }} />;
   if (landing) return <Landing clients={clients} />;

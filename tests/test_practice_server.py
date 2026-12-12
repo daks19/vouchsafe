@@ -1,6 +1,7 @@
 """The sample practice served: each client starts mid-month, each visitor gets their own copy."""
 
 import json
+import threading
 import time
 from urllib.parse import quote
 
@@ -335,10 +336,29 @@ def test_only_the_shop_on_the_sample_bills_offers_them(tmp_path):
 
 
 def test_the_landing_questions_are_ready_before_the_first_visitor(tmp_path):
-    practice.samples.cache_clear()
+    practice._samples.cache_clear()
     with TestClient(make_real_app(tmp_path, functools.partial(make_app), practice=PRACTICE, warm=True)):
         for _ in range(600):  # built in the background at start-up: building takes a few seconds
-            if practice.samples.cache_info().currsize:
+            if practice._samples.cache_info().currsize:
                 break
             time.sleep(0.1)
-        assert practice.samples.cache_info().currsize == 1
+        assert practice._samples.cache_info().currsize == 1
+
+
+def test_a_visitor_during_the_start_up_build_waits_for_it(monkeypatch):
+    built = []
+
+    @functools.cache
+    def slow():
+        built.append(1)
+        time.sleep(0.3)
+        return [{"lang": "en-IN"}]
+
+    monkeypatch.setattr(practice, "_samples", slow)
+    got = []
+    callers = [threading.Thread(target=lambda: got.append(practice.samples())) for _ in range(3)]
+    for t in callers:
+        t.start()
+    for t in callers:
+        t.join()
+    assert len(built) == 1 and got == [[{"lang": "en-IN"}]] * 3  # built once, not once per caller

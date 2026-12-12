@@ -7,6 +7,7 @@ from __future__ import annotations
 import argparse
 import functools
 import json
+import threading
 from collections.abc import Callable, Iterable
 from pathlib import Path
 
@@ -94,8 +95,18 @@ def walk(translate: Callable[[str, str], str], sample_langs: Iterable[str]) -> N
                             break
 
 
-@functools.cache
+_building = threading.Lock()
+
+
 def samples() -> list[dict]:
+    """The landing's questions, built once. A visitor who comes during the start-up build waits for it rather than
+    building a second copy beside it (on a small host that made the first visit after a deploy fail)."""
+    with _building:
+        return _samples()
+
+
+@functools.cache
+def _samples() -> list[dict]:
     """For the landing page's phone: in each language, a question a client served in it asks its shop (a different
     client per language; English from a client no other tab shows), on a case the visitor's copy still has open, so
     following it leaves something to do. A language whose clients have no W1 case is left out. Recorded translations

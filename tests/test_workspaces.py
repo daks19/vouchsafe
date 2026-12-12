@@ -772,3 +772,14 @@ def test_a_preview_explains_a_bad_file_and_changes_nothing_until_the_ca_uploads(
     assert a.put(f"/api/clients/{cid}/books", content=REGISTER).json()["ready"]
     assert a.put(f"/api/clients/{cid}/books?preview=1", content=REGISTER).json()["replaces"] is True
     assert len(a.get(ws(cid, "cases")).json()["cases"]) == 2  # a clean file opens cases
+
+
+def test_a_real_install_opens_without_the_demo_landing_painted_first():
+    from pathlib import Path
+
+    from gstagent.workspaces import without_first_paint
+    page = (Path(__file__).resolve().parents[1] / "frontend" / "index.html").read_text(encoding="utf-8")
+    assert 'id="first-paint"' in page  # the public demo draws the landing's top before any script
+    plain = without_first_paint(page)
+    assert 'first-paint"' not in plain and "Did this order arrive?" not in plain.split("<noscript>")[0]
+    assert '<div id="root"></div>' in plain and "<noscript>" in plain and '<script type="module"' in plain

@@ -36,7 +36,8 @@ function useSample(clients) {
   const [lang, setLang] = useState(() => sessionStorage.getItem('vs_landing_lang') || 'en-IN');  // English first: no regional language is the default
   const [choice, setChoice] = useState('never_ordered');
   useEffect(() => {
-    getSamples().then(setAll).catch(() => setAll([]));
+    // once more after a pause: right after a deploy the server may still be starting
+    getSamples().catch(() => new Promise((r) => setTimeout(r, 3000)).then(getSamples)).then(setAll).catch(() => setAll([]));
   }, []);
   const a = all?.find((x) => x.lang === lang) || all?.[0];
   // client ids differ per copy, so the link is built here; a real link opens in a new tab like any other
@@ -341,7 +342,7 @@ export default function Landing({ clients = [] }) {
           <div className={`${wrap} py-16 sm:py-20`}>
             <h2 id="how-h" className="serif text-4xl font-bold sm:text-5xl">One invoice, three places</h2>
             {a ? <Journey a={a} choice={choice} setChoice={setChoice} /> : all === null ? <div className="skeleton mt-8 h-64 rounded" aria-hidden="true" />
-              : <p className="mt-4">The sample invoice could not be loaded. Reload to try again.</p>}
+              : <p className="mt-8 min-h-64">The sample invoice could not be loaded. Reload to try again.</p>}
             {a && href && <p className="py-4"><a href={href} className="inline-flex min-h-12 items-center rounded-lg bg-white px-5 font-semibold text-accent-900 hover:bg-accent-100">Follow invoice {a.invoice_no}</a></p>}
             <p className="border-t border-white/25 pt-5 text-accent-100">
               The same case handles a wrong amount, a supplier who has not filed, or a cancelled registration. Messages go out in {LANGUAGES.length} languages:{' '}
