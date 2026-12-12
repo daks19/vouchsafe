@@ -83,7 +83,7 @@ export default function App() {
     sample, me, clients, clientId, client: clients.find((c) => c.id === clientId),
     onSwitch: (id) => choose(id),
     onSignedOut: sample ? () => window.location.reload() : signedOut,  // a dropped practice copy: start a fresh one
-    onSignOut: () => signOut().finally(signedOut),
+    onSignOut: () => signOut().finally(sample ? () => { window.location.hash = ''; window.location.reload(); } : signedOut),  // the demo goes back to its front page
     onAddClient: () => setView('add'),
     onFiles: () => setView('files'),
     onPeople: () => setView('people'),
