@@ -103,7 +103,7 @@ function EwayDraft() {
   const field = (k, label, extra = {}) => <label className="block text-sm font-semibold text-gray-800">{label}<input required name={k} autoComplete="off" spellCheck={false} className="form-input-base mt-1 w-full" value={v[k]} onChange={set(k)} {...extra} /></label>;
   const NEED = { yes: 'needs one', check_state: "check the state's limit", no: 'under ₹50,000' };
   return (
-    <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_24rem]">
+    <div className="grid items-start gap-5 2xl:grid-cols-[minmax(0,1fr)_24rem]">
     <form onSubmit={run} className="card space-y-3 p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <h2 className="text-lg font-bold text-gray-900">Draft an e-way bill from a bill</h2>
@@ -139,7 +139,7 @@ function EwayDraft() {
           ) : <p className="font-semibold text-red-800">Fix the failed checks above; no draft until every check passes.</p>}
         </div>)}</div>
     </form>
-    <aside className="xl:sticky xl:top-4" aria-label="The draft">
+    <aside className="2xl:sticky 2xl:top-4" aria-label="The draft">
       {out?.ready && bill ? <EwaySlip out={out} bill={bill} v={v} /> : (
         <div className="rounded-2xl border-2 border-dashed border-gray-300 p-6 text-center text-sm text-gray-600">
           <p className="serif text-lg text-gray-800">The draft prints here</p>
