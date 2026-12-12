@@ -35,7 +35,7 @@ from gstagent.agent.cases import CAFE_HELPER
 from gstagent.channels import live, telegram
 from gstagent.dashboard import ROLE_HEADER, USER_HEADER, proof, shop_only
 from gstagent.mock_gstn.app import make_portal
-from gstagent.practice import samples, start_up
+from gstagent.practice import bills, samples, start_up
 from gstagent.uploads import UploadError, preview_gstr2b, preview_register, read_gstr2b, read_purchase_register
 
 log = logging.getLogger("gstagent.workspaces")
@@ -425,7 +425,7 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
     async def lifespan(app: FastAPI):
         if practice is not None and warm:  # the first visitor after a restart gets a copy already built
             threading.Thread(target=make_spare, daemon=True).start()
-            threading.Thread(target=samples, daemon=True).start()  # the landing's questions: seconds to build, once
+            threading.Thread(target=lambda: (samples(), bills()), daemon=True).start()  # the landing's questions and bills: seconds to build, once
         if channel == "telegram" and practice is not None:
             threading.Thread(target=tg.poll, args=(on_stage,), daemon=True).start()  # the demo chat only
         elif channel == "telegram":
@@ -509,6 +509,13 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
         if practice is None:
             raise HTTPException(404, "Not found")
         return samples()
+
+    @app.get("/api/demo/bills")
+    def demo_bills():
+        """The landing's other two bills: one the supplier must fix, one supplier whose registration was cancelled."""
+        if practice is None:
+            raise HTTPException(404, "Not found")
+        return bills()
 
     @app.post("/api/demo/reset")
     def demo_reset(request: Request):

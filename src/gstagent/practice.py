@@ -146,6 +146,42 @@ def _samples() -> list[dict]:
     return out
 
 
+def bills() -> list[dict]:
+    """The landing's other two bills, built once (see samples)."""
+    with _building:
+        return _bills()
+
+
+@functools.cache
+def _bills() -> list[dict]:
+    """Beside the shop's question (samples): a bill GSTR-2B does not show as billed, so the supplier is asked (W2), and
+    a supplier whose registration was cancelled, so the CA decides on the evidence (W3). Each from its own client, on
+    a case the visitor's copy still has open, best first."""
+    from gstagent import data
+    from gstagent.dashboard import make_app
+    from gstagent.mock_gstn.app import make_portal
+
+    found = []  # (rank, kind, client slug, case id, spec, workspace)
+    for spec in json.loads((data.DEFAULT_DIR / "practice.json").read_text()):
+        if "folder" in spec:
+            continue
+        shop = data.Shop(data.DEFAULT_DIR / "clients" / spec["slug"])
+        ws = TestClient(make_app(lang="en-IN", shop=shop, portal_app=make_portal(shop)))
+        ids = [c["case_id"] for c in ws.get("/api/cases").json()["cases"]]
+        found += [(OPEN_FIRST.index(start), cid[:2], spec["slug"], cid, spec, ws)
+                  for cid, start in targets(spec, ids).items() if cid[:2] in ("W2", "W3") and start in OPEN_FIRST]
+    found.sort(key=lambda x: x[:4])
+    w2 = next(x for x in found if x[1] == "W2")
+    w3 = next(x for x in found if x[1] == "W3" and x[2] != w2[2])  # another client
+    out = []
+    for _, kind, _, cid, spec, ws in (w2, w3):
+        f = ws.get(f"/api/cases/{cid}").json()["facts"]
+        out.append({"kind": kind, "client": spec["trade_name"], "case_id": cid, "supplier": f["supplier"],
+                    **({"invoice_no": f["invoice_no"], "invoice_date": f["invoice_date"], "amount": f["at_risk"]}
+                       if kind == "W2" else {"effective_from": f["effective_from"], "amount": f["exposed_tax"]})})
+    return out
+
+
 def record() -> None:
     """Translate, live, every practice text that has no recording, and keep each that passes the number guard.
     Fictional data only, so any AI tier may see it; figures and IDs never reach the AI (language.translate)."""

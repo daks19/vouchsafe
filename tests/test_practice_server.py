@@ -309,6 +309,22 @@ def test_landing_phone_shows_a_client_per_language(tmp_path):
     assert all(got[0][k] == facts[k] for k in ("supplier", "invoice_no", "invoice_date", "value"))
 
 
+def test_landing_offers_a_bill_of_each_other_kind(tmp_path):
+    """Beside the shop's question: a bill the supplier must fix (W2) and a supplier whose registration was cancelled
+    (W3), each from its own client, each on a case still open in the visitor's copy, with that case's own figures."""
+    app = practice_app(tmp_path)
+    c = visitor(app)
+    got = c.get("/api/demo/bills").json()
+    assert [b["kind"] for b in got] == ["W2", "W3"] and len({b["client"] for b in got}) == 2
+    mine = {x["name"]: x["id"] for x in c.get("/api/clients").json()}
+    for b in got:
+        one = c.get(f"/api/w/{mine[b['client']]}/cases/{quote(b['case_id'], safe='')}").json()
+        assert one["status"] not in ("resolved", "declined") and one["facts"]["supplier"] == b["supplier"]
+        assert b["amount"] == one["facts"]["at_risk" if b["kind"] == "W2" else "exposed_tax"]
+    w2, w3 = got
+    assert w2["invoice_no"] and w2["invoice_date"] and w3["effective_from"]
+
+
 def test_the_first_visitor_gets_a_copy_already_built(tmp_path, monkeypatch):
     monkeypatch.setattr(workspaces, "SPARE_AFTER", 3600)  # the next spare waits; this test doesn't
     app = make_real_app(tmp_path, functools.partial(make_app), practice=PRACTICE, warm=True)

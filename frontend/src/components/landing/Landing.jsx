@@ -5,21 +5,21 @@ import Proof from './Proof';
 import { rupees } from '../case/caseWords';
 
 // The main buttons open the CA's day across the whole sample practice, not one case.
-const OPEN_HREF = '#today';
+export const OPEN_HREF = '#today';
 
 // Every language a message can go out in (gstagent/language.py), by its own name.
-const NAMES = { 'en-IN': 'English', 'hi-IN': 'हिन्दी', 'bn-IN': 'বাংলা', 'te-IN': 'తెలుగు', 'mr-IN': 'मराठी', 'ta-IN': 'தமிழ்',
+export const NAMES = { 'en-IN': 'English', 'hi-IN': 'हिन्दी', 'bn-IN': 'বাংলা', 'te-IN': 'తెలుగు', 'mr-IN': 'मराठी', 'ta-IN': 'தமிழ்',
   'gu-IN': 'ગુજરાતી', 'kn-IN': 'ಕನ್ನಡ', 'ml-IN': 'മലയാളം', 'od-IN': 'ଓଡ଼ିଆ', 'pa-IN': 'ਪੰਜਾਬੀ' };
 const LANGUAGES = Object.values(NAMES);
-const tag = (code) => code.slice(0, 2).replace('od', 'or');  // the HTML language tag: Odia is "or"
+export const tag = (code) => code.slice(0, 2).replace('od', 'or');  // the HTML language tag: Odia is "or"
 
-const day = (iso) => new Date(`${iso}T00:00:00+05:30`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
+export const day = (iso) => new Date(`${iso}T00:00:00+05:30`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
 
 // the hero's card has this height before the sample arrives and after, so the page does not jump when it does
 const CARD = 'min-h-[340px]';
-const primary = 'inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-accent-800 px-5 font-semibold text-white hover:bg-accent-900';
+export const primary = 'inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-accent-800 px-5 font-semibold text-white hover:bg-accent-900';
 const secondary = 'min-h-12 items-center justify-center rounded-lg border border-gray-400 px-5 font-semibold text-gray-900 hover:bg-white';
-const wrap = 'mx-auto max-w-6xl px-4 sm:px-6';
+export const wrap = 'mx-auto max-w-6xl px-4 sm:px-6';
 
 // What each answer leads to, as the agent really routes it (agent/graph.py). Every message and IMS action still
 // waits for a person.
@@ -31,7 +31,7 @@ const ANSWERS = {
 
 // The sample questions, the one shown, and the address of its case in this visitor's own copy of the practice
 // (`clients` is that copy's list: empty until the practice is made).
-function useSample(clients) {
+export function useSample(clients) {
   const [all, setAll] = useState(null);  // null: loading
   const [lang, setLang] = useState(() => sessionStorage.getItem('vs_landing_lang') || 'en-IN');  // English first: no regional language is the default
   const [choice, setChoice] = useState('never_ordered');
@@ -70,7 +70,7 @@ function Slip({ a, stamp }) {
 }
 
 // The shop's phone: the question in that person's language, and the three answers the visitor can try.
-function Phone({ a, choice, setChoice }) {
+export function Phone({ a, choice, setChoice }) {
   const name = a.to.split(' (')[0];
   return (
     <div className="handset">
@@ -96,7 +96,7 @@ function Phone({ a, choice, setChoice }) {
 }
 
 // What the CA sees: the shop's words, the reading of them, and what is waiting, each kept apart.
-function CaseFace({ a, choice }) {
+export function CaseFace({ a, choice }) {
   const name = a.to.split(' (')[0];
   const v = ANSWERS[choice];
   return (
@@ -127,7 +127,7 @@ function Counter({ a }) {
 }
 
 // Every language by its own name, in one picker. Until the list arrives the picker is a disabled English, same size.
-function Languages({ all, lang, pick }) {
+export function Languages({ all, lang, pick }) {
   return (
     <div className="border-y border-gray-300">
       <label className={`${wrap} flex flex-wrap items-center gap-3 py-3`}>
