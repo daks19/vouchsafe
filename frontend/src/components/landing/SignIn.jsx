@@ -13,11 +13,20 @@ const POINTS = [
 ];
 
 // The landing page for visitors who aren't signed in, with sign-in and sign-up (real mode only).
-export default function SignIn({ onDone }) {
+export default function SignIn({ onDone, demo = false }) {
   const [creating, setCreating] = useState(false);
   const [form, setForm] = useState({ email: '', name: '', password: '', code: '' });
   const [needCode, setNeedCode] = useState(false);
-  useEffect(() => { getMode().then((m) => setNeedCode(Boolean(m.signup_code))).catch(() => {}); }, []);
+  const [demoLogin, setDemoLogin] = useState(null);  // the public demo: its shared login, shown on purpose
+  const [signupOpen, setSignupOpen] = useState(!demo);
+  const [ready, setReady] = useState(false);  // the account exists; the team switches the practice on
+  useEffect(() => {
+    getMode().then((m) => {
+      setNeedCode(Boolean(m.signup_code));
+      setDemoLogin(m.demo_login ?? null);
+      setSignupOpen(!m.sample || Boolean(m.signup_open));
+    }).catch(() => {});
+  }, []);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
@@ -27,7 +36,8 @@ export default function SignIn({ onDone }) {
     setBusy(true);
     setError(null);
     try {
-      await (creating ? signUp(form.email, form.name, form.password, form.code) : signIn(form.email, form.password));
+      const r = await (creating ? signUp(form.email, form.name, form.password, form.code) : signIn(form.email, form.password));
+      if (r?.ready) { setReady(true); return; }
       sessionStorage.setItem('vs-welcome', '1');  // Today says once who signed in
       onDone();
     } catch (err) {
@@ -61,15 +71,34 @@ export default function SignIn({ onDone }) {
               </li>
             ))}
           </ul>
-          <a href={DEMO_URL} className="inline-flex items-center gap-1.5 text-sm font-semibold text-accent-700 underline">
+          {!demo && <a href={DEMO_URL} className="inline-flex items-center gap-1.5 text-sm font-semibold text-accent-700 underline">
             Try the demo with sample data, no account needed<ArrowRight className="w-4 h-4" />
-          </a>
+          </a>}
         </section>
         <div className="card w-full max-w-sm p-6 space-y-5 justify-self-center opacity-0 animate-fade-in-up motion-reduce:opacity-100" style={{ animationDelay: '80ms' }}>
           <div className="flex items-center gap-2.5">
             <span aria-hidden="true" className="grid h-9 w-9 place-items-center rounded-lg bg-accent-600 font-display text-lg font-bold text-white">V</span>
             <span className="font-display text-lg font-bold text-gray-900">Vouchsafe <span className="font-medium text-gray-600">for CAs</span></span>
           </div>
+          {ready ? (
+            <>
+              <h1 className="text-xl font-display font-bold text-gray-900">Your account is ready</h1>
+              <p className="text-sm text-gray-700">Your account is ready. We'll set up your practice and send you the link.</p>
+              <button type="button" className="min-h-8 text-sm font-semibold text-accent-700 underline"
+                      onClick={() => { setReady(false); setCreating(false); }}>Back to sign in</button>
+            </>
+          ) : (<>
+          {demoLogin && (
+            <div className="space-y-2 rounded-lg border border-accent-900 bg-accent-50 p-3">
+              <p className="text-sm font-semibold text-gray-900">Demo login</p>
+              <p className="select-all text-sm text-gray-700">{demoLogin.email}</p>
+              <p className="select-all text-sm text-gray-700">{demoLogin.password}</p>
+              <button type="button" className="w-full rounded-lg border border-accent-900 px-3 py-2 text-sm font-semibold text-accent-900 hover:bg-accent-100"
+                      onClick={() => { setCreating(false); setError(null); setForm({ ...form, email: demoLogin.email, password: demoLogin.password }); }}>
+                Use the demo login
+              </button>
+            </div>
+          )}
           <h1 className="text-xl font-display font-bold text-gray-900">{creating ? 'Create your account' : 'Sign in to Vouchsafe'}</h1>
           <p className="text-sm text-gray-600">
             {creating ? 'Create your account. Your clients and their cases are visible only to you.'
@@ -87,12 +116,15 @@ export default function SignIn({ onDone }) {
               {busy ? 'Working…' : creating ? 'Create account' : 'Sign in'}
             </button>
           </form>
-          <p className="text-sm text-gray-600">
-            {creating ? 'Already have an account? ' : 'New to Vouchsafe? '}
-            <button type="button" className="min-h-8 font-semibold text-accent-700 underline" onClick={() => { setCreating(!creating); setError(null); }}>
-              {creating ? 'Sign in' : 'Create an account'}
-            </button>
-          </p>
+          {(signupOpen || creating) && (
+            <p className="text-sm text-gray-600">
+              {creating ? 'Already have an account? ' : 'New to Vouchsafe? '}
+              <button type="button" className="min-h-8 font-semibold text-accent-700 underline" onClick={() => { setCreating(!creating); setError(null); }}>
+                {creating ? 'Sign in' : 'Create an account'}
+              </button>
+            </p>
+          )}
+          </>)}
         </div>
       </div>
     </main>
