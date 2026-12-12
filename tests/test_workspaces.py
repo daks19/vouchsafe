@@ -783,3 +783,31 @@ def test_a_real_install_opens_without_the_demo_landing_painted_first():
     plain = without_first_paint(page)
     assert 'first-paint"' not in plain and "Did this order arrive?" not in plain.split("<noscript>")[0]
     assert '<div id="root"></div>' in plain and "<noscript>" in plain and '<script type="module"' in plain
+
+
+def test_supabase_checks_the_password(tmp_path, supabase):
+    app = real(tmp_path)
+    signed_up(app).post("/api/auth/signout")
+    assert supabase.users["a@ca.in"] == "longpass1"
+    c = TestClient(app)
+    assert c.post("/api/auth/signin", json={"email": "a@ca.in", "password": "wrong-pass"}).status_code == 400
+    assert c.post("/api/auth/signin", json={"email": "a@ca.in", "password": "longpass1"}).status_code == 200
+    assert c.get("/api/me").json()["email"] == "a@ca.in"
+
+
+def test_public_sign_up_then_invite_links_the_account(tmp_path, supabase, monkeypatch):
+    monkeypatch.setenv("SIGNUP_CODES", "abc")
+    app = real(tmp_path)
+    supabase.users["b@ca.in"] = "longpass1"  # made on the public site
+    body = {"email": "b@ca.in", "password": "longpass1"}
+    r = TestClient(app).post("/api/auth/signin", json=body)
+    assert r.status_code == 400 and "Your account is ready" in r.json()["detail"]
+    assert TestClient(app).post("/api/auth/signup", json={**body, "name": "CA", "code": "abc"}).status_code == 200
+    r = TestClient(app).post("/api/auth/signup", json={**body, "name": "CA", "code": "abc"})
+    assert r.status_code == 400 and "already exists" in r.json()["detail"]
+
+
+def test_supabase_down_is_503(tmp_path, supabase):
+    supabase.down = True
+    r = TestClient(real(tmp_path)).post("/api/auth/signin", json={"email": "a@ca.in", "password": "longpass1"})
+    assert r.status_code == 503 and "isn't reachable" in r.json()["detail"]
