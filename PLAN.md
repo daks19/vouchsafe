@@ -175,6 +175,8 @@ gazette; a CA should confirm the GSTR-3B 4(A)(5) netting and the QRMP "one tax p
 (`docs/field-check.md`) has not been run, so nothing about it may be claimed. W4 is off for real clients unless
 `W4_REAL=1`. Next: final review, then a PR.
 
+**13 Dec (Dakshan, agent): fresh site for returning visitors** (`dakshan/fresh-site`). Found on the live demo after the five Supabase values went in on Render: Chrome kept showing the old landing. Cause: no cache headers on the page and `sw.js`. Fixed on the server and in the worker; one test. Checked: the suite; not checked: the live site after this deploys. Next: Create account on the live demo (needs a typed password), a real phone, the field run.
+
 **13 Dec (Dakshan, agent): calmer pages** (`dakshan/calm-pages`, on top of the review fixes). Bill review, Settings, Impact, Conversations, Portfolio and E-way lose their cramped side-by-side layouts. Checked headless in the demo: each page loads, no sideways scroll. Not checked: a real phone, Safari. Next: a real-phone pass, then the field run.
 
 **13 Dec (Dakshan, agent): review fixes.** The 8 findings from the app review (Today, Cases, a case page) are fixed on `dakshan/review-fixes`. Not checked: the new input focus ring in a focused browser, the filter-row fade on a real phone. Still crowded: Bill inbox, Settings, E-way, Impact, Conversations, Portfolio. Next: those pages, then a real-phone pass.
