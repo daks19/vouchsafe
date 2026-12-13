@@ -57,14 +57,18 @@ class Busy(LLMError):
     """Rate limit, overload or timeout: worth trying another model or again later."""
 
 
-def load_dotenv(path: Path = Path(".env")) -> None:
-    """KEY=VALUE lines from a git-ignored .env; the shell environment wins."""
-    if path.is_file():
-        for line in path.read_text().splitlines():
-            k, sep, v = line.partition("=")
-            v = v.split(" #")[0].strip().strip("\"'")  # drop an inline comment
-            if sep and v and not k.strip().startswith("#"):
-                os.environ.setdefault(k.strip(), v)
+SECRET_FILE = Path("/etc/secrets/.env")  # where Render puts a Secret File named .env for a Docker service
+
+
+def load_dotenv(path: Path | None = None) -> None:
+    """KEY=VALUE lines from a git-ignored .env (or the host's secret file); the shell environment wins."""
+    for f in ([path] if path else [Path(".env"), SECRET_FILE]):
+        if f.is_file():
+            for line in f.read_text().splitlines():
+                k, sep, v = line.partition("=")
+                v = v.split(" #")[0].strip().strip("\"'")  # drop an inline comment
+                if sep and v and not k.strip().startswith("#"):
+                    os.environ.setdefault(k.strip(), v)
 
 
 def provider() -> str:

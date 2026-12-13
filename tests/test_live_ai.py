@@ -2,6 +2,7 @@
 and any failure falls back to the recorded path with a label saying so. Every AI call here is a fake."""
 
 import datetime
+import os
 
 import pytest
 
@@ -115,3 +116,14 @@ def test_a_paid_provider_never_counts_as_a_free_key(monkeypatch):
     monkeypatch.setenv("LIVE_AI", "1")
     monkeypatch.setenv("LLM_PROVIDER", "claude")
     assert not live_ai.enabled()
+
+
+def test_keys_are_read_from_the_hosts_secret_file_too(tmp_path, monkeypatch):
+    secret = tmp_path / ".env"
+    secret.write_text("LIVE_AI=1\nGEMINI_API_KEY=abc # a comment\n")
+    monkeypatch.setattr(llm, "SECRET_FILE", secret)
+    monkeypatch.chdir(tmp_path / "..")  # no .env in the working folder
+    for k in ("LIVE_AI", "GEMINI_API_KEY"):
+        monkeypatch.delenv(k, raising=False)
+    llm.load_dotenv()
+    assert os.environ["LIVE_AI"] == "1" and os.environ["GEMINI_API_KEY"] == "abc"
