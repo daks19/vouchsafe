@@ -79,7 +79,7 @@ def test_w3_lists_exposed_bills_with_snapshots_and_evidence(portal):
     assert "toll receipts (the department may rely on toll data" in pack
     # says what was seen and when, never "at purchase": the snapshot is taken now, not on the purchase date
     assert "At purchase" not in pack and "GSTR-2B for 10-2026, observed " in pack and "(SIMULATED)" in pack
-    assert pack.count("Status on the purchase date: not available.") == 3 and "Available: tax invoices" in pack
+    assert pack.count("Status on the purchase date: not available.") == 1 and "Available for every bill: tax invoices" in pack
     assert len(v["snapshots"]) == 3 and all(len(s["sha256"]) == 64 for s in v["snapshots"])
     ev = {e["doc"]: e for e in v["evidence"]}  # the checklist the case page shows, one row per document
     assert ev["invoice"]["have"] == ev["invoice"]["of"] == 3 and ev["eway_bill"]["have"] == 0

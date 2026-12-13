@@ -578,15 +578,23 @@ def build(portal: httpx.Client, classify: Callable[[str, str], str], today: date
         card = RULES.get("itc.evidence_pack", today).params
         docs = {**card["documents"], **card.get("other_proof", {})}
         seen = []  # what the portal showed and when; a snapshot taken now says nothing about the purchase date
+        rows = []
         for b, sn, p in zip(bills, snaps, packs):
             obs = ist_date(sn["taken_at"])
             prd = f"{sn['gstr2b_period'][:2]}-{sn['gstr2b_period'][2:]}"
             seen += [prd, obs]
             have = "; ".join(docs[k] for k in docs if k not in p.value["missing"])
-            lines.append(f"- {b.invoice_no} dated {_dd(b.invoice_date.isoformat())}, GST {rupees(b.tax)}. "
-                         f"GSTR-2B for {prd}, observed {obs} (SIMULATED): "
-                         f"{'reported' if sn['in_gstr2b'] else 'not reported'} (snapshot {sn['sha256'][:12]}). "
-                         f"Status on the purchase date: not available. Available: {have}.")
+            rows.append((b, sn, prd, obs, have))
+        same = len({(prd, obs, have) for _, _, prd, obs, have in rows}) == 1  # one shared line instead of the same words per bill
+        for b, sn, prd, obs, have in rows:
+            tail = "" if same else (f" GSTR-2B for {prd}, observed {obs} (SIMULATED). "
+                                    f"Status on the purchase date: not available. Available: {have}.")
+            lines.append(f"- {b.invoice_no} dated {_dd(b.invoice_date.isoformat())}, GST {rupees(b.tax)}: "
+                         f"{'reported' if sn['in_gstr2b'] else 'not reported'} (snapshot {sn['sha256'][:12]}).{tail}")
+        if same and rows:
+            _, _, prd, obs, have = rows[0]
+            lines.append(f"All of the above: GSTR-2B for {prd}, observed {obs} (SIMULATED). "
+                         f"Status on the purchase date: not available. Available for every bill: {have}.")
         missing = list(dict.fromkeys(k for p in packs for k in p.value["missing"]))
         lines += list(dict.fromkeys(p.explanation for p in packs))  # same explanation for many bills: say it once
         extra = (st["effective_from"], str(len(bills)), rupees(total), *(rupees(b.tax) for b in bills),
