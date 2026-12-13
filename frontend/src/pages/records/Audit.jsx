@@ -26,7 +26,7 @@ export function Audit() {
       setSaid(r.ok ? 'The copy agrees with its fingerprint.' : `Changed: it stops agreeing at event ${r.first_bad + 1}.`);
     } catch (e) { setSaid(`Could not check that file: ${e.message}`); }
   };
-  // a judge's check: the copy as exported (agrees), then the same copy with one figure changed by 1 (stops agreeing)
+  // a visitor's check: the copy as exported (agrees), then the same copy with one figure changed by 1 (stops agreeing)
   const verifyOwn = async (tamper) => {
     const t = tamper ? tamperedCopy(data) : { copy: data };
     const r = await post('/api/audit/verify', { events: t.copy.events, fingerprint: t.copy.fingerprint });

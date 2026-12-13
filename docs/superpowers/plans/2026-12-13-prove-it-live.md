@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans (native, inline) to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Live AI on the public fictional demo (with a daily budget and recorded fallback), a 3-minute judge path, a cash-consequence line, a one-click tamper test and a judge README.
+**Goal:** Live AI on the public fictional demo (with a daily budget and recorded fallback), a 3-minute short path, a cash-consequence line, a one-click tamper test and a visitor README.
 
 **Architecture:** A new `live_ai.py` wraps the demo's offline reply reader and translator: scripted sentences and recorded translations stay recorded; anything else tries the live model inside a budget, and falls back on any error. `make_app` gets a narrow `live_ai` flag (not `real`). Frontend changes are small and local.
 
@@ -21,7 +21,7 @@
 ## Review Focus
 
 - Key missing/refused/rate-limited mid-click → recorded path answers, no 500 (Task 1 tests).
-- Scripted sentence typed by a judge → recorded reading, never the AI, never spends budget (Task 1).
+- Scripted sentence typed by a visitor → recorded reading, never the AI, never spends budget (Task 1).
 - Budget spent → label says so, still answers (Task 1).
 - A live translation that changes a figure → refused by the existing guard, English shown (existing `same_figures`; Task 2 asserts Ask still uses it).
 - Cash line at zero held → hidden (Task 3).
@@ -105,26 +105,26 @@
 - [ ] **Step 1: Test** (`node --test`, like the repo's other `*.test.mjs`): a copy with a `₹1,000` in event 2 → returned `index === 2`, summary now `₹1,001`, original object untouched; no ₹ anywhere → index 0 and the summary differs.
 - [ ] **Step 2: Run** `cd frontend && npm test` → FAIL. **Step 3: Implement** `tamper.js`; in `Audit.jsx` add a button "Change one rupee in a copy and check it": gets the current copy (the same export object the page already builds for "Verify a copy"), posts `tamperedCopy(copy).copy` to `/api/audit/verify`, shows `Changed ₹… in event N: the copy stops agreeing at event M.`; and a second button "Check the untouched copy" showing "The copy agrees with its fingerprint." **Step 4:** `npm test && npm run build` → PASS; open `#audit` in the demo and press both. **Step 5: Commit** `"Audit: change one rupee in a copy and watch the check fail"`.
 
-### Task 5: "Judge in 3 minutes"
+### Task 5: "See it in 3 minutes"
 
 **Files:**
-- Modify: `frontend/src/components/demo/DemoGuide.jsx` (a second step list `JUDGE_STEPS` and a `mode` prop), `frontend/src/guide.js` if case picking needs the new steps' workflows, `frontend/src/components/landing/Landing.jsx` or the hero's button area (the landing already has an "Open the demo" button: add a second quiet link "Judge in 3 minutes"), `frontend/src/App.jsx` (open the guide in judge mode when arriving with `#judge`).
+- Modify: `frontend/src/components/demo/DemoGuide.jsx` (a second step list `QUICK_STEPS` and a `mode` prop), `frontend/src/guide.js` if case picking needs the new steps' workflows, `frontend/src/components/landing/Landing.jsx` or the hero's button area (the landing already has an "Open the demo" button: add a second quiet link "See it in 3 minutes"), `frontend/src/App.jsx` (open the guide in judge mode when arriving with `#quick`).
 - Test: `frontend/src/guide.test.mjs` if it exists (else a new small one).
 
 **Interfaces:**
 - Consumes: `STEPS` shape `{title, wf?, press?, say}`; `pickCases`.
-- Produces: `JUDGE_STEPS` (6 steps): 1 "The bill with no bill" (W1 case, Today), 2 "A wrong amount is blocked" (press "Try to break it" → the wrong-amount fault, wf W1), 3 "The question, in the shop's language" (press "Approve as owner (demo)"), 4 "The answer" (press "Never ordered"), 5 "To the CA, never an automatic reject" (press "Send to the CA (owner approves)"), 6 "The evidence line" (link to Audit). Text is plain and ≤ 30 words each.
+- Produces: `QUICK_STEPS` (6 steps): 1 "The bill with no bill" (W1 case, Today), 2 "A wrong amount is blocked" (press "Try to break it" → the wrong-amount fault, wf W1), 3 "The question, in the shop's language" (press "Approve as owner (demo)"), 4 "The answer" (press "Never ordered"), 5 "To the CA, never an automatic reject" (press "Send to the CA (owner approves)"), 6 "The evidence line" (link to Audit). Text is plain and ≤ 30 words each.
 
-- [ ] **Step 1: Test** (node): every `JUDGE_STEPS` item has a title and say; every `press` label appears in `STEPS` or in a list of real button labels exported from the code that renders them (reuse the check the existing guide test makes, if any). **Step 2:** FAIL. **Step 3:** Implement; entering `#judge` signs in via the existing demo start (`/api/demo/start`) the way "Use the demo login" does, then opens Today with the guide in judge mode. **Step 4:** `npm test && npm run build`; in the browser: land on `/#judge`, step through all six pressing the real buttons. **Step 5: Commit** `"Landing: Judge in 3 minutes, a six-step path through the agent's strongest case"`.
+- [ ] **Step 1: Test** (node): every `QUICK_STEPS` item has a title and say; every `press` label appears in `STEPS` or in a list of real button labels exported from the code that renders them (reuse the check the existing guide test makes, if any). **Step 2:** FAIL. **Step 3:** Implement; entering `#quick` signs in via the existing demo start (`/api/demo/start`) the way "Use the demo login" does, then opens Today with the guide in judge mode. **Step 4:** `npm test && npm run build`; in the browser: land on `/#quick`, step through all six pressing the real buttons. **Step 5: Commit** `"Landing: See it in 3 minutes, a six-step path through the agent's strongest case"`.
 
-### Task 6: Judge README, docs, deploy note
+### Task 6: Reader README, docs, deploy note
 
 **Files:** `README.md`, `docs/deploy.md`, `.env.example`, `CHANGELOG.md`, `PLAN.md`, `AGENTS.md` (test count).
 
-- [ ] **Step 1:** README near the top: "For judges" with (a) a table of 8 to 12 claims, each with the test file::name that proves it (every named test must exist: check with `uv run pytest <id> --collect-only -q`); (b) real vs simulated (reuse `REAL_OR_NOT` wording); (c) known gaps in plain words. **Step 2:** `.env.example`: `LIVE_AI=1   # the public fictional demo: live AI for Ask, replies and translations (needs GEMINI_API_KEY; free tier: fictional data only)`; `docs/deploy.md`: the two Render values and the budget. **Step 3:** CHANGELOG `[Unreleased]` Added entries; PLAN.md progress entry; AGENTS.md test count. **Step 4:** run the collect-only check for every README test id → all found. **Step 5: Commit** `"Docs: a judge section, the live AI settings, changelog and plan"`.
+- [ ] **Step 1:** README near the top: "For readers" with (a) a table of 8 to 12 claims, each with the test file::name that proves it (every named test must exist: check with `uv run pytest <id> --collect-only -q`); (b) real vs simulated (reuse `REAL_OR_NOT` wording); (c) known gaps in plain words. **Step 2:** `.env.example`: `LIVE_AI=1   # the public fictional demo: live AI for Ask, replies and translations (needs GEMINI_API_KEY; free tier: fictional data only)`; `docs/deploy.md`: the two Render values and the budget. **Step 3:** CHANGELOG `[Unreleased]` Added entries; PLAN.md progress entry; AGENTS.md test count. **Step 4:** run the collect-only check for every README test id → all found. **Step 5: Commit** `"Docs: a visitor section, the live AI settings, changelog and plan"`.
 
 ### Task 7: Whole-branch check and PR
 
 - [ ] **Step 1:** `uv run pytest -q` (all green; report only failures) and `cd frontend && npm test && npm run build`.
-- [ ] **Step 2:** Start `uv run python -m gstagent.dashboard --live-ai` locally with `LIVE_AI=1` and a key if one exists in the environment (else test the fallback path by leaving the key unset): check Ask, a non-scripted reply, `#judge`, the cash line, the tamper buttons in the browser; screenshot or text-read each.
+- [ ] **Step 2:** Start `uv run python -m gstagent.dashboard --live-ai` locally with `LIVE_AI=1` and a key if one exists in the environment (else test the fallback path by leaving the key unset): check Ask, a non-scripted reply, `#quick`, the cash line, the tamper buttons in the browser; screenshot or text-read each.
 - [ ] **Step 3:** Push `dakshan/prove-it-live`, open the PR to `main` (no attribution lines). Do not merge without the user's go-ahead.

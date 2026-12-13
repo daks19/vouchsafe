@@ -4,23 +4,23 @@
 
 Three outside reviews of the public demo agree: the agent loop (ask the person who received the goods, read their
 answer in their language, guard every figure, hand the decision to the CA) is the strongest thing we have, but a
-judge sees (1) "matched by keywords" in Ask and recorded replies, so the AI looks canned; (2) the agent's best
+visitor sees (1) "matched by keywords" in Ask and recorded replies, so the AI looks canned; (2) the agent's best
 moments only after digging; (3) no money consequence in plain words; (4) claims they have to take on trust.
-Goal: the most scoring demo today, without adding breadth. Every change is something a judge sees or touches.
+Goal: the most scoring demo today, without adding breadth. Every change is something a visitor sees or touches.
 
 ## Goals
 
 1. **Live AI on the public demo.** With a key set on the host, Ask picks the question with the AI, a reply typed in
    any language is read by the AI, and an Ask answer in another language is translated live. Each live answer says
    which AI read it. When the AI is busy, refused or slow, the recorded path answers and says so.
-2. **"Judge in 3 minutes."** One button on the landing opens the demo signed in and starts a short guided path:
+2. **"See it in 3 minutes."** One button on the landing opens the demo signed in and starts a short guided path:
    the bill on the portal with no bill in the books → a translation with a wrong amount blocked by the guard →
    the Tamil (or any) question approved → the staff answer "never ordered" → the CA's decision → the audit line.
 3. **Cash consequence.** Wherever held credit is shown to the owner or CA (Return pack, owner view, Today), one line:
    "₹X more to pay in cash this month while these bills wait", with the assumption stated.
 4. **Tamper test in one click.** Audit page: "Change one rupee in a copy and check it" shows where the copy stops
    agreeing, without uploading a file.
-5. **Judge README section.** Claim → the test that proves it; real vs simulated; known gaps.
+5. **Reader README section.** Claim → the test that proves it; real vs simulated; known gaps.
 
 ## Non-goals
 
@@ -60,9 +60,9 @@ allowed on a public host only when the data is the fictional sample (the existin
 - **Host:** Render gets `LIVE_AI=1` and a `GEMINI_API_KEY` (Dakshan adds the key himself; fictional data only, which
   the free tier allows). Without a key, the demo behaves exactly as today.
 
-**Judge in 3 minutes.** Reuse the presenter's demo guide (`DemoGuide`, `guide.js` picks the cases): a second, short
-step list for judges that includes the "Try to break it" wrong-amount fault on the W1 case. A landing button signs in
-with the demo login and opens it. Each step names the button to press; the judge presses it (approvals stay a
+**See it in 3 minutes.** Reuse the presenter's demo guide (`DemoGuide`, `guide.js` picks the cases): a second, short
+step list for visitors that includes the "Try to break it" wrong-amount fault on the W1 case. A landing button signs in
+with the demo login and opens it. Each step names the button to press; the visitor presses it (approvals stay a
 person's).
 
 **Cash consequence.** The figure is the GST held back on open cases (`credit.breakdown` → `at_stake_parts.held`),
@@ -74,7 +74,7 @@ the owner view's other lines.
 text, call the existing `/api/audit/verify`, show "Changed one rupee in event N: the copy stops agreeing at event N."
 and a button to check the untouched copy ("agrees").
 
-**Judge README.** A section near the top of README.md: a table of 8–12 claims, each with the test file and test name
+**Reader README.** A section near the top of README.md: a table of 8–12 claims, each with the test file and test name
 that proves it; a real / simulated table; known gaps (live accuracy unmeasured on real bills, WhatsApp locked,
 field run pending).
 
@@ -82,15 +82,15 @@ field run pending).
 
 1. **A budget on the shared key.** Live AI calls are counted: at most 200 a day for the whole demo and 25 per
    visitor's copy; past either, the recorded path answers with "AI limit reached for today, recorded reading". A
-   judge on the day meets a fresh daily budget; a script cannot drain it for everyone.
+   visitor on the day meets a fresh daily budget; a script cannot drain it for everyone.
 2. **A narrow flag, not the live path.** `make_app` gets `live_ai`, separate from `real`. It switches only the reply
    reader, translation and Ask. Audio, saved cases, photo reading and real delivery stay as in the demo today.
 3. **Provider label from what answered.** Gemini first; Groq as its backup if its key is set (both free tiers,
    fictional data only). The label shows the one that answered (`llm.LAST`).
 4. **The guided path stays on the scripted replies.** Buttons and the scripted sentences keep their recorded reading,
-   so the judge path never stalls; anything else a judge types goes to the AI. A step that asks the judge to type
+   so the short path never stalls; anything else a visitor types goes to the AI. A step that asks the visitor to type
    their own reply says the AI reads it and the case may go another way.
-5. **The judge button uses the existing demo start** (the private practice copy, as "Use the demo login" does) and
+5. **The visitor button uses the existing demo start** (the private practice copy, as "Use the demo login" does) and
    picks cases the way the presenter's guide does (`guide.js`), so no case id is hard-coded; within the copy limits,
    a visitor who already has a copy reuses it.
 6. **Cash line hidden at zero.** Shown only when held credit is above zero, on Return pack, owner view and Today.
@@ -99,7 +99,7 @@ field run pending).
 
 ## Left to the builder
 
-Exact copy on buttons and notes (plain, short); where the provenance tag sits on the case timeline; which judge-path
+Exact copy on buttons and notes (plain, short); where the provenance tag sits on the case timeline; which visitor-path
 steps reuse existing STEPS text; the README's exact claim list (must match tests that exist).
 
 ## Done when
@@ -108,7 +108,7 @@ steps reuse existing STEPS text; the README's exact claim list (must match tests
 - With a key (local run with `--live-ai`): Ask answers a question phrased oddly ("kitna paisa atka hai?") and says
   which AI answered; a typed reply in Hindi/Tamil not in the script is read by the AI and the case moves; a forced AI
   error falls back with the note.
-- A landing button reaches the judge path signed in; every step's button exists.
+- A landing button reaches the short path signed in; every step's button exists.
 - Return pack, owner view and Today show the cash line with the same figure.
 - Audit's one-click tamper shows the break and the clean check.
 - README has the claim → test table; every named test exists.

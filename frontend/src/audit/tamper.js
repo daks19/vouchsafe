@@ -1,4 +1,4 @@
-// A copy of the exported audit trail with one rupee figure changed by 1, so a judge can watch the check fail.
+// A copy of the exported audit trail with one rupee figure changed by 1, so a visitor can watch the check fail.
 const FIGURE = /₹([\d,]+)(\.\d+)?/;
 
 export function tamperedCopy(copy) {

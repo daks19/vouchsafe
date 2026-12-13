@@ -165,11 +165,11 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
-**13 Dec (Dakshan, agent): live AI, a short judges' path, a cash line and a tamper check.** Branch
+**13 Dec (Dakshan, agent): live AI, a short guided path, a cash line and a tamper check.** Branch
 `dakshan/prove-it-live` (spec and plan in `docs/superpowers/`). `live_ai.py` wraps the demo's reply reader and
 translator: scripted replies and recorded translations stay recorded, anything else may use the AI inside a daily
 budget and falls back with a label. `--live-ai` or `LIVE_AI=1` switches it on; without a key nothing changes. Also
-the `#judge` path, the Return pack's cash line, Audit's "change one rupee" check and the README's claim table.
+the `#quick` path, the Return pack's cash line, Audit's "change one rupee" check and the README's claim table.
 Unverified: a real call to the free tier (no key was available here; the fallback path was clicked through); the cash
 line in the owner's own-language cards and on Today. Next: add `LIVE_AI=1` and `GEMINI_API_KEY` on Render, then try
 Ask and a typed reply on the live site.

@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { getMode, getToday } from '../../api';
 import { caseFromHash } from '../../pages/work/Today';
 import { pickCases } from '../../guide';
-import { JUDGE_STEPS } from './judgeSteps';
+import { QUICK_STEPS } from './quickSteps';
 
 // The presenter's cue card for docs/DEMO.md: which case to open, which real button to press, what to say.
 // It only opens a case and points at a button; the presenter still clicks it, so every approval stays a person's.
@@ -28,8 +28,8 @@ export const STEPS = [
 // Curly apostrophes in the cue, straight ones on the buttons: compare without the difference.
 const plain = (s) => s.replaceAll('’', "'").trim();
 
-export default function DemoGuide({ step, setStep, onClose, judge = false }) {
-  const list = judge ? JUDGE_STEPS : STEPS;
+export default function DemoGuide({ step, setStep, onClose, quick = false }) {
+  const list = quick ? QUICK_STEPS : STEPS;
   const s = list[step];
   const [there, setThere] = useState(true);  // is the button to press on screen?
   // picked once per guide; kept for the tab, since opening another client's case remounts the workspace
@@ -79,11 +79,11 @@ export default function DemoGuide({ step, setStep, onClose, judge = false }) {
       <div className="flex items-start gap-4">
         <div className="flex-1 min-w-0" aria-live="polite">
           <p className="text-xs font-bold uppercase tracking-wider text-accent-700">
-            {judge ? 'Judge in 3 minutes' : 'Demo guide'} · step {step + 1} of {list.length} · {s.title}
+            {quick ? 'See it in 3 minutes' : 'Demo guide'} · step {step + 1} of {list.length} · {s.title}
           </p>
           <p className="text-sm text-gray-900 mt-0.5">
-            {!s.press ? (judge ? 'Read this. ' : 'Just talk. ') : <>Do this: press <span className="font-semibold">{s.press}</span>{there ? ' (highlighted). ' : '. It is not on screen yet: finish the step before it. '}</>}
-            <span className="italic text-gray-700">{judge ? 'What you are seeing: ' : 'Say: '}{s.say}</span>
+            {!s.press ? (quick ? 'Read this. ' : 'Just talk. ') : <>Do this: press <span className="font-semibold">{s.press}</span>{there ? ' (highlighted). ' : '. It is not on screen yet: finish the step before it. '}</>}
+            <span className="italic text-gray-700">{quick ? 'What you are seeing: ' : 'Say: '}{s.say}</span>
           </p>
         </div>
         <div className="flex gap-2 shrink-0">

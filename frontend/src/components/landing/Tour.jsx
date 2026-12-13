@@ -121,7 +121,7 @@ export default function Tour({ clients = [] }) {
               </div>
             </fieldset>
             <p className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2"><a href={OPEN_HREF} className={`${primary} btn-press`}>Open the demo</a>
-              <a href="#judge" className="inline-flex min-h-11 items-center font-semibold text-accent-700 underline">Judge in 3 minutes</a></p>
+              <a href="#quick" className="inline-flex min-h-11 items-center font-semibold text-accent-700 underline">See it in 3 minutes</a></p>
             <p className="mt-3 text-sm text-gray-600">All data is fictional and the GST portal is simulated.</p>
           </div>
           <div className="min-w-0">

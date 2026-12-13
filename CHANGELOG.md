@@ -10,7 +10,7 @@ All notable changes to this project. Newest first. Dates are when the work lande
   translated live. Ask says which AI answered; the case history says which AI read a reply. When the AI is busy or the
   budget (200 calls a day, 25 per client) is spent, the recorded readings answer and say so. Scripted demo replies stay
   recorded, so the guided path never waits. Fictional data only: `--real` still needs a paid key.
-- **"Judge in 3 minutes".** A link on the landing page (and a button on the Cases page) opens the demo signed in and
+- **"See it in 3 minutes".** A link on the landing page (and a button on the Cases page) opens the demo signed in and
   starts a seven-step path: a wrong amount blocked, the question in the shop's language, the answer, the hand-over to
   the CA, the CA's decision, and the audit check.
 - **A cash line on the Return pack.** "₹X more to pay in cash this month while these bills wait", from the GST held
