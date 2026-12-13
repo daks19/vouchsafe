@@ -88,6 +88,9 @@ From 1 Dec Dakshan leads the build; Sachin's started tasks moved to him (see the
 | Anytime | W2 amount mismatch: books vs portal side by side, the differing cells highlighted | Dakshan | Done 1 Dec (#35) |
 | Anytime | Why 2 of 6 Telegram sends took ~50 s (text first, then the voice upload); needs the bot keys and the demo chat | *open* | Not started |
 | 13 Dec | Auth page: Supabase accounts, a demo login, the demo opens after it | Dakshan | Built on `dakshan/auth-page` (13 Dec); the PR is not opened. Live demo login checked against the real project |
+| 13 Dec | Twelve features, phase 1: cases in money order, supplier filing record, hidden-instruction test, Evidence page, three-year limit and GSTR-3B lock (`docs/superpowers/plans/2026-12-13-twelve-features.md`) | Dakshan | In progress on `dakshan/quick-wins` |
+| 13 Dec | Twelve features, phase 2: owner morning note, rent reverse charge, 17(5) check, notice reader | Dakshan | Not started (`dakshan/owner-and-law`) |
+| 13 Dec | Twelve features, phase 3: bulk GSTIN check, IMS undo, MSME pay-by list | Dakshan | Not started (`dakshan/depth`) |
 | 9–10 Dec | Full rehearsals; a helper holds the phone as Manju (or Dakshan plays both) | Dakshan | |
 | 11–12 Dec | Record the video | Dakshan | |
 | 13 Dec | Submit | Dakshan | |
