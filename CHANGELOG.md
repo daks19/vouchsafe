@@ -4,6 +4,16 @@ All notable changes to this project. Newest first. Dates are when the work lande
 
 ## [Unreleased]
 
+### Fixed
+- **Six compliance rules, pending independent CA review.** Archived earlier interpretations and added corrected,
+  versioned cards. Rent uses the receipt date and supplier/property locations. Composition history, uncertain
+  tax points, unverified ITC and non-standard cases are explicit. GSTR-3B guidance is table-specific.
+- The notice reader separates hearing dates and flags deadline conflicts. Filing limits are estimates.
+  Supplier payments require confirmed acceptance and terms, with optional evidence columns on register import.
+  The sample contains two fictional confirmations. The section 17(5) checklist no longer clears an unmatched code.
+- Added boundary, upload and dashboard regressions including a March balance paid on time, a stale rule date,
+  historical composition relief and missing service evidence. No filing, payment or portal integration added.
+
 ### Added
 - **Voice typing in Ask works in Brave and other browsers without a speech service.** The page records up to 12 seconds
   and the server turns it into text (Sarvam). Where the browser has its own service, that is still used. On the public

@@ -67,3 +67,26 @@ def test_only_the_sample_can_be_read_offline():
     assert json.loads(notice.replay_sample(PNG.read_bytes(), "image/png"))["form"]["value"] == "DRC-01C"
     with pytest.raises(llm.NoCredentials):
         notice.replay_sample(b"x", "image/png")
+
+
+def test_notice_reader_shows_conflicting_evidence_without_overdue_badge():
+    for stated in ["2026-11-01", "2026-11-26", "bad-date"]:
+        r = notice.check(read(form="FORM GST DRC-01C", reply_by=stated), PROFILE, T)["reply"]
+        assert r["known_form"] and r["review"] and r["days_left"] is None and r["reply_by"] is None
+        if stated == "2026-11-26":
+            assert (r["stated_by"], r["computed_by"]) == (stated, "2026-11-19")
+
+
+def test_missing_service_and_unsupported_dates_do_not_guess_or_crash():
+    for form in ["REG-17", "ASMT-10"]:
+        r = notice.check(read(form=form), PROFILE, T)["reply"]
+        assert r["review"] and r["reply_by"] is None
+    assert notice.check(read(issued_on="2020-11-01"), PROFILE, T)["reply"]["review"]
+
+
+def test_hearing_cannot_replace_the_reply_deadline():
+    hearing = read(form="DRC-01", reply_by=None)
+    hearing.hearing_on = notice.Read(value="2026-12-09", confidence=1)
+    result = notice.check(hearing, PROFILE, T)
+    assert result["hearing_on"] == "2026-12-09"
+    assert result["reply"]["review"] and result["reply"]["reply_by"] is None

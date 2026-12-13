@@ -4,7 +4,9 @@ from fastapi.testclient import TestClient
 
 from gstagent import dashboard
 
-BODY = {"landlord": "R. Prakash", "address": "2nd Cross, Saraswathipuram, Mysuru", "rent": "25000", "paid_on": "2026-10-05"}
+BODY = {"landlord": "R. Prakash", "address": "2nd Cross, Saraswathipuram, Mysuru", "rent": "25000", "paid_on": "2026-10-22",
+        "received_on": "2026-10-05", "supplier_state": "29", "property_state": "29",
+        "landlord_registered": False, "ordinary_rent": True}
 
 
 def client() -> TestClient:
@@ -39,3 +41,21 @@ def test_the_gstr3b_draft_points_to_the_rent_calculator():
         row = next(r for r in d["table4"] if r["code"] == "4(A)(3)")
         assert "Rent paid to an unregistered landlord" in row["source"]
         assert "unregistered landlord" in next(t for t in d["other"] if t["table"] == "3.1")["needs"]
+
+
+def test_tax_head_uses_supplier_location_and_property_not_recipient():
+    with client() as c:
+        for supplier, prop, igst in [("33", "33", "0.00"), ("33", "29", "4500.00")]:
+            v = c.post("/api/rcm/rent", json={**BODY, "supplier_state": supplier, "property_state": prop}).json()
+            assert v["self_invoice"]["igst"] == igst
+            assert v["result"]["value"]["itc_eligible"] is None
+
+
+def test_unconfirmed_location_and_legacy_payment_only_inputs_cannot_generate_a_draft():
+    with client() as c:
+        for change in [{"supplier_state": ""}, {"property_state": "99"}, {"ordinary_rent": False},
+                       {"landlord_registered": None}, {"received_on": "2024-10-20"}]:
+            got = c.post("/api/rcm/rent", json={**BODY, **change}).json()
+            assert got["result"]["value"]["applies"] is None and got["self_invoice"] is None
+        legacy = {k: v for k, v in BODY.items() if k != "received_on"}
+        assert c.post("/api/rcm/rent", json=legacy).status_code == 422

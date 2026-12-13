@@ -29,5 +29,7 @@ def test_gstr3b_draft_says_the_sales_lock():
     with TestClient(dashboard.make_app()) as c:
         money = c.get("/api/money").json()
     other = lambda p: {t["table"]: t["needs"] for t in gstr3b.draft(money, p)["other"]}
-    assert other("102026")["3.1"].endswith("fix a sales error in GSTR-1A before filing GSTR-3B.")
-    assert "could still be edited" in other("062025")["3.1"]
+    assert "Verify editability" in other("102026")["3.1"]
+    assert "Verify editability" in other("102025")["3.2"]
+    assert "Table 3.2 values are locked" in other("112025")["3.2"]
+    assert "GSTR-1A" in other("102026")["3.2"]

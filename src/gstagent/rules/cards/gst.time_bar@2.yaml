@@ -1,0 +1,25 @@
+id: gst.time_bar
+version: 2
+title: Estimated three-year filing limit
+effective_from: 2023-10-01
+selects_on: the check date
+params: {years: 3}
+citations:
+  - "CGST Act s.37(5) (GSTR-1), s.39(11) (GSTR-3B and other returns under s.39), s.44(2) (GSTR-9) and s.52(15) (GSTR-8), inserted by the Finance Act, 2023: no return after three years from its due date"
+  - "In force from 01-10-2023: Notification 28/2023-Central Tax (31-07-2023)"
+  - "GSTN advisory on pending returns, November 2025 period (illustration from 1 December 2025). Delhi CGST Trade Notice 22/2026 covers extended due dates."
+verify_before_release: true
+notes: >-
+  An estimate from the applicable due date. Confirm any extensions, exceptions, taxpayer status,
+  leap-day treatment and actual filing availability on the portal.
+examples:
+  - {name: use a notified extension, as_of: 2026-11-19, inputs: {due_date: 2023-11-20, extended_due: 2023-11-25, check_date: 2026-11-19},
+     expect: {last_day: 2026-11-25, days_left: 6}}
+  - {name: on the anniversary, as_of: 2026-11-19, inputs: {due_date: 2023-11-20, check_date: 2026-11-20},
+     expect: {last_day: 2026-11-20, days_left: 0, past_estimate: false}}
+  - {name: past the anniversary, as_of: 2026-11-19, inputs: {due_date: 2023-11-20, check_date: 2026-11-21},
+     expect: {days_left: -1, past_estimate: true}}
+  - {name: a QRMP quarter return, as_of: 2026-11-19, inputs: {due_date: 2024-01-22, check_date: 2026-11-19},
+     expect: {last_day: 2027-01-22, days_left: 64, past_estimate: false}}
+  - {name: a leap-day due date, as_of: 2026-11-19, inputs: {due_date: 2024-02-29, check_date: 2026-11-19},
+     expect: {last_day: 2027-02-28}}

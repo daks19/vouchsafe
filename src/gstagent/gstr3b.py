@@ -67,8 +67,12 @@ def draft(money: dict, period: str) -> dict:
               {"line": "Claimable as filed, if your CA agrees", "bills": money["as_filed"]["bills"],
                "gst": money["as_filed"]["gst"], "why": "The lower amount the supplier filed; the CA decides to add it."}]
     from gstagent.agent.graph import RULES  # late: graph imports this module's callers
-    lock = RULES.evaluate("gst.gstr3b_lock", date(int(period[2:]), int(period[:2]), 1), period=period).explanation
-    other = [{"table": t, "title": x, "needs": n + (" " + lock if t == "3.1" else "")} for t, x, n in OTHER_TABLES]
+    on = date(int(period[2:]), int(period[:2]), 1)
+    other = []
+    for table, title, needs in OTHER_TABLES:
+        if table in {"3.1", "3.2"}:
+            needs += " " + RULES.evaluate("gst.gstr3b_lock", on, period=period, table=table).explanation
+        other.append({"table": table, "title": title, "needs": needs})
     return {"period": period, "table4": table4, "other": other,
             "not_in_4a": [x for x in not_in if x["bills"]],
             "simulated": "A draft for the CA. Vouchsafe files nothing: the CA files GSTR-3B on the GST portal."}

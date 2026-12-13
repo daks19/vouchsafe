@@ -1,0 +1,32 @@
+id: itc.blocked_17_5
+version: 2
+title: Input credit that section 17(5) may block, found from a bill's HSN or SAC code
+effective_from: 2019-02-01
+selects_on: the invoice date
+params:
+  codes:   # longest matching prefix wins
+    "8703": &vehicle {clause: "(a)", what: "a passenger vehicle", check: "Check approved seats (up to 13 including driver), further supply, passenger transport and driving instruction."}
+    "8711": {<<: *vehicle, what: "a motorcycle or scooter"}
+    "99633": &service {clause: "(b)(i)", what: "food or catering", check: "Check taxable onward supply in the same category, a taxable composite or mixed supply, and statutory employer obligations."}
+    "99972": {<<: *service, what: "possible beauty treatment"}
+    "999723": {clause: "(b)(ii)", what: "possible club or fitness membership", check: "Confirm membership and any statutory employer obligation."}
+    "9993": {<<: *service, what: "possible health services"}
+    "997132": {<<: *service, what: "life insurance"}
+    "997133": {<<: *service, what: "accident or health insurance", check: "Confirm health coverage. Check taxable same-category, composite or mixed supplies and statutory employer obligations."}
+    "9954": {clause: "(c) and (d)", what: "possible construction", check: "Check further supply of works contracts, own-account construction, qualifying plant and machinery, and whether repairs were capitalised."}
+citations:
+  - "GST Council scheme of classification of services, including SAC 997133 and 999723"
+  - "CGST Act s.17(5)(a): motor vehicles for carrying people with 13 seats or fewer, driver included, except for further supply of such vehicles, carrying passengers or driving training"
+  - "CGST Act s.17(5)(b), as substituted by the CGST (Amendment) Act, 2018 from 01-02-2019: (i) food and beverages, outdoor catering, beauty treatment, health services, cosmetic and plastic surgery, renting of such vehicles, life and health insurance, except when used to make a supply of the same category; (ii) membership of a club, health and fitness centre; (iii) travel benefits to employees on vacation; credit is allowed where a law obliges the employer to provide it to employees"
+  - "CGST Act s.17(5)(c) and (d): works contract and other goods or services for building immovable property on one's own account, other than plant and machinery"
+verify_before_release: true
+notes: >-
+  A code only suggests the category: what the purchase was used for decides it, so a hit asks the CA to check and
+  never removes credit. Only the codes listed are checked. Other blocks (gifts and free samples, personal use, goods
+  lost or written off, travel on vacation) can't be seen from a code and stay with the CA.
+examples:
+  - {name: staff lunch from a caterer, as_of: 2026-10-30, inputs: {hsn: "996331"}, expect: {maybe_blocked: true, clauses: ["(b)(i)"]}}
+  - {name: a car, as_of: 2026-10-30, inputs: {hsn: "87032291"}, expect: {maybe_blocked: true, clauses: ["(a)"]}}
+  - {name: a fitness centre takes the longer code, as_of: 2026-10-30, inputs: {hsn: "999723"}, expect: {maybe_blocked: true, clauses: ["(b)(ii)"]}}
+  - {name: hardware is not on the list, as_of: 2026-10-30, inputs: {hsn: "8302, 7318"}, expect: {maybe_blocked: false, clauses: []}}
+  - {name: check the policy, as_of: 2026-10-30, inputs: {hsn: "997133"}, expect: {maybe_blocked: true, clauses: ["(b)(i)"]}}

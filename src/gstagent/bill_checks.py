@@ -171,7 +171,7 @@ def _hsn_rate(read: BillRead, rules: RuleBook, on: date) -> dict:
 
 
 def _blocked(read: BillRead, rules: RuleBook, on: date) -> dict:
-    label = "Credit not blocked by section 17(5)"
+    label = "Section 17(5) code screen · eligibility unverified"
     hsn = _value(read, "hsn")
     if not hsn:
         return _row("blocked", label, "cant_tell", "No HSN or SAC code read from the photo.")
@@ -179,7 +179,7 @@ def _blocked(read: BillRead, rules: RuleBook, on: date) -> dict:
         r = rules.evaluate("itc.blocked_17_5", on, hsn=hsn)
     except RuleError:
         return _row("blocked", label, "cant_tell", "The list covers bills from 01-02-2019.")
-    return _row("blocked", label, "check" if r.value["maybe_blocked"] else "pass", r.explanation, f"{r.rule_id}@{r.version}")
+    return _row("blocked", label, "check" if r.value["maybe_blocked"] else "cant_tell", r.explanation, f"{r.rule_id}@{r.version}")
 
 
 def _printed_sums(read: BillRead, total: Decimal | None) -> list[dict]:

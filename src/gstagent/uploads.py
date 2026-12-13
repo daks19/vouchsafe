@@ -81,6 +81,8 @@ def _amount(name: str, s: str) -> Decimal:
         v = Decimal((s or "0").replace(",", "").replace("₹", "").strip() or "0")
     except InvalidOperation:
         raise ValueError(f"{name.replace('_', ' ')} {s!r} is not a number") from None
+    if not v.is_finite():
+        raise ValueError(f"{name} must be finite")
     if v < 0:
         raise ValueError(f"{name.replace('_', ' ')} is negative")
     return v
@@ -102,6 +104,8 @@ def _one_row_per_invoice(rows: list[dict], errors: list[str]) -> list[dict]:
         elif b["invoice_date"] != r["invoice_date"]:
             errors.append(f"Invoice {r['invoice_no']} of {r['supplier_gstin']} appears with two dates "
                           f"({b['invoice_date']} and {r['invoice_date']}).")
+        elif any(b[col] != r[col] for col in data.PAYMENT_COLUMNS):
+            errors.append(f"Invoice {r['invoice_no']} has inconsistent payment details across rows.")
         elif b["rate"] == r["rate"]:
             out.append(r)  # entered twice: kept, so the matcher can say so
         else:
@@ -174,7 +178,7 @@ def register_rows(raw: bytes) -> tuple[list[dict], list[str]]:
     out, errors = [], []
     for n, cells in enumerate(reader, start=2):  # row 1 is the header
         row = dict(zip(names, cells))
-        r = {c: (row.get(c) or "").strip() for c in (*data.BOOK_COLUMNS, "doc_type", "supplier_filing")}
+        r = {c: (row.get(c) or "").strip() for c in (*data.BOOK_COLUMNS, "doc_type", "supplier_filing", *data.PAYMENT_COLUMNS)}
         if not any(r.values()):
             continue  # a blank line
         try:
@@ -189,6 +193,21 @@ def register_rows(raw: bytes) -> tuple[list[dict], list[str]]:
                 raise ValueError(f"supplier filing {r['supplier_filing']!r} is not monthly or quarterly")
             r["supplier_filing"] = r["supplier_filing"].lower()
             day = _date(r["invoice_date"])
+            for key in ("accepted_on", "paid_on"):
+                if r[key]:
+                    r[key] = _date(r[key]).strftime("%d-%m-%Y")
+            if r["agreed_days"] and not re.fullmatch(r"[0-9]{1,5}", r["agreed_days"]):
+                raise ValueError("agreed_days must be a non-negative whole number")
+            r["no_written_terms"] = r["no_written_terms"].lower()
+            if r["no_written_terms"] not in ("", "yes", "no", "true", "false"):
+                raise ValueError("no_written_terms must be yes, no or blank")
+            if r["agreed_days"] and r["no_written_terms"] in ("yes", "true"):
+                raise ValueError("conflicting written payment terms")
+            if r["balance_due"]:
+                balance = _amount("balance_due", r["balance_due"])
+                if r["paid_on"] and balance:
+                    raise ValueError("check the unpaid balance and full-payment date")
+                r["balance_due"] = str(balance)
             amounts = {k: _amount(k, r[k]) for k in ("taxable_value", "rate", "igst", "cgst", "sgst")}
         except ValueError as e:
             errors.append(f"Row {n}: {e}.")
@@ -207,7 +226,7 @@ def read_purchase_register(raw: bytes) -> tuple[str, int]:
     if not out:
         raise UploadError("The purchase register has no bills in it.")
     buf = io.StringIO()
-    w = csv.DictWriter(buf, fieldnames=(*data.BOOK_COLUMNS, "doc_type", "supplier_filing"), lineterminator="\n")
+    w = csv.DictWriter(buf, fieldnames=(*data.BOOK_COLUMNS, "doc_type", "supplier_filing", *data.PAYMENT_COLUMNS), lineterminator="\n")
     w.writeheader()
     w.writerows(out)
     return buf.getvalue(), len(out)

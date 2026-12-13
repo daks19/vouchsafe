@@ -57,7 +57,7 @@ answers from recorded readings and says so).
 
 ```bash
 uv sync
-uv run pytest -q                                    # 864 tests: rule cards, matcher, guard, mock portal, bill pipeline, agent, languages, channels, dashboard
+uv run pytest -q                                    # rule cards, matcher, guard, mock portal, bill pipeline, agent, languages, channels, dashboard
 uv run python -m gstagent.demo                      # reconciliation + rule checks on the synthetic trader
 uv run python -m gstagent.synth.generate            # regenerate data/synthetic (deterministic, --seed 7)
 uv run uvicorn gstagent.mock_gstn.app:app --port 8100   # simulated GST portal; docs at /docs
@@ -146,6 +146,12 @@ state → re-snap). Their `.reply.json` files are recorded model answers (update
 
 | Rule | Versions | Notes |
 |---|---|---|
+| `gst.time_bar` | 2 (*verify*) | Estimates the three-year anniversary from the applicable due date. Verify extensions, exceptions, filing history and portal access. |
+| `gst.gstr3b_lock` | 2 (*verify*) | Table 3.2 auto-filled values from November 2025. Check Table 3.1 independently. |
+| `gst.rcm_rent` | 3, 4 (*verify*) | Entry 5AB only. Check service receipt, landlord, jurisdiction and composition status. No automatic ITC. |
+| `itc.blocked_17_5` | 2 (*verify*) | Limited code screen. A missed match leaves eligibility unverified. |
+| `notice.reply_time` | 2 (*verify*) | Compare the printed date with the applicable period. Require service and calendar evidence where needed. |
+| `msme.payment_due` | 2 (*verify*) | Use confirmed acceptance and payment terms. Review mixed activities and unknown facts. |
 | `gst.filing_calendar` | 1 | Monthly 11th/20th; QRMP IFF 13th, PMT-06 25th, 3B 22nd/24th; composition CMP-08 18th |
 | `ims.treatment` | 1 (Oct 2024), 2 (Oct 2025) | No action = deemed accepted at GSTR-2B generation; Pending is never deemed accepted later (stays until acted on or 16(4)); credit notes may be Pending from Oct-2025 period; BoE accept/pending only; reverse-charge records are outside IMS |
 | `gst.tax_split` | 1 | Same state → CGST + SGST in equal halves; different states → IGST only (IGST Act s.5, 7, 8; CGST Act s.9). SEZ/imports not detected, so a mismatch is a review |
@@ -176,8 +182,24 @@ state → re-snap). Their `.reply.json` files are recorded model answers (update
 `effective_from`, close the old card with `effective_to`, update `params`, `citations` and `examples`,
 then run `uv run pytest -q`. The engine refuses overlapping windows and cards without logic.
 
-Cards marked `verify_before_release: true` rest on secondary sources. Check each against the primary
-text (CBIC/GSTN/Income-tax Department) before the final demo.
+Cards marked `verify_before_release: true` still need independent verification. The six corrections above
+replace erroneous interpretations in the same legal periods. The originals remain byte-for-byte in
+`src/gstagent/rules/retired/`, outside the executable card directory. No professional sign-off is implied.
+
+### Checking the six revised rules
+
+- **Deadlines** estimates old GSTR-1 and GSTR-3B anniversaries using the current scheme. Enter a verified extension in the calculator when applicable. Check historical filing status separately.
+- **Supplier payments** uses known supplier records. Optional purchase register columns are `accepted_on` (after any timely written objection was resolved), `agreed_days` (including zero), `no_written_terms` (yes/no), `paid_on` (full payment only) and `balance_due` (unpaid amount). Use DD-MM-YYYY for dates. Leave uncertain values blank. The standalone calculator also accepts delivery and written objection history or a written due date. Two fictional confirmations in the sample show a due date and an overdue date. Other bills without acceptance remain for review.
+- **GSTR-3B** shows field-specific guidance. For ordinary taxable domestic commercial rent, enter the service receipt date, supplier location and property state. State inputs use two-digit GST codes. Confirm the recipient scheme, jurisdiction and treatment separately. Payment means the earlier of the book entry and bank debit. A self-invoice deadline is separate from the tax point. Missing evidence, special cases and transition dates can require manual review.
+- **Notices** shows conflicting reply dates separately and preserves hearing dates. The rule calculator accepts verified service, the actual ASMT-10 response period or documented further time, and a REG-17 deadline independently checked against the office calendar. It does not fetch holiday calendars or confirm extensions. Check the original notice and portal before acting.
+- **Bill checks** flags potential section 17(5) categories. Confirm actual use and exceptions before claiming. No match cannot establish eligibility.
+
+Source checks include [Rule 47A](https://www.gstcouncil.gov.in/sites/default/files/2024-10/ct-20-2024.pdf),
+[composition relief, paragraph 8](https://gstcouncil.gov.in/sites/default/files/2025-01/cir-245022025-cgst.pdf),
+[Table 3.2](https://cgstcustvmzone.gov.in/returns-advisory-on-reporting-values-in-table-3-2-of-gstr-3b/),
+[three-year advisory](https://cgstcustvmzone.gov.in/returns-advisory-to-file-pending-returns-before-expiry-of-three-years-3/)
+and the [MSMED Act, sections 2 and 15](https://www.indiacode.nic.in/bitstream/123456789/19412/1/msme_act_2006.pdf).
+The active cards give the statutory references. Tests include `tests/test_rule_review.py` and the worked examples.
 
 ## Synthetic scenarios (`data/synthetic/expected_matches.json`)
 

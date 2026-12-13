@@ -584,44 +584,83 @@ def tds_contractor(card: RuleCard, i: dict) -> tuple[dict, str]:
 
 @rule("gst.time_bar")
 def time_bar(card: RuleCard, i: dict) -> tuple[dict, str]:
-    due, today = as_date(i["due_date"]), as_date(i["check_date"])
+    original, today = as_date(i["due_date"]), as_date(i["check_date"])
+    due = as_date(i.get("extended_due") or original)
+    if due < original:
+        raise ValueError("An extended due date cannot precede the original due date.")
     y = due.year + int(card.params["years"])
     last = date(y, due.month, min(due.day, calendar.monthrange(y, due.month)[1]))
     left = (last - today).days
-    msg = f"Due on {due:%d-%m-%Y}: it can't be filed after {last:%d-%m-%Y}." + (" That day has passed." if left < 0 else "")
-    return {"last_day": last, "days_left": left, "barred": left < 0}, msg
+    msg = (f"Estimated limit {last:%d-%m-%Y} using the due date {due:%d-%m-%Y}. "
+           "Verify filing history, due-date notifications, exceptions and portal availability.")
+    return {"last_day": last, "days_left": left, "past_estimate": left < 0}, msg
 
 
 @rule("gst.gstr3b_lock")
 def gstr3b_lock(card: RuleCard, i: dict) -> tuple[dict, str]:
-    p, f = str(i["period"]), str(card.params["locked_from_period"])
-    locked = (int(p[2:]), int(p[:2])) >= (int(f[2:]), int(f[:2]))
-    if locked:
-        return {"locked": True}, ("The sales tax figures the portal fills into GSTR-3B from GSTR-1, GSTR-1A and IFF can't be "
-                                  "changed in GSTR-3B for this period: fix a sales error in GSTR-1A before filing GSTR-3B.")
-    return {"locked": False}, "For this period the sales figures could still be edited in GSTR-3B."
+    period, table = str(i["period"]), str(i.get("table", "")).strip()
+    if not re.fullmatch(r"(0[1-9]|1[012])[0-9]{4}", period):
+        raise ValueError("Enter the tax period as MMYYYY.")
+    if table == "3.1(d)" or table.startswith("4"):
+        return {"applies": False, "locked": None}, "The outward-supply restriction does not cover inward RCM or ITC."
+    start = card.params["table_32_from"]
+    if table == "3.2" and (period[2:], period[:2]) >= (start[2:], start[:2]):
+        return {"applies": True, "locked": True}, (
+            "Auto-filled Table 3.2 values are locked. If available, correct the same period in GSTR-1A after "
+            "filing GSTR-1 and before filing GSTR-3B. Otherwise check subsequent amendment options.")
+    return {"applies": None, "locked": None}, "Verify editability of the specific field and period on the GST portal."
 
 
 @rule("gst.rcm_rent")
 def rcm_rent(card: RuleCard, i: dict) -> tuple[dict, str]:
-    p = card.params
-    rent, paid = D(i["rent"]), as_date(i["paid_on"])
-    zero = "0.00"
-    out = {"applies": False, "taxable": str(rent), "cgst": zero, "sgst": zero, "igst": zero, "tax": zero, "self_invoice_by": None}
-    if i["landlord_registered"] in (True, "true"):
-        return out, "The landlord has a GSTIN, so they charge GST on their own bill: no reverse charge."
-    if p["composition_excluded"] and i.get("shop_scheme") == "composition":
-        return out, "A composition shop is outside this reverse charge from 16-01-2025."
-    half = (rent * D(p["rate"]) / 200).quantize(D("0.01"), rounding=ROUND_HALF_UP)
-    same = i["same_state"] in (True, "true")
-    cgst = sgst = half if same else D("0")
-    igst = D("0") if same else half * 2
-    tax = cgst + sgst + igst
-    by = as_date(i.get("received_on") or paid) + timedelta(days=int(p["self_invoice_days"]))
-    out.update(applies=True, cgst=f"{cgst:.2f}", sgst=f"{sgst:.2f}", igst=f"{igst:.2f}", tax=f"{tax:.2f}", self_invoice_by=by)
-    return out, (f"Reverse charge: the shop pays {rupees(tax)} GST ({p['rate']}% of {rupees(rent)}) in cash, and issues a "
-                 f"self-invoice by {by:%d-%m-%Y}. It can claim the same {rupees(tax)} as input credit in the same GSTR-3B "
-                 "(Table 4(A)(3)) if the shop is used for the business.")
+    p, rent = card.params, D(i["rent"])
+    if not rent.is_finite() or rent <= 0 or rent > D("100000000") or rent != rent.quantize(D("0.01")):
+        raise ValueError("Enter a positive rent up to ₹10 crore with at most two decimal places.")
+    scheme = i.get("shop_scheme")
+    out = dict(applies=None, taxable=str(rent), rate=p["rate"], sac=p["sac"], cgst=None, sgst=None,
+               igst=None, tax=None, self_invoice_by=None, itc_eligible=False if scheme == "composition" else None)
+    if i.get("landlord_registered") is True:
+        out.update(applies=False, tax="0.00")
+        return out, "Entry 5AB does not apply. Check the landlord's invoice and any other RCM entry separately."
+    if i.get("landlord_registered") is not False or scheme not in {"regular_monthly", "regular_qrmp", "composition"}:
+        return out, "Confirm the landlord's registration and the recipient's scheme."
+    if not i.get("received_on"):
+        return out, "Confirm when the rent service was received. Payment alone cannot set the invoice deadline."
+    received = as_date(i["received_on"])
+    if not card.covers(received):
+        raise ValueError("Select the rule version using the receipt date.")
+    if scheme == "composition" and not p["composition_excluded"]:
+        return out, "Regularised interval. Review amounts already paid. Do not infer a fresh demand, refund or ITC."
+    if received < p["invoice_rule_from"]:
+        return out, "Receipt predates Rule 47A. Check the historical invoice and liability rules."
+    # Payment under s.13(3)(a) is the earlier of the book entry and bank debit.
+    events = [as_date(i[k]) for k in ("paid_on", "invoice_issued_on") if i.get(k)]
+    if any(not card.covers(day) or day < p["invoice_rule_from"] for day in events):
+        return out, "Dates cross a rule change. Verify the tax point and applicable scheme before calculating."
+    if scheme == "composition":
+        out.update(applies=False, tax="0.00")
+        return out, "Composition recipients are excluded from this entry. No input credit."
+    if i.get("ordinary_rent") is not True:
+        return out, "Confirm ordinary domestic commercial rent. Refer government, special and uncertain cases for review."
+    supplier, prop = i.get("supplier_state"), i.get("property_state")
+    if not all(code in p["supported_states"] for code in (supplier, prop)):
+        return out, "Confirm the supplier location and property state. Special jurisdictions need a separate review."
+    same = supplier == prop
+    full = rent * D(p["rate"]) / 100
+    half = (full / 2).quantize(D("0.01"), rounding=ROUND_HALF_UP) if same else D("0")
+    igst = D("0") if same else full.quantize(D("0.01"), rounding=ROUND_HALF_UP)
+    tax = half * 2 + igst
+    by = received + timedelta(days=p["self_invoice_days"])
+    out.update(applies=True, cgst=f"{half:.2f}", sgst=f"{half:.2f}", igst=f"{igst:.2f}",
+               tax=f"{tax:.2f}", self_invoice_by=by)
+    msg = (f"Estimated reverse charge {rupees(tax)} in cash. Self-invoice deadline {by:%d-%m-%Y} from receipt. "
+           "Verify payment, documents and ITC eligibility separately.")
+    if len(events) == 2:
+        out["tax_point"] = min(events)
+        msg += f" Earlier payment or self-invoice date {min(events):%d-%m-%Y}."
+    else:
+        msg += " Confirm the tax point separately under section 13(3)."
+    return out, msg
 
 
 @rule("itc.blocked_17_5")
@@ -630,67 +669,143 @@ def itc_blocked_17_5(card: RuleCard, i: dict) -> tuple[dict, str]:
     hits, clauses = [], []
     for raw in re.split(r"[\s,;/]+", str(i["hsn"])):
         code = re.sub(r"\D", "", raw)
-        prefix = max((k for k in codes if code.startswith(k)), key=len, default=None) if code else None
+        prefix = max((k for k in codes if code.startswith(k)), key=len, default=None)
         if prefix:
             c = codes[prefix]
-            hits.append({"code": code, "clause": c["clause"], "what": c["what"], "unless": c["unless"]})
+            hits.append({"code": code, **c})
             if c["clause"] not in clauses:
                 clauses.append(c["clause"])
-    if not hits:
-        return ({"maybe_blocked": False, "clauses": [], "hits": []},
-                "None of this bill's codes is on the section 17(5) list Vouchsafe checks.")
-    msg = " ".join(f"Credit on {h['what']} (code {h['code']}) may be blocked by section 17(5){h['clause']}, unless "
-                   f"{h['unless']}." for h in hits)
-    return {"maybe_blocked": True, "clauses": clauses, "hits": hits}, msg + " Your CA decides; Vouchsafe does not remove the credit."
+    msg = " ".join(f"Check {h['what']} (code {h['code']}) under section 17(5){h['clause']}. {h['check']}"
+                   for h in hits) or "No match in the limited code list."
+    return ({"maybe_blocked": bool(hits), "clauses": clauses, "hits": hits, "eligible": None},
+            msg + " Eligibility unverified. Check actual use, gifts, samples, losses and write-offs. No credit removed.")
+
+
+def _days(value: Any) -> int:
+    if not re.fullmatch(r"[0-9]+", str(value)):
+        raise ValueError("Use a non-negative whole number of days.")
+    return int(value)
 
 
 @rule("msme.payment_due")
 def msme_payment_due(card: RuleCard, i: dict) -> tuple[dict, str]:
-    kind = i.get("supplier_kind")
-    none = {"applies": False, "pay_by": None, "days_left": None, "late": None}
-    if kind not in card.params["covered"]:
-        return none, f"Only micro and small suppliers are covered; this one is {kind or 'not on Udyam'}."
-    if i.get("supplier_is_trader"):
-        return none, "A trader on Udyam gets priority-sector lending only, not the 45-day rule."
-    agreed, cap = i.get("agreed_days"), card.params["max_agreed_days"]
-    days = card.params["no_agreement_days"] if not agreed else min(int(agreed), cap)
-    why = "no written agreement" if not agreed else "the most an agreement can allow" if int(agreed) > cap else "as agreed"
-    by, today = as_date(i["accepted_on"]) + timedelta(days=days), as_date(i["check_date"])
-    paid = i.get("paid_on")
-    late = (as_date(paid) if paid else today) > by
-    text = f"Pay by {by:%d-%m-%Y}: {days} days from acceptance ({why})."
+    p, kind = card.params, i.get("supplier_kind")
+    result = dict(applies=None, pay_by=None, days_left=None, late=None)
+    if kind == "medium" or i.get("supplier_is_trader") is True:
+        result["applies"] = False
+        return result, ("Medium enterprises are outside this rule." if kind == "medium" else
+                        "Pure trading is excluded here. Check mixed activities separately.")
+    if kind not in p["covered"] or i.get("supplier_is_trader") is not False:
+        return result, "Confirm the supplier's qualifying status and whether this supply is pure trading."
+    result["applies"] = True
+    default = p["no_agreement_days"]
+    if i.get("accepted_on") and any(i.get(k) for k in ("delivered_on", "objected_on", "resolved_on")):
+        raise ValueError("Use either confirmed acceptance or the delivery and objection history.")
+    if (i.get("objected_on") or i.get("resolved_on")) and not (i.get("delivered_on") and i.get("objected_on")):
+        return result, "Verify delivery and the written objection date."
+    if i.get("delivered_on"):
+        accepted = as_date(i["delivered_on"])
+        if i.get("objected_on"):
+            objection = as_date(i["objected_on"])
+            if objection < accepted:
+                raise ValueError("An objection cannot precede delivery.")
+            if (objection - accepted).days <= default:
+                if not i.get("resolved_on"):
+                    return result, "Written objection outstanding. Confirm when the supplier resolved it."
+                accepted = as_date(i["resolved_on"])
+                if accepted < objection:
+                    raise ValueError("Resolution cannot precede the objection.")
+    elif i.get("accepted_on"):
+        accepted = as_date(i["accepted_on"])
+    else:
+        return result, "Confirm delivery or acceptance. Invoice date alone cannot establish lateness."
+    if accepted > as_date(i["check_date"]):
+        return result, "Acceptance is in the future. Verify the date before relying on a deadline."
+    agreed, written_date = i.get("agreed_days"), i.get("agreed_due")
+    no_terms = i.get("no_written_terms") is True
+    if sum((agreed is not None, bool(written_date), no_terms)) > 1:
+        raise ValueError("Choose one basis for payment terms.")
+    if no_terms:
+        days, why = default, "no written agreement"
+    elif agreed is not None or written_date:
+        days = _days((as_date(written_date) - accepted).days if written_date else agreed)
+        cap = p["max_agreed_days"]
+        days, why = min(days, cap), "statutory maximum" if days > cap else "as agreed"
+    else:
+        return result, "Confirm written terms or explicitly confirm there is no written agreement."
+    by, today = accepted + timedelta(days=days), as_date(i["check_date"])
+    paid = as_date(i["paid_on"]) if i.get("paid_on") else None
+    if paid and paid > today:
+        raise ValueError("Payment cannot be later than the check date.")
+    late = (paid or today) > by
+    text = f"Payment due {by:%d-%m-%Y}, {days} days from acceptance on {accepted:%d-%m-%Y} ({why})."
     if late:
-        text += " Paid late." if paid else ""
-        text += " Unpaid at the year-end, the income-tax deduction for this purchase moves to the year it is paid."
-    return {"applies": True, "pay_by": by, "days_left": (by - today).days, "late": late}, text
+        text += (" Paid late." if paid else " Overdue if still unpaid.")
+        text += " Check the deduction against actual payment and tax year. A year-end balance alone is insufficient."
+    result.update(pay_by=by, days_left=(by - today).days if not paid else None, late=late)
+    return result, text
+
+
+def notice_form(value: str) -> str:
+    name = re.sub(r"\s+", "", value.upper())
+    name = re.sub(r"^(?:FORM)?GST", "", name)
+    return re.sub(r"^(DRC|ASMT|REG)-?(?=\d)", r"\1-", name)
 
 
 @rule("notice.reply_time")
 def notice_reply_time(card: RuleCard, i: dict) -> tuple[dict, str]:
-    form = re.sub(r"[\s]+", "", str(i["form"])).upper()
+    form = notice_form(str(i["form"]))
     issued, today = as_date(i["issued_on"]), as_date(i["check_date"])
     spec = card.params["forms"].get(form)
-    if spec is None:
-        return ({"known_form": False, "reply_by": None, "days_left": None, "reply_in": None, "what": None, "gather": []},
-                "Vouchsafe does not know this form: read the reply date on the notice.")
-    if i.get("stated_reply_by"):
-        by = as_date(i["stated_reply_by"])
-    elif spec["days"] is None:
-        by = None
+    stated = as_date(i["stated_reply_by"]) if i.get("stated_reply_by") else None
+    served = as_date(i["served_on"]) if i.get("served_on") else None
+    extension = as_date(i["extension_by"]) if i.get("extension_by") else None
+    out = dict(known_form=bool(spec), reply_by=None, days_left=None, review=True, stated_by=stated,
+               served_on=served, extension_by=extension,
+               computed_by=None, reply_in=None, what=None, gather=[])
+    if not spec:
+        return out, "Unknown form. Check the original notice and portal immediately."
+    out.update(reply_in=spec["reply_in"], what=spec["what"], gather=spec["gather"])
+    if any(d and d < issued for d in (stated, served, extension)) or (served and stated and stated < served):
+        return out, "Dates conflict. Check issue, service and printed reply dates immediately."
+    if (i.get("allowed_days") is not None and form != "ASMT-10") or (i.get("calendar_due") and form != "REG-17"):
+        return out, "Clear dates or allowed days that belong to a different notice form."
+    if extension and form != "ASMT-10":
+        return out, "Check the authority and terms of the extension against the original notice."
+    by = stated
+    if form == "ASMT-10":
+        if not served:
+            return out, "Check the service date and the officer's actual response period immediately."
+        if i.get("allowed_days") is not None:
+            days = _days(i["allowed_days"])
+            if not 1 <= days <= spec["days"]:
+                return out, "Check the officer's response period and any authorised extension."
+            out["computed_by"] = served + timedelta(days=days)
+            if stated and stated != out["computed_by"]:
+                return out, "Printed date and service-based calculation differ. Verify immediately."
+            by = out["computed_by"]
+        if by and (by - served).days > spec["days"] and not extension:
+            return out, "Check the authority for further time beyond the ordinary period."
+        if extension:
+            if extension <= (by or served):
+                return out, "Check the extension date against service and the original deadline."
+            by = extension
     elif spec["working_days"]:
-        by, n = issued, 0
-        while n < spec["days"]:
-            by += timedelta(days=1)
-            n += by.weekday() != 6  # Sundays are not counted; public holidays are (see the card's notes)
-    else:
-        by = issued + timedelta(days=spec["days"])
-    out = {"known_form": True, "reply_by": by, "days_left": (by - today).days if by else None,
-           "reply_in": spec["reply_in"], "what": spec["what"], "gather": spec["gather"]}
-    if by is None:
-        return out, f"{spec['what']}. Reply in {spec['reply_in']} by the date the notice gives."
-    left = out["days_left"]
-    when = " (today)" if left == 0 else f" ({left} days left)" if left > 0 else f" ({-left} days ago)"
-    return out, f"{spec['what']}. Reply in {spec['reply_in']} by {by:%d-%m-%Y}{when}."
+        # The office calendar must be externally verified. A weekday guess is not a deadline.
+        if not served or not i.get("calendar_due"):
+            return out, f"Verify {spec['days']} working days from service against the office calendar immediately."
+        by = out["computed_by"] = as_date(i["calendar_due"])
+        if (by - served).days < spec["days"] or (stated and stated != by):
+            return out, "Working-day calculation conflicts with the notice. Verify immediately."
+    elif spec["days"]:
+        by = out["computed_by"] = issued + timedelta(days=spec["days"])
+        if stated and stated != by:
+            return out, f"Dates differ. Check the portal immediately, before the earlier date {min(stated, by):%d-%m-%Y}."
+    if not by or i.get("unclear_date"):
+        return out, "Verify the original communication and portal immediately. No reliable reply deadline."
+    left = (by - today).days
+    out.update(reply_by=by, days_left=left, review=False)
+    return out, f"Reply in {spec['reply_in']} by {by:%d-%m-%Y}. Confirm against the original notice and portal."
 
 
 @rule("gst.late_fee")
