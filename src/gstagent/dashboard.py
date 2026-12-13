@@ -36,6 +36,7 @@ from pydantic import BaseModel, Field
 from gstagent import audit_api, conversations_api, deadlines_api, reconcile_api, rules_api, suppliers_api
 from gstagent import assistant, ca_queue, credit, data, extract, gstin, guard, impact, language, llm, meter, owner, portfolio, readback
 from gstagent import live_ai as live_ai_mod
+from gstagent.cash_line import cash_line
 from gstagent import today as today_page
 from gstagent import ewaybill, gstr3b, stress, trace
 from gstagent.agent import cases as agent_cases, demo, reply
@@ -1124,7 +1125,8 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
     def get_money():
         """Every money total and the bills behind it (see `credit`): one name and one figure for each."""
         with lock:
-            return credit.jsonable(money())
+            m = money()
+            return {**credit.jsonable(m), "cash_line": cash_line(m["held"]["gst"])}
 
     @app.get("/api/gstr3b")
     def get_gstr3b():
