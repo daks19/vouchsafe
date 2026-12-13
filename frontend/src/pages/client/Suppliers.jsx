@@ -64,6 +64,20 @@ function Supplier({ name }) {
             <StatTile value={data.open_cases.length} label="Open cases" tone="accent" />
             <StatTile value={money(data.open_stake)} label="GST at stake, open cases" tone={Number(data.open_stake) ? 'danger' : 'success'} />
           </div>
+          {data.filing && (
+            <section aria-labelledby="sup-filing" className="space-y-1">
+              <h2 id="sup-filing" className="font-bold text-gray-900">Filing record</h2>
+              {data.filing.filed.length ? data.filing.filed.map((f) => (
+                <p key={f.period} className="text-sm text-gray-700">Sales return (GSTR-1) for {f.period} filed on {date(f.on)}.</p>
+              )) : <p className="text-sm text-gray-700">No GSTR-1 filing date for this supplier in GSTR-2B.</p>}
+              {data.filing.registration && <p className="text-sm text-gray-700">Registration: {data.filing.registration === 'Cancelled' ? `Cancelled from ${date(data.filing.since)}` : data.filing.registration} (simulated portal check)</p>}
+            </section>
+          )}
+          {Number(data.hold) > 0 && (
+            <p className="rounded-lg border border-accent-600 bg-accent-100 p-4 text-sm text-gray-900">
+              Paying {name} before they fix this? You may keep back the GST on these bills, <strong className="tabular-nums">{money(data.hold)}</strong>, until they show in GSTR-2B. This is advice only: Vouchsafe moves no money.
+            </p>
+          )}
           {data.problems.length > 0 && (
             <section aria-labelledby="sup-problems" className="space-y-2">
               <h2 id="sup-problems" className="font-bold text-gray-900">Bills with a problem</h2>

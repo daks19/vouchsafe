@@ -1318,6 +1318,11 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
                 cases[cid] = {"workflow": c["workflow"], "status": st,
                               "stake": stake(c["workflow"], v["facts"] or c["facts"])}
             got = suppliers_api.page(name, recon_rows(), names, cases, all_messages(), today_here())
+            if got is not None:
+                mine = [g for g, n in by_gstin.items() if n == name]
+                recs = [p for p in data.portal_records_from_2b(shop.gstr2b()) if p.ctin in mine]
+                st = portal.get(f"/mock-gstn/suppliers/{mine[0]}").json() if mine else None
+                got["filing"] = suppliers_api.filing(recs, st) if mine else None
         if got is None:
             raise HTTPException(404, "No bills or cases for that supplier.")
         return got

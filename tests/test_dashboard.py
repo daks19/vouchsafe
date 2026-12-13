@@ -1,5 +1,7 @@
 """CA dashboard API over the live agent. Offline: simulated channel, scripted reply reading, no translation."""
 
+from decimal import Decimal
+
 import httpx
 import pytest
 from fastapi.testclient import TestClient
@@ -628,3 +630,11 @@ def test_cases_come_in_money_order_with_a_reason(client):
     assert sorted(r["rank"] for r in rows) == list(range(len(rows)))
     assert all(r["why_first"] for r in rows) and not any("stake_amount" in r or "claim_by" in r for r in rows)
     assert min(rows, key=lambda r: r["rank"])["status"] in ("waiting_approval", "waiting_ca", "needs_retry")
+
+
+def test_a_supplier_page_has_the_filing_record_and_a_hold(client):
+    vs = client.get("/api/suppliers").json()["suppliers"]
+    name = next(v["supplier"] for v in vs if Decimal(v["at_risk"]) > 0)
+    got = client.get(f"/api/suppliers/{name}").json()
+    assert Decimal(got["hold"]) >= 0
+    assert got["filing"]["simulated"] is True and got["filing"]["registration"] in ("Active", "Cancelled")

@@ -59,7 +59,8 @@ def page(name: str, rows: list[dict], names: dict[str, str], cases: dict[str, di
     problems = [{"invoice_no": (r["books"] or r["gstr2b"])["invoice_no"], "status": r["status"], "case_id": r["case_id"],
                  "book_gst": r["books"]["tax"] if r["books"] else None, "gstr2b_gst": r["gstr2b"]["tax"] if r["gstr2b"] else None,
                  "held": r["at_risk"], "age_days": age(r, today)[0], "age": age(r, today)[1]} for r in bills if r["status"] in ("amount_mismatch", "missing_in_2b", "missing_in_books")]
-    return {"supplier": name, "problems": problems, "latest": ours[0] if ours else None,
+    hold = sum((Decimal(p["held"]) for p in problems if p["status"] in ("missing_in_2b", "amount_mismatch")), Decimal("0"))
+    return {"supplier": name, "problems": problems, "hold": str(hold), "latest": ours[0] if ours else None,
             "bills": [{"status": r["status"], "reason": r["reason"], "case_id": r["case_id"],
                        **(r["books"] or r["gstr2b"]), "in_books": r["books"] is not None,
                        "in_gstr2b": r["gstr2b"] is not None} for r in bills],
@@ -67,6 +68,15 @@ def page(name: str, rows: list[dict], names: dict[str, str], cases: dict[str, di
             "open_cases": open_, "closed_cases": len(mine) - len(open_),
             "open_stake": str(sum((Decimal(c["stake"]) for c in open_ if c["stake"]), Decimal("0"))),
             "messages": ours}
+
+
+def filing(records: list, status: dict | None) -> dict:
+    """When a supplier filed the sales return this GSTR-2B rests on (facts only, no on-time verdict) and their
+    registration status from the simulated portal. `records`: that supplier's PortalRecords."""
+    seen = {(r.supprd, r.supfildt) for r in records if r.supfildt and r.supprd}
+    filed = [{"period": f"{p[:2]}-{p[2:]}", "on": d.isoformat()} for p, d in sorted(seen, key=lambda x: x[1])]
+    return {"filed": filed, "registration": (status or {}).get("status"), "since": (status or {}).get("effective_from"),
+            "simulated": True}
 
 
 def totals(vs: list[dict]) -> dict:
