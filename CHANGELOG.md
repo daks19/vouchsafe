@@ -5,6 +5,12 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Added
+- **Check every supplier GSTIN in one go** (Vendor chase): check digit, registration status (simulated portal) and the
+  last GSTR-1 date from GSTR-2B. A wrong check digit is never looked up. The check is in the audit trail.
+- **Undo a staged IMS choice** before it is saved. Staging, undoing and saving are each in the audit trail.
+- **Small suppliers to pay on time** (`msme.payment_due`): unpaid bills from micro and small suppliers on Udyam, with the
+  pay-by date from MSMED Act s.15 (45 days at most, 15 with no agreement). Traders are named and left out. The CA
+  confirms the card.
 - **The owner's morning note.** The first card on Owner view, in the owner's language: the due date, the credit held,
   the supplier holding the largest part, when we last asked them, and the GST part to keep back. The CA sends it with
   one click; the send is in the audit trail. The five new lines are recorded in all ten languages (a native speaker

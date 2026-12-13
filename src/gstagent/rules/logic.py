@@ -644,6 +644,27 @@ def itc_blocked_17_5(card: RuleCard, i: dict) -> tuple[dict, str]:
     return {"maybe_blocked": True, "clauses": clauses, "hits": hits}, msg + " Your CA decides; Vouchsafe does not remove the credit."
 
 
+@rule("msme.payment_due")
+def msme_payment_due(card: RuleCard, i: dict) -> tuple[dict, str]:
+    kind = i.get("supplier_kind")
+    none = {"applies": False, "pay_by": None, "days_left": None, "late": None}
+    if kind not in card.params["covered"]:
+        return none, f"Only micro and small suppliers are covered; this one is {kind or 'not on Udyam'}."
+    if i.get("supplier_is_trader"):
+        return none, "A trader on Udyam gets priority-sector lending only, not the 45-day rule."
+    agreed, cap = i.get("agreed_days"), card.params["max_agreed_days"]
+    days = card.params["no_agreement_days"] if not agreed else min(int(agreed), cap)
+    why = "no written agreement" if not agreed else "the most an agreement can allow" if int(agreed) > cap else "as agreed"
+    by, today = as_date(i["accepted_on"]) + timedelta(days=days), as_date(i["check_date"])
+    paid = i.get("paid_on")
+    late = (as_date(paid) if paid else today) > by
+    text = f"Pay by {by:%d-%m-%Y}: {days} days from acceptance ({why})."
+    if late:
+        text += " Paid late." if paid else ""
+        text += " Unpaid at the year-end, the income-tax deduction for this purchase moves to the year it is paid."
+    return {"applies": True, "pay_by": by, "days_left": (by - today).days, "late": late}, text
+
+
 @rule("notice.reply_time")
 def notice_reply_time(card: RuleCard, i: dict) -> tuple[dict, str]:
     form = re.sub(r"[\s]+", "", str(i["form"])).upper()

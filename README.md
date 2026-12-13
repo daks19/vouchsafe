@@ -44,6 +44,9 @@ Each claim below names the test that proves it (`uv run pytest <id>`). What is r
 | Rent to an unregistered landlord: reverse charge, and the composition exclusion from 16-01-2025 | `tests/test_rules.py::test_card_examples` (card `gst.rcm_rent`), `tests/test_rcm.py::test_rent_from_an_unregistered_landlord_gives_the_tax_and_a_self_invoice` |
 | A section 17(5) category is flagged for the CA, never removed | `tests/test_bill_checks.py::test_a_caterers_bill_is_flagged_for_section_17_5_and_the_credit_is_not_removed` |
 | A notice's heads are checked against its printed total | `tests/test_notice.py::test_heads_that_do_not_add_up_are_said_with_both_figures` |
+| Every supplier's GSTIN checked in one go, labelled simulated | `tests/test_dashboard.py::test_every_supplier_gstin_is_checked_once_and_recorded` |
+| Undoing a staged IMS choice is an audit event and the chain still verifies | `tests/test_dashboard.py::test_a_staged_ims_choice_can_be_undone_and_each_step_is_in_the_audit_trail` |
+| MSME pay-by dates follow s.15: 45 days at most, 15 with no agreement, traders excluded | `tests/test_rules.py::test_card_examples` (card `msme.payment_due`), `tests/test_msme.py` |
 
 **Known gaps, said plainly:** bill-reading accuracy is measured on fictional photos, not on real shops' bills; the
 GST portal and filing are simulated; WhatsApp waits for Meta's business verification (Telegram is live); the field
@@ -54,7 +57,7 @@ answers from recorded readings and says so).
 
 ```bash
 uv sync
-uv run pytest -q                                    # 844 tests: rule cards, matcher, guard, mock portal, bill pipeline, agent, languages, channels, dashboard
+uv run pytest -q                                    # 859 tests: rule cards, matcher, guard, mock portal, bill pipeline, agent, languages, channels, dashboard
 uv run python -m gstagent.demo                      # reconciliation + rule checks on the synthetic trader
 uv run python -m gstagent.synth.generate            # regenerate data/synthetic (deterministic, --seed 7)
 uv run uvicorn gstagent.mock_gstn.app:app --port 8100   # simulated GST portal; docs at /docs

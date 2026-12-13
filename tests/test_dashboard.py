@@ -704,3 +704,8 @@ def test_a_staged_ims_choice_can_be_undone_and_each_step_is_in_the_audit_trail(c
 
 def test_an_assistant_cannot_undo_an_ims_choice(client):
     assert client.post("/api/ims/undo", json={"key": "x"}, headers={"x-vouchsafe-role": "assistant"}).status_code == 403
+
+
+def test_deadlines_carry_the_msme_list(client):
+    got = client.get("/api/deadlines").json()["msme"]
+    assert set(got) == {"rows", "excluded"}
