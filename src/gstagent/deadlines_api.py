@@ -25,6 +25,23 @@ def upcoming(period: str, scheme: str, state_code: str, today: date, months: int
     return sorted(out, key=lambda x: x["due"])
 
 
+def closing(scheme: str, state_code: str, today: date, window: int = 90) -> list[dict]:
+    """Returns whose three-year filing limit (gst.time_bar) falls in the next `window` days: GSTR-1 / IFF and GSTR-3B only."""
+    out = []
+    for back in range(30, 42):  # a due date falls in the month after its period, so these periods end 2-3.5 years back
+        m, y = (today.month - 1 - back) % 12 + 1, today.year + (today.month - 1 - back) // 12
+        r = RULES.evaluate("gst.filing_calendar", date(y, m, 1), scheme=scheme, state_code=state_code, period=f"{m:02d}{y}")
+        for k in ("gstr1_or_iff", "gstr3b"):
+            due = r.value.get(k)
+            if not due or (k == "gstr1_or_iff" and r.value.get("gstr1_optional")):
+                continue
+            b = RULES.evaluate("gst.time_bar", today, due_date=due, check_date=today).value
+            if 0 <= b["days_left"] <= window:
+                out.append({"form": FORMS[k], "period": f"{m:02d}-{y}", "due": due.isoformat(),
+                            "last_day": b["last_day"].isoformat(), "days_left": b["days_left"], "rule": "gst.time_bar@1"})
+    return sorted(out, key=lambda x: (x["last_day"], x["form"]))
+
+
 def ics(rows: list[dict], name: str) -> str:
     clean = name.replace("\\", " ").replace(",", " ").replace(";", " ").replace("\n", " ")
     events = []

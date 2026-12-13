@@ -1253,7 +1253,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
     @app.get("/api/deadlines")
     def get_deadlines():
         return {"today": today_here().isoformat(), "client": shop.profile.trade_name or shop.profile.legal_name,
-                "rows": due_rows()}
+                "rows": due_rows(), "closing": deadlines_api.closing(shop.profile.scheme.value, shop.profile.state_code, today_here())}
 
     @app.get("/api/deadlines.ics")
     def get_ics():

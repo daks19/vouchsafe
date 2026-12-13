@@ -27,6 +27,7 @@ const LABELS = {
   payee_holder_type: 'Contractor is (individual, huf, firm or company)', bill_base: 'This bill, without GST (₹)',
   aggregate_before: 'Paid to them earlier this year (₹)', tds_base_already: 'Already taxed earlier this year (₹)',
   payee_has_pan: 'Contractor has given a PAN', transporter_exempt: 'Transporter with 10 or fewer trucks, declaration given',
+  due_date: 'Due date', last_day: 'Last day to file', barred: 'Too late to file', locked: 'Locked in GSTR-3B',
   tds: 'TDS to deduct (₹)', base: 'Deducted on (₹)', payment_code: 'Payment code',
 };
 const words = (k) => LABELS[k] ?? k.replaceAll('_', ' ').replace(/^./, (c) => c.toUpperCase());

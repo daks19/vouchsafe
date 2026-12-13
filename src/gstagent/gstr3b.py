@@ -6,6 +6,7 @@ line says what data it needs instead of showing a number. Nothing is filed: the 
 
 from __future__ import annotations
 
+from datetime import date
 from decimal import Decimal
 
 ZERO = Decimal("0")
@@ -62,6 +63,9 @@ def draft(money: dict, period: str) -> dict:
                "why": "In GSTR-2B but the shop has no bill: not claimed. In IMS the CA keeps it Pending or rejects it."},
               {"line": "Claimable as filed, if your CA agrees", "bills": money["as_filed"]["bills"],
                "gst": money["as_filed"]["gst"], "why": "The lower amount the supplier filed; the CA decides to add it."}]
-    return {"period": period, "table4": table4, "other": [{"table": t, "title": x, "needs": n} for t, x, n in OTHER_TABLES],
+    from gstagent.agent.graph import RULES  # late: graph imports this module's callers
+    lock = RULES.evaluate("gst.gstr3b_lock", date(int(period[2:]), int(period[:2]), 1), period=period).explanation
+    other = [{"table": t, "title": x, "needs": n + (" " + lock if t == "3.1" else "")} for t, x, n in OTHER_TABLES]
+    return {"period": period, "table4": table4, "other": other,
             "not_in_4a": [x for x in not_in if x["bills"]],
             "simulated": "A draft for the CA. Vouchsafe files nothing: the CA files GSTR-3B on the GST portal."}

@@ -6,6 +6,7 @@ Explanations are plain language and only contain numbers computed here.
 
 from __future__ import annotations
 
+import calendar
 import math
 import re
 from datetime import date, datetime, time, timedelta
@@ -579,6 +580,26 @@ def tds_contractor(card: RuleCard, i: dict) -> tuple[dict, str]:
     tds = (base * rate / 100).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
     return ({"tds": tds, "base": base, "rate": rate, "payment_code": code},
             f"Deduct {rupees(tds)} ({rate}% of {rupees(base)}, GST excluded) because the {why}.")
+
+
+@rule("gst.time_bar")
+def time_bar(card: RuleCard, i: dict) -> tuple[dict, str]:
+    due, today = as_date(i["due_date"]), as_date(i["check_date"])
+    y = due.year + int(card.params["years"])
+    last = date(y, due.month, min(due.day, calendar.monthrange(y, due.month)[1]))
+    left = (last - today).days
+    msg = f"Due on {due:%d-%m-%Y}: it can't be filed after {last:%d-%m-%Y}." + (" That day has passed." if left < 0 else "")
+    return {"last_day": last, "days_left": left, "barred": left < 0}, msg
+
+
+@rule("gst.gstr3b_lock")
+def gstr3b_lock(card: RuleCard, i: dict) -> tuple[dict, str]:
+    p, f = str(i["period"]), str(card.params["locked_from_period"])
+    locked = (int(p[2:]), int(p[:2])) >= (int(f[2:]), int(f[:2]))
+    if locked:
+        return {"locked": True}, ("The sales tax figures the portal fills into GSTR-3B from GSTR-1, GSTR-1A and IFF can't be "
+                                  "changed in GSTR-3B for this period: fix a sales error in GSTR-1A before filing GSTR-3B.")
+    return {"locked": False}, "For this period the sales figures could still be edited in GSTR-3B."
 
 
 @rule("gst.late_fee")
