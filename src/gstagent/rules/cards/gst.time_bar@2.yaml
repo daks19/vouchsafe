@@ -7,7 +7,7 @@ params: {years: 3}
 citations:
   - "CGST Act s.37(5) (GSTR-1), s.39(11) (GSTR-3B and other returns under s.39), s.44(2) (GSTR-9) and s.52(15) (GSTR-8), inserted by the Finance Act, 2023: no return after three years from its due date"
   - "In force from 01-10-2023: Notification 28/2023-Central Tax (31-07-2023)"
-  - "GSTN advisory on pending returns, November 2025 period (illustration from 1 December 2025). Delhi CGST Trade Notice 22/2026 covers extended due dates."
+  - "GSTN advisory on pending returns, November 2025 period (illustration from 1 December 2025)."
 verify_before_release: true
 notes: >-
   An estimate from the applicable due date. Confirm any extensions, exceptions, taxpayer status,
