@@ -1037,6 +1037,26 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         return assistant.context(shop.period, today_here(), rows, (m["ready"]["gst"], m["ready"]["bills"]),
                                  missing, owner.return_due(shop.period, shop.profile), m["at_stake_parts"])
 
+    @app.post("/api/transcribe")
+    async def transcribe_voice(request: Request):
+        """Voice typing for browsers without their own speech service: a short recording in, its words out. Never answers."""
+        kind = request.headers.get("content-type", "").split(";")[0]
+        if not kind.startswith("audio/"):
+            raise HTTPException(415, "Send an audio recording.")
+        audio = await request.body()
+        if not audio or len(audio) > 1_500_000:
+            raise HTTPException(413, "The recording is empty or too long. Keep it under about 12 seconds.")
+        if not (real or lv is not None):  # the offline demo has no speech key to spend
+            raise HTTPException(503, "Voice typing isn't available here. Type instead.")
+        if not real and not lv.budget.take(client_id):
+            raise HTTPException(429, "The demo's voice allowance for today is used. Type instead.")
+        try:
+            with meter.on_case(f"{client_id}:voice typing"):
+                words, _ = voice.transcribe(audio, kind)
+        except (voice.VoiceError, live.ERRORS) as e:
+            raise HTTPException(502, f"Could not turn the recording into text ({e}). Type instead.") from None
+        return {"text": words.strip()}
+
     @app.post("/api/ask")
     def ask(body: Ask):
         """A question about this client's month, answered from the figures above; never files, pays or sends."""

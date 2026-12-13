@@ -62,6 +62,7 @@ export const guardTest = (caseId) => call(`/api/cases/${id(caseId)}/guard-test`)
 export const caseAction = (caseId, action, body) => post(`/api/cases/${id(caseId)}/${action}`, body);
 export const uploadBill = (file) => call('/api/bills', { method: 'POST', headers: { 'Content-Type': file.type, 'X-Filename': encodeURIComponent(file.name ?? '') }, body: file });
 export const uploadNotice = (file) => call('/api/notices', { method: 'POST', headers: { 'Content-Type': file.type, 'X-Filename': encodeURIComponent(file.name ?? '') }, body: file });
+export const transcribe = (blob) => call('/api/transcribe', { method: 'POST', headers: { 'Content-Type': blob.type }, body: blob });
 export const getReadback = () => call('/api/readback');
 export const getImsList = () => call('/api/ims-list');
 export const getProof = () => call('/api/proof');

@@ -709,3 +709,25 @@ def test_an_assistant_cannot_undo_an_ims_choice(client):
 def test_deadlines_carry_the_msme_list(client):
     got = client.get("/api/deadlines").json()["msme"]
     assert set(got) == {"rows", "excluded"}
+
+
+def test_voice_typing_needs_audio_and_is_off_in_the_offline_demo(client):
+    assert client.post("/api/transcribe", content=b"x", headers={"content-type": "text/plain"}).status_code == 415
+    assert client.post("/api/transcribe", content=b"", headers={"content-type": "audio/webm"}).status_code == 413
+    assert client.post("/api/transcribe", content=b"x" * 2_000_000, headers={"content-type": "audio/webm"}).status_code == 413
+    r = client.post("/api/transcribe", content=b"x", headers={"content-type": "audio/webm"})
+    assert r.status_code == 503 and "Type instead" in r.json()["detail"]
+
+
+def test_voice_typing_with_live_ai_returns_the_words_and_spends_the_allowance(live_client, monkeypatch):
+    from gstagent.channels import voice
+    monkeypatch.setattr(voice, "transcribe", lambda audio, mime: ("what needs me ", "en-IN"))
+    r = live_client.post("/api/transcribe", content=b"x", headers={"content-type": "audio/webm;codecs=opus"})
+    assert r.status_code == 200 and r.json() == {"text": "what needs me"}
+
+
+def test_voice_typing_says_so_when_the_daily_allowance_is_spent(monkeypatch):
+    from gstagent import live_ai
+    monkeypatch.setattr(live_ai, "BUDGET", live_ai.Budget(daily=0))
+    c = TestClient(dashboard.make_app(lang="ta-IN", live_ai=True))
+    assert c.post("/api/transcribe", content=b"x", headers={"content-type": "audio/webm"}).status_code == 429

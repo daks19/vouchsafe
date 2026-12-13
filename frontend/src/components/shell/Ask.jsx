@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Loader2, MessageSquareText, Mic, Send, Square, X } from 'lucide-react';
-import { call, caseHref, getCases, post } from '../../api';
+import { call, caseHref, getCases, post, transcribe } from '../../api';
 import LiveRegion from '../ui/LiveRegion';
 import { suggestFor } from '../../askSuggest';
 import { splitHash } from '../../route';
@@ -8,6 +8,9 @@ import { LANGUAGE, htmlLang } from '../../status';
 
 // Voice typing: the browser's own speech recognition, so no key and no audio sent by us. Absent in some browsers (Brave
 // blocks it), so the microphone shows only where it exists.
+// Where the browser has none (Brave) or can't reach it (Linux Chromium builds), the page records up to 12 s and the server
+// turns it into text (Sarvam).
+const canRecord = () => typeof window !== 'undefined' && !!window.MediaRecorder && !!navigator.mediaDevices?.getUserMedia;
 const engine = () => (typeof window !== 'undefined' ? window.SpeechRecognition || window.webkitSpeechRecognition : undefined);
 const VOICE_ERROR = {
   'not-allowed': "The microphone is blocked. Allow it from the address bar, or type instead.",
@@ -27,15 +30,41 @@ export default function Ask({ className }) {  // keyed by the client on screen, 
   const heard = useRef(null);
   const stopVoice = () => heard.current?.abort();
   useEffect(() => stopVoice, []);
+  const record = async () => {
+    setVoiceNote(''); setListening(true);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const rec = new MediaRecorder(stream), chunks = [];
+      const stop = setTimeout(() => rec.state === 'recording' && rec.stop(), 12000);
+      rec.ondataavailable = (e) => chunks.push(e.data);
+      rec.onstop = async () => {
+        clearTimeout(stop); stream.getTracks().forEach((x) => x.stop());
+        heard.current = null; setListening(false);
+        try {
+          const { text } = await transcribe(new Blob(chunks, { type: rec.mimeType || 'audio/webm' }));
+          if (text) setQ(text); else setVoiceNote("Didn't catch that. Try again, or type.");
+        } catch (e) { setVoiceNote(e.message); }
+        input.current?.focus();
+      };
+      heard.current = { stop: () => rec.state === 'recording' && rec.stop(), abort: () => { clearTimeout(stop); rec.ondataavailable = rec.onstop = null; rec.state === 'recording' && rec.stop(); stream.getTracks().forEach((x) => x.stop()); } };
+      rec.start();
+    } catch { setListening(false); setVoiceNote(VOICE_ERROR['not-allowed']); }
+  };
   const speak = () => {
     if (listening) { heard.current?.stop(); return; }
+    if (!engine()) { record(); return; }
     const r = new (engine())();
     let got = false, failed = false;
     r.lang = lang;  // speak in the language the answer comes in
     r.interimResults = true;
     r.onresult = (e) => { got = true; setQ([...e.results].map((x) => x[0].transcript).join(' ').trim()); };
-    r.onerror = (e) => { failed = true; setVoiceNote(VOICE_ERROR[e.error] ?? 'Voice typing stopped. Type instead.'); };
+    r.onerror = (e) => {
+      failed = true;
+      if ((e.error === 'network' || e.error === 'service-not-allowed') && canRecord()) { record(); return; }  // Brave: the browser's service is off
+      setVoiceNote(VOICE_ERROR[e.error] ?? 'Voice typing stopped. Type instead.');
+    };
     r.onend = () => {  // some browsers end silently when the microphone is refused
+      if (failed && canRecord()) return;  // record() carries on
       if (!got && !failed) setVoiceNote("Didn't catch that. Check the microphone is allowed, or type instead.");
       setListening(false); input.current?.focus();
     };
@@ -175,7 +204,7 @@ export default function Ask({ className }) {  // keyed by the client on screen, 
             <label htmlFor="ask-q" className="sr-only">Your question</label>
             <input id="ask-q" ref={input} value={q} onChange={(e) => setQ(e.target.value)} maxLength={500}
                    placeholder={listening ? 'Listening…' : "Ask about this client's month"} className="form-input-base min-w-0 flex-1" />
-            {engine() && (
+            {(engine() || canRecord()) && (
               <button type="button" onClick={speak} aria-pressed={listening} aria-label={listening ? 'Stop listening' : 'Speak your question'}
                       className={`inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg border px-2.5 ${listening ? 'border-accent-800 bg-accent-800 text-white' : 'border-gray-300 bg-white text-gray-800 hover:bg-gray-50'}`}>
                 {listening ? <Square aria-hidden="true" className="h-4 w-4" /> : <Mic aria-hidden="true" className="h-4 w-4" />}

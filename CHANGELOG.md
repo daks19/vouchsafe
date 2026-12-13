@@ -5,6 +5,9 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Added
+- **Voice typing in Ask works in Brave and other browsers without a speech service.** The page records up to 12 seconds
+  and the server turns it into text (Sarvam). Where the browser has its own service, that is still used. On the public
+  demo it needs `SARVAM_API_KEY` and live AI, and each recording uses one of the day's live calls.
 - **Check every supplier GSTIN in one go** (Vendor chase): check digit, registration status (simulated portal) and the
   last GSTR-1 date from GSTR-2B. A wrong check digit is never looked up. The check is in the audit trail.
 - **Undo a staged IMS choice** before it is saved. Staging, undoing and saving are each in the audit trail.
