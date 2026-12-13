@@ -90,6 +90,11 @@ the AI, with a budget of 200 live calls a day for the whole demo (25 per client)
 tier is busy, the demo answers from its recorded readings and says so. Free tiers may train on what they receive:
 this is for the fictional demo only, never for `--real`.
 
+**Put the keys in a Secret File named `.env`.** On a Docker service Render mounts it at `/etc/secrets/.env`, and the app reads
+that path as well as `.env` in its own folder. Keep `LLM_PROVIDER=gemini` for live AI: it refuses a Lyzr or Claude key on the
+public demo. Add `SARVAM_API_KEY` for voice typing in browsers without a speech service (Brave); each recording uses one of
+the day's live calls.
+
 A Telegram bot can be polled by only one server at a time. Stop any laptop dashboard that uses the same bot.
 
 ## 5. Start it — about 10 minutes for the first build

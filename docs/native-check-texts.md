@@ -155,3 +155,6 @@ Check each line reads like a shopkeeper would hear it. The rupee figure, count a
 5. If you pay them before this is fixed, you may keep back the GST part: ₹5,417.50.
 
 The translations are in `src/gstagent/owner_lines.json`, under the same English lines with the figures masked.
+
+**Checked 14 Dec 2026:** one person who speaks three of the ten languages read these lines and said they are fine. The other
+languages have not been checked by a native speaker.
