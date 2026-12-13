@@ -11,7 +11,7 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
   if (e.request.mode === 'navigate') {
-    e.respondWith(fetch(e.request).then((r) => {
+    e.respondWith(fetch(e.request, { cache: 'no-store' }).then((r) => {  // past the browser's own copy, or a returning visitor sees the old page
       const copy = r.clone();
       caches.open(CACHE).then((c) => c.put('/', copy));
       return r;
