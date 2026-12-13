@@ -45,7 +45,7 @@ function VendorChase() {
           <h2 id="gstin-check" className="font-bold text-gray-900">GSTIN check (registration status is simulated)</h2>
           <table className="text-sm"><thead><tr className="text-left text-gray-700"><th className="pr-4">Supplier</th><th className="pr-4">GSTIN</th><th className="pr-4">Check digit</th><th className="pr-4">Registration</th><th>Last GSTR-1 filed</th></tr></thead>
             <tbody>{checked.rows.map((r) => (
-              <tr key={r.gstin} className="border-t border-gray-200"><td className="pr-4">{r.supplier}</td><td className="pr-4 tabular-nums">{r.gstin}</td>
+              <tr key={r.gstin} className="border-t border-gray-200"><td className="pr-4">{r.supplier}</td><td className="pr-4 tabular-nums">{r.gstin}{r.read_as && <span className="block text-xs text-gray-600">Read from a bill as {r.read_as}</span>}</td>
                 <td className={`pr-4 ${r.valid ? '' : 'font-semibold text-red-700'}`}>{r.valid ? 'Valid' : 'Wrong: ask the supplier'}</td>
                 <td className={`pr-4 ${r.registration === 'Cancelled' ? 'font-semibold text-red-700' : ''}`}>{r.registration ? (r.registration === 'Cancelled' ? `Cancelled from ${dmy(r.since)}` : r.registration) : 'Not looked up'}</td>
                 <td>{r.filed_gstr1_on ? dmy(r.filed_gstr1_on) : 'Not in GSTR-2B'}</td></tr>))}</tbody></table>

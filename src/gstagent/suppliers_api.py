@@ -90,14 +90,19 @@ def check_all(named: dict[str, str], records: list, status_of: Callable[[str], d
     for r in records:
         if r.supfildt and r.supfildt > filed.get(r.ctin, date.min):
             filed[r.ctin] = r.supfildt
-    out = []
+    seen: dict[str, dict] = {}  # one row per GSTIN: a misread copy in the books joins its repaired form
     for raw, name in named.items():
         g = gstin.check(raw)
+        key = g.gstin if g.valid else raw
+        if key in seen:
+            if raw != key:
+                seen[key]["read_as"] = raw
+            continue
         st = status_of(g.gstin) if g.valid else None
-        out.append({"supplier": name, "gstin": raw, "valid": g.valid, "registration": st["status"] if st else None,
-                    "since": st["effective_from"] if st else None,
-                    "filed_gstr1_on": filed[g.gstin].isoformat() if g.valid and g.gstin in filed else None})
-    return sorted(out, key=lambda r: (r["valid"], r["registration"] != "Cancelled", r["supplier"]))
+        seen[key] = {"supplier": name, "gstin": key, "read_as": raw if raw != key else None, "valid": g.valid,
+                     "registration": st["status"] if st else None, "since": st["effective_from"] if st else None,
+                     "filed_gstr1_on": filed[g.gstin].isoformat() if g.valid and g.gstin in filed else None}
+    return sorted(seen.values(), key=lambda r: (r["valid"], r["registration"] != "Cancelled", r["supplier"]))
 
 
 def totals(vs: list[dict]) -> dict:

@@ -40,3 +40,9 @@ def test_check_all_puts_a_wrong_check_digit_first_then_cancelled_and_never_looks
         ("Typo Traders", False, None), ("Nandi", True, "Cancelled"), ("Chamundi", True, "Active")]
     assert rows[1]["since"] == "2026-07-01" and rows[2]["filed_gstr1_on"] == "2026-12-02" and rows[0]["filed_gstr1_on"] is None
     assert "29CHCFC7955B1Z1" not in asked
+
+
+def test_check_all_shows_a_misread_gstin_once_under_its_repaired_form():
+    rows = suppliers_api.check_all({"33RNYCC6146O1ZN": "Coimbatore Pumps", "33RNYCC6146O12N": "Coimbatore Pumps"}, [],
+                                   lambda g: {"status": "Active", "effective_from": None})
+    assert [(r["gstin"], r["read_as"]) for r in rows] == [("33RNYCC6146O1ZN", "33RNYCC6146O12N")]
