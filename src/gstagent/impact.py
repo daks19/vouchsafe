@@ -12,7 +12,8 @@ def _n(n: int, word: str) -> str:
     return f"{n} {word}{'' if n == 1 else 's'}"
 
 
-KIND = {"W1": "on the portal, no bill", "W2": "GSTR-2B differs from the bill", "W3": "supplier's GSTIN cancelled"}
+KIND = {"W1": "on the portal, no bill", "W2": "GSTR-2B differs from the bill", "W3": "supplier's GSTIN cancelled",
+        "W4": "supplier's credit note"}
 
 
 def build(period: str, real: bool, books, money: dict, views: list[dict], statuses: dict[str, str], notes: dict) -> dict:
@@ -24,7 +25,7 @@ def build(period: str, real: bool, books, money: dict, views: list[dict], status
     settled = sum(statuses.get(v["case_id"]) == "resolved" for v in views)
     sent = [m for v in views for m in v.get("outbox", []) if not m.get("grouped")]  # a shared message counts once
     langs = sorted({language.LANGUAGES.get(m["lang"], m["lang"]) for m in sent})
-    replies = sum(e["kind"] == "shop.replied" for v in views for e in v.get("timeline", [])) \
+    replies = sum(e["kind"] in ("shop.replied", "owner.replied") for v in views for e in v.get("timeline", [])) \
         + sum(e.get("kind") == "supplier.replied" for ns in notes.values() for e in ns)
     n = len(views)
     rows = [
@@ -43,7 +44,7 @@ def build(period: str, real: bool, books, money: dict, views: list[dict], status
         {"label": "Messages sent after a person approved", "value": f"{len(sent)}" + (f" in {', '.join(langs)}" if langs else ""),
          "n": len(sent), "method": "Counted from each case's sent messages; nothing goes out without an approval."},
         {"label": "Replies read", "value": str(replies), "n": replies,
-         "method": "Shop and supplier replies recorded on the cases."},
+         "method": "Shop, owner and supplier replies recorded on the cases."},
         {"label": "Cases settled", "value": f"{settled} of {n}", "n": n,
          "method": "A case is settled when its last step is done: the bill matched, the reply settled it, or the CA decided."},
     ]
