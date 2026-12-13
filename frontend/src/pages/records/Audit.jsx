@@ -4,6 +4,7 @@ import DataTable from '../../components/ui/DataTable';
 import { historyLine } from '../../components/case/caseWords';
 import { useHash } from '../work/Today';
 import { splitHash } from '../../route';
+import { tamperedCopy } from '../../audit/tamper';
 import Headline from '../../components/ui/Headline';
 import { Page, btn, col, plural, useData, when } from '../shared';
 
@@ -25,6 +26,14 @@ export function Audit() {
       setSaid(r.ok ? 'The copy agrees with its fingerprint.' : `Changed: it stops agreeing at event ${r.first_bad + 1}.`);
     } catch (e) { setSaid(`Could not check that file: ${e.message}`); }
   };
+  // a judge's check: the copy as exported (agrees), then the same copy with one figure changed by 1 (stops agreeing)
+  const verifyOwn = async (tamper) => {
+    const t = tamper ? tamperedCopy(data) : { copy: data };
+    const r = await post('/api/audit/verify', { events: t.copy.events, fingerprint: t.copy.fingerprint });
+    setSaid(!tamper ? (r.ok ? 'The untouched copy agrees with its fingerprint.' : 'The untouched copy does not agree.')
+      : r.ok ? 'The changed copy still agrees: the check is not working.'
+        : `${t.from ? `Changed ${t.from} to ${t.to} in event ${t.index + 1}. ` : `Changed one character in event ${t.index + 1}. `}The copy stops agreeing at event ${r.first_bad + 1}.`);
+  };
   const download = () => {
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }));
     Object.assign(document.createElement('a'), { href: url, download: 'audit-trail.json' }).click();
@@ -33,6 +42,8 @@ export function Audit() {
   return (
     <Page title="Audit trail" sub="Every event, each carrying the fingerprint of the one before. Verifying a copy shows the history was not edited since it was exported; it does not show that a figure is right." error={error} failed={failed} retry={load}
           actions={<>
+            <button type="button" className={btn} disabled={!data?.events?.length} onClick={() => verifyOwn(false)}>Check the untouched copy</button>
+            <button type="button" className={btn} disabled={!data?.events?.length} onClick={() => verifyOwn(true)}>Change one rupee in a copy and check it</button>
             <button type="button" className={btn} disabled={!data} onClick={download}>Download</button>
             <label className={`${btn} inline-flex cursor-pointer items-center focus-within:outline-2`}>Verify a copy<input type="file" accept="application/json" className="sr-only" onChange={(e) => e.target.files[0] && check(e.target.files[0])} /></label>
           </>}>
