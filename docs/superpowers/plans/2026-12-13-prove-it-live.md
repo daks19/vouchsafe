@@ -14,7 +14,7 @@
 
 - Branch `dakshan/prove-it-live`. No `Co-Authored-By` or AI attribution in commits or PR text (AGENTS.md).
 - The LLM never computes; `guard` stays on every live output. Public hosts: fictional data only; the existing `--live` refusal on public hosts stays.
-- Money is `Decimal`. Plain, short user-facing text. No rival names anywhere in the repo.
+- Money is `Decimal`. Plain, short user-facing text.
 - Without a key or without `LIVE_AI=1` the demo behaves exactly as today; the suite stays offline (mock every LLM call).
 - Live budget: 200 calls a day for the whole demo, 25 per client workspace; each live call gives up after about 8 s.
 

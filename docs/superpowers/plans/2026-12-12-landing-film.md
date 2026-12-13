@@ -23,7 +23,7 @@ transforms), Lenis, pytest for the page-source tests, `node --test` for pure JS.
 - Film layer: `aria-hidden`, `opacity: 0.45`, `blur(3px)` to start; words carry the story as real text.
 - Motion only when `WANTS_MOTION` matches; GSAP and Lenis stay idle-loaded dynamic imports.
 - CLS 0 at 1440 and 390 wide; first paint in `index.html` matches the page before data.
-- No competitor names or strategy in code, docs or commits. No AI attribution in commits.
+- No AI attribution in commits.
 - Fraunces for problem lines, system sans elsewhere; brand tokens only (`--paper`, `--ink`, `--accent`, amber, `--stamp`).
 
 ## Review Focus

@@ -32,13 +32,12 @@ Live bill-photo reading on the public demo (photo samples stay replayed: they ar
 - Real data through the free tier: the public demo stays fictional only; `--real` keeps its paid-key gate.
 - A live answer that changes a figure: the number guard stays on every live output, as today.
 - A demo that breaks when the free tier is rate-limited: every live call has a recorded fallback.
-- Rival names in repo files, commits or PRs.
 
 ## Approaches considered
 
 - **A (picked): prove it live and make it touchable**: the five goals above. Plays to the agent depth every review
   credits; adds no simulated pages.
-- **B: breadth** (notice helper, supplier scorecard, cash forecast, Tally export): matches rivals page for page; the
+- **B: breadth** (notice helper, supplier scorecard, cash forecast, Tally export): matches other tools page for page; the
   reviews advise against it and it adds more generated data. Not picked.
 - **Add-on, later if time: proactive supplier sweep** before the GSTR-1 date. Not in this design.
 

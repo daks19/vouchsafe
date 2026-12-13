@@ -29,7 +29,7 @@ No case is fixed: the speaker picks from **Today**, so any client can be shown.
 
 **Demo guide (optional).** *Demo guide* (top right of the dashboard) walks this script on screen: step N of 14,
 it opens a case of each kind from Today, each on a different client where it can, highlights the real button to press next, and shows a short line to say. You still click
-every button yourself, so the jury sees a person approve. Next / Back; Esc closes it. Its lines mirror the table
+every button yourself, so the audience sees a person approve. Next / Back; Esc closes it. Its lines mirror the table
 below (`frontend/src/components/demo/DemoGuide.jsx`): change both together.
 
 ## The 5 minutes
@@ -85,7 +85,7 @@ W1 must fit in 90 s; if it runs long, skip the different-amount row in W2 first.
 | Hall internet is down | Switch to the phone hotspot. No internet at all: restart without `--channel telegram` (offline, typed replies only) and say so. Offline only the scripted "never ordered" sentence is understood; anything else reads as unclear. |
 | Wrong case clicked or a case finished early | Pick another client's case from **Today**, or **Reset scenario** (it asks first; a few seconds). |
 
-## Questions judges may ask
+## Questions people may ask
 
 - **"How accurate is the bill reading?"** On 40 synthetic printed bills (5 Dec), 594 of 600 fields right and no
   wrong field got past the checks. On 40 harder photos (faded thermal ink, creases, dark, blurred): 564 of 600 right;

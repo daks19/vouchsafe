@@ -4,7 +4,7 @@ Date: 2026-11-27 · Milestone: 10 Dec "CA dashboard + accuracy" (PLAN.md) · Own
 
 ## Why
 
-Judges watch a screen. Today the agent runs only in a terminal: approvals are typed `y`, replies show as printed
+People watch a screen. Today the agent runs only in a terminal: approvals are typed `y`, replies show as printed
 lines. The dashboard is the CA's workspace, where the paying customer sees each client's open cases and approves
 the next step. It is also the stage for the demo's "agent at work" moment: a click on Approve really sends the
 Telegram question, Manju's voice reply appears on the page, and the CA hand-off follows.
@@ -55,7 +55,7 @@ Telegram question, Manju's voice reply appears on the page, and the CA hand-off 
 1. **React page + FastAPI over the agent, served as one app** (picked). Page reuses the IPO SHERPA kit; built
    files served by the same FastAPI app; page polls every ~2 s. Costs a Node build step.
 2. Plain server-rendered HTML from FastAPI, no React. Quicker, no Node, but cannot reuse the UI kit and looks
-   plainer; judges judge the screen. Dropped.
+   plainer; people judge the screen. Dropped.
 3. Streamlit. Generic look, awkward step-by-step approvals. Dropped.
 
 Live vs replay: **live** picked (the dashboard drives the real agent); a replay viewer was quicker but inert.
