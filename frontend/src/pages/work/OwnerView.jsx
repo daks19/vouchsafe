@@ -18,7 +18,7 @@ const yes = `${big} bg-accent-800 text-white`;
 export default function OwnerView({ demo }) {
   // null: the saved language, which the server knows; a pick is kept for this tab only
   const [lang, setLangState] = useState(() => sessionStorage.getItem(KEY));
-  const setLang = (l) => { if (l) sessionStorage.setItem(KEY, l); else sessionStorage.removeItem(KEY); setLangState(l); };
+  const setLang = (l) => { if (l) sessionStorage.setItem(KEY, l); else sessionStorage.removeItem(KEY); setLangState(l); setNoteSent(null); };  // the stamp belongs to the note in the language it went out in
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);

@@ -413,7 +413,7 @@ def test_a_folder_of_real_cases_loads_with_its_own_period_and_staff(tmp_path):
     out = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True, check=True).stdout
     assert out.split() == ["1", "W1:29AAAAA0000A1Z5|TS/1", "Ravi", "(receives", "goods)", "11800", "112026"]
     for args in (["--host", "0.0.0.0"], ["--live"]):  # never public; never a free AI key
-        r = subprocess.run([sys.executable, "-m", "gstagent.dashboard", *args], env={**env, "PAID_LLM": ""},
+        r = subprocess.run([sys.executable, "-m", "gstagent.dashboard", *args], env={**env, "PAID_LLM": "", "LIVE_AI": ""},  # a local .env must not switch live AI on here
                            capture_output=True, text=True, timeout=60)
         assert r.returncode == 2 and ("public host" in r.stderr or "paid AI key" in r.stderr)
 

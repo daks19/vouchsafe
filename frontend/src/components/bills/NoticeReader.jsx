@@ -14,6 +14,7 @@ export default function NoticeReader() {
   const act = async (fn) => {
     setBusy(true);
     setError(null);
+    setCopied(false);  // a new notice: its letter isn't copied yet
     try { setOpen(await fn()); await list.load(); } catch (e) { setError(e.message); } finally { setBusy(false); }
   };
   const sample = (name) => act(async () => {

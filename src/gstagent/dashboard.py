@@ -1438,9 +1438,11 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
 
     @app.get("/api/deadlines")
     def get_deadlines():
+        with lock:
+            seen = list(s["seen"])  # a snapshot: an upload may be adding to it
         return {"today": today_here().isoformat(), "client": shop.profile.trade_name or shop.profile.legal_name,
                 "rows": due_rows(), "closing": deadlines_api.closing(shop.profile.scheme.value, shop.profile.state_code, today_here()),
-                "msme": deadlines_api.msme(shop.books() + s["seen"], shop.suppliers(), today_here())}
+                "msme": deadlines_api.msme(shop.books() + seen, shop.suppliers(), today_here())}
 
     @app.get("/api/deadlines.ics")
     def get_ics():
