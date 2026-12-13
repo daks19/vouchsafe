@@ -50,7 +50,8 @@ def draft(money: dict, period: str) -> dict:
         _row("4(A)(5)", "All other ITC", heads, "Return pack: Ready to claim (bills that match GSTR-2B, no open case)",
              ready["list"], f"{ready['bills']} bills. The CA checks before claiming."),
         _row("4(B)(1)", "ITC reversed: rules 38, 42, 43 and section 17(5)", None,
-             "Not worked out by Vouchsafe: blocked credit and common-credit reversals are the CA's call."),
+             "Not worked out by Vouchsafe: blocked credit and common-credit reversals are the CA's call. Bill checks flag a bill "
+             "whose HSN or SAC code is in a section 17(5) category."),
         _row("4(B)(2)", "ITC reversed: others (e.g. rule 37A, supplier did not pay)", None,
              "Rule 37A and notices works out a reversal for one invoice; the CA enters the total here."),
         _row("4(C)", "Net ITC available (A) − (B)", heads, "4(A) before any reversal in 4(B)",

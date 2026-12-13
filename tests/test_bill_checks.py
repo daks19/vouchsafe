@@ -21,7 +21,7 @@ def checks(name: str, seen=()):
 def test_a_clean_bill_passes_and_says_what_it_could_not_check():
     _, c = checks("nandi_missing_in_2b")
     assert [k for k in c] == ["fields", "date", "buyer", "gstin", "tax_split", "arithmetic", "duplicate", "hsn", "eway", "rate",
-                              "hsn_rate", "lines", "line_total", "words"]
+                              "hsn_rate", "blocked", "lines", "line_total", "words"]
     assert all(c[k]["result"] == "pass" for k in c)
     assert c["eway"]["why"] == "Value ₹17,110 is not over ₹50,000: no e-way bill needed." and c["eway"]["rule"] == "ewb.threshold@1"
 
@@ -127,3 +127,16 @@ def test_two_corrections_from_the_official_texts():
     r = rules.evaluate("itc.rule_37a", date(2026, 12, 20), invoice_date=date(2025, 8, 12), supplier_3b_filed_by_cutoff=False,
                        check_date=date(2026, 12, 20))
     assert r.version == 2 and "26/2022" in r.citations[0]
+
+
+def test_a_caterers_bill_is_flagged_for_section_17_5_and_the_credit_is_not_removed():
+    r, c = checks("hebbal_staff_lunch")
+    assert c["blocked"]["result"] == "check" and "17(5)(b)(i)" in c["blocked"]["why"]
+    assert c["blocked"]["rule"] == "itc.blocked_17_5@1" and r.bill is not None  # the bill is still read and accepted
+
+
+def test_a_bill_with_no_code_read_cant_tell_for_17_5():
+    reply = json.loads((F / "nandi_missing_in_2b.reply.json").read_text())
+    reply["hsn"] = {"value": None, "confidence": 0.0}
+    r = ca_queue.process((F / "nandi_missing_in_2b.png").read_bytes(), "image/png", call=lambda *_: json.dumps(reply))
+    assert {x["check"]: x["result"] for x in r.checks}["blocked"] == "cant_tell"

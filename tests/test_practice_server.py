@@ -377,7 +377,7 @@ def test_only_the_shop_on_the_sample_bills_offers_them(tmp_path):
     c = visitor(practice_app(tmp_path))
     mine = ids(c)
     lakshmi = next(v for k, v in mine.items() if k.startswith("Sri Lakshmi"))
-    assert len(c.get(f"/api/w/{lakshmi}/bills").json()["samples"]) == 3
+    assert len(c.get(f"/api/w/{lakshmi}/bills").json()["samples"]) == 4
     assert c.get(f"/api/w/{mine['Kaveri Textiles']}/bills").json()["samples"] == []
 
 

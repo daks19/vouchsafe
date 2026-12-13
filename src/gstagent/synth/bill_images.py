@@ -1,6 +1,6 @@
 """Render fictional bill photos and the Claude reply each should produce (test fixtures).
 
-    uv run python -m gstagent.synth.bill_images      # needs the dev group (Pillow)
+    uv run python -m gstagent.synth.bill_images [name ...]   # needs the dev group (Pillow); no name: all of them
 
 Writes tests/fixtures/bills/<name>.png and <name>.reply.json. The replies it writes are hand-made in
 the reply schema (gstagent.extract.SCHEMA). The committed ones are live Gemini recordings (27 Nov): rerunning
@@ -34,6 +34,10 @@ BILLS = [
     dict(name="kaveri_wrong_split", supplier="Kaveri Plastics", addr="5th Cross, Bannimantap, Mysuru",
          gstin="29SDHCK2013S1ZF", inv="KP/1102", date="2026-10-20", rate=18, split="inter",
          items=[("HDPE bags, 50 kg", "3923", 500, "16.00")]),
+    # A caterer's staff lunch: the bill is fine, but credit on food may be blocked by section 17(5)(b)(i) -> the CA checks.
+    dict(name="hebbal_staff_lunch", supplier="Hebbal Caterers", addr="12, Ring Road, Hebbal, Mysuru 570016",
+         gstin="29AAJFH4821K1Z2", inv="HC/0412", date="2026-10-30", rate=5, split="intra",
+         items=[("Staff lunch, plates", "996331", 18, "120.00"), ("Tea and snacks", "996331", 18, "30.00")]),
 ]
 
 
@@ -155,13 +159,16 @@ def render(b: dict) -> Image.Image:
     return photo.filter(ImageFilter.GaussianBlur(b.get("blur", 0.7)))
 
 
-def main() -> None:
+def main(only: list[str] | None = None) -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     for b in BILLS:
+        if only and b["name"] not in only:
+            continue
         render(b).save(OUT / f"{b['name']}.png", optimize=True)
         (OUT / f"{b['name']}.reply.json").write_text(json.dumps(reply(b), indent=2) + "\n")
         print(f"wrote {b['name']}.png and .reply.json")
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    main(sys.argv[1:] or None)  # names given: render only those (the others' live recordings stay)

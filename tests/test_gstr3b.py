@@ -23,3 +23,9 @@ def test_table_4_equals_the_return_pack_and_every_other_line_says_what_it_needs(
         lines = {x["line"]: x for x in d["not_in_4a"]}
         assert lines["Held back"]["gst"] == money["held"]["gst"] and lines["On the portal, no bill"]["gst"] == "11160.00"
         assert "files nothing" in d["simulated"]
+
+
+def test_the_17_5_line_points_to_the_bill_checks():
+    with TestClient(dashboard.make_app()) as c:
+        row = next(r for r in c.get("/api/gstr3b").json()["table4"] if r["code"] == "4(B)(1)")
+        assert "section 17(5)" in row["source"] and "Bill checks flag" in row["source"]

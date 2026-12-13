@@ -624,6 +624,26 @@ def rcm_rent(card: RuleCard, i: dict) -> tuple[dict, str]:
                  "(Table 4(A)(3)) if the shop is used for the business.")
 
 
+@rule("itc.blocked_17_5")
+def itc_blocked_17_5(card: RuleCard, i: dict) -> tuple[dict, str]:
+    codes = card.params["codes"]
+    hits, clauses = [], []
+    for raw in re.split(r"[\s,;/]+", str(i["hsn"])):
+        code = re.sub(r"\D", "", raw)
+        prefix = max((k for k in codes if code.startswith(k)), key=len, default=None) if code else None
+        if prefix:
+            c = codes[prefix]
+            hits.append({"code": code, "clause": c["clause"], "what": c["what"], "unless": c["unless"]})
+            if c["clause"] not in clauses:
+                clauses.append(c["clause"])
+    if not hits:
+        return ({"maybe_blocked": False, "clauses": [], "hits": []},
+                "None of this bill's codes is on the section 17(5) list Vouchsafe checks.")
+    msg = " ".join(f"Credit on {h['what']} (code {h['code']}) may be blocked by section 17(5){h['clause']}, unless "
+                   f"{h['unless']}." for h in hits)
+    return {"maybe_blocked": True, "clauses": clauses, "hits": hits}, msg + " Your CA decides; Vouchsafe does not remove the credit."
+
+
 @rule("gst.late_fee")
 def late_fee(card: RuleCard, i: dict) -> tuple[dict, str]:
     p = card.params
