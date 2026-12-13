@@ -415,7 +415,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         known(cid)
         w = view(cid)["waiting"]
         if not w or w["type"] != kind:
-            raise HTTPException(409, f"This case is not waiting for {kind.replace('_', ' ')} now.")
+            raise HTTPException(409, f"This case has already moved on (it is not waiting for {kind.replace('_', ' ')} now). The screen is refreshed.")
         return w
 
     def run(fn: Callable[[], dict]) -> dict:

@@ -141,17 +141,17 @@ export default function Workspace({ account }) {
       {proof && <Proof onClose={() => setProof(false)} />}
       {error && <div role="alert" className="bg-red-50 text-red-700 text-sm px-6 py-2">{error}</div>}
       {busy && (
-        <div role="status" className="no-print fixed bottom-6 right-6 z-50 max-[639px]:bottom-24 animate-fade-in-up inline-flex items-center gap-2 rounded-full bg-accent-800 px-4 py-2 text-sm font-semibold text-white shadow-lg">
+        <div role="status" className="no-print fixed bottom-24 right-6 z-50 animate-fade-in-up inline-flex items-center gap-2 rounded-full bg-accent-800 px-4 py-2 text-sm font-semibold text-white shadow-lg">
           <Loader2 aria-hidden="true" className="w-4 h-4 animate-spin motion-reduce:animate-none" />Working…
         </div>
       )}
       {done && !busy && !(toast || data?.last_error) && (
-        <div role="status" className="no-print fixed bottom-6 right-6 z-50 max-[639px]:bottom-24 max-w-md animate-fade-in-up inline-flex items-start gap-2 rounded-xl bg-emerald-700 px-4 py-3 text-sm text-white shadow-lg">
+        <div role="status" className="no-print fixed bottom-24 right-6 z-50 max-w-md animate-fade-in-up inline-flex items-start gap-2 rounded-xl bg-emerald-700 px-4 py-3 text-sm text-white shadow-lg">
           <CheckCircle2 aria-hidden="true" className="mt-0.5 w-4 h-4 shrink-0" /><span className="line-clamp-3">{done}</span>
         </div>
       )}
       {(toast || data?.last_error) && (
-        <div role="alert" className="fixed bottom-6 right-6 z-50 max-[639px]:bottom-24 max-w-md rounded-xl bg-red-600 text-white text-sm px-4 py-3 shadow-lg animate-fade-in-up">
+        <div role="alert" className="fixed bottom-24 right-6 z-50 max-w-md rounded-xl bg-red-600 text-white text-sm px-4 py-3 shadow-lg animate-fade-in-up">
           {toast || data.last_error}
           {toast && <button type="button" className="ml-3 underline" onClick={() => setToast(null)}>Dismiss</button>}
         </div>
