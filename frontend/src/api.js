@@ -74,4 +74,5 @@ export const getOwner = (lang) => call(lang ? `/api/owner?lang=${lang}` : '/api/
 export const ownerAudio = (card, lang) => route(`/api/owner/speak?card=${id(card)}&lang=${lang}`);
 export const getHistory = (caseId) => call(`/api/cases/${id(caseId)}/history`);
 export const confirmReadback = (sha256) => post('/api/readback/confirm', { sha256 });
+export const sendNote = (lang, sha256) => post('/api/owner/note', { lang, sha256 });
 export const sendReadback = (sha256) => post('/api/readback/send', { sha256 });

@@ -1,5 +1,8 @@
 """The owner's view: figures from Python, recorded translations carry them exactly, approvals stay hash-bound."""
 
+import re
+from decimal import Decimal
+
 from fastapi.testclient import TestClient
 
 from gstagent import dashboard, guard, language, owner
@@ -70,3 +73,45 @@ def test_owner_says_the_saved_language_and_settings_shows_it_too():
     got = c.get("/api/owner?lang=hi-IN").json()
     assert (got["lang"], got["saved_lang"]) == ("hi-IN", "ta-IN")
     assert c.get("/api/settings").json()["business"]["language"] == "Tamil"
+
+
+def morning(c, lang="en-IN"):
+    got = c.get(f"/api/owner?lang={lang}").json()
+    return got, next(x for x in got["cards"] if x["id"] == "morning")
+
+
+def test_the_morning_note_leads_and_its_supplier_figure_is_no_more_than_the_money_card():
+    with client() as c:
+        got, m = morning(c)
+        assert got["cards"][0]["id"] == "morning" and m["lines"][0] == owner.MORNING
+        money = next(x for x in got["cards"] if x["id"] == "money")
+        top = next(x for x in m["lines"] if x.startswith("The largest part"))
+        hold = next(x for x in m["lines"] if x.startswith("If you pay"))
+        fig = lambda s: Decimal(re.search(r"₹([\d,]+(?:\.\d\d)?)", s).group(1).replace(",", ""))
+        assert fig(top) == fig(hold) <= Decimal(money["figure"]) and m["supplier"]
+        assert any(x in (owner.NOT_ASKED,) or x.startswith("We last asked") for x in m["lines"])
+
+
+def test_the_morning_note_is_recorded_in_every_language():
+    with client() as c:
+        for lang in language.LANGUAGES:
+            _, m = morning(c, lang)
+            assert m["lang"] == lang and m["note"] is None, lang
+
+
+def test_sending_the_note_needs_the_hash_and_is_recorded_in_the_audit_trail():
+    with client() as c:
+        _, m = morning(c, "hi-IN")
+        assert c.post("/api/owner/note", json={"lang": "hi-IN", "sha256": "0" * 64}).status_code == 409
+        assert c.post("/api/owner/note", json={"lang": "hi-IN", "sha256": m["sha256"]}).json() == {"sent": "simulated channel"}
+        audit = c.get("/api/audit").json()
+        sent = [e for e in audit["events"] if e["kind"] == "ca.note_sent"]
+        assert len(sent) == 1 and sent[0]["case_id"] == "OWNER"
+        assert c.post("/api/audit/verify", json=audit).json()["ok"] is True
+
+
+def test_an_assistant_cannot_send_the_note():
+    with client() as c:
+        _, m = morning(c)
+        r = c.post("/api/owner/note", json={"lang": "en-IN", "sha256": m["sha256"]}, headers={dashboard.ROLE_HEADER: "assistant"})
+        assert r.status_code == 403

@@ -143,3 +143,15 @@ Does each sound like something a shopkeeper would actually say?
 | ml-IN | അതെ സാർ, സാധനം എത്തി. | ഇതുവരെ വന്നിട്ടില്ല, വഴിയിലാണ്. |
 | od-IN | ହଁ ଭାଇ, ମାଲ୍ ଆସିଗଲାଣି। | ଏପର୍ଯ୍ୟନ୍ତ ଆସିନାହିଁ, ବାଟରେ ଅଛି। |
 | pa-IN | ਹਾਂ ਜੀ, ਮਾਲ ਆ ਗਿਆ ਹੈ। | ਅਜੇ ਨਹੀਂ ਆਇਆ, ਰਸਤੇ ਵਿੱਚ ਹੈ। |
+
+## G. The owner's morning note (Owner view)
+
+Check each line reads like a shopkeeper would hear it. The rupee figure, count and date stay as written; the supplier's name is shown beside the note, not inside these lines.
+
+1. Good morning. Your GST update for today:
+2. The largest part is with one supplier: ₹5,417.50. Bills: 3.
+3. We last asked them on 12-11-2026.
+4. We have not asked them yet.
+5. If you pay them before this is fixed, you may keep back the GST part: ₹5,417.50.
+
+The translations are in `src/gstagent/owner_lines.json`, under the same English lines with the figures masked.

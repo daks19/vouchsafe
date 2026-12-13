@@ -68,7 +68,7 @@ export function Audit() {
                    <button type="button" onClick={() => setWho('All')} className="font-semibold text-accent-700 underline">Clear the filter</button></>}
                  columns={[
         col('at', 'When', undefined, { render: (r) => <span className="whitespace-nowrap">{when(r.at)}</span> }), col('who', 'Who', whoOf), col('kind', 'Action', (r) => historyLine(r) ?? r.summary),
-        col('invoice', 'Invoice', invoiceOf, { render: (r) => (r.case_id ? <a className="font-semibold text-accent-700 underline" href={caseHref(r.case_id)}>{invoiceOf(r) || r.case_id}</a> : '') }),
+        col('invoice', 'Invoice', invoiceOf, { render: (r) => (/^W\d:/.test(r.case_id ?? '') ? <a className="font-semibold text-accent-700 underline" href={caseHref(r.case_id)}>{invoiceOf(r) || r.case_id}</a> : (r.case_id ?? '')) }),
         col('summary', 'Reason', (r) => r.summary),
         col('hash', 'Fingerprint', (r) => r.hash, { render: (r) => <details><summary className="cursor-pointer text-xs font-semibold text-accent-700">Show</summary>
           <p className="mt-1 break-all font-mono text-xs">{r.hash}</p><p className="text-xs text-gray-600">after <span className="break-all font-mono">{r.prev.slice(0, 12)}…</span></p></details> })]} />

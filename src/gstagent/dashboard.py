@@ -159,6 +159,11 @@ class Confirm(BaseModel):
     sha256: str  # hash of the read-back text the owner saw
 
 
+class NoteSend(BaseModel):
+    lang: str    # the language the note was shown in
+    sha256: str  # hash of the note text the CA saw
+
+
 class Run(BaseModel):
     run: int  # the scenario run the page loaded; a tab left open across Reset gets 409
 
@@ -927,9 +932,10 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
                      for cid, c in s["cases"].items()]
             approvals = [(v["case_id"], v["waiting"]) for v in views
                          if (w := v["waiting"]) and w["type"] == "approval" and w.get("approver") != "CA"]
+            by_gstin = {p.ctin: p.trdnm for p in data.portal_records_from_2b(shop.gstr2b())}
             cards = owner.status(shop.period, matches, {b.id: b for b in books}, views, shop.profile,
                                  shop.today if mode == "demo" else date.today(), approvals,
-                                 readback_view() if s["readback"] else None)
+                                 readback_view() if s["readback"] else None, by_gstin)
         with meter.on_case(f"{client_id}:read-back"):
             return owner.in_language(cards, want, translate)  # outside the lock: live translation takes seconds
 
@@ -938,8 +944,28 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
     @app.get("/api/owner")
     def get_owner(request: Request, lang: str = lang):
         """What the shop owner sees on their phone: a few status cards in the language they picked."""
-        return {**owner_cards(lang), "audio": real, "lang": lang, "saved_lang": app_lang,
+        got = owner_cards(lang)
+        for c in got["cards"]:
+            if c["id"] == "morning":
+                c["sha256"] = owner.note_sha(c)
+        return {**got, "audio": real, "lang": lang, "saved_lang": app_lang,
                 "can_send": request.headers.get(ROLE_HEADER, "ca") == "ca"}  # only the CA's click sends from this page
+
+    @app.post("/api/owner/note")
+    def send_owner_note(body: NoteSend, request: Request):
+        """The CA sends the morning note to the owner's phone, in the owner's language."""
+        ca_only(request)
+        card = next(c for c in owner_cards(body.lang)["cards"] if c["id"] == "morning")
+        text = owner.note_text(card)
+        if body.sha256 != owner.note_sha(card):
+            raise HTTPException(409, "The note changed since you saw it. Look again before sending.")
+        try:  # speech and sending take seconds: outside the lock
+            how = deliver({"to": "owner", "lang": card["lang"], "text": text, "voice": True}) if deliver \
+                else "simulated channel"
+        except live.ERRORS as e:
+            raise HTTPException(502, f"Could not send the note: {e}. Press it again.") from None
+        note("OWNER", "ca.note_sent", f"Morning note sent to the owner's phone ({how})")
+        return {"sent": how}
 
     @app.get("/api/owner/speak")
     def speak_owner(card: str, lang: str = lang):
@@ -1264,7 +1290,8 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
     @app.get("/api/audit")
     def get_audit():
         with lock:
-            return audit_api.chain({c: view(c)["timeline"] + s["notes"].get(c, []) for c in s["cases"]})
+            return audit_api.chain({**{k: v for k, v in s["notes"].items() if k not in s["cases"]},  # OWNER, IMS:..., NOTICE:...
+                                    **{c: view(c)["timeline"] + s["notes"].get(c, []) for c in s["cases"]}})
 
     @app.post("/api/audit/verify")
     def verify_audit(body: AuditCopy):
