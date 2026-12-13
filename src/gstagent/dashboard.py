@@ -1003,8 +1003,8 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
             if spend:
                 by = f"{llm.LAST or 'the AI'}: it only picked the question; Vouchsafe wrote the answer from its own figures"
         except llm.LLMError:  # no key or the AI is busy: the keyword match still answers the common questions
-            out, note = assistant.answer(body.question, ctx, live=False), "The AI was not reachable; matched by keywords."
-            by = "keyword match (AI busy)"
+            out = assistant.answer(body.question, ctx, live=False)
+            note, by = (None, "keyword match (AI busy)") if lv else ("The AI was not reachable; matched by keywords.", by)
         else:
             if lv is not None and not spend:
                 by = "keyword match (AI limit reached today)"
