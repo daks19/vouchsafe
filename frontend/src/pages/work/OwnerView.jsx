@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Play, Send } from 'lucide-react';
-import { caseAction, confirmReadback, getOwner, ownerAudio } from '../../api';
+import { caseAction, confirmReadback, getOwner, ownerAudio, sendNote } from '../../api';
 import LiveRegion from '../../components/ui/LiveRegion';
 import { htmlLang } from '../../status';
 import { nameOf } from '../../components/case/caseWords';
@@ -23,6 +23,7 @@ export default function OwnerView({ demo }) {
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState('');
+  const [noteSent, setNoteSent] = useState(null);  // how the morning note went out, stamped on screen
   const [done, setDone] = useState(null);  // what the last press did: it stays on screen, stamped
   const player = useRef(null);
   const asked = useRef(0);  // only the latest answer counts: a slow one for the last language must not overwrite
@@ -154,7 +155,14 @@ export default function OwnerView({ demo }) {
       {data && month.length > 0 && (
         <div className="card divide-y divide-gray-200">
           {month.map((c) => (
-            <section key={c.id} className="space-y-2 p-4">{words(c)}{listenButton(c)}</section>
+            <section key={c.id} className="space-y-2 p-4">{words(c)}
+              {c.supplier && <p className="text-lg font-bold text-gray-900">{c.supplier}</p>}
+              {listenButton(c)}
+              {c.id === 'morning' && data.can_send && (noteSent
+                ? <p className="text-sm font-semibold text-accent-800">Sent to the owner's phone ({noteSent}).</p>
+                : <button type="button" disabled={busy} className="min-h-11 rounded-lg border border-gray-400 bg-white px-4 font-semibold text-gray-900"
+                          onClick={() => act(async () => setNoteSent((await sendNote(shown, c.sha256)).sent), 'sent')}>Send this note to the owner's phone</button>)}
+            </section>
           ))}
         </div>
       )}

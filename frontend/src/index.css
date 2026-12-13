@@ -585,6 +585,10 @@ circle {
   body.print-ims #ims-list, body.print-ims #ims-list * { visibility: visible; }
   body.print-ims #ims-list { position: absolute; inset: 0 auto auto 0; width: 100%; border: 0; }
   body.print-ims #ims-list .no-print { display: none !important; }
+  /* the rent self-invoice draft alone */
+  body.print-rcm * { visibility: hidden; }
+  body.print-rcm #rcm-invoice, body.print-rcm #rcm-invoice * { visibility: visible; }
+  body.print-rcm #rcm-invoice { position: absolute; inset: 0 auto auto 0; width: 100%; border: 0; }
 }
 
 /* ─── Navigation material: translucent only on bars that float over content, never behind body text ─── */

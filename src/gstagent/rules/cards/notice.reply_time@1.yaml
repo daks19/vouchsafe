@@ -1,0 +1,43 @@
+id: notice.reply_time
+version: 1
+title: How long to reply to a GST notice, in which form, and what to gather
+effective_from: 2023-08-04
+selects_on: the date the notice was issued
+params:
+  forms:
+    DRC-01C: {days: 7, working_days: false, reply_in: "Part B of DRC-01C", what: "Input credit in GSTR-3B is more than GSTR-2B allows",
+              gather: ["The GSTR-2B for the period and the GSTR-3B as filed", "The credit claimed but not in GSTR-2B, bill by bill, with the date each supplier reported it", "Any DRC-03 already paid for this difference"]}
+    DRC-01B: {days: 7, working_days: false, reply_in: "Part B of DRC-01B", what: "Tax in GSTR-1 is more than the tax paid in GSTR-3B",
+              gather: ["GSTR-1 (with GSTR-1A or IFF) and GSTR-3B for the period", "The invoices behind the difference", "Any DRC-03 already paid for this difference"]}
+    ASMT-10: {days: 30, working_days: false, reply_in: "ASMT-11", what: "Questions on the returns after scrutiny (section 61)",
+              gather: ["The returns for the period named", "Books and bills for each point the notice raises", "A reconciliation for each figure questioned"]}
+    REG-17: {days: 7, working_days: true, reply_in: "REG-18", what: "Notice to cancel the registration",
+             gather: ["Proof that the returns named are filed, or the plan to file them", "Proof of the place of business, if it is questioned"]}
+    DRC-01: {days: null, working_days: false, reply_in: "DRC-06", what: "Show cause notice for a tax demand",
+             gather: ["The notice's annexure with the working", "Returns, books and bills for the period", "Any DRC-03 already paid"]}
+    DRC-01A: {days: null, working_days: false, reply_in: "Part B of DRC-01A", what: "Intimation of tax found due, before a show cause notice",
+              gather: ["The intimation's working", "Returns, books and bills for the period", "Any DRC-03 already paid"]}
+citations:
+  - "CGST Rule 88D and Form DRC-01C (Notification 38/2023-Central Tax, 04-08-2023): reply within seven days by paying through DRC-03, explaining in Part B, or both"
+  - "CGST Rule 88C and Form DRC-01B (Notification 26/2022-Central Tax, 26-12-2022): reply within seven days"
+  - "CGST Act s.61 and Rule 99: reply to ASMT-10 in ASMT-11 within thirty days, or the further time the officer allows"
+  - "CGST Rule 22(1) and Form REG-17: reply in REG-18 within seven working days"
+  - "CGST Rule 142(1)(a) and 142(1A), Forms DRC-01, DRC-01A and DRC-06: the time to reply is the one stated in the notice"
+verify_before_release: true
+notes: >-
+  A reply date printed on the notice always wins. For working days Vouchsafe skips Sundays but not public holidays,
+  so the date it shows can be earlier than the real one, never later. A form not listed here gets no date from
+  Vouchsafe: read it on the notice.
+examples:
+  - {name: DRC-01C counted from the issue date, as_of: 2026-11-12, inputs: {form: DRC-01C, issued_on: 2026-11-12, check_date: 2026-11-19},
+     expect: {known_form: true, reply_by: 2026-11-19, days_left: 0}}
+  - {name: a printed date wins, as_of: 2026-11-12, inputs: {form: DRC-01C, issued_on: 2026-11-12, stated_reply_by: 2026-11-26, check_date: 2026-11-19},
+     expect: {reply_by: 2026-11-26, days_left: 7}}
+  - {name: REG-17 skips Sundays, as_of: 2026-11-14, inputs: {form: REG-17, issued_on: 2026-11-14, check_date: 2026-11-16},
+     expect: {reply_by: 2026-11-23, days_left: 7}}
+  - {name: ASMT-10 has thirty days, as_of: 2026-11-02, inputs: {form: ASMT-10, issued_on: 2026-11-02, check_date: 2026-11-19},
+     expect: {reply_by: 2026-12-02, days_left: 13}}
+  - {name: a DRC-01 with no date printed, as_of: 2026-11-02, inputs: {form: DRC-01, issued_on: 2026-11-02, check_date: 2026-11-19},
+     expect: {reply_by: null, days_left: null}}
+  - {name: an unknown form, as_of: 2026-11-02, inputs: {form: GSTR-3A, issued_on: 2026-11-02, check_date: 2026-11-19},
+     expect: {known_form: false, reply_by: null}}

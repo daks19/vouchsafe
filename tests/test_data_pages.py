@@ -95,12 +95,12 @@ def test_return_pack_shows_book_and_gstr2b_gst_and_what_is_held():
 def test_bill_inbox_lists_each_photo_with_its_outcome():
     with TestClient(dashboard.make_app()) as c:
         first = c.get("/api/bills").json()
-        assert first["bills"] == [] and len(first["samples"]) == 3
+        assert first["bills"] == [] and len(first["samples"]) == 4
         for s in first["samples"]:
             photo = c.get(f"/api/bills/samples/{s['name']}")
             assert c.post("/api/bills", content=photo.content, headers={"content-type": "image/png"}).status_code == 200
         bills = c.get("/api/bills").json()["bills"]
-        assert len(bills) == 3 and all(b["outcome"] for b in bills)
+        assert len(bills) == 4 and all(b["outcome"] for b in bills)
         assert bills[0]["outcome"].startswith("Needs a clearer photo")  # a photo that failed its checks still shows
         assert any(b["case_id"] == f"W2:{b['bill_id']}" for b in bills)  # the bill the supplier hasn't reported
         assert c.get("/api/bills/samples/..%2Fpyproject").status_code == 404

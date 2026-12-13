@@ -69,6 +69,7 @@ export function historyLine(e, f = {}) {
     case 'shop.asked': case 'supplier.messaged':
       return s.replace(/\s*\([^)]*\)(?= in )/, '').replace(/^Sent to/, e.kind === 'shop.asked' ? 'Question sent to' : 'Message sent to');
     case 'shop.replied': return `${nameOf(f.receiver ?? f.to) ?? 'The shop'} replied: “${s}”`;
+    case 'reply.read_by': return s;
     case 'reply.understood': return `Read as: ${READ_AS[s] ?? s}`;
     case 'ca.handoff': return 'Handed to the CA';
     case 'ca.decided': return `CA chose: ${(CHOICE[s.split(/[:;( ]/)[0]] ?? s).replace(/^Record: /, '')}`;
@@ -90,7 +91,7 @@ export function historyLine(e, f = {}) {
 // look alike: [label, colours]. The AI only reads a reply; the reading is labelled as such, never as the shop.
 const SOURCE = {
   'shop.replied': ['Shop replied', 'bg-amber-100 text-amber-900'], 'supplier.replied': ['Supplier replied', 'bg-amber-100 text-amber-900'],
-  'reply.understood': ['Reading of the reply', 'bg-violet-100 text-violet-900'], 'bill.received': ['Bill photo', 'bg-emerald-100 text-emerald-900'],
+  'reply.understood': ['Reading of the reply', 'bg-violet-100 text-violet-900'], 'reply.read_by': ['Reading', 'bg-violet-100 text-violet-900'], 'bill.received': ['Bill photo', 'bg-emerald-100 text-emerald-900'],
   'shop.asked': ['Message sent', 'bg-sky-100 text-sky-900'], 'supplier.messaged': ['Message sent', 'bg-sky-100 text-sky-900'],
   'event.received': ['Demo', 'bg-gray-100 text-gray-700'],
 };

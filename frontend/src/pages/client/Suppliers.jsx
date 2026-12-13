@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
-import { caseHref } from '../../api';
+import { caseHref, post } from '../../api';
 import DataTable from '../../components/ui/DataTable';
 import { useHash } from '../work/Today';
 import { safeDecode, splitHash } from '../../route';
 import StatTile from '../../components/ui/StatTile';
 import { STATUS, WORKFLOW } from '../../status';
 import Headline from '../../components/ui/Headline';
-import { Chips, Page, TABS, amount, btn, caseLink, col, date, isZero, money, plural, useData, when } from '../shared';
+import { Chips, Page, TABS, amount, btn, caseLink, col, date, dmy, isZero, money, plural, useData, when } from '../shared';
 
 export function Suppliers() {
   const hash = useHash();
@@ -27,10 +27,30 @@ const contact = (r) => {
 function VendorChase() {
   const { data, error, failed, loading, load } = useData('/api/suppliers');
   const [all, setAll] = useState(false);
+  const [checked, setChecked] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState(null);
+  const runCheck = async () => {
+    setBusy(true); setErr(null);
+    try { setChecked(await post('/api/suppliers/check')); } catch (e) { setErr(e.message); } finally { setBusy(false); }
+  };
   const rows = data?.suppliers ?? [];
   const flagged = rows.filter((r) => Number(r.problems));
   return (
-    <Page title="Vendor chase list" sub="Credit at risk per supplier and every message sent. A late filing is not a sign of fraud." error={error} failed={failed} retry={load}>
+    <Page title="Vendor chase list" sub="Credit at risk per supplier and every message sent. A late filing is not a sign of fraud." error={error} failed={failed} retry={load}
+          actions={<button type="button" disabled={busy} className={btn} onClick={runCheck}>{busy ? 'Checking…' : 'Check every supplier GSTIN'}</button>}>
+      {err && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{err}</p>}
+      {checked && (
+        <section aria-labelledby="gstin-check" className="space-y-2">
+          <h2 id="gstin-check" className="font-bold text-gray-900">GSTIN check (registration status is simulated)</h2>
+          <table className="text-sm"><thead><tr className="text-left text-gray-700"><th className="pr-4">Supplier</th><th className="pr-4">GSTIN</th><th className="pr-4">Check digit</th><th className="pr-4">Registration</th><th>Last GSTR-1 filed</th></tr></thead>
+            <tbody>{checked.rows.map((r) => (
+              <tr key={r.gstin} className="border-t border-gray-200"><td className="pr-4">{r.supplier}</td><td className="pr-4 tabular-nums">{r.gstin}{r.read_as && <span className="block text-xs text-gray-600">Read from a bill as {r.read_as}</span>}</td>
+                <td className={`pr-4 ${r.valid ? '' : 'font-semibold text-red-700'}`}>{r.valid ? 'Valid' : 'Wrong: ask the supplier'}</td>
+                <td className={`pr-4 ${r.registration === 'Cancelled' ? 'font-semibold text-red-700' : ''}`}>{r.registration ? (r.registration === 'Cancelled' ? `Cancelled from ${dmy(r.since)}` : r.registration) : 'Not looked up'}</td>
+                <td>{r.filed_gstr1_on ? dmy(r.filed_gstr1_on) : 'Not in GSTR-2B'}</td></tr>))}</tbody></table>
+        </section>
+      )}
       {data?.totals && (() => { const t = data.totals; return (
         <Headline eyebrow="Credit at risk, by how old the bill is"
                   lead={t.with_problems ? `${t.with_problems} of ${plural(t.suppliers, 'supplier')} ${t.with_problems === 1 ? 'has' : 'have'} a bill that does not match GSTR-2B.` : `All ${plural(t.suppliers, 'supplier')} match GSTR-2B this month.`}
@@ -64,6 +84,20 @@ function Supplier({ name }) {
             <StatTile value={data.open_cases.length} label="Open cases" tone="accent" />
             <StatTile value={money(data.open_stake)} label="GST at stake, open cases" tone={Number(data.open_stake) ? 'danger' : 'success'} />
           </div>
+          {data.filing && (
+            <section aria-labelledby="sup-filing" className="space-y-1">
+              <h2 id="sup-filing" className="font-bold text-gray-900">Filing record</h2>
+              {data.filing.filed.length ? data.filing.filed.map((f) => (
+                <p key={f.period} className="text-sm text-gray-700">Sales return (GSTR-1) for {f.period} filed on {dmy(f.on)}.</p>
+              )) : <p className="text-sm text-gray-700">No GSTR-1 filing date for this supplier in GSTR-2B.</p>}
+              {data.filing.registration && <p className="text-sm text-gray-700">Registration: {data.filing.registration === 'Cancelled' ? `Cancelled from ${dmy(data.filing.since)}` : data.filing.registration} (simulated portal check)</p>}
+            </section>
+          )}
+          {Number(data.hold) > 0 && (
+            <p className="rounded-lg border border-accent-600 bg-accent-100 p-4 text-sm text-gray-900">
+              Paying {name} before they fix this? You may keep back the GST on these bills, <strong className="tabular-nums">{money(data.hold)}</strong>, until they show in GSTR-2B. This is advice only: Vouchsafe moves no money.
+            </p>
+          )}
           {data.problems.length > 0 && (
             <section aria-labelledby="sup-problems" className="space-y-2">
               <h2 id="sup-problems" className="font-bold text-gray-900">Bills with a problem</h2>

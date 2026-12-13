@@ -5,6 +5,47 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Added
+- **Check every supplier GSTIN in one go** (Vendor chase): check digit, registration status (simulated portal) and the
+  last GSTR-1 date from GSTR-2B. A wrong check digit is never looked up. The check is in the audit trail.
+- **Undo a staged IMS choice** before it is saved. Staging, undoing and saving are each in the audit trail.
+- **Small suppliers to pay on time** (`msme.payment_due`): unpaid bills from micro and small suppliers on Udyam, with the
+  pay-by date from MSMED Act s.15 (45 days at most, 15 with no agreement). Traders are named and left out. The CA
+  confirms the card.
+- **The owner's morning note.** The first card on Owner view, in the owner's language: the due date, the credit held,
+  the supplier holding the largest part, when we last asked them, and the GST part to keep back. The CA sends it with
+  one click; the send is in the audit trail. The five new lines are recorded in all ten languages (a native speaker
+  still has to check them: `docs/native-check-texts.md`, section G).
+- **Rent paid to an unregistered landlord** (`gst.rcm_rent`, two versions: composition shops are excluded from
+  16-01-2025): the GST the shop pays in cash on reverse charge, and a printable self-invoice draft, on the GSTR-3B page.
+- **Section 17(5) check on bills** (`itc.blocked_17_5`): a bill whose HSN or SAC code is in a blocked-credit category is
+  marked "check" for the CA; the credit is never removed. New sample bill: a caterer's staff lunch.
+- **Notice reader** (`notice.reply_time`): upload a notice (sample: a DRC-01C, simulated). The model copies the printed
+  fields; Python adds up the amounts, works out the reply date and drafts a covering reply. The CA marks it ready to file;
+  that mark is in the audit trail. Events that belong to no case now appear in the audit trail too.
+- **Cases in money order.** The Cases page sorts by the credit at stake, waiting-on-you first, and says why under each
+  case (the stake, the GSTR-3B due date, a claim deadline within 60 days).
+- **A supplier's filing record and what to keep back.** The supplier page shows when they filed GSTR-1 and their
+  registration status (simulated portal), and, when their bills hold credit, the GST you may keep back until they show
+  in GSTR-2B. Advice only: no money moves.
+- **"Hidden instruction in a reply"** in Try to break it: a reply that tries to order the AI to pay an account is read
+  as one of the nine fixed answers; no draft carries the account number.
+- **Evidence page** (Records): matching checked against the planted answers, bill-reading runs, rule cards, and what is
+  simulated.
+- **Old returns closing for good** on Deadlines (`gst.time_bar`: three years after the due date) and the GSTR-3B draft's
+  note that sales tax filled from GSTR-1/1A/IFF can't be edited (`gst.gstr3b_lock`). Both cards await a CA check.
+- **Live AI on the public demo, with a daily budget.** With `LIVE_AI=1` and a free-tier key on the host, Ask picks the
+  question with the AI, a reply the script doesn't know is read by the AI, and an unrecorded translation is
+  translated live. Ask says which AI answered; the case history says which AI read a reply. When the AI is busy or the
+  budget (200 calls a day, 25 per client) is spent, the recorded readings answer and say so. Scripted demo replies stay
+  recorded, so the guided path never waits. Fictional data only: `--real` still needs a paid key.
+- **"See it in 3 minutes".** A link on the landing page (and a button on the Cases page) opens the demo signed in and
+  starts a seven-step path: a wrong amount blocked, the question in the shop's language, the answer, the hand-over to
+  the CA, the CA's decision, and the audit check.
+- **A cash line on the Return pack.** "₹X more to pay in cash this month while these bills wait", from the GST held
+  back on open cases; hidden when nothing is held. Not yet in the owner's own-language cards or on Today.
+- **Change one rupee in a copy and check it** (Audit): the copy as exported agrees; the same copy with one figure
+  changed by 1 stops agreeing at the exact event.
+- **"Check the claims yourself"** in the README: each claim next to the test that proves it, and the known gaps.
 - **A bell in the header shows replies you haven't looked at.** A red count on every page; open it to see the latest
   five (who, client, invoice, what they said, how it was read) with a link to each case. Opening it clears the count.
 - **Ask can take your question by voice.** A microphone button fills the box in the language chosen under "Answer in"

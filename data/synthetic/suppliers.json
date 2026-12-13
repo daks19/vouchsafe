@@ -6,7 +6,9 @@
     "default_rate": 18,
     "phone": "+91 90000 00001",
     "language": "ta-IN",
-    "filing": "monthly"
+    "filing": "monthly",
+    "udyam": "micro",
+    "trader": true
   },
   {
     "gstin": "29GBCFM8104N1ZQ",
@@ -24,7 +26,9 @@
     "default_rate": 18,
     "phone": "+91 90000 00003",
     "language": "kn-IN",
-    "filing": "monthly"
+    "filing": "monthly",
+    "udyam": "micro",
+    "trader": false
   },
   {
     "gstin": "29SDHCK2013S1ZF",
@@ -33,7 +37,10 @@
     "default_rate": 18,
     "phone": "+91 90000 00004",
     "language": "kn-IN",
-    "filing": "monthly"
+    "filing": "monthly",
+    "udyam": "small",
+    "trader": false,
+    "agreed_days": 45
   },
   {
     "gstin": "29SMBPN4622B1ZW",

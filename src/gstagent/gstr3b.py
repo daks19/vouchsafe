@@ -6,6 +6,7 @@ line says what data it needs instead of showing a number. Nothing is filed: the 
 
 from __future__ import annotations
 
+from datetime import date
 from decimal import Decimal
 
 ZERO = Decimal("0")
@@ -14,7 +15,8 @@ ZERO = Decimal("0")
 NEEDS_SALES = "A sales register (the shop's outward supplies). The sample data has purchases only."
 OTHER_TABLES = [
     ("3.1", "Outward supplies and inward supplies liable to reverse charge", NEEDS_SALES +
-     " Inward reverse-charge supplies (3.1(d)) also need the purchase register to mark them."),
+     " Inward reverse-charge supplies (3.1(d)) also need the purchase register to mark them. Rent paid to an "
+     "unregistered landlord: work it out under 'Rent paid to an unregistered landlord' on this page."),
     ("3.1.1", "Supplies through e-commerce operators (section 9(5))", NEEDS_SALES),
     ("3.2", "Inter-state supplies to unregistered persons, composition dealers and UIN holders", NEEDS_SALES),
     ("5", "Exempt, nil-rated and non-GST inward supplies", "The purchase register's exempt and nil-rated lines; "
@@ -42,12 +44,14 @@ def draft(money: dict, period: str) -> dict:
     table4 = [
         _row("4(A)(1)", "Import of goods", None, none),
         _row("4(A)(2)", "Import of services", None, none),
-        _row("4(A)(3)", "Inward supplies liable to reverse charge (other than 1 and 2)", None, none),
+        _row("4(A)(3)", "Inward supplies liable to reverse charge (other than 1 and 2)", None,
+             "Rent paid to an unregistered landlord: work it out below. The CA enters any other reverse-charge purchase."),
         _row("4(A)(4)", "Inward supplies from ISD", None, none),
         _row("4(A)(5)", "All other ITC", heads, "Return pack: Ready to claim (bills that match GSTR-2B, no open case)",
              ready["list"], f"{ready['bills']} bills. The CA checks before claiming."),
         _row("4(B)(1)", "ITC reversed: rules 38, 42, 43 and section 17(5)", None,
-             "Not worked out by Vouchsafe: blocked credit and common-credit reversals are the CA's call."),
+             "Not worked out by Vouchsafe: blocked credit and common-credit reversals are the CA's call. Bill checks flag a bill "
+             "whose HSN or SAC code is in a section 17(5) category."),
         _row("4(B)(2)", "ITC reversed: others (e.g. rule 37A, supplier did not pay)", None,
              "Rule 37A and notices works out a reversal for one invoice; the CA enters the total here."),
         _row("4(C)", "Net ITC available (A) − (B)", heads, "4(A) before any reversal in 4(B)",
@@ -62,6 +66,9 @@ def draft(money: dict, period: str) -> dict:
                "why": "In GSTR-2B but the shop has no bill: not claimed. In IMS the CA keeps it Pending or rejects it."},
               {"line": "Claimable as filed, if your CA agrees", "bills": money["as_filed"]["bills"],
                "gst": money["as_filed"]["gst"], "why": "The lower amount the supplier filed; the CA decides to add it."}]
-    return {"period": period, "table4": table4, "other": [{"table": t, "title": x, "needs": n} for t, x, n in OTHER_TABLES],
+    from gstagent.agent.graph import RULES  # late: graph imports this module's callers
+    lock = RULES.evaluate("gst.gstr3b_lock", date(int(period[2:]), int(period[:2]), 1), period=period).explanation
+    other = [{"table": t, "title": x, "needs": n + (" " + lock if t == "3.1" else "")} for t, x, n in OTHER_TABLES]
+    return {"period": period, "table4": table4, "other": other,
             "not_in_4a": [x for x in not_in if x["bills"]],
             "simulated": "A draft for the CA. Vouchsafe files nothing: the CA files GSTR-3B on the GST portal."}

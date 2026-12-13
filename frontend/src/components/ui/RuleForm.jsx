@@ -27,6 +27,14 @@ const LABELS = {
   payee_holder_type: 'Contractor is (individual, huf, firm or company)', bill_base: 'This bill, without GST (₹)',
   aggregate_before: 'Paid to them earlier this year (₹)', tds_base_already: 'Already taxed earlier this year (₹)',
   payee_has_pan: 'Contractor has given a PAN', transporter_exempt: 'Transporter with 10 or fewer trucks, declaration given',
+  due_date: 'Due date', last_day: 'Last day to file', barred: 'Too late to file', locked: 'Locked in GSTR-3B',
+  rent: 'Rent (₹)', paid_on: 'Paid on', landlord_registered: 'Landlord has a GSTIN',
+  shop_scheme: 'Shop files as (regular_monthly, regular_qrmp or composition)', same_state: 'Property in the same state',
+  applies: 'Reverse charge applies', self_invoice_by: 'Self-invoice by',
+  supplier_kind: 'Supplier is (micro, small, medium)', supplier_is_trader: 'Supplier is a trader', accepted_on: 'Goods accepted on',
+  agreed_days: 'Days agreed in writing', pay_by: 'Pay by', late: 'Late',
+  form: 'Form (e.g. DRC-01C)', issued_on: 'Notice date', stated_reply_by: 'Reply date printed on the notice', reply_by: 'Reply by',
+  known_form: 'Vouchsafe knows this form', reply_in: 'Reply in', what: 'What it is about', gather: 'What to gather',
   tds: 'TDS to deduct (₹)', base: 'Deducted on (₹)', payment_code: 'Payment code',
 };
 const words = (k) => LABELS[k] ?? k.replaceAll('_', ' ').replace(/^./, (c) => c.toUpperCase());

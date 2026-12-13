@@ -17,11 +17,47 @@ Build plan: [PLAN.md](PLAN.md) · Demo script: [docs/DEMO.md](docs/DEMO.md) · R
 **Try it:** https://vouchsafe-demo.onrender.com (offline demo: fictional data, simulated GST portal and messages.
 It sleeps when idle, so the first visit can take up to a minute.)
 
+## Check the claims yourself
+
+Each claim below names the test that proves it (`uv run pytest <id>`). What is real and what is simulated is
+[further down](#what-is-real-simulated-or-done-by-hand).
+
+| Claim | Test |
+|---|---|
+| A figure the case did not compute is blocked | `tests/test_guard.py::test_blocks_invented_number`, `tests/test_stress.py::test_number_changed_is_blocked` |
+| An approval counts only for the exact text shown | `tests/test_stress.py::test_text_changed_is_refused_and_case_still_waits` |
+| Every outward action comes right after an owner's approval | `tests/test_agent.py::test_every_outward_action_comes_right_after_an_owner_approval` |
+| An unclear reply is asked again, then goes to the CA; the agent never guesses | `tests/test_agent.py::test_w1_unclear_twice_goes_to_the_ca` |
+| Ask answers from computed figures, and refuses to file, pay or send | `tests/test_assistant.py::test_every_answer_passes_the_number_guard`, `tests/test_assistant.py::test_it_refuses_to_file_pay_or_send` |
+| A supplier's credit note is its own case, not a missing bill | `tests/test_w4.py::test_credit_note_opens_w4_not_w1` |
+| Every rule card runs its worked examples | `tests/test_rules.py::test_card_examples` |
+| The audit history shows an edit | `tests/test_data_pages.py::test_audit_chain_notices_an_edit_and_conversations_record_sends` |
+| The cash line is the held-back GST, worded with its assumption | `tests/test_cash_line.py::test_the_line_names_the_figure_and_its_assumption` |
+| Live AI falls back to the recorded path when the AI is busy, and says so | `tests/test_live_ai.py::test_an_ai_error_falls_back_to_the_recorded_reading` |
+| The scripted demo replies never spend the AI | `tests/test_live_ai.py::test_scripted_reply_is_read_by_the_recorded_rules_and_spends_nothing` |
+| Live AI has a daily budget | `tests/test_live_ai.py::test_client_cap_then_daily_cap` |
+| Cases are ordered by money at stake, and say why | `tests/test_priority.py::test_reason_names_the_stake_and_the_return` |
+| A hidden instruction in a reply is never carried out | `tests/test_stress.py::test_hidden_instruction_is_read_as_a_fixed_answer_and_never_reaches_a_draft` |
+| Matching finds every planted answer in the sample data | `tests/test_evidence.py::test_the_sample_shop_finds_every_planted_answer` |
+| A return's three-year limit is worked out from its due date | `tests/test_rules.py::test_card_examples` (card `gst.time_bar`), `tests/test_deadlines_closing.py::test_a_monthly_shop_has_six_in_order` |
+| The owner's note is recorded in every language with the same figures | `tests/test_owner.py::test_the_morning_note_is_recorded_in_every_language` |
+| Rent to an unregistered landlord: reverse charge, and the composition exclusion from 16-01-2025 | `tests/test_rules.py::test_card_examples` (card `gst.rcm_rent`), `tests/test_rcm.py::test_rent_from_an_unregistered_landlord_gives_the_tax_and_a_self_invoice` |
+| A section 17(5) category is flagged for the CA, never removed | `tests/test_bill_checks.py::test_a_caterers_bill_is_flagged_for_section_17_5_and_the_credit_is_not_removed` |
+| A notice's heads are checked against its printed total | `tests/test_notice.py::test_heads_that_do_not_add_up_are_said_with_both_figures` |
+| Every supplier's GSTIN checked in one go, labelled simulated | `tests/test_dashboard.py::test_every_supplier_gstin_is_checked_once_and_recorded` |
+| Undoing a staged IMS choice is an audit event and the chain still verifies | `tests/test_dashboard.py::test_a_staged_ims_choice_can_be_undone_and_each_step_is_in_the_audit_trail` |
+| MSME pay-by dates follow s.15: 45 days at most, 15 with no agreement, traders excluded | `tests/test_rules.py::test_card_examples` (card `msme.payment_due`), `tests/test_msme.py` |
+
+**Known gaps, said plainly:** bill-reading accuracy is measured on fictional photos, not on real shops' bills; the
+GST portal and filing are simulated; WhatsApp waits for Meta's business verification (Telegram is live); the field
+run with a CA has not happened yet; live AI on the public demo uses a free tier, so it can be busy (the demo then
+answers from recorded readings and says so).
+
 ## Quick start
 
 ```bash
 uv sync
-uv run pytest -q                                    # 675 tests: rule cards, matcher, guard, mock portal, bill pipeline, agent, languages, channels, dashboard
+uv run pytest -q                                    # 860 tests: rule cards, matcher, guard, mock portal, bill pipeline, agent, languages, channels, dashboard
 uv run python -m gstagent.demo                      # reconciliation + rule checks on the synthetic trader
 uv run python -m gstagent.synth.generate            # regenerate data/synthetic (deterministic, --seed 7)
 uv run uvicorn gstagent.mock_gstn.app:app --port 8100   # simulated GST portal; docs at /docs

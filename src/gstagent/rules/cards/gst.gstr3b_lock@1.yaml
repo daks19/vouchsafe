@@ -1,0 +1,17 @@
+id: gst.gstr3b_lock
+version: 1
+title: Sales tax filled into GSTR-3B from GSTR-1, GSTR-1A and IFF can't be edited (from the July 2025 period)
+effective_from: 2017-07-01
+selects_on: the first day of the tax period
+params: {locked_from_period: "072025"}
+citations:
+  - "GSTN advisory on hard-locking the auto-populated liability in GSTR-3B (June 2025): from the July 2025 tax period the liability filled from GSTR-1, GSTR-1A and IFF can't be edited in GSTR-3B"
+  - "GSTR-1A, to amend GSTR-1 before GSTR-3B is filed: CGST Rule 59(4A), inserted by Notification 12/2024-Central Tax (10-07-2024)"
+verify_before_release: true
+notes: >-
+  Inward supplies on reverse charge (Table 3.1(d)) are not filled from GSTR-1 and are outside this lock. The CA checks
+  the advisory for the exact tables it covers.
+examples:
+  - {name: October 2026 is locked, as_of: 2026-10-01, inputs: {period: "102026"}, expect: {locked: true}}
+  - {name: July 2025 is the first locked period, as_of: 2025-07-01, inputs: {period: "072025"}, expect: {locked: true}}
+  - {name: June 2025 could still be edited, as_of: 2025-06-01, inputs: {period: "062025"}, expect: {locked: false}}

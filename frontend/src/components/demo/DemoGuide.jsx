@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { getMode, getToday } from '../../api';
 import { caseFromHash } from '../../pages/work/Today';
 import { pickCases } from '../../guide';
+import { QUICK_STEPS } from './quickSteps';
 
 // The presenter's cue card for docs/DEMO.md: which case to open, which real button to press, what to say.
 // It only opens a case and points at a button; the presenter still clicks it, so every approval stays a person's.
@@ -27,8 +28,9 @@ export const STEPS = [
 // Curly apostrophes in the cue, straight ones on the buttons: compare without the difference.
 const plain = (s) => s.replaceAll('’', "'").trim();
 
-export default function DemoGuide({ step, setStep, onClose }) {
-  const s = STEPS[step];
+export default function DemoGuide({ step, setStep, onClose, quick = false }) {
+  const list = quick ? QUICK_STEPS : STEPS;
+  const s = list[step];
   const [there, setThere] = useState(true);  // is the button to press on screen?
   // picked once per guide; kept for the tab, since opening another client's case remounts the workspace
   const [picks, setPicks] = useState(() => JSON.parse(sessionStorage.getItem('guide-picks') || 'null'));
@@ -77,17 +79,17 @@ export default function DemoGuide({ step, setStep, onClose }) {
       <div className="flex items-start gap-4">
         <div className="flex-1 min-w-0" aria-live="polite">
           <p className="text-xs font-bold uppercase tracking-wider text-accent-700">
-            Demo guide · step {step + 1} of {STEPS.length} · {s.title}
+            {quick ? 'See it in 3 minutes' : 'Demo guide'} · step {step + 1} of {list.length} · {s.title}
           </p>
           <p className="text-sm text-gray-900 mt-0.5">
-            {!s.press ? 'Just talk. ' : <>Do this: press <span className="font-semibold">{s.press}</span>{there ? ' (highlighted). ' : '. It is not on screen yet: finish the step before it. '}</>}
-            <span className="italic text-gray-700">Say: {s.say}</span>
+            {!s.press ? (quick ? 'Read this. ' : 'Just talk. ') : <>Do this: press <span className="font-semibold">{s.press}</span>{there ? ' (highlighted). ' : '. It is not on screen yet: finish the step before it. '}</>}
+            <span className="italic text-gray-700">{quick ? 'What you are seeing: ' : 'Say: '}{s.say}</span>
           </p>
         </div>
         <div className="flex gap-2 shrink-0">
           <button type="button" className={`${btn} border-gray-300 bg-white text-gray-700`} disabled={step === 0}
                   onClick={() => setStep(step - 1)}><ChevronLeft className="w-4 h-4" />Back</button>
-          <button type="button" className={`${btn} border-accent-600 bg-accent-600 text-white`} disabled={step === STEPS.length - 1}
+          <button type="button" className={`${btn} border-accent-600 bg-accent-600 text-white`} disabled={step === list.length - 1}
                   onClick={() => setStep(step + 1)}>Next<ChevronRight className="w-4 h-4" /></button>
           <button type="button" className={`${btn} border-gray-300 bg-white text-gray-700`} onClick={onClose}
                   aria-label="Close the demo guide"><X className="w-4 h-4" /></button>

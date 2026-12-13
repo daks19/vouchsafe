@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, BadgeCheck, Mic, ScanLine } from 'lucide-react';
 import { getMode, signIn, signUp } from '../../api';
+import { splitHash } from '../../route';
 
 // the sample demo (offline, fictional data): on your own machine, the local one at the demo's default port, so you
 // try this code, not the public demo's (main); run the product (--real) on another port then
@@ -29,6 +30,7 @@ export default function SignIn({ onDone, demo = false }) {
   }, []);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
+  const auto = useRef(false);
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
   const go = async (email, password, create = creating) => {
@@ -47,6 +49,10 @@ export default function SignIn({ onDone, demo = false }) {
   const submit = (e) => { e.preventDefault(); go(form.email, form.password); };
   // the shared demo login in one click; an offline server takes any password
   const useDemo = () => { setCreating(false); setForm({ ...form, email: demoLogin.email, password: demoLogin.password || 'demo' }); go(demoLogin.email, demoLogin.password || 'demo', false); };
+
+  useEffect(() => {  // #quick: the shared demo login, without a click
+    if (demo && demoLogin && !auto.current && splitHash(window.location.hash).path === 'quick') { auto.current = true; useDemo(); }
+  }, [demoLogin]);  // eslint-disable-line react-hooks/exhaustive-deps
 
   const field = (k, label, type, autoComplete) => (
     <label className="block text-sm font-semibold text-gray-700">

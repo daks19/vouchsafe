@@ -26,6 +26,7 @@ export function ReturnPack() {
                     ...(isZero(m.held.gst) ? [] : [{ label: 'Held back', value: money(m.held.gst), tone: 'warning' }]),
                     ...(isZero(m.later.gst) ? [] : [{ label: 'Comes in a later month', value: money(m.later.gst) }])]} />
       ); })()}
+      {m?.cash_line && <p className="text-sm text-gray-800">{m.cash_line}</p>}
       {data && <MoneyFlow itc={itc} month={monthOf(data.period)} />}
       <section aria-labelledby="rp-3b" className="space-y-2">
         <h2 id="rp-3b" className="font-bold text-gray-900">For GSTR-3B</h2>

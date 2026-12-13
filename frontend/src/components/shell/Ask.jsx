@@ -162,7 +162,7 @@ export default function Ask({ className }) {  // keyed by the client on screen, 
                       : 'No source record backs this answer.'}
                     {' '}Answered in {LANGUAGE[x.a.lang] ?? x.a.lang}.
                   </p>
-                  <p className="text-xs text-gray-600">From Vouchsafe's figures{x.a.live ? '; the AI only picked which question this was' : '; matched by keywords'}.{x.a.note ? ` ${x.a.note}` : ''}</p>
+                  <p className="text-xs text-gray-600">From Vouchsafe's figures; {x.a.answered_by ?? (x.a.live ? 'the AI only picked which question this was' : 'matched by keywords')}.{x.a.note ? ` ${x.a.note}` : ''}</p>
                 </div>
               )}
             </div>

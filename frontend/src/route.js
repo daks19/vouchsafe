@@ -17,7 +17,7 @@ export function safeDecode(s) {
 // Which tab a page address belongs to: a page's path, or 'case/<client>/<case>'.
 export function tabFor(hash) {
   const { path } = splitHash(hash);
-  if (path === '' || path === 'demo' || /^case\/\d+\/$/.test(path)) return 'cases';
+  if (path === '' || path === 'demo' || path === 'quick' || /^case\/\d+\/$/.test(path)) return 'cases';
   if (path.startsWith('bill/')) return 'bills';
   if (path.startsWith('supplier/')) return 'suppliers';
   return path;
@@ -25,7 +25,7 @@ export function tabFor(hash) {
 // Which page a hash shows. null: no page (the demo's landing page). Case links and #demo open the cases page.
 export function routeFor(hash, real) {
   const { path } = splitHash(hash);
-  if (path === 'demo' || path.startsWith('case/')) return 'cases';
+  if (path === 'demo' || path === 'quick' || path.startsWith('case/')) return 'cases';
   if (path.startsWith('bill/')) return 'bills';  // one bill's review, inside the bill inbox
   if (path.startsWith('supplier/')) return 'suppliers';  // one supplier's page, inside vendor chase
   if (path === '') return real ? 'cases' : null;

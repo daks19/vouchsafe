@@ -61,6 +61,7 @@ export const getCase = (caseId) => call(`/api/cases/${id(caseId)}`);
 export const guardTest = (caseId) => call(`/api/cases/${id(caseId)}/guard-test`);
 export const caseAction = (caseId, action, body) => post(`/api/cases/${id(caseId)}/${action}`, body);
 export const uploadBill = (file) => call('/api/bills', { method: 'POST', headers: { 'Content-Type': file.type, 'X-Filename': encodeURIComponent(file.name ?? '') }, body: file });
+export const uploadNotice = (file) => call('/api/notices', { method: 'POST', headers: { 'Content-Type': file.type, 'X-Filename': encodeURIComponent(file.name ?? '') }, body: file });
 export const getReadback = () => call('/api/readback');
 export const getImsList = () => call('/api/ims-list');
 export const getProof = () => call('/api/proof');
@@ -74,4 +75,5 @@ export const getOwner = (lang) => call(lang ? `/api/owner?lang=${lang}` : '/api/
 export const ownerAudio = (card, lang) => route(`/api/owner/speak?card=${id(card)}&lang=${lang}`);
 export const getHistory = (caseId) => call(`/api/cases/${id(caseId)}/history`);
 export const confirmReadback = (sha256) => post('/api/readback/confirm', { sha256 });
+export const sendNote = (lang, sha256) => post('/api/owner/note', { lang, sha256 });
 export const sendReadback = (sha256) => post('/api/readback/send', { sha256 });

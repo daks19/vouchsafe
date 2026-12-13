@@ -35,8 +35,10 @@ from pydantic import BaseModel, Field
 
 from gstagent import audit_api, conversations_api, deadlines_api, reconcile_api, rules_api, suppliers_api
 from gstagent import assistant, ca_queue, credit, data, extract, gstin, guard, impact, language, llm, meter, owner, portfolio, readback
+from gstagent import live_ai as live_ai_mod
+from gstagent.cash_line import cash_line
 from gstagent import today as today_page
-from gstagent import ewaybill, gstr3b, stress, trace
+from gstagent import evidence, ewaybill, gstr3b, notice as notice_mod, priority, stress, trace
 from gstagent.agent import cases as agent_cases, demo, reply
 from gstagent.rules.logic import rupees
 from gstagent.agent.graph import RULES, Agent, _dd, ca_problem, stamp, filed_diffs, guard_demo
@@ -113,6 +115,10 @@ class ImsDecision(BaseModel):
     reason: str = ""
 
 
+class ImsUndo(BaseModel):
+    key: str
+
+
 class AuditCopy(BaseModel):
     events: list[dict]
     fingerprint: str
@@ -155,6 +161,20 @@ def _faulty(classify: Callable[[str, str], str], deliver: Callable[[dict], str] 
 
 class Confirm(BaseModel):
     sha256: str  # hash of the read-back text the owner saw
+
+
+class NoteSend(BaseModel):
+    lang: str    # the language the note was shown in
+    sha256: str  # hash of the note text the CA saw
+
+
+class RcmRent(BaseModel):
+    landlord: str = Field("", max_length=120)
+    address: str = Field("", max_length=120)
+    rent: Decimal = Field(gt=0, le=100_000_000)
+    paid_on: date
+    same_state: bool = True
+    landlord_registered: bool = False
 
 
 class Run(BaseModel):
@@ -262,14 +282,18 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
              mode: str = "demo", db: str = ":memory:", portal_app: FastAPI | None = None,
              shop: data.Shop = data.SAMPLE, send: Callable[[dict], str] | None = None,
              translate: Callable[[str, str], str] | None = None,
-             ask_owner: Callable[[str, list[tuple[str, str]]], str] | None = None, client_id: int = 0) -> FastAPI:
+             ask_owner: Callable[[str, list[tuple[str, str]]], str] | None = None, client_id: int = 0,
+             live_ai: bool = False) -> FastAPI:
     """One client's workspace. `mode="real"` keeps cases in `db` across restarts and turns off the demo-only actions;
     `portal_app` gives the workspace its own simulated portal (each client needs its own); `send` delivers approved
-    messages to the right person's linked chat (the product) instead of the demo chat."""
+    messages to the right person's linked chat (the product) instead of the demo chat. `live_ai` is the public
+    fictional demo with the AI switched on for Ask, replies and translations only, inside a daily budget."""
     real = live_llm or channel == "telegram" or send is not None
-    classify = classify or (reply.classify if real else demo.offline_classify)
+    lv = live_ai_mod.Live(live_ai_mod.BUDGET, client_id, demo.offline_classify, demo.offline_translate) \
+        if live_ai and not real else None
+    classify = classify or (reply.classify if real else lv.classify if lv else demo.offline_classify)
     # the scenario's drafts are the same on every Reset, so translate each once (Reset was ~40 s)
-    translate = translate or (functools.cache(language.translate) if real else demo.offline_translate)
+    translate = translate or (functools.cache(language.translate) if real else lv.translate if lv else demo.offline_translate)
     read_photo = read_photo or (extract.call_claude if real else replay_sample)
     deliver = send or (shop_only(live.deliver) if channel == "telegram" else None)
     # the owner approves on their own phone: a message with Send / Don't send buttons (the demo: the demo chat)
@@ -295,7 +319,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         if saved:  # written aside, then swapped in: a crash mid-write never leaves a broken file
             part = saved_f.with_suffix(".part")
             part.write_text(json.dumps({"seen": [b.model_dump(mode="json") for b in s["seen"]], "notes": s["notes"],
-                                        "unread": s["unread"], "reads": s["reads"], "confirmed": s["confirmed"], "confirmed_by": s.get("confirmed_by")}))
+                                        "unread": s["unread"], "reads": s["reads"], "notices": s["notices"], "confirmed": s["confirmed"], "confirmed_by": s.get("confirmed_by")}))
             part.replace(saved_f)
 
     def photo_cases() -> dict:
@@ -337,6 +361,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         kept = json.loads(saved_f.read_text()) if saved and saved_f.exists() else {}
         s["seen"] = [BookEntry.model_validate(b) for b in kept.get("seen", [])]  # bills from photos
         s["unread"] = kept.get("unread", [])  # photos that need a re-snap: kept so the CA sees them in the inbox
+        s["notices"] = kept.get("notices", {})  # notices read: the fields read, never the page itself
         s["reads"] = kept.get("reads", {})  # per photo id: what was read from it and the checks, for the bill review
         s["photos"] = {}  # the demo's photos, in memory (real mode keeps them in photos_d)
         s["skipped"] = []  # bills not chased yet, with the reason (not late yet, or another month)
@@ -533,6 +558,10 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         rows = portfolio.ranked([mine] + portfolio.sample_clients(shop.period, shop.today))
         return today_page.build(rows, [(mine, cases_now)], shop.today)
 
+    def claim_by(f: dict):
+        d = next((x for x in deadlines(f, today_here(), shop.profile) if x["rule"] == "itc.time_limit_16_4"), None)
+        return date.fromisoformat(d["date"]) if d else None
+
     @app.get("/api/cases")
     def cases():
         with lock:
@@ -547,8 +576,12 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
                 rows.append({"case_id": cid, "workflow": c["workflow"], "status": st, "outcome": v["outcome"],
                              "title": f"{f.get('supplier', f['ctin'])} {f.get('invoice_no', '')}".strip(),
                              "stake": {"label": sk[0], "amount": rupees(sk[1])} if sk else None,
+                             "stake_amount": sk[1] if sk else None, "claim_by": claim_by(f),
                              # other bills whose draft is this exact message: one answer covers them all
                              "also": [s["cases"][o]["facts"]["invoice_no"] for o in s["agent"].shared(cid) if o in s["cases"]]})
+            p = shop.profile
+            rows = [{k: v for k, v in r.items() if k not in ("stake_amount", "claim_by")} for r in priority.order(
+                rows, portfolio.gstr3b_due(p.scheme.value, p.state_code, shop.period), today_here())]
             return {"cases": rows, "readiness": {"resolved": sum(r["status"] == "resolved" for r in rows),
                                                  "total": len(rows)},
                     "at_stake": rupees(m["at_stake"]) if m["at_stake"] else None,
@@ -596,7 +629,11 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
             if request.headers.get(USER_HEADER):  # the CA typed what the shop said: the history says so, and who
                 s["notes"].setdefault(cid, []).append(stamp("reply.typed", f"Reply typed in by {who(request)}", demo_day))
                 save()
-            return run(lambda: s["agent"].answer(cid, body.text))
+            out = run(lambda: s["agent"].answer(cid, body.text))
+            if lv and body.text not in demo.SCRIPTED:  # the history says who read a reply the script doesn't know
+                s["notes"].setdefault(cid, []).append(stamp("reply.read_by", f"Read by {lv.who}", demo_day))
+                save()
+            return out
 
     @app.post("/api/cases/{cid:path}/day")
     def day(cid: str, body: Run):
@@ -909,9 +946,10 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
                      for cid, c in s["cases"].items()]
             approvals = [(v["case_id"], v["waiting"]) for v in views
                          if (w := v["waiting"]) and w["type"] == "approval" and w.get("approver") != "CA"]
+            by_gstin = {p.ctin: p.trdnm for p in data.portal_records_from_2b(shop.gstr2b())}
             cards = owner.status(shop.period, matches, {b.id: b for b in books}, views, shop.profile,
                                  shop.today if mode == "demo" else date.today(), approvals,
-                                 readback_view() if s["readback"] else None)
+                                 readback_view() if s["readback"] else None, by_gstin)
         with meter.on_case(f"{client_id}:read-back"):
             return owner.in_language(cards, want, translate)  # outside the lock: live translation takes seconds
 
@@ -920,8 +958,28 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
     @app.get("/api/owner")
     def get_owner(request: Request, lang: str = lang):
         """What the shop owner sees on their phone: a few status cards in the language they picked."""
-        return {**owner_cards(lang), "audio": real, "lang": lang, "saved_lang": app_lang,
+        got = owner_cards(lang)
+        for c in got["cards"]:
+            if c["id"] == "morning":
+                c["sha256"] = owner.note_sha(c)
+        return {**got, "audio": real, "lang": lang, "saved_lang": app_lang,
                 "can_send": request.headers.get(ROLE_HEADER, "ca") == "ca"}  # only the CA's click sends from this page
+
+    @app.post("/api/owner/note")
+    def send_owner_note(body: NoteSend, request: Request):
+        """The CA sends the morning note to the owner's phone, in the owner's language."""
+        ca_only(request)
+        card = next(c for c in owner_cards(body.lang)["cards"] if c["id"] == "morning")
+        text = owner.note_text(card)
+        if body.sha256 != owner.note_sha(card):
+            raise HTTPException(409, "The note changed since you saw it. Look again before sending.")
+        try:  # speech and sending take seconds: outside the lock
+            how = deliver({"to": "owner", "lang": card["lang"], "text": text, "voice": True}) if deliver \
+                else "simulated channel"
+        except live.ERRORS as e:
+            raise HTTPException(502, f"Could not send the note: {e}. Press it again.") from None
+        note("OWNER", "ca.note_sent", f"Morning note sent to the owner's phone ({how})")
+        return {"sent": how}
 
     @app.get("/api/owner/speak")
     def speak_owner(card: str, lang: str = lang):
@@ -986,11 +1044,19 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
             raise HTTPException(422, "Unknown language.")
         with lock:
             ctx = ask_context()
-        note = None
+        note, by = None, "keyword match"
+        spend = real or (lv is not None and lv.budget.take(client_id))
         try:
-            out = assistant.answer(body.question, ctx, live=real)
+            out = live_ai_mod.Live._run(assistant.answer, body.question, ctx, True) if lv and spend \
+                else assistant.answer(body.question, ctx, live=spend)
+            if spend:
+                by = f"{llm.LAST or 'the AI'}: it only picked the question; Vouchsafe wrote the answer from its own figures"
         except llm.LLMError:  # no key or the AI is busy: the keyword match still answers the common questions
-            out, note = assistant.answer(body.question, ctx, live=False), "The AI was not reachable; matched by keywords."
+            out = assistant.answer(body.question, ctx, live=False)
+            note, by = (None, "keyword match (AI busy)") if lv else ("The AI was not reachable; matched by keywords.", by)
+        else:
+            if lv is not None and not spend:
+                by = "keyword match (AI limit reached today)"
         if body.lang != "en-IN":
             try:
                 t = translate(out["text"], body.lang)
@@ -998,8 +1064,8 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
                     raise llm.LLMError("translation changed a figure")
                 out = {**out, "text": t, "english": out["text"]}
             except llm.LLMError:
-                note = "Shown in English: this translation needs the live AI."
-        return {**out, "lang": body.lang if "english" in out else "en-IN", "note": note, "live": real}
+                note = "Shown in English: the AI is busy or its limit for today is reached." if lv else "Shown in English: this translation needs the live AI."
+        return {**out, "lang": body.lang if "english" in out else "en-IN", "note": note, "live": real or spend, **({"answered_by": by} if lv else {})}
 
     def recon_rows() -> list[dict]:
         books, records, matches, _ = snapshot()
@@ -1108,13 +1174,36 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
     def get_money():
         """Every money total and the bills behind it (see `credit`): one name and one figure for each."""
         with lock:
-            return credit.jsonable(money())
+            m = money()
+            return {**credit.jsonable(m), "cash_line": cash_line(m["held"]["gst"])}
 
     @app.get("/api/gstr3b")
     def get_gstr3b():
         """A GSTR-3B draft: Table 4 from the Return pack figures; every other table says what data it needs."""
         with lock:
             return credit.jsonable(gstr3b.draft(money(), shop.period))
+
+    @app.post("/api/rcm/rent")
+    def rcm_rent(body: RcmRent):
+        """Rent paid to an unregistered landlord: the tax the shop pays in cash (reverse charge) and a self-invoice draft."""
+        p = shop.profile
+        inputs = {"rent": str(body.rent), "paid_on": body.paid_on, "landlord_registered": body.landlord_registered,
+                  "shop_scheme": p.scheme.value, "same_state": body.same_state}
+        result = rules_api.evaluate("gst.rcm_rent", body.paid_on, inputs)
+        v = result["value"]
+        invoice = None
+        if v["applies"]:
+            invoice = {"title": "Self-invoice for rent (reverse charge)", "law": "Section 31(3)(f) of the CGST Act and Rule 47A",
+                       "issue_by": v["self_invoice_by"], "number": "Next number in the shop's self-invoice series",
+                       "buyer": {"name": p.trade_name or p.legal_name, "legal_name": p.legal_name, "gstin": p.gstin,
+                                 "state_code": p.state_code},
+                       "supplier": {"name": body.landlord or "Landlord's name", "address": body.address or "Landlord's address",
+                                    "gstin": "Not registered"},
+                       "sac": "997212", "description": "Renting of non-residential property (shop)", "taxable": v["taxable"],
+                       "rate": "18", "cgst": v["cgst"], "sgst": v["sgst"], "igst": v["igst"], "tax": v["tax"],
+                       "reverse_charge": "Yes",
+                       "note": "Draft for the CA to check. Pay this tax in cash. Vouchsafe files and pays nothing."}
+        return {"result": result, "self_invoice": invoice}
 
     def bill_hsn(bill_id: str) -> str:
         """The HSN codes read off the bill's photo, if it has one (call under the lock)."""
@@ -1195,6 +1284,21 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
             if why := reconcile_api.check_decision(p, body.action, body.reason, agent_cases.period_start(shop.period)):
                 raise HTTPException(422, why)
             s["ims_queue"][body.key] = {"action": body.action, "reason": body.reason.strip(), "state": "ready"}
+            note(f"IMS:{body.key}", "ca.ims_queued", f"{body.action} staged for {p.trdnm} {p.inum}; not saved to the portal yet")
+            return ims_state()
+
+    @app.post("/api/ims/undo")
+    def undo_ims(body: ImsUndo, request: Request):
+        """Take back a staged choice before it is saved. A saved choice is on the (simulated) portal and stays."""
+        ca_only(request)
+        with lock:
+            q = s["ims_queue"].get(body.key)
+            if q is None:
+                raise HTTPException(404, "No staged choice for that invoice.")
+            if q["state"] == "pushed":
+                raise HTTPException(409, "That choice is already saved to the portal. Change it with a new choice.")
+            del s["ims_queue"][body.key]
+            note(f"IMS:{body.key}", "ca.ims_undone", f"Staged {q['action']} taken back before it was saved")
             return ims_state()
 
     @app.post("/api/ims/push")
@@ -1209,7 +1313,79 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
                                 "actions": [{"ctin": ctin, "inum": inum, "action": q["action"]}]})
                 q.update({"state": "pushed", "error": None} if r.is_success
                          else {"state": "failed", "error": f"The portal refused it ({r.status_code})."})
+                if r.is_success:
+                    note(f"IMS:{k}", "ca.ims_pushed", f"{q['action']} saved to the simulated portal")
             return ims_state()
+
+    read_notice_page = notice_mod.call_model if real else notice_mod.replay_sample
+
+    def notice_view(nid: str) -> dict:
+        n = s["notices"].get(nid)
+        if n is None:
+            raise HTTPException(404, "No such notice.")
+        got = notice_mod.check(notice_mod.NoticeRead.model_validate(n["read"]), shop.profile, today_here())
+        return {"id": nid, "at": n["at"], "filename": n["filename"], **got, "ready": n.get("ready")}
+
+    @app.get("/api/notices")
+    def get_notices():
+        with lock:
+            rows = []
+            for nid in s["notices"]:
+                v = notice_view(nid)
+                rows.append({"id": nid, "at": v["at"], "form": v["form"], "reference_no": v["reference_no"],
+                             "reply_by": v["reply"].get("reply_by"), "days_left": v["reply"].get("days_left"),
+                             "ready": v["ready"] is not None})
+            samples = [{"name": p.stem, "label": "Sample DRC-01C (simulated)"}
+                       for p in sorted(notice_mod.SAMPLES.glob("*.png"))] if mode == "demo" else []
+            return {"notices": rows, "samples": samples}
+
+    @app.get("/api/notices/samples/{name}")
+    def sample_notice(name: str):
+        f = notice_mod.SAMPLES / f"{name}.png"
+        if mode != "demo" or f.parent != notice_mod.SAMPLES or not f.is_file():
+            raise HTTPException(404, "No such sample notice.")
+        return Response(f.read_bytes(), media_type="image/png")
+
+    @app.post("/api/notices")
+    async def add_notice(request: Request):
+        """A notice, as a photo or a PDF: read the printed fields, check them, draft the covering reply."""
+        media_type = request.headers.get("content-type", "").split(";")[0]
+        if media_type not in extract.MEDIA_TYPES.values():
+            raise HTTPException(415, "Send a PNG, JPEG or WebP photo, or a PDF.")
+        image = await request.body()
+        if not image or len(image) > MAX_PHOTO:
+            raise HTTPException(413, "The notice is empty or over 10 MB.")
+        filename = unquote(request.headers.get("x-filename", "")).replace("/", "_").replace("\\", "_")[:120] or None
+        with lock:
+            run_now = s["run"]
+        try:  # the vision call takes seconds: outside the lock
+            with meter.on_case(f"{client_id}:notices"):
+                read = notice_mod.read_notice(image, media_type, call=read_notice_page)
+        except llm.LLMError as e:
+            raise HTTPException(502, f"Could not read the notice: {e}") from None
+        with lock:
+            same_run(run_now)
+            nid = f"N{len(s['notices']) + 1:03d}"
+            s["notices"][nid] = {"at": today_here().isoformat(), "filename": filename, "read": read.model_dump()}
+            save()
+            return notice_view(nid)
+
+    @app.get("/api/notices/{nid}")
+    def get_notice(nid: str):
+        with lock:
+            return notice_view(nid)
+
+    @app.post("/api/notices/{nid}/ready")
+    def notice_ready(nid: str, body: Confirm, request: Request):
+        """The CA marks the covering reply ready to file on the portal. Counts only for the exact draft shown."""
+        ca_only(request)
+        with lock:
+            v = notice_view(nid)
+            if body.sha256 != v["cover_sha256"]:
+                raise HTTPException(409, "The draft changed since it was shown. Open it again.")
+            s["notices"][nid]["ready"] = {"sha256": v["cover_sha256"], "by": who(request), "at": today_here().isoformat()}
+            note(f"NOTICE:{nid}", "ca.notice_ready", f"Reply to {v['form']} {v['reference_no']} marked ready to file on the GST portal")
+            return notice_view(nid)
 
     @app.get("/api/suppliers")
     def get_suppliers():
@@ -1219,6 +1395,18 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
             vs = suppliers_api.vendors(rows, names, s["cases"], {c: view(c) for c in s["cases"]}, today_here())
             return {"suppliers": vs, "totals": suppliers_api.totals(vs)}
 
+    @app.post("/api/suppliers/check")
+    def check_suppliers(request: Request):
+        """Every supplier GSTIN in the books, photos and GSTR-2B: check digit, simulated registration status, last GSTR-1 date."""
+        ca_only(request)
+        with lock:
+            records = data.portal_records_from_2b(shop.gstr2b())
+            named = {p.ctin: p.trdnm for p in records}
+            named.update({b.supplier_gstin_raw: b.supplier_name for b in shop.books() + s["seen"]})
+            rows = suppliers_api.check_all(named, records, lambda g: portal.get(f"/mock-gstn/suppliers/{g}").json())
+            note("SUPPLIERS", "ca.gstins_checked", f"Checked {len(rows)} supplier GSTINs against the simulated portal")
+            return {"rows": rows, "simulated": True}
+
     def due_rows() -> list[dict]:
         p = shop.profile
         return deadlines_api.upcoming(shop.period, p.scheme.value, p.state_code, today_here())
@@ -1226,7 +1414,8 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
     @app.get("/api/deadlines")
     def get_deadlines():
         return {"today": today_here().isoformat(), "client": shop.profile.trade_name or shop.profile.legal_name,
-                "rows": due_rows()}
+                "rows": due_rows(), "closing": deadlines_api.closing(shop.profile.scheme.value, shop.profile.state_code, today_here()),
+                "msme": deadlines_api.msme(shop.books() + s["seen"], shop.suppliers(), today_here())}
 
     @app.get("/api/deadlines.ics")
     def get_ics():
@@ -1237,7 +1426,8 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
     @app.get("/api/audit")
     def get_audit():
         with lock:
-            return audit_api.chain({c: view(c)["timeline"] + s["notes"].get(c, []) for c in s["cases"]})
+            return audit_api.chain({**{k: v for k, v in s["notes"].items() if k not in s["cases"]},  # OWNER, IMS:..., NOTICE:...
+                                    **{c: view(c)["timeline"] + s["notes"].get(c, []) for c in s["cases"]}})
 
     @app.post("/api/audit/verify")
     def verify_audit(body: AuditCopy):
@@ -1291,11 +1481,20 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
                 cases[cid] = {"workflow": c["workflow"], "status": st,
                               "stake": stake(c["workflow"], v["facts"] or c["facts"])}
             got = suppliers_api.page(name, recon_rows(), names, cases, all_messages(), today_here())
+            if got is not None:
+                mine = [g for g, n in by_gstin.items() if n == name]
+                recs = [p for p in data.portal_records_from_2b(shop.gstr2b()) if p.ctin in mine]
+                st = portal.get(f"/mock-gstn/suppliers/{mine[0]}").json() if mine else None
+                got["filing"] = suppliers_api.filing(recs, st) if mine else None
         if got is None:
             raise HTTPException(404, "No bills or cases for that supplier.")
         return got
 
     app.get("/api/proof")(proof)
+
+    @app.get("/api/evidence")
+    def evidence_page():
+        return {"matching": evidence.matching(shop), **proof()}
 
     @app.get("/api/costs")
     def costs():
@@ -1360,6 +1559,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--lang", choices=sorted(language.LANGUAGES), default="ta-IN", help="the shop's language")
     ap.add_argument("--channel", choices=["none", "telegram"], default="none")
     ap.add_argument("--live", action="store_true", help="the LLM translates and reads replies (key in .env)")
+    ap.add_argument("--live-ai", action="store_true",
+                    help="the fictional demo with live AI for Ask, replies and translations (free key; or LIVE_AI=1)")
     ap.add_argument("--port", type=int, default=8000)
     ap.add_argument("--host", default="127.0.0.1",
                     help="0.0.0.0 to serve publicly: the offline sample demo, or the product (--real) invite-only")
@@ -1371,6 +1572,9 @@ def main(argv: list[str] | None = None) -> int:
             telegram.setting(name)
     llm.load_dotenv()
     public = a.host != "127.0.0.1"
+    a.live_ai = (a.live_ai or os.environ.get("LIVE_AI") == "1") and live_ai_mod.has_key() and not (a.real or a.live)  # the product uses --live and a paid key
+    if a.live_ai and data.SCENARIO["real"]:
+        ap.error("live AI on the free tier is for the fictional demo only: real cases need --live with a paid key")
     if public and not a.real and (a.live or a.channel != "none" or data.SCENARIO["real"]):
         ap.error("a public host serves the offline sample demo only: no keys, no real messages, no real data "
                  "(the product is --real)")
@@ -1385,17 +1589,17 @@ def main(argv: list[str] | None = None) -> int:
                  "set PAID_LLM=yes in .env once LLM_PROVIDER uses a paid key")
     if a.real:
         from gstagent.workspaces import make_real_app
-        app = make_real_app(Path(a.var), functools.partial(make_app, live_llm=a.live), channel=a.channel,
+        app = make_real_app(Path(a.var), functools.partial(make_app, live_llm=a.live, live_ai=a.live_ai), channel=a.channel,
                             ai=a.live or a.channel != "none", paid=os.environ.get("PAID_LLM") == "yes")
     elif (data.DEFAULT_DIR / "practice.json").exists():  # the demo: a sample CA practice, one copy per visitor
         import tempfile
 
         from gstagent.workspaces import make_real_app
-        app = make_real_app(Path(tempfile.mkdtemp(prefix="vouchsafe-demo-")), functools.partial(make_app, live_llm=a.live),
+        app = make_real_app(Path(tempfile.mkdtemp(prefix="vouchsafe-demo-")), functools.partial(make_app, live_llm=a.live, live_ai=a.live_ai),
                             channel=a.channel, practice=json.loads((data.DEFAULT_DIR / "practice.json").read_text()),
                             sample_lang=a.lang, warm=True)
     else:  # a folder of real cases (docs/real-cases.md): one shop
-        app = make_app(a.lang, a.channel, a.live)
+        app = make_app(a.lang, a.channel, a.live, live_ai=a.live_ai)
     # behind the HTTPS proxy (deploy/compose.yml): trust its X-Forwarded-Proto so sign-in cookies are marked Secure
     uvicorn.run(app, host=a.host, port=a.port, log_level="warning", proxy_headers=True,
                 forwarded_allow_ips=os.environ.get("FORWARDED_ALLOW_IPS", "127.0.0.1"))

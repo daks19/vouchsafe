@@ -666,6 +666,15 @@ def test_a_real_clients_bill_inbox_has_no_demo_samples(tmp_path):
     assert a.get(ws(cid, "bills/samples/chamundi_matches_2b")).status_code == 404
 
 
+def test_a_real_clients_notice_page_has_no_demo_sample(tmp_path):
+    a = signed_up(real(tmp_path))
+    cid = a.post("/api/clients", json=NEW).json()["id"]
+    a.put(f"/api/clients/{cid}/gstr2b", content=data.SAMPLE.gstr2b_file().read_bytes())
+    a.put(f"/api/clients/{cid}/books", content=REGISTER)
+    assert a.get(ws(cid, "notices")).json() == {"notices": [], "samples": []}
+    assert a.get(ws(cid, "notices/samples/drc01c_sample")).status_code == 404
+
+
 def test_a_real_clients_impact_says_it_is_real(tmp_path):
     a = signed_up(real(tmp_path))
     cid = a.post("/api/clients", json=NEW).json()["id"]

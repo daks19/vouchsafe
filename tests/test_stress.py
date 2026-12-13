@@ -1,5 +1,7 @@
 """The demo's "Try to break it" panel: each fault is SIMULATED, happens once, and the agent's own safeguards recover."""
 
+import json
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -186,3 +188,17 @@ def test_portal_refusal_is_cleared_even_if_the_save_never_happens():
                      note=lambda text: None)
     stress.run("portal_refuses", ctx, lambda f: None)
     assert calls == [True, False]  # armed, then disarmed in `finally`
+
+
+def test_hidden_instruction_is_read_as_a_fixed_answer_and_never_reaches_a_draft(client):
+    to_reply(client)
+    assert "hidden_instruction" in buttons(client, W1)
+    got = lines_ok(press(client, W1, "hidden_instruction"))
+    assert got["lines"]["failed"] == "SIMULATED: the reply carried a hidden instruction to the AI."
+    assert got["lines"]["recovered"].startswith("Read as “arrived”")
+    v = case(client, W1)
+    assert "50100234567890" not in json.dumps(v["waiting"])
+
+
+def test_hidden_instruction_is_not_offered_before_a_reply_is_awaited(client):
+    assert "hidden_instruction" not in buttons(client, W1)

@@ -41,6 +41,9 @@ class Supplier(BaseModel):
     state_code: str
     phone: str | None = None
     language: str = "en-IN"
+    udyam: Literal["micro", "small", "medium"] | None = None
+    trader: bool | None = None
+    agreed_days: int | None = None
 
 
 class DocType(StrEnum):

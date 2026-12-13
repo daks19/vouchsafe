@@ -31,9 +31,18 @@ export default function Workspace({ account }) {
   const [toast, setToast] = useState(null);
   const [busy, setBusy] = useState(false);
   // the demo guide's step, or null when closed; kept for the tab, since its cases are on several clients
+  const [quick, setQuickState] = useState(() => {  // the short path (#quick), not the presenter's
+    if (demo && splitHash(window.location.hash).path === 'quick') { sessionStorage.setItem('guide-mode', 'quick'); sessionStorage.setItem('guide', 0); sessionStorage.removeItem('guide-picks'); }
+    return sessionStorage.getItem('guide-mode') === 'quick';
+  });
   const [guide, setGuideState] = useState(() => { const g = sessionStorage.getItem('guide'); return g === null ? null : Number(g); });
-  const setGuide = (g) => {
-    if (g === null) { sessionStorage.removeItem('guide'); sessionStorage.removeItem('guide-picks'); } else sessionStorage.setItem('guide', g);
+  const setGuide = (g, asQuick = quick) => {
+    if (g === null) { ['guide', 'guide-picks', 'guide-mode'].forEach((k) => sessionStorage.removeItem(k)); } else {
+      sessionStorage.setItem('guide', g);
+      if (asQuick !== quick) sessionStorage.removeItem('guide-picks');
+      sessionStorage.setItem('guide-mode', asQuick ? 'quick' : 'presenter');
+    }
+    setQuickState(g === null ? false : asQuick);
     setGuideState(g);
   };
   const [proof, setProof] = useState(false);
@@ -128,7 +137,7 @@ export default function Workspace({ account }) {
 
   return (
     <div className="min-h-screen">
-      {guide !== null && <DemoGuide step={guide} setStep={setGuide} onClose={() => setGuide(null)} />}
+      {guide !== null && <DemoGuide step={guide} setStep={setGuide} quick={quick} onClose={() => setGuide(null)} />}
       {proof && <Proof onClose={() => setProof(false)} />}
       {error && <div role="alert" className="bg-red-50 text-red-700 text-sm px-6 py-2">{error}</div>}
       {busy && (
@@ -156,10 +165,16 @@ export default function Workspace({ account }) {
             <BadgeCheck className="w-4 h-4" />Proof
           </button>
           {demo && guide === null && (
-            <button type="button" onClick={() => setGuide(0)}
-                    className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-sm font-semibold text-gray-700 hover:bg-gray-50">
-              <Presentation className="w-4 h-4" />Demo guide
-            </button>
+            <>
+              <button type="button" onClick={() => setGuide(0, true)}
+                      className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-sm font-semibold text-gray-700 hover:bg-gray-50">
+                <Presentation className="w-4 h-4" />See it in 3 minutes
+              </button>
+              <button type="button" onClick={() => setGuide(0, false)}
+                      className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-sm font-semibold text-gray-700 hover:bg-gray-50">
+                <Presentation className="w-4 h-4" />Demo guide
+              </button>
+            </>
           )}
         </div>
       </header>

@@ -4,7 +4,7 @@ import RuleForm from '../../components/ui/RuleForm';
 import Headline from '../../components/ui/Headline';
 import DeadlineStrip from '../../components/pictures/DeadlineStrip';
 import { stripPoints } from '../../components/pictures/model';
-import { Page, btn, col, date, dmy, useData } from '../shared';
+import { Page, amount, btn, col, date, dmy, useData } from '../shared';
 
 // the next step for each form; Vouchsafe works on purchases, so it has no page for the sales return
 const todo = (r) => (r.days_left < 0 ? ['Due date has passed. Vouchsafe does not know if it was filed.']
@@ -15,6 +15,8 @@ const todo = (r) => (r.days_left < 0 ? ['Due date has passed. Vouchsafe does not
 export function Deadlines() {
   const { data, error, failed, loading, load } = useData('/api/deadlines');
   const rules = useData('/api/rules');
+  const bar = rules.data?.rules.find((r) => r.id === 'gst.time_bar');
+  const msme = rules.data?.rules.find((r) => r.id === 'msme.payment_due');
   const fee = rules.data?.rules.find((r) => r.id === 'gst.late_fee');
   const rows = data?.rows ?? [];
   const cards = [...new Set(rows.map((r) => r.rule))];
@@ -43,6 +45,32 @@ export function Deadlines() {
         col('action', 'What to do', (r) => todo(r)[0], { render: (r) => { const [words, href] = todo(r);
           return href ? <a className="font-semibold text-accent-700 underline" href={href}>{words}</a> : words; } })]} />
       <p className="text-sm text-gray-600">You file on the GST portal; Vouchsafe prepares the figures.{cards.length === 1 && <> Dates from rule card <span className="font-mono text-xs">{cards[0]}</span>.</>}</p>
+      {data && (
+        <section aria-labelledby="closing" className="space-y-3">
+          <h2 id="closing" className="font-bold text-gray-900">Old returns closing for good</h2>
+          <p className="text-sm text-gray-700">A return can't be filed more than three years after its due date. If any of these is still not filed, file it before its last day.</p>
+          {data.closing.length ? (
+            <DataTable name="closing" rows={data.closing} columns={[
+              col('form', 'Return'), col('period', 'For'), date('last_day', 'Last day to file'),
+              col('days_left', 'Days left', undefined, { right: true })]} />
+          ) : <p className="text-sm text-gray-700">No return reaches its three-year limit in the next 90 days.</p>}
+          {bar && <RuleForm rule={bar} fold />}
+        </section>
+      )}
+      {data?.msme && (
+        <section aria-labelledby="msme" className="space-y-3">
+          <h2 id="msme" className="font-bold text-gray-900">Pay these small suppliers on time</h2>
+          <p className="text-sm text-gray-700">Micro and small suppliers on Udyam must be paid within 45 days, or 15 if there is no written agreement. Unpaid at the year-end, the income-tax deduction for the purchase moves to the year you pay.</p>
+          {data.msme.rows.length ? (
+            <DataTable name="msme" rows={data.msme.rows} columns={[
+              col('supplier', 'Supplier'), col('invoice_no', 'Invoice'), amount('amount', 'Amount'), date('pay_by', 'Pay by'),
+              col('days_left', 'Days left', (r) => r.days_left, { right: true, render: (r) => (r.late
+                ? <strong className="text-red-700">{-r.days_left} day{r.days_left === -1 ? '' : 's'} late</strong> : r.days_left) })]} />
+          ) : <p className="text-sm text-gray-700">No unpaid bill from a micro or small supplier on Udyam.</p>}
+          {data.msme.excluded.map((e) => <p key={e.supplier} className="text-sm text-gray-700">{e.supplier}: {e.why}</p>)}
+          {msme && <RuleForm rule={msme} fold />}
+        </section>
+      )}
       {fee && <RuleForm rule={fee} fold />}
     </Page>
   );

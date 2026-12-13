@@ -1,0 +1,24 @@
+id: gst.time_bar
+version: 1
+title: The last day a return can be filed (three years after its due date)
+effective_from: 2023-10-01
+selects_on: the check date
+params: {years: 3}
+citations:
+  - "CGST Act s.37(5) (GSTR-1), s.39(11) (GSTR-3B and other returns under s.39), s.44(2) (GSTR-9) and s.52(15) (GSTR-8), inserted by the Finance Act, 2023: no return after three years from its due date"
+  - "In force from 01-10-2023: Notification 28/2023-Central Tax (31-07-2023)"
+  - "GSTN advisory on barring returns after three years: the portal enforces the bar from the July 2025 tax period"
+verify_before_release: true
+notes: >-
+  Three years run from the due date, so the last day to file is the same date three years later (a due date of 29
+  February gives 28 February). An extension of the original due date moves the last day with it. The CA checks the
+  GSTN advisory for the first period the portal bars.
+examples:
+  - {name: the last day itself is still open, as_of: 2026-11-19, inputs: {due_date: 2023-11-20, check_date: 2026-11-20},
+     expect: {last_day: 2026-11-20, days_left: 0, barred: false}}
+  - {name: the day after is barred, as_of: 2026-11-19, inputs: {due_date: 2023-11-20, check_date: 2026-11-21},
+     expect: {days_left: -1, barred: true}}
+  - {name: a QRMP quarter return, as_of: 2026-11-19, inputs: {due_date: 2024-01-22, check_date: 2026-11-19},
+     expect: {last_day: 2027-01-22, days_left: 64, barred: false}}
+  - {name: a leap-day due date, as_of: 2026-11-19, inputs: {due_date: 2024-02-29, check_date: 2026-11-19},
+     expect: {last_day: 2027-02-28}}

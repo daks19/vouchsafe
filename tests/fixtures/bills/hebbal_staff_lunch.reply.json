@@ -1,0 +1,66 @@
+{
+  "supplier_name": {
+    "value": "Hebbal Caterers",
+    "confidence": 0.95
+  },
+  "supplier_gstin": {
+    "value": "29AAJFH4821K1Z2",
+    "confidence": 0.96
+  },
+  "buyer_gstin": {
+    "value": "29KEMPR1791C1ZW",
+    "confidence": 0.9
+  },
+  "doc_type": {
+    "value": "INV",
+    "confidence": 0.97
+  },
+  "invoice_no": {
+    "value": "HC/0412",
+    "confidence": 0.9
+  },
+  "invoice_date": {
+    "value": "2026-10-30",
+    "confidence": 0.89
+  },
+  "place_of_supply": {
+    "value": "29",
+    "confidence": 0.89
+  },
+  "hsn": {
+    "value": "996331, 996331",
+    "confidence": 0.98
+  },
+  "taxable_value": {
+    "value": "2700.00",
+    "confidence": 0.96
+  },
+  "rate": {
+    "value": "5",
+    "confidence": 0.89
+  },
+  "igst": {
+    "value": "0.00",
+    "confidence": 0.98
+  },
+  "cgst": {
+    "value": "67.50",
+    "confidence": 0.91
+  },
+  "sgst": {
+    "value": "67.50",
+    "confidence": 0.98
+  },
+  "total": {
+    "value": "2835.00",
+    "confidence": 0.88
+  },
+  "item_lines": {
+    "value": "18|120.00|2160.00;18|30.00|540.00",
+    "confidence": 0.93
+  },
+  "amount_in_words": {
+    "value": "Rupees Two Thousand Eight Hundred Thirty Five Only",
+    "confidence": 0.9
+  }
+}

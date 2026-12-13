@@ -84,6 +84,12 @@ DEMO_LOGIN_PASSWORD=...
 On the public demo (Render) add the same five values in the service's Environment settings. A free Supabase project
 pauses after a week with no use: sign in with the demo login once a week, or press Restore in the dashboard.
 
+**Live AI on the public demo (optional).** Add `LIVE_AI=1` and `GEMINI_API_KEY` (a free key from aistudio.google.com)
+to the same Environment settings. Then Ask, a typed reply the script doesn't know, and an unrecorded translation use
+the AI, with a budget of 200 live calls a day for the whole demo (25 per client). Past the budget, or when the free
+tier is busy, the demo answers from its recorded readings and says so. Free tiers may train on what they receive:
+this is for the fictional demo only, never for `--real`.
+
 A Telegram bot can be polled by only one server at a time. Stop any laptop dashboard that uses the same bot.
 
 ## 5. Start it — about 10 minutes for the first build

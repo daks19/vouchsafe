@@ -88,6 +88,9 @@ From 1 Dec Dakshan leads the build; Sachin's started tasks moved to him (see the
 | Anytime | W2 amount mismatch: books vs portal side by side, the differing cells highlighted | Dakshan | Done 1 Dec (#35) |
 | Anytime | Why 2 of 6 Telegram sends took ~50 s (text first, then the voice upload); needs the bot keys and the demo chat | *open* | Not started |
 | 13 Dec | Auth page: Supabase accounts, a demo login, the demo opens after it | Dakshan | Built on `dakshan/auth-page` (13 Dec); the PR is not opened. Live demo login checked against the real project |
+| 13 Dec | Twelve features, phase 1: cases in money order, supplier filing record, hidden-instruction test, Evidence page, three-year limit and GSTR-3B lock (`docs/superpowers/plans/2026-12-13-twelve-features.md`) | Dakshan | Built on `dakshan/quick-wins` (13 Dec); PR not opened |
+| 13 Dec | Twelve features, phase 2: owner morning note, rent reverse charge, 17(5) check, notice reader | Dakshan | Built on `dakshan/owner-and-law` (13 Dec); PR not opened |
+| 13 Dec | Twelve features, phase 3: bulk GSTIN check, IMS undo, MSME pay-by list | Dakshan | Built on `dakshan/depth` (13 Dec); PR not opened |
 | 9–10 Dec | Full rehearsals; a helper holds the phone as Manju (or Dakshan plays both) | Dakshan | |
 | 11–12 Dec | Record the video | Dakshan | |
 | 13 Dec | Submit | Dakshan | |
@@ -164,6 +167,34 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
+
+**13 Dec (Dakshan, agent): twelve features, phase 3.** Branch `dakshan/depth` (from `dakshan/owner-and-law`).
+Built: check-all supplier GSTINs; IMS undo with audit events; the MSME pay-by list (`msme.payment_due`). All twelve
+features are now built across three local branches, none pushed. Cards awaiting a CA's check: `gst.time_bar`,
+`gst.gstr3b_lock`, `gst.rcm_rent`, `itc.blocked_17_5`, `notice.reply_time`, `msme.payment_due`. Unverified: native
+speakers for the five new owner lines; the notice reader on a real notice. Next: push and open the PRs when Dakshan says.
+
+**13 Dec (Dakshan, agent): twelve features, phase 2.** Branch `dakshan/owner-and-law` (from `dakshan/quick-wins`).
+Built: the owner's morning note and its send (recorded in 10 languages, audit chain now includes non-case events);
+`gst.rcm_rent` with the self-invoice draft; `itc.blocked_17_5` and a staff-lunch sample bill; the notice reader
+(`notice.reply_time`, a simulated DRC-01C). Unverified: the five new owner lines need a native speaker; four new cards
+need a CA's check; the notice reader has only been run on the recorded sample, never on a real notice. Not pushed.
+Next: phase 3 (`dakshan/depth`).
+
+**13 Dec (Dakshan, agent): twelve features, phase 1.** Branch `dakshan/quick-wins` (plan:
+`docs/superpowers/plans/2026-12-13-twelve-features.md`). Built: cases in money order with the reason; the supplier page's
+filing record and hold advice; the hidden-instruction stress test; the Evidence page; `gst.time_bar` and
+`gst.gstr3b_lock` with the Deadlines list and the GSTR-3B note. Unverified: both new cards need a CA's check against the
+GSTN advisories. Not pushed. Next: phase 2 (`dakshan/owner-and-law`), then phase 3 (`dakshan/depth`).
+
+**13 Dec (Dakshan, agent): live AI, a short guided path, a cash line and a tamper check.** Branch
+`dakshan/prove-it-live` (spec and plan in `docs/superpowers/`). `live_ai.py` wraps the demo's reply reader and
+translator: scripted replies and recorded translations stay recorded, anything else may use the AI inside a daily
+budget and falls back with a label. `--live-ai` or `LIVE_AI=1` switches it on; without a key nothing changes. Also
+the `#quick` path, the Return pack's cash line, Audit's "change one rupee" check and the README's claim table.
+Unverified: a real call to the free tier (no key was available here; the fallback path was clicked through); the cash
+line in the owner's own-language cards and on Today. Next: add `LIVE_AI=1` and `GEMINI_API_KEY` on Render, then try
+Ask and a typed reply on the live site.
 
 **13 Dec (Dakshan, agent): credit notes and "Try to break it".** Branch `dakshan/credit-notes`. A supplier's credit
 note is now its own case (W4): the owner says what it was for, the `itc.credit_note` card (v1 to 31 Oct 2026, v2 from

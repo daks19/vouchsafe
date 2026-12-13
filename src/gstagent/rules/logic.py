@@ -6,6 +6,7 @@ Explanations are plain language and only contain numbers computed here.
 
 from __future__ import annotations
 
+import calendar
 import math
 import re
 from datetime import date, datetime, time, timedelta
@@ -579,6 +580,117 @@ def tds_contractor(card: RuleCard, i: dict) -> tuple[dict, str]:
     tds = (base * rate / 100).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
     return ({"tds": tds, "base": base, "rate": rate, "payment_code": code},
             f"Deduct {rupees(tds)} ({rate}% of {rupees(base)}, GST excluded) because the {why}.")
+
+
+@rule("gst.time_bar")
+def time_bar(card: RuleCard, i: dict) -> tuple[dict, str]:
+    due, today = as_date(i["due_date"]), as_date(i["check_date"])
+    y = due.year + int(card.params["years"])
+    last = date(y, due.month, min(due.day, calendar.monthrange(y, due.month)[1]))
+    left = (last - today).days
+    msg = f"Due on {due:%d-%m-%Y}: it can't be filed after {last:%d-%m-%Y}." + (" That day has passed." if left < 0 else "")
+    return {"last_day": last, "days_left": left, "barred": left < 0}, msg
+
+
+@rule("gst.gstr3b_lock")
+def gstr3b_lock(card: RuleCard, i: dict) -> tuple[dict, str]:
+    p, f = str(i["period"]), str(card.params["locked_from_period"])
+    locked = (int(p[2:]), int(p[:2])) >= (int(f[2:]), int(f[:2]))
+    if locked:
+        return {"locked": True}, ("The sales tax figures the portal fills into GSTR-3B from GSTR-1, GSTR-1A and IFF can't be "
+                                  "changed in GSTR-3B for this period: fix a sales error in GSTR-1A before filing GSTR-3B.")
+    return {"locked": False}, "For this period the sales figures could still be edited in GSTR-3B."
+
+
+@rule("gst.rcm_rent")
+def rcm_rent(card: RuleCard, i: dict) -> tuple[dict, str]:
+    p = card.params
+    rent, paid = D(i["rent"]), as_date(i["paid_on"])
+    zero = "0.00"
+    out = {"applies": False, "taxable": str(rent), "cgst": zero, "sgst": zero, "igst": zero, "tax": zero, "self_invoice_by": None}
+    if i["landlord_registered"] in (True, "true"):
+        return out, "The landlord has a GSTIN, so they charge GST on their own bill: no reverse charge."
+    if p["composition_excluded"] and i.get("shop_scheme") == "composition":
+        return out, "A composition shop is outside this reverse charge from 16-01-2025."
+    half = (rent * D(p["rate"]) / 200).quantize(D("0.01"), rounding=ROUND_HALF_UP)
+    same = i["same_state"] in (True, "true")
+    cgst = sgst = half if same else D("0")
+    igst = D("0") if same else half * 2
+    tax = cgst + sgst + igst
+    by = as_date(i.get("received_on") or paid) + timedelta(days=int(p["self_invoice_days"]))
+    out.update(applies=True, cgst=f"{cgst:.2f}", sgst=f"{sgst:.2f}", igst=f"{igst:.2f}", tax=f"{tax:.2f}", self_invoice_by=by)
+    return out, (f"Reverse charge: the shop pays {rupees(tax)} GST ({p['rate']}% of {rupees(rent)}) in cash, and issues a "
+                 f"self-invoice by {by:%d-%m-%Y}. It can claim the same {rupees(tax)} as input credit in the same GSTR-3B "
+                 "(Table 4(A)(3)) if the shop is used for the business.")
+
+
+@rule("itc.blocked_17_5")
+def itc_blocked_17_5(card: RuleCard, i: dict) -> tuple[dict, str]:
+    codes = card.params["codes"]
+    hits, clauses = [], []
+    for raw in re.split(r"[\s,;/]+", str(i["hsn"])):
+        code = re.sub(r"\D", "", raw)
+        prefix = max((k for k in codes if code.startswith(k)), key=len, default=None) if code else None
+        if prefix:
+            c = codes[prefix]
+            hits.append({"code": code, "clause": c["clause"], "what": c["what"], "unless": c["unless"]})
+            if c["clause"] not in clauses:
+                clauses.append(c["clause"])
+    if not hits:
+        return ({"maybe_blocked": False, "clauses": [], "hits": []},
+                "None of this bill's codes is on the section 17(5) list Vouchsafe checks.")
+    msg = " ".join(f"Credit on {h['what']} (code {h['code']}) may be blocked by section 17(5){h['clause']}, unless "
+                   f"{h['unless']}." for h in hits)
+    return {"maybe_blocked": True, "clauses": clauses, "hits": hits}, msg + " Your CA decides; Vouchsafe does not remove the credit."
+
+
+@rule("msme.payment_due")
+def msme_payment_due(card: RuleCard, i: dict) -> tuple[dict, str]:
+    kind = i.get("supplier_kind")
+    none = {"applies": False, "pay_by": None, "days_left": None, "late": None}
+    if kind not in card.params["covered"]:
+        return none, f"Only micro and small suppliers are covered; this one is {kind or 'not on Udyam'}."
+    if i.get("supplier_is_trader"):
+        return none, "A trader on Udyam gets priority-sector lending only, not the 45-day rule."
+    agreed, cap = i.get("agreed_days"), card.params["max_agreed_days"]
+    days = card.params["no_agreement_days"] if not agreed else min(int(agreed), cap)
+    why = "no written agreement" if not agreed else "the most an agreement can allow" if int(agreed) > cap else "as agreed"
+    by, today = as_date(i["accepted_on"]) + timedelta(days=days), as_date(i["check_date"])
+    paid = i.get("paid_on")
+    late = (as_date(paid) if paid else today) > by
+    text = f"Pay by {by:%d-%m-%Y}: {days} days from acceptance ({why})."
+    if late:
+        text += " Paid late." if paid else ""
+        text += " Unpaid at the year-end, the income-tax deduction for this purchase moves to the year it is paid."
+    return {"applies": True, "pay_by": by, "days_left": (by - today).days, "late": late}, text
+
+
+@rule("notice.reply_time")
+def notice_reply_time(card: RuleCard, i: dict) -> tuple[dict, str]:
+    form = re.sub(r"[\s]+", "", str(i["form"])).upper()
+    issued, today = as_date(i["issued_on"]), as_date(i["check_date"])
+    spec = card.params["forms"].get(form)
+    if spec is None:
+        return ({"known_form": False, "reply_by": None, "days_left": None, "reply_in": None, "what": None, "gather": []},
+                "Vouchsafe does not know this form: read the reply date on the notice.")
+    if i.get("stated_reply_by"):
+        by = as_date(i["stated_reply_by"])
+    elif spec["days"] is None:
+        by = None
+    elif spec["working_days"]:
+        by, n = issued, 0
+        while n < spec["days"]:
+            by += timedelta(days=1)
+            n += by.weekday() != 6  # Sundays are not counted; public holidays are (see the card's notes)
+    else:
+        by = issued + timedelta(days=spec["days"])
+    out = {"known_form": True, "reply_by": by, "days_left": (by - today).days if by else None,
+           "reply_in": spec["reply_in"], "what": spec["what"], "gather": spec["gather"]}
+    if by is None:
+        return out, f"{spec['what']}. Reply in {spec['reply_in']} by the date the notice gives."
+    left = out["days_left"]
+    when = " (today)" if left == 0 else f" ({left} days left)" if left > 0 else f" ({-left} days ago)"
+    return out, f"{spec['what']}. Reply in {spec['reply_in']} by {by:%d-%m-%Y}{when}."
 
 
 @rule("gst.late_fee")

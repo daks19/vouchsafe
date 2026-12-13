@@ -45,6 +45,12 @@ SUPPLIERS = [
 ]
 
 
+# Udyam details the sample books carry for three suppliers (the MSME pay-by list)
+UDYAM = {"Kaveri Plastics": {"udyam": "small", "trader": False, "agreed_days": 45},
+         "Chamundi Packaging": {"udyam": "micro", "trader": False},
+         "Sri Ganesh Traders": {"udyam": "micro", "trader": True}}
+
+
 def _pan(rng: random.Random, holder: str, name: str) -> str:
     letters = "".join(rng.choice(string.ascii_uppercase) for _ in range(3))
     return f"{letters}{holder}{name[0].upper()}{rng.randint(1000, 9999)}{rng.choice(string.ascii_uppercase)}"
@@ -103,6 +109,7 @@ def generate(seed: int = 7) -> dict:
             "phone": f"+91 90000 000{n:02d}",
             "language": LANGUAGE_CHOICE.get(name) or STATE_LANGUAGE.get(state, "en-IN"),
             "filing": "monthly",  # how often the supplier reports sales: decides when a missing bill is late
+            **UDYAM.get(name, {}),
         })
     by_name = {s["name"]: s for s in suppliers}
 

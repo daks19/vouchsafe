@@ -151,6 +151,7 @@ def checklist(read: BillRead, checked: Checked, profile: TaxpayerProfile, rules:
     else:
         out.append(_row("rate", "GST rate is a usual rate", "cant_tell", "Not checked: the bill's numbers did not pass the checks above."))
     out.append(_hsn_rate(read, rules, on))
+    out.append(_blocked(read, rules, on))
     return out + _printed_sums(read, total)
 
 
@@ -167,6 +168,18 @@ def _hsn_rate(read: BillRead, rules: RuleBook, on: date) -> dict:
         return _row("hsn_rate", label, "cant_tell", "The rate table covers bills from 22-09-2025.")
     return _row("hsn_rate", label, {"yes": "pass", "no": "check", "unknown": "cant_tell"}[r.value["fits"]],
                 r.explanation, f"{r.rule_id}@{r.version}")
+
+
+def _blocked(read: BillRead, rules: RuleBook, on: date) -> dict:
+    label = "Credit not blocked by section 17(5)"
+    hsn = _value(read, "hsn")
+    if not hsn:
+        return _row("blocked", label, "cant_tell", "No HSN or SAC code read from the photo.")
+    try:
+        r = rules.evaluate("itc.blocked_17_5", on, hsn=hsn)
+    except RuleError:
+        return _row("blocked", label, "cant_tell", "The list covers bills from 01-02-2019.")
+    return _row("blocked", label, "check" if r.value["maybe_blocked"] else "pass", r.explanation, f"{r.rule_id}@{r.version}")
 
 
 def _printed_sums(read: BillRead, total: Decimal | None) -> list[dict]:

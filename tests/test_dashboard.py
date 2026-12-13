@@ -1,10 +1,12 @@
 """CA dashboard API over the live agent. Offline: simulated channel, scripted reply reading, no translation."""
 
+from decimal import Decimal
+
 import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from gstagent import dashboard
+from gstagent import assistant, dashboard, llm
 from gstagent.agent import demo
 from gstagent.channels import live, voice
 from gstagent.mock_gstn.app import app as mock_app
@@ -563,3 +565,147 @@ def test_page_is_rechecked_but_built_files_are_kept(client, tmp_path, monkeypatc
     assert c.get("/").headers["cache-control"] == "no-cache"
     assert c.get("/sw.js").headers["cache-control"] == "no-cache"
     assert "immutable" in c.get("/assets/app-abc123.js").headers["cache-control"]
+
+
+@pytest.fixture
+def live_client(monkeypatch):
+    from gstagent import live_ai
+    monkeypatch.setattr(live_ai, "BUDGET", live_ai.Budget(daily=50, per_client=25))
+    TestClient(mock_app).post("/mock-gstn/reset")
+    yield TestClient(dashboard.make_app(lang="ta-IN", live_ai=True))
+    TestClient(mock_app).post("/mock-gstn/reset")
+
+
+def test_ask_says_which_ai_answered_when_live_ai_is_on(live_client, monkeypatch):
+    monkeypatch.setattr(assistant, "ask_json", lambda *a, **k: '{"intent": "needs_me", "name": ""}')
+    monkeypatch.setattr(llm, "LAST", "gemini test-model")
+    r = live_client.post("/api/ask", json={"question": "kitna kaam baki hai", "lang": "en-IN"}).json()
+    assert r["live"] and r["answered_by"].startswith("gemini test-model") and r["intent"] == "needs_me"
+
+
+def test_ask_falls_back_to_keywords_and_says_so_when_the_ai_errors(live_client, monkeypatch):
+    def busy(*a, **k):
+        raise llm.Busy("slow")
+    monkeypatch.setattr(assistant, "ask_json", busy)
+    r = live_client.post("/api/ask", json={"question": "what needs me", "lang": "en-IN"})
+    assert r.status_code == 200 and r.json()["answered_by"] == "keyword match (AI busy)" and r.json()["text"]
+
+
+def test_ask_says_when_the_daily_budget_is_spent(live_client, monkeypatch):
+    from gstagent import live_ai
+    monkeypatch.setattr(live_ai, "BUDGET", live_ai.Budget(daily=0))
+    r = TestClient(dashboard.make_app(lang="ta-IN", live_ai=True)).post("/api/ask", json={"question": "what needs me", "lang": "en-IN"})
+    assert r.json()["answered_by"] == "keyword match (AI limit reached today)" and not r.json()["live"]
+
+
+def test_a_typed_reply_the_script_does_not_know_is_read_by_the_ai_and_the_timeline_says_who(live_client, monkeypatch):
+    from gstagent.agent import reply
+    monkeypatch.setattr(reply, "classify", lambda q, r: "never_ordered")
+    monkeypatch.setattr(llm, "LAST", "gemini test-model")
+    approve(live_client, W1)
+    r = live_client.post(f"/api/cases/{W1}/reply", json={"text": "order nahi diya tha bhai", "run": run_id(live_client)})
+    assert r.status_code == 200
+    events = [e for e in case(live_client, W1)["timeline"] if e["kind"] == "reply.read_by"]
+    assert events and events[0]["summary"] == "Read by gemini test-model"
+
+
+def test_a_scripted_reply_is_never_sent_to_the_ai_and_leaves_no_note(live_client, monkeypatch):
+    from gstagent.agent import reply
+
+    def boom(*a):
+        raise AssertionError("the AI must not be called")
+    monkeypatch.setattr(reply, "classify", boom)
+    approve(live_client, W1)
+    assert live_client.post(f"/api/cases/{W1}/reply", json={"text": TAMIL, "run": run_id(live_client)}).status_code == 200
+    assert not [e for e in case(live_client, W1)["timeline"] if e["kind"] == "reply.read_by"]
+
+
+def test_live_ai_off_changes_nothing(client):
+    r = client.post("/api/ask", json={"question": "what needs me", "lang": "en-IN"}).json()
+    assert "answered_by" not in r and not r["live"]
+
+
+def test_cases_come_in_money_order_with_a_reason(client):
+    rows = client.get("/api/cases").json()["cases"]
+    assert sorted(r["rank"] for r in rows) == list(range(len(rows)))
+    assert all(r["why_first"] for r in rows) and not any("stake_amount" in r or "claim_by" in r for r in rows)
+    assert min(rows, key=lambda r: r["rank"])["status"] in ("waiting_approval", "waiting_ca", "needs_retry")
+
+
+def test_a_supplier_page_has_the_filing_record_and_a_hold(client):
+    vs = client.get("/api/suppliers").json()["suppliers"]
+    name = next(v["supplier"] for v in vs if Decimal(v["at_risk"]) > 0)
+    got = client.get(f"/api/suppliers/{name}").json()
+    assert Decimal(got["hold"]) >= 0
+    assert got["filing"]["simulated"] is True and got["filing"]["registration"] in ("Active", "Cancelled")
+
+
+def sample_notice(c):
+    return c.get("/api/notices/samples/drc01c_sample").content
+
+
+def test_a_notice_is_read_listed_and_marked_ready_on_the_exact_draft_shown(client):
+    got = client.post("/api/notices", content=sample_notice(client), headers={"content-type": "image/png"}).json()
+    assert got["id"] == "N001" and got["form"] == "DRC-01C" and got["adds_up"] is True and got["ready"] is None
+    assert client.get("/api/notices").json()["notices"][0]["reference_no"] == "ZD2911260012345"
+    assert client.get("/api/notices/N001").json()["cover_sha256"] == got["cover_sha256"]
+    bad = client.post("/api/notices/N001/ready", json={"sha256": "0" * 64})
+    assert bad.status_code == 409 and "changed" in bad.json()["detail"]
+    done = client.post("/api/notices/N001/ready", json={"sha256": got["cover_sha256"]}).json()
+    assert done["ready"]["sha256"] == got["cover_sha256"]
+    audit = client.get("/api/audit").json()
+    assert [e["case_id"] for e in audit["events"] if e["kind"] == "ca.notice_ready"] == ["NOTICE:N001"]
+    assert client.post("/api/audit/verify", json=audit).json()["ok"] is True
+
+
+def test_an_unknown_notice_and_a_wrong_file_are_refused(client):
+    assert client.get("/api/notices/N999").status_code == 404
+    assert client.post("/api/notices", content=b"x", headers={"content-type": "text/plain"}).status_code == 415
+    assert client.post("/api/notices", content=b"x", headers={"content-type": "image/png"}).status_code == 502  # offline: not the sample
+
+
+def test_an_assistant_cannot_mark_a_notice_ready(client):
+    got = client.post("/api/notices", content=sample_notice(client), headers={"content-type": "image/png"}).json()
+    r = client.post("/api/notices/N001/ready", json={"sha256": got["cover_sha256"]}, headers={"x-vouchsafe-role": "assistant"})
+    assert r.status_code == 403
+
+
+def test_every_supplier_gstin_is_checked_once_and_recorded(client):
+    got = client.post("/api/suppliers/check").json()
+    assert got["simulated"] is True and got["rows"] and all(r["valid"] in (True, False) for r in got["rows"])
+    names = [r["gstin"] for r in got["rows"]]
+    assert len(names) == len(set(names))
+    cp = next(r for r in got["rows"] if r["gstin"] == "29CHCFC7955B1Z0")
+    assert (cp["registration"], cp["since"]) == ("Cancelled", "2026-07-01")
+    audit = client.get("/api/audit").json()
+    assert [e["case_id"] for e in audit["events"] if e["kind"] == "ca.gstins_checked"] == ["SUPPLIERS"]
+    assert client.post("/api/audit/verify", json=audit).json()["ok"] is True
+
+
+def test_an_assistant_cannot_run_the_gstin_check(client):
+    assert client.post("/api/suppliers/check", headers={"x-vouchsafe-role": "assistant"}).status_code == 403
+
+
+def test_a_staged_ims_choice_can_be_undone_and_each_step_is_in_the_audit_trail(client):
+    key = next(r["key"] for r in client.get("/api/ims").json()["rows"] if r["action"] == "NO_ACTION" and "locked" not in r)
+    assert client.post("/api/ims/undo", json={"key": key}).status_code == 404
+    assert client.post("/api/ims", json={"key": key, "action": "ACCEPTED"}).status_code == 200
+    rows = client.post("/api/ims/undo", json={"key": key}).json()["rows"]
+    assert next(r for r in rows if r["key"] == key).get("queue") in (None, "")
+    client.post("/api/ims", json={"key": key, "action": "ACCEPTED"})
+    client.post("/api/ims/push")
+    late = client.post("/api/ims/undo", json={"key": key})
+    assert late.status_code == 409 and "already saved" in late.json()["detail"]
+    audit = client.get("/api/audit").json()
+    kinds = [e["kind"] for e in audit["events"] if e["case_id"] == f"IMS:{key}"]
+    assert kinds == ["ca.ims_queued", "ca.ims_undone", "ca.ims_queued", "ca.ims_pushed"]
+    assert client.post("/api/audit/verify", json=audit).json()["ok"] is True
+
+
+def test_an_assistant_cannot_undo_an_ims_choice(client):
+    assert client.post("/api/ims/undo", json={"key": "x"}, headers={"x-vouchsafe-role": "assistant"}).status_code == 403
+
+
+def test_deadlines_carry_the_msme_list(client):
+    got = client.get("/api/deadlines").json()["msme"]
+    assert set(got) == {"rows", "excluded"}
