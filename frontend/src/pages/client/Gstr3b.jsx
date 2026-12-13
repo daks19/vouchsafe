@@ -1,4 +1,5 @@
 import DataTable from '../../components/ui/DataTable';
+import RcmRent from '../../components/bills/RcmRent';
 import PlainGstr3b from '../../components/pictures/PlainGstr3b';
 import { Page, amount, col, date, orDash, useData } from '../shared';
 
@@ -34,6 +35,7 @@ export function Gstr3b() {
             <li key={t.table} className="card p-3 text-sm"><p className="font-semibold text-gray-900">{t.table} · {t.title}</p><p className="text-gray-700">Needs: {t.needs}</p></li>))}
           </ul>
         </section>)}
+      <RcmRent />
     </Page>
   );
 }

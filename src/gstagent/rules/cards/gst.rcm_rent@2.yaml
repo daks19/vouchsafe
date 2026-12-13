@@ -1,0 +1,33 @@
+id: gst.rcm_rent
+version: 2
+title: Shop rent paid to an unregistered landlord (reverse charge; composition shops excluded)
+effective_from: 2025-01-16
+selects_on: the date the rent is paid
+params: {rate: "18", self_invoice_days: 30, composition_excluded: true, sac: "997212"}
+citations:
+  - "Notification 09/2024-Central Tax (Rate), 08-10-2024, entry 5AA of Notification 13/2017-Central Tax (Rate): renting of any immovable property other than a residential dwelling by an unregistered person to a registered person is taxed on reverse charge, from 10-10-2024"
+  - "Notification 07/2025-Central Tax (Rate), 16-01-2025: a registered person paying tax under the composition levy (s.10) is excluded from entry 5AA, from 16-01-2025"
+  - "CGST Act s.31(3)(f) and CGST Rule 47A (Notification 12/2024-Central Tax): the recipient issues a self-invoice within 30 days of receiving the supply"
+  - "CGST Act s.49(4) read with s.2(82): input credit pays output tax only, and output tax excludes tax on reverse charge, so it is paid in cash"
+  - "CGST Act s.16: tax paid on reverse charge can be claimed as input credit in GSTR-3B Table 4(A)(3) when the shop is used for the business"
+verify_before_release: true
+notes: >-
+  18% in all: 9% CGST and 9% SGST when the property is in the shop's state, 18% IGST when it is in another state. The
+  payment date stands in for the time of supply (s.13(3)); the CA checks it when the landlord gave a bill earlier. A
+  landlord with a GSTIN charges GST on their own bill, so there is no reverse charge.
+examples:
+  - {name: QRMP shop pays October rent, as_of: 2026-10-05,
+     inputs: {rent: "25000", paid_on: 2026-10-05, landlord_registered: false, shop_scheme: regular_qrmp, same_state: true},
+     expect: {applies: true, cgst: "2250.00", sgst: "2250.00", igst: "0.00", tax: "4500.00", self_invoice_by: 2026-11-04}}
+  - {name: property in another state, as_of: 2026-10-05,
+     inputs: {rent: "25000", paid_on: 2026-10-05, landlord_registered: false, shop_scheme: regular_monthly, same_state: false},
+     expect: {applies: true, cgst: "0.00", igst: "4500.00", tax: "4500.00"}}
+  - {name: an odd rent rounds each half, as_of: 2026-10-05,
+     inputs: {rent: "25001", paid_on: 2026-10-05, landlord_registered: false, shop_scheme: regular_monthly, same_state: true},
+     expect: {cgst: "2250.09", sgst: "2250.09", tax: "4500.18"}}
+  - {name: a composition shop is excluded, as_of: 2026-10-05,
+     inputs: {rent: "25000", paid_on: 2026-10-05, landlord_registered: false, shop_scheme: composition, same_state: true},
+     expect: {applies: false, tax: "0.00", self_invoice_by: null}}
+  - {name: a landlord with a GSTIN bills GST themselves, as_of: 2026-10-05,
+     inputs: {rent: "25000", paid_on: 2026-10-05, landlord_registered: true, shop_scheme: regular_monthly, same_state: true},
+     expect: {applies: false, self_invoice_by: null}}

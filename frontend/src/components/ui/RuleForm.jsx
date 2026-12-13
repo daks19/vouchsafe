@@ -28,6 +28,9 @@ const LABELS = {
   aggregate_before: 'Paid to them earlier this year (₹)', tds_base_already: 'Already taxed earlier this year (₹)',
   payee_has_pan: 'Contractor has given a PAN', transporter_exempt: 'Transporter with 10 or fewer trucks, declaration given',
   due_date: 'Due date', last_day: 'Last day to file', barred: 'Too late to file', locked: 'Locked in GSTR-3B',
+  rent: 'Rent (₹)', paid_on: 'Paid on', landlord_registered: 'Landlord has a GSTIN',
+  shop_scheme: 'Shop files as (regular_monthly, regular_qrmp or composition)', same_state: 'Property in the same state',
+  applies: 'Reverse charge applies', self_invoice_by: 'Self-invoice by',
   tds: 'TDS to deduct (₹)', base: 'Deducted on (₹)', payment_code: 'Payment code',
 };
 const words = (k) => LABELS[k] ?? k.replaceAll('_', ' ').replace(/^./, (c) => c.toUpperCase());

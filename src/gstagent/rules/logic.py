@@ -602,6 +602,28 @@ def gstr3b_lock(card: RuleCard, i: dict) -> tuple[dict, str]:
     return {"locked": False}, "For this period the sales figures could still be edited in GSTR-3B."
 
 
+@rule("gst.rcm_rent")
+def rcm_rent(card: RuleCard, i: dict) -> tuple[dict, str]:
+    p = card.params
+    rent, paid = D(i["rent"]), as_date(i["paid_on"])
+    zero = "0.00"
+    out = {"applies": False, "taxable": str(rent), "cgst": zero, "sgst": zero, "igst": zero, "tax": zero, "self_invoice_by": None}
+    if i["landlord_registered"] in (True, "true"):
+        return out, "The landlord has a GSTIN, so they charge GST on their own bill: no reverse charge."
+    if p["composition_excluded"] and i.get("shop_scheme") == "composition":
+        return out, "A composition shop is outside this reverse charge from 16-01-2025."
+    half = (rent * D(p["rate"]) / 200).quantize(D("0.01"), rounding=ROUND_HALF_UP)
+    same = i["same_state"] in (True, "true")
+    cgst = sgst = half if same else D("0")
+    igst = D("0") if same else half * 2
+    tax = cgst + sgst + igst
+    by = as_date(i.get("received_on") or paid) + timedelta(days=int(p["self_invoice_days"]))
+    out.update(applies=True, cgst=f"{cgst:.2f}", sgst=f"{sgst:.2f}", igst=f"{igst:.2f}", tax=f"{tax:.2f}", self_invoice_by=by)
+    return out, (f"Reverse charge: the shop pays {rupees(tax)} GST ({p['rate']}% of {rupees(rent)}) in cash, and issues a "
+                 f"self-invoice by {by:%d-%m-%Y}. It can claim the same {rupees(tax)} as input credit in the same GSTR-3B "
+                 "(Table 4(A)(3)) if the shop is used for the business.")
+
+
 @rule("gst.late_fee")
 def late_fee(card: RuleCard, i: dict) -> tuple[dict, str]:
     p = card.params
