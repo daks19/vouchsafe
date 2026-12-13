@@ -17,11 +17,36 @@ Build plan: [PLAN.md](PLAN.md) · Demo script: [docs/DEMO.md](docs/DEMO.md) · R
 **Try it:** https://vouchsafe-demo.onrender.com (offline demo: fictional data, simulated GST portal and messages.
 It sleeps when idle, so the first visit can take up to a minute.)
 
+## Check the claims yourself
+
+Each claim below names the test that proves it (`uv run pytest <id>`). What is real and what is simulated is
+[further down](#what-is-real-simulated-or-done-by-hand).
+
+| Claim | Test |
+|---|---|
+| A figure the case did not compute is blocked | `tests/test_guard.py::test_blocks_invented_number`, `tests/test_stress.py::test_number_changed_is_blocked` |
+| An approval counts only for the exact text shown | `tests/test_stress.py::test_text_changed_is_refused_and_case_still_waits` |
+| Every outward action comes right after an owner's approval | `tests/test_agent.py::test_every_outward_action_comes_right_after_an_owner_approval` |
+| An unclear reply is asked again, then goes to the CA; the agent never guesses | `tests/test_agent.py::test_w1_unclear_twice_goes_to_the_ca` |
+| Ask answers from computed figures, and refuses to file, pay or send | `tests/test_assistant.py::test_every_answer_passes_the_number_guard`, `tests/test_assistant.py::test_it_refuses_to_file_pay_or_send` |
+| A supplier's credit note is its own case, not a missing bill | `tests/test_w4.py::test_credit_note_opens_w4_not_w1` |
+| Every rule card runs its worked examples | `tests/test_rules.py::test_card_examples` |
+| The audit history shows an edit | `tests/test_data_pages.py::test_audit_chain_notices_an_edit_and_conversations_record_sends` |
+| The cash line is the held-back GST, worded with its assumption | `tests/test_cash_line.py::test_the_line_names_the_figure_and_its_assumption` |
+| Live AI falls back to the recorded path when the AI is busy, and says so | `tests/test_live_ai.py::test_an_ai_error_falls_back_to_the_recorded_reading` |
+| The scripted demo replies never spend the AI | `tests/test_live_ai.py::test_scripted_reply_is_read_by_the_recorded_rules_and_spends_nothing` |
+| Live AI has a daily budget | `tests/test_live_ai.py::test_client_cap_then_daily_cap` |
+
+**Known gaps, said plainly:** bill-reading accuracy is measured on fictional photos, not on real shops' bills; the
+GST portal and filing are simulated; WhatsApp waits for Meta's business verification (Telegram is live); the field
+run with a CA has not happened yet; live AI on the public demo uses a free tier, so it can be busy (the demo then
+answers from recorded readings and says so).
+
 ## Quick start
 
 ```bash
 uv sync
-uv run pytest -q                                    # 675 tests: rule cards, matcher, guard, mock portal, bill pipeline, agent, languages, channels, dashboard
+uv run pytest -q                                    # 777 tests: rule cards, matcher, guard, mock portal, bill pipeline, agent, languages, channels, dashboard
 uv run python -m gstagent.demo                      # reconciliation + rule checks on the synthetic trader
 uv run python -m gstagent.synth.generate            # regenerate data/synthetic (deterministic, --seed 7)
 uv run uvicorn gstagent.mock_gstn.app:app --port 8100   # simulated GST portal; docs at /docs

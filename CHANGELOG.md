@@ -5,6 +5,19 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Added
+- **Live AI on the public demo, with a daily budget.** With `LIVE_AI=1` and a free-tier key on the host, Ask picks the
+  question with the AI, a reply the script doesn't know is read by the AI, and an unrecorded translation is
+  translated live. Ask says which AI answered; the case history says which AI read a reply. When the AI is busy or the
+  budget (200 calls a day, 25 per client) is spent, the recorded readings answer and say so. Scripted demo replies stay
+  recorded, so the guided path never waits. Fictional data only: `--real` still needs a paid key.
+- **"Judge in 3 minutes".** A link on the landing page (and a button on the Cases page) opens the demo signed in and
+  starts a seven-step path: a wrong amount blocked, the question in the shop's language, the answer, the hand-over to
+  the CA, the CA's decision, and the audit check.
+- **A cash line on the Return pack.** "₹X more to pay in cash this month while these bills wait", from the GST held
+  back on open cases; hidden when nothing is held. Not yet in the owner's own-language cards or on Today.
+- **Change one rupee in a copy and check it** (Audit): the copy as exported agrees; the same copy with one figure
+  changed by 1 stops agreeing at the exact event.
+- **"Check the claims yourself"** in the README: each claim next to the test that proves it, and the known gaps.
 - **A bell in the header shows replies you haven't looked at.** A red count on every page; open it to see the latest
   five (who, client, invoice, what they said, how it was read) with a link to each case. Opening it clears the count.
 - **Ask can take your question by voice.** A microphone button fills the box in the language chosen under "Answer in"
