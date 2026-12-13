@@ -1,0 +1,66 @@
+{
+  "form": {
+    "value": "DRC-01C",
+    "confidence": 0.98
+  },
+  "reference_no": {
+    "value": "ZD2911260012345",
+    "confidence": 0.98
+  },
+  "issued_on": {
+    "value": "2026-11-12",
+    "confidence": 0.98
+  },
+  "gstin": {
+    "value": "29KEMPR1791C1ZW",
+    "confidence": 0.98
+  },
+  "period": {
+    "value": "July-September 2026",
+    "confidence": 0.98
+  },
+  "fy_start_year": {
+    "value": null,
+    "confidence": 0.98
+  },
+  "reply_by": {
+    "value": "2026-11-19",
+    "confidence": 0.98
+  },
+  "tax_igst": {
+    "value": "0",
+    "confidence": 0.98
+  },
+  "tax_cgst": {
+    "value": "5418.25",
+    "confidence": 0.98
+  },
+  "tax_sgst": {
+    "value": "5418.25",
+    "confidence": 0.98
+  },
+  "tax_cess": {
+    "value": "0",
+    "confidence": 0.98
+  },
+  "interest": {
+    "value": null,
+    "confidence": 0.98
+  },
+  "penalty": {
+    "value": null,
+    "confidence": 0.98
+  },
+  "late_fee": {
+    "value": null,
+    "confidence": 0.98
+  },
+  "total": {
+    "value": "10836.50",
+    "confidence": 0.98
+  },
+  "reason": {
+    "value": "ITC availed in GSTR-3B exceeds ITC available in GSTR-2B",
+    "confidence": 0.98
+  }
+}

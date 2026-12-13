@@ -638,3 +638,33 @@ def test_a_supplier_page_has_the_filing_record_and_a_hold(client):
     got = client.get(f"/api/suppliers/{name}").json()
     assert Decimal(got["hold"]) >= 0
     assert got["filing"]["simulated"] is True and got["filing"]["registration"] in ("Active", "Cancelled")
+
+
+def sample_notice(c):
+    return c.get("/api/notices/samples/drc01c_sample").content
+
+
+def test_a_notice_is_read_listed_and_marked_ready_on_the_exact_draft_shown(client):
+    got = client.post("/api/notices", content=sample_notice(client), headers={"content-type": "image/png"}).json()
+    assert got["id"] == "N001" and got["form"] == "DRC-01C" and got["adds_up"] is True and got["ready"] is None
+    assert client.get("/api/notices").json()["notices"][0]["reference_no"] == "ZD2911260012345"
+    assert client.get("/api/notices/N001").json()["cover_sha256"] == got["cover_sha256"]
+    bad = client.post("/api/notices/N001/ready", json={"sha256": "0" * 64})
+    assert bad.status_code == 409 and "changed" in bad.json()["detail"]
+    done = client.post("/api/notices/N001/ready", json={"sha256": got["cover_sha256"]}).json()
+    assert done["ready"]["sha256"] == got["cover_sha256"]
+    audit = client.get("/api/audit").json()
+    assert [e["case_id"] for e in audit["events"] if e["kind"] == "ca.notice_ready"] == ["NOTICE:N001"]
+    assert client.post("/api/audit/verify", json=audit).json()["ok"] is True
+
+
+def test_an_unknown_notice_and_a_wrong_file_are_refused(client):
+    assert client.get("/api/notices/N999").status_code == 404
+    assert client.post("/api/notices", content=b"x", headers={"content-type": "text/plain"}).status_code == 415
+    assert client.post("/api/notices", content=b"x", headers={"content-type": "image/png"}).status_code == 502  # offline: not the sample
+
+
+def test_an_assistant_cannot_mark_a_notice_ready(client):
+    got = client.post("/api/notices", content=sample_notice(client), headers={"content-type": "image/png"}).json()
+    r = client.post("/api/notices/N001/ready", json={"sha256": got["cover_sha256"]}, headers={"x-vouchsafe-role": "assistant"})
+    assert r.status_code == 403

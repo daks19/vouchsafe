@@ -38,7 +38,7 @@ from gstagent import assistant, ca_queue, credit, data, extract, gstin, guard, i
 from gstagent import live_ai as live_ai_mod
 from gstagent.cash_line import cash_line
 from gstagent import today as today_page
-from gstagent import evidence, ewaybill, gstr3b, priority, stress, trace
+from gstagent import evidence, ewaybill, gstr3b, notice as notice_mod, priority, stress, trace
 from gstagent.agent import cases as agent_cases, demo, reply
 from gstagent.rules.logic import rupees
 from gstagent.agent.graph import RULES, Agent, _dd, ca_problem, stamp, filed_diffs, guard_demo
@@ -315,7 +315,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         if saved:  # written aside, then swapped in: a crash mid-write never leaves a broken file
             part = saved_f.with_suffix(".part")
             part.write_text(json.dumps({"seen": [b.model_dump(mode="json") for b in s["seen"]], "notes": s["notes"],
-                                        "unread": s["unread"], "reads": s["reads"], "confirmed": s["confirmed"], "confirmed_by": s.get("confirmed_by")}))
+                                        "unread": s["unread"], "reads": s["reads"], "notices": s["notices"], "confirmed": s["confirmed"], "confirmed_by": s.get("confirmed_by")}))
             part.replace(saved_f)
 
     def photo_cases() -> dict:
@@ -357,6 +357,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         kept = json.loads(saved_f.read_text()) if saved and saved_f.exists() else {}
         s["seen"] = [BookEntry.model_validate(b) for b in kept.get("seen", [])]  # bills from photos
         s["unread"] = kept.get("unread", [])  # photos that need a re-snap: kept so the CA sees them in the inbox
+        s["notices"] = kept.get("notices", {})  # notices read: the fields read, never the page itself
         s["reads"] = kept.get("reads", {})  # per photo id: what was read from it and the checks, for the bill review
         s["photos"] = {}  # the demo's photos, in memory (real mode keeps them in photos_d)
         s["skipped"] = []  # bills not chased yet, with the reason (not late yet, or another month)
@@ -1294,6 +1295,76 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
                 q.update({"state": "pushed", "error": None} if r.is_success
                          else {"state": "failed", "error": f"The portal refused it ({r.status_code})."})
             return ims_state()
+
+    read_notice_page = notice_mod.call_model if real else notice_mod.replay_sample
+
+    def notice_view(nid: str) -> dict:
+        n = s["notices"].get(nid)
+        if n is None:
+            raise HTTPException(404, "No such notice.")
+        got = notice_mod.check(notice_mod.NoticeRead.model_validate(n["read"]), shop.profile, today_here())
+        return {"id": nid, "at": n["at"], "filename": n["filename"], **got, "ready": n.get("ready")}
+
+    @app.get("/api/notices")
+    def get_notices():
+        with lock:
+            rows = []
+            for nid in s["notices"]:
+                v = notice_view(nid)
+                rows.append({"id": nid, "at": v["at"], "form": v["form"], "reference_no": v["reference_no"],
+                             "reply_by": v["reply"].get("reply_by"), "days_left": v["reply"].get("days_left"),
+                             "ready": v["ready"] is not None})
+            samples = [{"name": p.stem, "label": "Sample DRC-01C (simulated)"}
+                       for p in sorted(notice_mod.SAMPLES.glob("*.png"))] if mode == "demo" else []
+            return {"notices": rows, "samples": samples}
+
+    @app.get("/api/notices/samples/{name}")
+    def sample_notice(name: str):
+        f = notice_mod.SAMPLES / f"{name}.png"
+        if mode != "demo" or f.parent != notice_mod.SAMPLES or not f.is_file():
+            raise HTTPException(404, "No such sample notice.")
+        return Response(f.read_bytes(), media_type="image/png")
+
+    @app.post("/api/notices")
+    async def add_notice(request: Request):
+        """A notice, as a photo or a PDF: read the printed fields, check them, draft the covering reply."""
+        media_type = request.headers.get("content-type", "").split(";")[0]
+        if media_type not in extract.MEDIA_TYPES.values():
+            raise HTTPException(415, "Send a PNG, JPEG or WebP photo, or a PDF.")
+        image = await request.body()
+        if not image or len(image) > MAX_PHOTO:
+            raise HTTPException(413, "The notice is empty or over 10 MB.")
+        filename = unquote(request.headers.get("x-filename", "")).replace("/", "_").replace("\\", "_")[:120] or None
+        with lock:
+            run_now = s["run"]
+        try:  # the vision call takes seconds: outside the lock
+            with meter.on_case(f"{client_id}:notices"):
+                read = notice_mod.read_notice(image, media_type, call=read_notice_page)
+        except llm.LLMError as e:
+            raise HTTPException(502, f"Could not read the notice: {e}") from None
+        with lock:
+            same_run(run_now)
+            nid = f"N{len(s['notices']) + 1:03d}"
+            s["notices"][nid] = {"at": today_here().isoformat(), "filename": filename, "read": read.model_dump()}
+            save()
+            return notice_view(nid)
+
+    @app.get("/api/notices/{nid}")
+    def get_notice(nid: str):
+        with lock:
+            return notice_view(nid)
+
+    @app.post("/api/notices/{nid}/ready")
+    def notice_ready(nid: str, body: Confirm, request: Request):
+        """The CA marks the covering reply ready to file on the portal. Counts only for the exact draft shown."""
+        ca_only(request)
+        with lock:
+            v = notice_view(nid)
+            if body.sha256 != v["cover_sha256"]:
+                raise HTTPException(409, "The draft changed since it was shown. Open it again.")
+            s["notices"][nid]["ready"] = {"sha256": v["cover_sha256"], "by": who(request), "at": today_here().isoformat()}
+            note(f"NOTICE:{nid}", "ca.notice_ready", f"Reply to {v['form']} {v['reference_no']} marked ready to file on the GST portal")
+            return notice_view(nid)
 
     @app.get("/api/suppliers")
     def get_suppliers():

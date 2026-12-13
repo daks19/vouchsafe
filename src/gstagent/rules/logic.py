@@ -644,6 +644,34 @@ def itc_blocked_17_5(card: RuleCard, i: dict) -> tuple[dict, str]:
     return {"maybe_blocked": True, "clauses": clauses, "hits": hits}, msg + " Your CA decides; Vouchsafe does not remove the credit."
 
 
+@rule("notice.reply_time")
+def notice_reply_time(card: RuleCard, i: dict) -> tuple[dict, str]:
+    form = re.sub(r"[\s]+", "", str(i["form"])).upper()
+    issued, today = as_date(i["issued_on"]), as_date(i["check_date"])
+    spec = card.params["forms"].get(form)
+    if spec is None:
+        return ({"known_form": False, "reply_by": None, "days_left": None, "reply_in": None, "what": None, "gather": []},
+                "Vouchsafe does not know this form: read the reply date on the notice.")
+    if i.get("stated_reply_by"):
+        by = as_date(i["stated_reply_by"])
+    elif spec["days"] is None:
+        by = None
+    elif spec["working_days"]:
+        by, n = issued, 0
+        while n < spec["days"]:
+            by += timedelta(days=1)
+            n += by.weekday() != 6  # Sundays are not counted; public holidays are (see the card's notes)
+    else:
+        by = issued + timedelta(days=spec["days"])
+    out = {"known_form": True, "reply_by": by, "days_left": (by - today).days if by else None,
+           "reply_in": spec["reply_in"], "what": spec["what"], "gather": spec["gather"]}
+    if by is None:
+        return out, f"{spec['what']}. Reply in {spec['reply_in']} by the date the notice gives."
+    left = out["days_left"]
+    when = " (today)" if left == 0 else f" ({left} days left)" if left > 0 else f" ({-left} days ago)"
+    return out, f"{spec['what']}. Reply in {spec['reply_in']} by {by:%d-%m-%Y}{when}."
+
+
 @rule("gst.late_fee")
 def late_fee(card: RuleCard, i: dict) -> tuple[dict, str]:
     p = card.params

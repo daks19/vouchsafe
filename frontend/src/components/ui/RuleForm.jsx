@@ -31,6 +31,8 @@ const LABELS = {
   rent: 'Rent (₹)', paid_on: 'Paid on', landlord_registered: 'Landlord has a GSTIN',
   shop_scheme: 'Shop files as (regular_monthly, regular_qrmp or composition)', same_state: 'Property in the same state',
   applies: 'Reverse charge applies', self_invoice_by: 'Self-invoice by',
+  form: 'Form (e.g. DRC-01C)', issued_on: 'Notice date', stated_reply_by: 'Reply date printed on the notice', reply_by: 'Reply by',
+  known_form: 'Vouchsafe knows this form', reply_in: 'Reply in', what: 'What it is about', gather: 'What to gather',
   tds: 'TDS to deduct (₹)', base: 'Deducted on (₹)', payment_code: 'Payment code',
 };
 const words = (k) => LABELS[k] ?? k.replaceAll('_', ' ').replace(/^./, (c) => c.toUpperCase());
