@@ -18,7 +18,8 @@ export default function Desk({ b, a, bill, all, pick, choice, setChoice }) {
   }, []);
   useEffect(() => { send({ type: 'case' }); }, [b.kind]);
 
-  const langs = b.kind === 'W1' && all?.length > 1 ? all.map((x) => x.lang) : null;
+  // each language is a different client served in it, with its own bill: said, so the amount changing is expected
+  const langs = b.kind === 'W1' && all?.length > 1 ? all : null;
   const panes = [
     <Record b={b} />,
     <Message b={b} />,
@@ -26,11 +27,14 @@ export default function Desk({ b, a, bill, all, pick, choice, setChoice }) {
     <div className="grid gap-3">
       {b.kind === 'W1' && a ? <Phone a={a} choice={choice} setChoice={setChoice} /> : <Answer b={b} a={a} />}
       {langs && (
-        <label className="flex items-center gap-2 text-sm font-semibold text-gray-600">Message language
-          <select className="form-input-base min-h-11" value={b.lang} onChange={(e) => pick(e.target.value)} lang={tag(b.lang)}>
-            {langs.map((l) => <option key={l} value={l} lang={tag(l)}>{NAMES[l] ?? l}</option>)}
-          </select>
-        </label>
+        <div>
+          <label className="flex items-center gap-2 text-sm font-semibold text-gray-600">A shop that speaks
+            <select className="form-input-base min-h-11" value={b.lang} onChange={(e) => pick(e.target.value)} lang={tag(b.lang)}>
+              {langs.map((x) => <option key={x.lang} value={x.lang} lang={tag(x.lang)}>{NAMES[x.lang] ?? x.lang} · {x.client}</option>)}
+            </select>
+          </label>
+          <p className="mt-1 text-sm text-gray-600">Each language is a different shop with its own bill, so the invoice and amount change.</p>
+        </div>
       )}
       {b.kind !== 'W1' && <Decide b={b} />}
     </div>,
