@@ -18,6 +18,14 @@ All notable changes to this project. Newest first. Dates are when the work lande
   `uv run python -m gstagent.supa` makes the demo login in Supabase. See `docs/deploy.md`.
 - **Which model, at what effort** (AGENTS.md): a table of the model and effort for each kind of work.
 
+### Fixed
+- **A credit note's owner question and answer count everywhere.** Conversations lists them, Impact counts the owner's
+  answer under Replies read and names credit notes in its case breakdown (it added up to 6 of 8 before), the bell and
+  Today's replies show it read in plain words, and Today's button on a credit note says "Review owner question" or
+  "Decide the credit note" instead of "Review supplier message".
+- **The landing says each language is a different shop.** The switch reads "A shop that speaks" with each shop's name,
+  and a line says the invoice and amount change with it.
+
 ### Changed
 - **A returning visitor sees the new site.** The server now tells browsers to recheck the page and `sw.js` every visit
   (hashed built files are kept), and the service worker reads the page past the browser's own copy. Before, a browser

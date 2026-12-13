@@ -175,6 +175,8 @@ gazette; a CA should confirm the GSTR-3B 4(A)(5) netting and the QRMP "one tax p
 (`docs/field-check.md`) has not been run, so nothing about it may be claimed. W4 is off for real clients unless
 `W4_REAL=1`. Next: final review, then a PR.
 
+**13 Dec (Dakshan, agent): credit-note counts** (`dakshan/w4-consistency`). From an outside click-through of the live demo: the W4 owner reply was missing from Conversations, Impact and Today, Impact's breakdown left W4 out, Today called a W4 case "Review supplier message", and the landing's language switch changed the invoice without saying why. All fixed; 4 tests; checked in the demo by driving a W4 case to the owner's answer. Not done: one invoice in every language (only CP/7781 has all ten recorded). Next: a live AI run with fictional data, a CA's sign-off and time measured, who pays.
+
 **13 Dec (Dakshan, agent): fresh site for returning visitors** (`dakshan/fresh-site`). Found on the live demo after the five Supabase values went in on Render: Chrome kept showing the old landing. Cause: no cache headers on the page and `sw.js`. Fixed on the server and in the worker; one test. Checked: the suite; not checked: the live site after this deploys. Next: Create account on the live demo (needs a typed password), a real phone, the field run.
 
 **13 Dec (Dakshan, agent): calmer pages** (`dakshan/calm-pages`, on top of the review fixes). Bill review, Settings, Impact, Conversations, Portfolio and E-way lose their cramped side-by-side layouts. Checked headless in the demo: each page loads, no sideways scroll. Not checked: a real phone, Safari. Next: a real-phone pass, then the field run.
