@@ -63,6 +63,8 @@ All notable changes to this project. Newest first. Dates are when the work lande
 - **Which model, at what effort** (AGENTS.md): a table of the model and effort for each kind of work.
 
 ### Fixed
+- **Keys in a Render Secret File now load.** On a Docker service Render puts the file at `/etc/secrets/.env`, which the app
+  did not read, so live AI and voice typing stayed off. It now reads that path as well as `.env` in its own folder.
 - **A credit note's owner question and answer count everywhere.** Conversations lists them, Impact counts the owner's
   answer under Replies read and names credit notes in its case breakdown (it added up to 6 of 8 before), the bell and
   Today's replies show it read in plain words, and Today's button on a credit note says "Review owner question" or
