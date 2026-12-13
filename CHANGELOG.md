@@ -19,6 +19,9 @@ All notable changes to this project. Newest first. Dates are when the work lande
 - **Which model, at what effort** (AGENTS.md): a table of the model and effort for each kind of work.
 
 ### Changed
+- **A returning visitor sees the new site.** The server now tells browsers to recheck the page and `sw.js` every visit
+  (hashed built files are kept), and the service worker reads the page past the browser's own copy. Before, a browser
+  that had opened the old demo could keep showing it after a deploy.
 - **Six crowded pages calmed.** Bill review has three cards instead of five (GSTIN and GSTR-2B sit inside "Checks on
   this bill"); Settings and Conversations are one column; Impact shows two figures across; Portfolio's two charts
   fold under the table; E-way's draft sits beside the form only on a very wide screen; small notes are 14 px.
