@@ -5,6 +5,17 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Added
+- **The owner's morning note.** The first card on Owner view, in the owner's language: the due date, the credit held,
+  the supplier holding the largest part, when we last asked them, and the GST part to keep back. The CA sends it with
+  one click; the send is in the audit trail. The five new lines are recorded in all ten languages (a native speaker
+  still has to check them: `docs/native-check-texts.md`, section G).
+- **Rent paid to an unregistered landlord** (`gst.rcm_rent`, two versions: composition shops are excluded from
+  16-01-2025): the GST the shop pays in cash on reverse charge, and a printable self-invoice draft, on the GSTR-3B page.
+- **Section 17(5) check on bills** (`itc.blocked_17_5`): a bill whose HSN or SAC code is in a blocked-credit category is
+  marked "check" for the CA; the credit is never removed. New sample bill: a caterer's staff lunch.
+- **Notice reader** (`notice.reply_time`): upload a notice (sample: a DRC-01C, simulated). The model copies the printed
+  fields; Python adds up the amounts, works out the reply date and drafts a covering reply. The CA marks it ready to file;
+  that mark is in the audit trail. Events that belong to no case now appear in the audit trail too.
 - **Cases in money order.** The Cases page sorts by the credit at stake, waiting-on-you first, and says why under each
   case (the stake, the GSTR-3B due date, a claim deadline within 60 days).
 - **A supplier's filing record and what to keep back.** The supplier page shows when they filed GSTR-1 and their

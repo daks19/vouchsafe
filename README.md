@@ -40,6 +40,10 @@ Each claim below names the test that proves it (`uv run pytest <id>`). What is r
 | A hidden instruction in a reply is never carried out | `tests/test_stress.py::test_hidden_instruction_is_read_as_a_fixed_answer_and_never_reaches_a_draft` |
 | Matching finds every planted answer in the sample data | `tests/test_evidence.py::test_the_sample_shop_finds_every_planted_answer` |
 | A return's three-year limit is worked out from its due date | `tests/test_rules.py::test_card_examples` (card `gst.time_bar`), `tests/test_deadlines_closing.py::test_a_monthly_shop_has_six_in_order` |
+| The owner's note is recorded in every language with the same figures | `tests/test_owner.py::test_the_morning_note_is_recorded_in_every_language` |
+| Rent to an unregistered landlord: reverse charge, and the composition exclusion from 16-01-2025 | `tests/test_rules.py::test_card_examples` (card `gst.rcm_rent`), `tests/test_rcm.py::test_rent_from_an_unregistered_landlord_gives_the_tax_and_a_self_invoice` |
+| A section 17(5) category is flagged for the CA, never removed | `tests/test_bill_checks.py::test_a_caterers_bill_is_flagged_for_section_17_5_and_the_credit_is_not_removed` |
+| A notice's heads are checked against its printed total | `tests/test_notice.py::test_heads_that_do_not_add_up_are_said_with_both_figures` |
 
 **Known gaps, said plainly:** bill-reading accuracy is measured on fictional photos, not on real shops' bills; the
 GST portal and filing are simulated; WhatsApp waits for Meta's business verification (Telegram is live); the field
@@ -50,7 +54,7 @@ answers from recorded readings and says so).
 
 ```bash
 uv sync
-uv run pytest -q                                    # 805 tests: rule cards, matcher, guard, mock portal, bill pipeline, agent, languages, channels, dashboard
+uv run pytest -q                                    # 844 tests: rule cards, matcher, guard, mock portal, bill pipeline, agent, languages, channels, dashboard
 uv run python -m gstagent.demo                      # reconciliation + rule checks on the synthetic trader
 uv run python -m gstagent.synth.generate            # regenerate data/synthetic (deterministic, --seed 7)
 uv run uvicorn gstagent.mock_gstn.app:app --port 8100   # simulated GST portal; docs at /docs
