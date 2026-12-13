@@ -35,6 +35,7 @@ from pydantic import BaseModel, Field
 
 from gstagent import audit_api, conversations_api, deadlines_api, reconcile_api, rules_api, suppliers_api
 from gstagent import assistant, ca_queue, credit, data, extract, gstin, guard, impact, language, llm, meter, owner, portfolio, readback
+from gstagent import live_ai as live_ai_mod
 from gstagent import today as today_page
 from gstagent import ewaybill, gstr3b, stress, trace
 from gstagent.agent import cases as agent_cases, demo, reply
@@ -262,14 +263,18 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
              mode: str = "demo", db: str = ":memory:", portal_app: FastAPI | None = None,
              shop: data.Shop = data.SAMPLE, send: Callable[[dict], str] | None = None,
              translate: Callable[[str, str], str] | None = None,
-             ask_owner: Callable[[str, list[tuple[str, str]]], str] | None = None, client_id: int = 0) -> FastAPI:
+             ask_owner: Callable[[str, list[tuple[str, str]]], str] | None = None, client_id: int = 0,
+             live_ai: bool = False) -> FastAPI:
     """One client's workspace. `mode="real"` keeps cases in `db` across restarts and turns off the demo-only actions;
     `portal_app` gives the workspace its own simulated portal (each client needs its own); `send` delivers approved
-    messages to the right person's linked chat (the product) instead of the demo chat."""
+    messages to the right person's linked chat (the product) instead of the demo chat. `live_ai` is the public
+    fictional demo with the AI switched on for Ask, replies and translations only, inside a daily budget."""
     real = live_llm or channel == "telegram" or send is not None
-    classify = classify or (reply.classify if real else demo.offline_classify)
+    lv = live_ai_mod.Live(live_ai_mod.BUDGET, client_id, demo.offline_classify, demo.offline_translate) \
+        if live_ai and not real else None
+    classify = classify or (reply.classify if real else lv.classify if lv else demo.offline_classify)
     # the scenario's drafts are the same on every Reset, so translate each once (Reset was ~40 s)
-    translate = translate or (functools.cache(language.translate) if real else demo.offline_translate)
+    translate = translate or (functools.cache(language.translate) if real else lv.translate if lv else demo.offline_translate)
     read_photo = read_photo or (extract.call_claude if real else replay_sample)
     deliver = send or (shop_only(live.deliver) if channel == "telegram" else None)
     # the owner approves on their own phone: a message with Send / Don't send buttons (the demo: the demo chat)
@@ -596,7 +601,11 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
             if request.headers.get(USER_HEADER):  # the CA typed what the shop said: the history says so, and who
                 s["notes"].setdefault(cid, []).append(stamp("reply.typed", f"Reply typed in by {who(request)}", demo_day))
                 save()
-            return run(lambda: s["agent"].answer(cid, body.text))
+            out = run(lambda: s["agent"].answer(cid, body.text))
+            if lv and body.text not in demo.SCRIPTED:  # the history says who read a reply the script doesn't know
+                s["notes"].setdefault(cid, []).append(stamp("reply.read_by", f"Read by {lv.who}", demo_day))
+                save()
+            return out
 
     @app.post("/api/cases/{cid:path}/day")
     def day(cid: str, body: Run):
@@ -986,11 +995,18 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
             raise HTTPException(422, "Unknown language.")
         with lock:
             ctx = ask_context()
-        note = None
+        note, by = None, "keyword match"
+        spend = real or (lv is not None and lv.budget.take(client_id))
         try:
-            out = assistant.answer(body.question, ctx, live=real)
+            out = assistant.answer(body.question, ctx, live=spend)
+            if spend:
+                by = f"{llm.LAST or 'the AI'}: it only picked the question; Vouchsafe wrote the answer from its own figures"
         except llm.LLMError:  # no key or the AI is busy: the keyword match still answers the common questions
             out, note = assistant.answer(body.question, ctx, live=False), "The AI was not reachable; matched by keywords."
+            by = "keyword match (AI busy)"
+        else:
+            if lv is not None and not spend:
+                by = "keyword match (AI limit reached today)"
         if body.lang != "en-IN":
             try:
                 t = translate(out["text"], body.lang)
@@ -999,7 +1015,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
                 out = {**out, "text": t, "english": out["text"]}
             except llm.LLMError:
                 note = "Shown in English: this translation needs the live AI."
-        return {**out, "lang": body.lang if "english" in out else "en-IN", "note": note, "live": real}
+        return {**out, "lang": body.lang if "english" in out else "en-IN", "note": note, "live": real or spend, "answered_by": by}
 
     def recon_rows() -> list[dict]:
         books, records, matches, _ = snapshot()
@@ -1360,6 +1376,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--lang", choices=sorted(language.LANGUAGES), default="ta-IN", help="the shop's language")
     ap.add_argument("--channel", choices=["none", "telegram"], default="none")
     ap.add_argument("--live", action="store_true", help="the LLM translates and reads replies (key in .env)")
+    ap.add_argument("--live-ai", action="store_true",
+                    help="the fictional demo with live AI for Ask, replies and translations (free key; or LIVE_AI=1)")
     ap.add_argument("--port", type=int, default=8000)
     ap.add_argument("--host", default="127.0.0.1",
                     help="0.0.0.0 to serve publicly: the offline sample demo, or the product (--real) invite-only")
@@ -1371,6 +1389,9 @@ def main(argv: list[str] | None = None) -> int:
             telegram.setting(name)
     llm.load_dotenv()
     public = a.host != "127.0.0.1"
+    a.live_ai = (a.live_ai or live_ai_mod.enabled()) and not a.real  # the product uses --live and a paid key instead
+    if a.live_ai and data.SCENARIO["real"]:
+        ap.error("live AI on the free tier is for the fictional demo only: real cases need --live with a paid key")
     if public and not a.real and (a.live or a.channel != "none" or data.SCENARIO["real"]):
         ap.error("a public host serves the offline sample demo only: no keys, no real messages, no real data "
                  "(the product is --real)")
@@ -1385,17 +1406,17 @@ def main(argv: list[str] | None = None) -> int:
                  "set PAID_LLM=yes in .env once LLM_PROVIDER uses a paid key")
     if a.real:
         from gstagent.workspaces import make_real_app
-        app = make_real_app(Path(a.var), functools.partial(make_app, live_llm=a.live), channel=a.channel,
+        app = make_real_app(Path(a.var), functools.partial(make_app, live_llm=a.live, live_ai=a.live_ai), channel=a.channel,
                             ai=a.live or a.channel != "none", paid=os.environ.get("PAID_LLM") == "yes")
     elif (data.DEFAULT_DIR / "practice.json").exists():  # the demo: a sample CA practice, one copy per visitor
         import tempfile
 
         from gstagent.workspaces import make_real_app
-        app = make_real_app(Path(tempfile.mkdtemp(prefix="vouchsafe-demo-")), functools.partial(make_app, live_llm=a.live),
+        app = make_real_app(Path(tempfile.mkdtemp(prefix="vouchsafe-demo-")), functools.partial(make_app, live_llm=a.live, live_ai=a.live_ai),
                             channel=a.channel, practice=json.loads((data.DEFAULT_DIR / "practice.json").read_text()),
                             sample_lang=a.lang, warm=True)
     else:  # a folder of real cases (docs/real-cases.md): one shop
-        app = make_app(a.lang, a.channel, a.live)
+        app = make_app(a.lang, a.channel, a.live, live_ai=a.live_ai)
     # behind the HTTPS proxy (deploy/compose.yml): trust its X-Forwarded-Proto so sign-in cookies are marked Secure
     uvicorn.run(app, host=a.host, port=a.port, log_level="warning", proxy_headers=True,
                 forwarded_allow_ips=os.environ.get("FORWARDED_ALLOW_IPS", "127.0.0.1"))

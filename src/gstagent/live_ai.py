@@ -60,11 +60,13 @@ class Live:
 
     def __init__(self, budget: Budget, client: object, offline_classify: Callable[[str, str], str],
                  offline_translate: Callable[[str, str], str],
-                 live_classify: Callable[[str, str], str] = reply.classify,
-                 live_translate: Callable[[str, str], str] = language.translate):
+                 live_classify: Callable[[str, str], str] | None = None,
+                 live_translate: Callable[[str, str], str] | None = None):
         self.budget, self.client = budget, client
         self.offline_classify, self.offline_translate = offline_classify, offline_translate
-        self.live_classify, self.live_translate = live_classify, live_translate
+        # looked up at call time, so the real readers can be swapped (tests) after the workspace exists
+        self.live_classify = live_classify or (lambda q, r: reply.classify(q, r))
+        self.live_translate = live_translate or (lambda t, lang: language.translate(t, lang))
         self.who = "recorded rules"
         self._translated: dict[tuple[str, str], str] = {}
 

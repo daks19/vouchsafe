@@ -4,7 +4,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from gstagent import dashboard
+from gstagent import assistant, dashboard, llm
 from gstagent.agent import demo
 from gstagent.channels import live, voice
 from gstagent.mock_gstn.app import app as mock_app
@@ -563,3 +563,61 @@ def test_page_is_rechecked_but_built_files_are_kept(client, tmp_path, monkeypatc
     assert c.get("/").headers["cache-control"] == "no-cache"
     assert c.get("/sw.js").headers["cache-control"] == "no-cache"
     assert "immutable" in c.get("/assets/app-abc123.js").headers["cache-control"]
+
+
+@pytest.fixture
+def live_client(monkeypatch):
+    from gstagent import live_ai
+    monkeypatch.setattr(live_ai, "BUDGET", live_ai.Budget(daily=50, per_client=25))
+    TestClient(mock_app).post("/mock-gstn/reset")
+    yield TestClient(dashboard.make_app(lang="ta-IN", live_ai=True))
+    TestClient(mock_app).post("/mock-gstn/reset")
+
+
+def test_ask_says_which_ai_answered_when_live_ai_is_on(live_client, monkeypatch):
+    monkeypatch.setattr(assistant, "ask_json", lambda *a, **k: '{"intent": "needs_me", "name": ""}')
+    monkeypatch.setattr(llm, "LAST", "gemini test-model")
+    r = live_client.post("/api/ask", json={"question": "kitna kaam baki hai", "lang": "en-IN"}).json()
+    assert r["live"] and r["answered_by"].startswith("gemini test-model") and r["intent"] == "needs_me"
+
+
+def test_ask_falls_back_to_keywords_and_says_so_when_the_ai_errors(live_client, monkeypatch):
+    def busy(*a, **k):
+        raise llm.Busy("slow")
+    monkeypatch.setattr(assistant, "ask_json", busy)
+    r = live_client.post("/api/ask", json={"question": "what needs me", "lang": "en-IN"})
+    assert r.status_code == 200 and r.json()["answered_by"] == "keyword match (AI busy)" and r.json()["text"]
+
+
+def test_ask_says_when_the_daily_budget_is_spent(live_client, monkeypatch):
+    from gstagent import live_ai
+    monkeypatch.setattr(live_ai, "BUDGET", live_ai.Budget(daily=0))
+    r = TestClient(dashboard.make_app(lang="ta-IN", live_ai=True)).post("/api/ask", json={"question": "what needs me", "lang": "en-IN"})
+    assert r.json()["answered_by"] == "keyword match (AI limit reached today)" and not r.json()["live"]
+
+
+def test_a_typed_reply_the_script_does_not_know_is_read_by_the_ai_and_the_timeline_says_who(live_client, monkeypatch):
+    from gstagent.agent import reply
+    monkeypatch.setattr(reply, "classify", lambda q, r: "never_ordered")
+    monkeypatch.setattr(llm, "LAST", "gemini test-model")
+    approve(live_client, W1)
+    r = live_client.post(f"/api/cases/{W1}/reply", json={"text": "order nahi diya tha bhai", "run": run_id(live_client)})
+    assert r.status_code == 200
+    events = [e for e in case(live_client, W1)["timeline"] if e["kind"] == "reply.read_by"]
+    assert events and events[0]["summary"] == "Read by gemini test-model"
+
+
+def test_a_scripted_reply_is_never_sent_to_the_ai_and_leaves_no_note(live_client, monkeypatch):
+    from gstagent.agent import reply
+
+    def boom(*a):
+        raise AssertionError("the AI must not be called")
+    monkeypatch.setattr(reply, "classify", boom)
+    approve(live_client, W1)
+    assert live_client.post(f"/api/cases/{W1}/reply", json={"text": TAMIL, "run": run_id(live_client)}).status_code == 200
+    assert not [e for e in case(live_client, W1)["timeline"] if e["kind"] == "reply.read_by"]
+
+
+def test_live_ai_off_changes_nothing(client):
+    r = client.post("/api/ask", json={"question": "what needs me", "lang": "en-IN"}).json()
+    assert r["answered_by"] == "keyword match" and not r["live"]
