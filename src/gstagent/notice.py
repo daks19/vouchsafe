@@ -1,6 +1,6 @@
 """Read a GST notice and say what it asks: the model reads the printed fields, Python does everything else.
 
-The reply date comes from the notice.reply_time rule card (a date printed on the notice wins), the heads are added up
+The reply date comes from the notice.reply_time rule card (conflicting dates need review), the heads are added up
 here and compared with the printed total, and the covering reply is a fixed template: the model writes none of it.
 Only the image goes to the model; the prompt carries no GSTIN, PAN or name.
 """
@@ -21,7 +21,7 @@ from gstagent import llm
 from gstagent.agent.graph import RULES
 from gstagent.extract import Read
 from gstagent.models import TaxpayerProfile
-from gstagent.rules.logic import rupees
+from gstagent.rules.logic import notice_form, rupees
 from gstagent.validate import MIN_CONFIDENCE
 
 FIELDS = {
@@ -31,7 +31,8 @@ FIELDS = {
     "gstin": "the taxpayer's 15-character GSTIN the notice is for",
     "period": "the tax period the notice is about, exactly as printed",
     "fy_start_year": "the year the financial year starts in, as four digits, if the notice names a financial year",
-    "reply_by": "the date by which a reply is due, as YYYY-MM-DD, only if the notice prints one",
+    "reply_by": "the printed reply deadline as YYYY-MM-DD. Never substitute a hearing date",
+    "hearing_on": "the hearing date as YYYY-MM-DD, only when separately printed",
     "tax_igst": "IGST amount demanded or in difference, digits and a decimal point only",
     "tax_cgst": "CGST amount demanded or in difference, digits and a decimal point only",
     "tax_sgst": "SGST amount demanded or in difference, digits and a decimal point only",
@@ -62,6 +63,7 @@ class NoticeRead(BaseModel):
     period: Read
     fy_start_year: Read
     reply_by: Read
+    hearing_on: Read = Read(value=None, confidence=0)  # older records omit this field
     tax_igst: Read
     tax_cgst: Read
     tax_sgst: Read
@@ -140,23 +142,30 @@ def check(read: NoticeRead, profile: TaxpayerProfile, today: date) -> dict:
             else f"The heads add up to {rupees(got)}, but the notice prints {rupees(total)}. Check the notice before replying.")
     seen = _v(read, "gstin")
     form, issued = _v(read, "form"), _date(read, "issued_on")
+    if form:
+        form = notice_form(form)
     reply = None
-    if form and issued:
-        r = RULES.evaluate("notice.reply_time", issued, form=form, issued_on=issued, stated_reply_by=_date(read, "reply_by"),
-                           check_date=today)
-        v = r.value
-        reply = {**v, "reply_by": v["reply_by"].isoformat() if v["reply_by"] else None, "explanation": r.explanation,
-                 "rule": f"{r.rule_id}@{r.version}"}
+    if form and issued and any(c.covers(issued) for c in RULES.cards["notice.reply_time"]):
+        printed = _date(read, "reply_by")
+        r = RULES.evaluate("notice.reply_time", issued, form=form, issued_on=issued, stated_reply_by=printed,
+                           unclear_date=bool(read.reply_by.value and not printed), check_date=today)
+        reply = {k: v.isoformat() if isinstance(v, date) else v for k, v in r.value.items()}
+        reply.update(explanation=r.explanation, rule=f"{r.rule_id}@{r.version}")
+    elif form and issued:
+        reply = {"review": True, "explanation": "This notice predates the available rules. Verify manually."}
     else:
         reply = {"explanation": "The form or the date of the notice was not read clearly."}
+    hearing = _date(read, "hearing_on")
     section = None
     fy = _v(read, "fy_start_year")
-    if form and form.replace(" ", "").upper() == "DRC-01" and fy and fy.isdigit() and issued:
+    if form == "DRC-01" and fy and fy.isdigit() and issued and any(
+            c.covers(issued) for c in RULES.cards["demand.section"]):
         section = RULES.evaluate("demand.section", issued, fy_start_year=fy).explanation
     gather = reply.get("gather") or []
     cover = _cover(read, form, issued, heads, total, reply, gather)
     return {"form": form, "what": reply.get("what"), "reference_no": _v(read, "reference_no"),
-            "issued_on": issued.isoformat() if issued else None, "period": _v(read, "period"), "heads": heads,
+            "issued_on": issued.isoformat() if issued else None, "hearing_on": hearing.isoformat() if hearing else None,
+            "period": _v(read, "period"), "heads": heads,
             "total": f"{total:.2f}" if total is not None else None, "adds_up": adds_up, "adds_up_text": text,
             "gstin_ok": None if not seen else seen.upper().replace(" ", "") == profile.gstin, "reply": reply,
             "section": section, "gather": gather, "cover": cover, "cover_sha256": hashlib.sha256(cover.encode()).hexdigest(),

@@ -27,18 +27,22 @@ const LABELS = {
   payee_holder_type: 'Contractor is (individual, huf, firm or company)', bill_base: 'This bill, without GST (₹)',
   aggregate_before: 'Paid to them earlier this year (₹)', tds_base_already: 'Already taxed earlier this year (₹)',
   payee_has_pan: 'Contractor has given a PAN', transporter_exempt: 'Transporter with 10 or fewer trucks, declaration given',
-  due_date: 'Due date', last_day: 'Last day to file', barred: 'Too late to file', locked: 'Locked in GSTR-3B',
+  due_date: 'Original due date', extended_due: 'Verified extended due date (optional)', last_day: 'Estimated limit', past_estimate: 'Past estimated limit', locked: 'Locked in GSTR-3B',
   rent: 'Rent (₹)', paid_on: 'Paid on', landlord_registered: 'Landlord has a GSTIN',
   shop_scheme: 'Shop files as (regular_monthly, regular_qrmp or composition)', same_state: 'Property in the same state',
   applies: 'Reverse charge applies', self_invoice_by: 'Self-invoice by',
-  supplier_kind: 'Supplier is (micro, small, medium)', supplier_is_trader: 'Supplier is a trader', accepted_on: 'Goods accepted on',
+  supplier_kind: 'Supplier is (micro, small, medium)', supplier_is_trader: 'Is this supply purely trading?', accepted_on: 'Confirmed acceptance date (or enter delivery history)',
+  delivered_on: 'Delivery or service date', objected_on: 'Written objection on', resolved_on: 'Objection resolved on',
+  no_written_terms: 'Confirmed no written terms', agreed_due: 'Written due date (instead of days)',
+  served_on: 'Verified service date', allowed_days: 'Days specified in ASMT-10', extension_by: 'Verified ASMT-10 extension date',
+  calendar_due: 'REG-17 deadline verified against office working days',
   agreed_days: 'Days agreed in writing', pay_by: 'Pay by', late: 'Late',
   form: 'Form (e.g. DRC-01C)', issued_on: 'Notice date', stated_reply_by: 'Reply date printed on the notice', reply_by: 'Reply by',
   known_form: 'Vouchsafe knows this form', reply_in: 'Reply in', what: 'What it is about', gather: 'What to gather',
   tds: 'TDS to deduct (₹)', base: 'Deducted on (₹)', payment_code: 'Payment code',
 };
 const words = (k) => LABELS[k] ?? k.replaceAll('_', ' ').replace(/^./, (c) => c.toUpperCase());
-const shown = (v) => (typeof v === 'boolean' ? (v ? 'Yes' : 'No') : Array.isArray(v) ? v.join(', ')
+const shown = (v) => (v == null ? '—' : typeof v === 'boolean' ? (v ? 'Yes' : 'No') : Array.isArray(v) ? v.join(', ')
   : String(v).replace(/^(\d{4})-(\d\d)-(\d\d)/, '$3-$2-$1'));  // dates as dd-mm-yyyy
 const kind = (v) => (typeof v === 'boolean' ? 'checkbox' : /^\d{4}-\d\d-\d\d$/.test(v) ? 'date' : /^\d{4}-\d\d-\d\dT/.test(v) ? 'datetime-local' : 'text');
 
@@ -67,7 +71,14 @@ export default function RuleForm({ rule, prefill = null, checks = null, initial 
       {prefill && <p className="text-sm text-gray-700">Filled in from the case. Change anything that is wrong.</p>}
       {checks && <div className="text-sm text-gray-800"><p className="font-semibold">Your CA still checks</p><ul className="list-disc pl-5">{checks.map((c) => <li key={c}>{c}</li>)}</ul></div>}
       <div className="grid gap-3 sm:grid-cols-2">
-        {Object.entries(shape).map(([k, sample]) => (kind(sample) === 'checkbox'
+        {Object.entries(shape).map(([k, sample]) => (k === 'supplier_is_trader'
+          ? <label key={k} className="text-sm font-semibold text-gray-800">{words(k)}
+              <select className="form-input-base mt-1 w-full" value={values[k] == null ? '' : String(values[k])}
+                onChange={(e) => set(k, e.target.value === '' ? null : e.target.value === 'true')}>
+                <option value="">Unverified</option><option value="true">Yes</option><option value="false">No</option>
+              </select>
+            </label>
+          : kind(sample) === 'checkbox'
           ? <label key={k} className="flex min-h-8 items-center gap-2 text-sm text-gray-800"><input type="checkbox" className="h-6 w-6" checked={values[k] === true} onChange={(e) => set(k, e.target.checked)} />{words(k)}</label>
           : <label key={k} className="block text-sm font-semibold text-gray-800">{words(k)}
               <input type={kind(sample)} className="form-input-base mt-1 w-full" value={values[k] ?? ''} onChange={(e) => set(k, e.target.value)} />

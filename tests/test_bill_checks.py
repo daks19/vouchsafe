@@ -22,7 +22,9 @@ def test_a_clean_bill_passes_and_says_what_it_could_not_check():
     _, c = checks("nandi_missing_in_2b")
     assert [k for k in c] == ["fields", "date", "buyer", "gstin", "tax_split", "arithmetic", "duplicate", "hsn", "eway", "rate",
                               "hsn_rate", "blocked", "lines", "line_total", "words"]
-    assert all(c[k]["result"] == "pass" for k in c)
+    assert all(c[k]["result"] == "pass" for k in c if k != "blocked")
+    assert c["blocked"]["result"] == "cant_tell"
+    assert "Eligibility unverified" in c["blocked"]["why"]
     assert c["eway"]["why"] == "Value ₹17,110 is not over ₹50,000: no e-way bill needed." and c["eway"]["rule"] == "ewb.threshold@1"
 
 
@@ -132,7 +134,7 @@ def test_two_corrections_from_the_official_texts():
 def test_a_caterers_bill_is_flagged_for_section_17_5_and_the_credit_is_not_removed():
     r, c = checks("hebbal_staff_lunch")
     assert c["blocked"]["result"] == "check" and "17(5)(b)(i)" in c["blocked"]["why"]
-    assert c["blocked"]["rule"] == "itc.blocked_17_5@1" and r.bill is not None  # the bill is still read and accepted
+    assert c["blocked"]["rule"] == "itc.blocked_17_5@2" and r.bill is not None  # the bill is still read and accepted
 
 
 def test_a_bill_with_no_code_read_cant_tell_for_17_5():

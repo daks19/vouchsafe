@@ -7,6 +7,7 @@ from datetime import date
 from fastapi import HTTPException
 
 from gstagent.agent.graph import RULES
+from gstagent.rules.logic import as_date
 
 
 def listing(today: date) -> list[dict]:
@@ -24,6 +25,11 @@ def evaluate(rule_id: str, on: date, inputs: dict) -> dict:
     if rule_id not in RULES.cards:
         raise HTTPException(404, f"No rule card {rule_id}.")
     try:
+        # An edited example may still carry its old as-of date.
+        selector = {"gst.rcm_rent": "received_on", "notice.reply_time": "issued_on",
+                    "gst.time_bar": "check_date", "msme.payment_due": "check_date"}.get(rule_id)
+        if selector and inputs.get(selector):
+            on = as_date(inputs[selector])
         r = RULES.evaluate(rule_id, on, **inputs)
     except Exception as e:  # a missing or unreadable input is the caller's to fix
         raise HTTPException(422, f"Could not work this out from those inputs: {e}") from None

@@ -172,9 +172,13 @@ class RcmRent(BaseModel):
     landlord: str = Field("", max_length=120)
     address: str = Field("", max_length=120)
     rent: Decimal = Field(gt=0, le=100_000_000)
-    paid_on: date
-    same_state: bool = True
-    landlord_registered: bool = False
+    received_on: date
+    paid_on: date | None = None
+    invoice_issued_on: date | None = None
+    supplier_state: str | None = None
+    property_state: str | None = None
+    ordinary_rent: bool = False
+    landlord_registered: bool | None = None
 
 
 class Run(BaseModel):
@@ -1207,9 +1211,9 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
     def rcm_rent(body: RcmRent):
         """Rent paid to an unregistered landlord: the tax the shop pays in cash (reverse charge) and a self-invoice draft."""
         p = shop.profile
-        inputs = {"rent": str(body.rent), "paid_on": body.paid_on, "landlord_registered": body.landlord_registered,
-                  "shop_scheme": p.scheme.value, "same_state": body.same_state}
-        result = rules_api.evaluate("gst.rcm_rent", body.paid_on, inputs)
+        inputs = body.model_dump(exclude={"landlord", "address"})
+        inputs["shop_scheme"] = p.scheme.value
+        result = rules_api.evaluate("gst.rcm_rent", body.received_on, inputs)
         v = result["value"]
         invoice = None
         if v["applies"]:
@@ -1219,10 +1223,11 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
                                  "state_code": p.state_code},
                        "supplier": {"name": body.landlord or "Landlord's name", "address": body.address or "Landlord's address",
                                     "gstin": "Not registered"},
-                       "sac": "997212", "description": "Renting of non-residential property (shop)", "taxable": v["taxable"],
-                       "rate": "18", "cgst": v["cgst"], "sgst": v["sgst"], "igst": v["igst"], "tax": v["tax"],
+                       "sac": v["sac"], "description": "Renting of non-residential property (shop)", "taxable": v["taxable"],
+                       "rate": v["rate"], "supplier_state": body.supplier_state, "property_state": body.property_state,
+                       "received_on": body.received_on, "cgst": v["cgst"], "sgst": v["sgst"], "igst": v["igst"], "tax": v["tax"],
                        "reverse_charge": "Yes",
-                       "note": "Draft for the CA to check. Pay this tax in cash. Vouchsafe files and pays nothing."}
+                       "note": "Draft only. Verify the tax point, location and eligibility before use. Vouchsafe files and pays nothing."}
         return {"result": result, "self_invoice": invoice}
 
     def bill_hsn(bill_id: str) -> str:

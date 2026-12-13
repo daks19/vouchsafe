@@ -24,6 +24,7 @@ our prepared list (no GSP access). Real data never goes through the free Gemini 
 | 4 | **Go live** | Runs on an always-on host with saved storage and a daily backup; live keys only in the host's settings; HTTPS; the real-data checks (paid AI key, consent) hold; sign-up limited to invited CAs; a restart loses nothing | Host account and payment; a paid AI key | Started: invite-only sign-up (`SIGNUP_CODES`), paid-key gate hardened, no free-tier fallback with real data (`shai/real-month`). Host, backup not started | |
 | 5 | **Field run** | One real CA runs one real client through all of it (upload, questions to real staff, replies, CA decisions, read-back), following [docs/field-run.md](docs/field-run.md) and filling its two sheets; everything that broke is fixed; the slide numbers and the CA's price choice written up | The CA and the shop, with signed consent | Not started | |
 | 6 | **Freeze and submit** | Build frozen on `main`; video recorded; deck updated with the field-run result; README says what is real and what is manual (GST portal) | Recording, submitting | Not started | |
+| 6a | Review six compliance rules | Source-backed examples and cautious dashboard outputs | Independent CA validation | Implemented locally, validation pending | Codex |
 
 **Phases left: 3** (build: 4).
 
@@ -167,6 +168,15 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
+
+**13 Dec (Codex) · Six compliance rule corrections.** Local branch `dakshan/rule-review-fixes` from
+`79ba09b`. Updated cards, API, register import, notices, rent, bill checks and deadlines. Original cards
+archived unchanged. Two fictional confirmations demonstrate the payment screen. All 49 Python test modules
+ran in four groups (888 passed, one missing-fixture skip which passed separately using the recorded
+40-photo dataset). Used temporary event-loop polling for offline tests because the sandbox blocks
+socket wakeups. Frontend build and 13 frontend tests passed. Rendered deadlines, rent, GSTR-3B and the
+conflicting notice offline. Live portal, browser deployment and independent CA validation remain open.
+Keep verification flags on. Check upstream before merging as GitHub DNS was unavailable.
 
 **13 Dec (Dakshan, agent): twelve features, phase 3.** Branch `dakshan/depth` (from `dakshan/owner-and-law`).
 Built: check-all supplier GSTINs; IMS undo with audit events; the MSME pay-by list (`msme.payment_due`). All twelve

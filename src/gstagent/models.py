@@ -70,6 +70,10 @@ class BookEntry(BaseModel):
     extraction_confidence: float = 1.0
     image_hash: str | None = None     # perceptual hash, for duplicate detection
     paid_on: date | None = None
+    accepted_on: date | None = None  # confirmed after any timely written objection
+    agreed_days: int | None = None
+    no_written_terms: bool | None = None
+    balance_due: Decimal | None = None
 
     @property
     def tax(self) -> Decimal:

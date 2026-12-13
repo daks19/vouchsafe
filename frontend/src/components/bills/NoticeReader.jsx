@@ -22,11 +22,11 @@ export default function NoticeReader() {
   });
   const n = open;
   const r = n?.reply;
-  const tone = r?.days_left != null && r.days_left <= 2 ? 'text-red-700' : 'text-gray-900';
+  const tone = r?.review ? 'text-amber-900' : r?.days_left != null && r.days_left <= 2 ? 'text-red-700' : 'text-gray-900';
   return (
     <section aria-labelledby="notice-reader" className="space-y-3">
       <h2 id="notice-reader" className="font-bold text-gray-900">Read a notice</h2>
-      <p className="text-sm text-gray-700">Upload the notice as a photo or PDF. Vouchsafe copies the printed fields, adds up the amounts, works out the reply date and drafts a covering reply. Nothing is filed.</p>
+      <p className="text-sm text-gray-700">Upload the notice as a photo or PDF. Vouchsafe copies the printed fields, adds up the amounts, checks the reply date and drafts a covering reply. Nothing is filed.</p>
       <div className="flex flex-wrap items-center gap-2">
         <label className={`${btn} inline-flex cursor-pointer items-center`}>Upload a notice
           <input type="file" className="sr-only" accept="image/png,image/jpeg,image/webp,application/pdf" disabled={busy}
@@ -40,9 +40,17 @@ export default function NoticeReader() {
         <div className="card space-y-3 p-4">
           <p className="font-display text-xl font-bold text-gray-900">{n.form ?? 'Form not read'}{n.what && <span className="font-sans text-base font-normal text-gray-700"> · {n.what}</span>}</p>
           <p className={`text-base font-semibold ${tone}`}>
-            {r.reply_in ? <>Reply in {r.reply_in}{r.reply_by ? ` by ${dmy(r.reply_by)}` : ' by the date the notice gives'}
+            {r.reply_in && !r.review ? <>Reply in {r.reply_in}{r.reply_by ? ` by ${dmy(r.reply_by)}` : ' by the date the notice gives'}
               {r.days_left != null && (r.days_left === 0 ? ' · today' : r.days_left > 0 ? ` · ${r.days_left} days left` : ` · ${-r.days_left} days late`)}</> : r.explanation}
           </p>
+          {n.hearing_on && <p className="text-sm font-semibold">Hearing · {dmy(n.hearing_on)} (separate from the reply date)</p>}
+          {r.review && <div className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950">
+            <strong>Reply date needs verification</strong>
+            {r.reply_in && <p>Response form · {r.reply_in}</p>}
+            {r.stated_by && <p>Printed date · {dmy(r.stated_by)}</p>}
+            {r.computed_by && <p>Calculated date · {dmy(r.computed_by)}</p>}
+            <p>Check service, hearing dates and any written extension. Use the notice calculator below with verified dates.</p>
+          </div>}
           <p className="text-sm text-gray-700">{GSTIN[String(n.gstin_ok)]}</p>
           {n.section && <p className="text-sm text-gray-700">{n.section}</p>}
           {n.heads.length > 0 && (

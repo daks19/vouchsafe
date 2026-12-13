@@ -47,26 +47,28 @@ export function Deadlines() {
       <p className="text-sm text-gray-600">You file on the GST portal; Vouchsafe prepares the figures.{cards.length === 1 && <> Dates from rule card <span className="font-mono text-xs">{cards[0]}</span>.</>}</p>
       {data && (
         <section aria-labelledby="closing" className="space-y-3">
-          <h2 id="closing" className="font-bold text-gray-900">Old returns closing for good</h2>
-          <p className="text-sm text-gray-700">A return can't be filed more than three years after its due date. If any of these is still not filed, file it before its last day.</p>
+          <h2 id="closing" className="font-bold text-gray-900">Estimated three-year filing limits</h2>
+          <p className="text-sm text-gray-700">GSTR-1 and GSTR-3B only. Estimates use the current scheme and standard due dates. Verify earlier schemes, filing status, extensions, exceptions and portal availability.</p>
           {data.closing.length ? (
             <DataTable name="closing" rows={data.closing} columns={[
-              col('form', 'Return'), col('period', 'For'), date('last_day', 'Last day to file'),
+              col('form', 'Return'), col('period', 'For'), date('due', 'Assumed due date'), date('last_day', 'Estimated limit'),
               col('days_left', 'Days left', undefined, { right: true })]} />
-          ) : <p className="text-sm text-gray-700">No return reaches its three-year limit in the next 90 days.</p>}
+          ) : <p className="text-sm text-gray-700">No GSTR-1 or GSTR-3B estimates in the next 90 days for this scheme. Other returns were not checked.</p>}
           {bar && <RuleForm rule={bar} fold />}
         </section>
       )}
       {data?.msme && (
         <section aria-labelledby="msme" className="space-y-3">
           <h2 id="msme" className="font-bold text-gray-900">Pay these small suppliers on time</h2>
-          <p className="text-sm text-gray-700">Micro and small suppliers on Udyam must be paid within 45 days, or 15 if there is no written agreement. Unpaid at the year-end, the income-tax deduction for the purchase moves to the year you pay.</p>
+          <p className="text-sm text-gray-700">For qualifying suppliers, count from acceptance. Written terms are capped at 45 days. Without written terms, allow 15 days. Verify delivery, objections, terms and outstanding amounts. A year-end balance alone does not establish a tax adjustment.</p>
           {data.msme.rows.length ? (
             <DataTable name="msme" rows={data.msme.rows} columns={[
-              col('supplier', 'Supplier'), col('invoice_no', 'Invoice'), amount('amount', 'Amount'), date('pay_by', 'Pay by'),
-              col('days_left', 'Days left', (r) => r.days_left, { right: true, render: (r) => (r.late
-                ? <strong className="text-red-700">{-r.days_left} day{r.days_left === -1 ? '' : 's'} late</strong> : r.days_left) })]} />
-          ) : <p className="text-sm text-gray-700">No unpaid bill from a micro or small supplier on Udyam.</p>}
+              col('supplier', 'Supplier'), col('invoice_no', 'Invoice'), amount('amount', 'Invoice total'),
+              amount('balance_due', 'Known balance'), date('accepted_on', 'Accepted'), date('pay_by', 'Pay by'),
+              col('days_left', 'Payment check', (r) => r.days_left ?? r.reason, { render: (r) => r.pay_by == null
+                ? <span className="text-amber-900">{r.reason}</span> : (r.late
+                ? <strong className="text-red-700">{-r.days_left} day{r.days_left === -1 ? '' : 's'} past due if unpaid</strong> : r.days_left === 0 ? 'Due today' : `${r.days_left} days left`) })]} />
+          ) : <p className="text-sm text-gray-700">No open invoices identified for the known supplier records. Check missing Udyam and payment details.</p>}
           {data.msme.excluded.map((e) => <p key={e.supplier} className="text-sm text-gray-700">{e.supplier}: {e.why}</p>)}
           {msme && <RuleForm rule={msme} fold />}
         </section>

@@ -1,0 +1,18 @@
+id: gst.gstr3b_lock
+version: 2
+title: Check editing restrictions by GSTR-3B table
+effective_from: 2017-07-01
+selects_on: the first day of the tax period
+params: {table_32_from: "112025"}
+citations:
+  - "GSTN advisory of 5 December 2025 on Table 3.2 of GSTR-3B, effective from the November 2025 period"
+  - "CGST Rule 59(1) proviso and 59(4A), Notification 12/2024-CT, clause 11 (GSTR-1A)"
+verify_before_release: true
+notes: >-
+  The June 2025 advisory does not establish the live state of every outward-liability field.
+  Unknown editability must be checked on the portal. No outward rule for ITC or inward RCM.
+examples:
+  - {name: Table 3.2 from November, as_of: 2025-11-01, inputs: {period: "112025", table: "3.2"}, expect: {locked: true}}
+  - {name: earlier period needs checking, as_of: 2025-10-01, inputs: {period: "102025", table: "3.2"}, expect: {locked: null}}
+  - {name: outward liability needs field check, as_of: 2026-10-01, inputs: {period: "102026", table: "3.1"}, expect: {locked: null}}
+  - {name: inward RCM outside this rule, as_of: 2026-10-01, inputs: {period: "102026", table: "3.1(d)"}, expect: {applies: false, locked: null}}

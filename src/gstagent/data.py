@@ -47,6 +47,7 @@ def load_profile(directory: Path = DEFAULT_DIR) -> TaxpayerProfile:
 
 BOOK_COLUMNS = ("supplier_gstin", "supplier_name", "invoice_no", "invoice_date", "taxable_value", "rate",
                 "igst", "cgst", "sgst")
+PAYMENT_COLUMNS = ("accepted_on", "agreed_days", "no_written_terms", "paid_on", "balance_due")
 DOC_TYPES = {"inv": DocType.INVOICE, "invoice": DocType.INVOICE, "crn": DocType.CREDIT_NOTE,
              "credit note": DocType.CREDIT_NOTE, "dbn": DocType.DEBIT_NOTE, "debit note": DocType.DEBIT_NOTE}
 
@@ -75,6 +76,10 @@ def load_books(directory: Path = DEFAULT_DIR) -> list[BookEntry]:
                       invoice_no=r["invoice_no"].strip(), invoice_date=_d(r["invoice_date"].strip()),
                       taxable_value=Decimal(r["taxable_value"] or "0"), rate=Decimal(r["rate"] or "0"),
                       igst=Decimal(r["igst"] or "0"), cgst=Decimal(r["cgst"] or "0"), sgst=Decimal(r["sgst"] or "0"),
+                      accepted_on=_d(r["accepted_on"]) if r.get("accepted_on") else None,
+                      paid_on=_d(r["paid_on"]) if r.get("paid_on") else None,
+                      agreed_days=int(r["agreed_days"]) if r.get("agreed_days") else None,
+                      no_written_terms=r.get("no_written_terms") or None, balance_due=r.get("balance_due") or None,
                       source="tally_import") for i, r in enumerate(rows, 1)]
 
 

@@ -166,6 +166,13 @@ def generate(seed: int = 7) -> dict:
         for _ in range(rng.randint(1, 3)):
             add(bill(sup), sup, "clean", "matched", "exact")
 
+    # Two fictional confirmations for the payment screen. Leave the rest unverified.
+    for b in books:
+        if b["invoice_no"] == "CP/9569":
+            b.update(accepted_on=date(2026, 10, 26), no_written_terms=True)
+        elif b["invoice_no"] == "KP/6505":
+            b.update(accepted_on=date(2026, 10, 12), agreed_days=45)
+
     g, m, k, t, c = (by_name[n] for n in (
         "Sri Ganesh Traders", "Malnad Spices", "Kaveri Plastics", "Tumkur Steel Works", "Coimbatore Pumps"))
 
