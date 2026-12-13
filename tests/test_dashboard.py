@@ -684,3 +684,23 @@ def test_every_supplier_gstin_is_checked_once_and_recorded(client):
 
 def test_an_assistant_cannot_run_the_gstin_check(client):
     assert client.post("/api/suppliers/check", headers={"x-vouchsafe-role": "assistant"}).status_code == 403
+
+
+def test_a_staged_ims_choice_can_be_undone_and_each_step_is_in_the_audit_trail(client):
+    key = next(r["key"] for r in client.get("/api/ims").json()["rows"] if r["action"] == "NO_ACTION" and "locked" not in r)
+    assert client.post("/api/ims/undo", json={"key": key}).status_code == 404
+    assert client.post("/api/ims", json={"key": key, "action": "ACCEPTED"}).status_code == 200
+    rows = client.post("/api/ims/undo", json={"key": key}).json()["rows"]
+    assert next(r for r in rows if r["key"] == key).get("queue") in (None, "")
+    client.post("/api/ims", json={"key": key, "action": "ACCEPTED"})
+    client.post("/api/ims/push")
+    late = client.post("/api/ims/undo", json={"key": key})
+    assert late.status_code == 409 and "already saved" in late.json()["detail"]
+    audit = client.get("/api/audit").json()
+    kinds = [e["kind"] for e in audit["events"] if e["case_id"] == f"IMS:{key}"]
+    assert kinds == ["ca.ims_queued", "ca.ims_undone", "ca.ims_queued", "ca.ims_pushed"]
+    assert client.post("/api/audit/verify", json=audit).json()["ok"] is True
+
+
+def test_an_assistant_cannot_undo_an_ims_choice(client):
+    assert client.post("/api/ims/undo", json={"key": "x"}, headers={"x-vouchsafe-role": "assistant"}).status_code == 403

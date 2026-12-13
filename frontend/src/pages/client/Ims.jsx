@@ -53,6 +53,7 @@ export function Ims() {
           <p className="mt-3 text-sm text-gray-700">Picking one only stages it. Nothing is sent until you save.</p>
           <div className="mt-2 flex flex-wrap gap-2">
             {Object.entries(IMS).map(([k, label]) => <button key={k} type="button" className={btn} onClick={() => send('/api/ims', { key: open.key, action: k, reason })}>{label}</button>)}
+            {(open.queue === 'ready' || open.queue === 'failed') && <button type="button" className={btn} onClick={() => send('/api/ims/undo', { key: open.key })}>Undo the staged choice</button>}
           </div></>}
         </SidePanel>
       )}

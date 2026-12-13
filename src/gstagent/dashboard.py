@@ -115,6 +115,10 @@ class ImsDecision(BaseModel):
     reason: str = ""
 
 
+class ImsUndo(BaseModel):
+    key: str
+
+
 class AuditCopy(BaseModel):
     events: list[dict]
     fingerprint: str
@@ -1280,6 +1284,21 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
             if why := reconcile_api.check_decision(p, body.action, body.reason, agent_cases.period_start(shop.period)):
                 raise HTTPException(422, why)
             s["ims_queue"][body.key] = {"action": body.action, "reason": body.reason.strip(), "state": "ready"}
+            note(f"IMS:{body.key}", "ca.ims_queued", f"{body.action} staged for {p.trdnm} {p.inum}; not saved to the portal yet")
+            return ims_state()
+
+    @app.post("/api/ims/undo")
+    def undo_ims(body: ImsUndo, request: Request):
+        """Take back a staged choice before it is saved. A saved choice is on the (simulated) portal and stays."""
+        ca_only(request)
+        with lock:
+            q = s["ims_queue"].get(body.key)
+            if q is None:
+                raise HTTPException(404, "No staged choice for that invoice.")
+            if q["state"] == "pushed":
+                raise HTTPException(409, "That choice is already saved to the portal. Change it with a new choice.")
+            del s["ims_queue"][body.key]
+            note(f"IMS:{body.key}", "ca.ims_undone", f"Staged {q['action']} taken back before it was saved")
             return ims_state()
 
     @app.post("/api/ims/push")
@@ -1294,6 +1313,8 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
                                 "actions": [{"ctin": ctin, "inum": inum, "action": q["action"]}]})
                 q.update({"state": "pushed", "error": None} if r.is_success
                          else {"state": "failed", "error": f"The portal refused it ({r.status_code})."})
+                if r.is_success:
+                    note(f"IMS:{k}", "ca.ims_pushed", f"{q['action']} saved to the simulated portal")
             return ims_state()
 
     read_notice_page = notice_mod.call_model if real else notice_mod.replay_sample
