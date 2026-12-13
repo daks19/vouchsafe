@@ -101,7 +101,7 @@ export default function App() {
   if (mode === null || (mode === 'real' && me === undefined)) return <p className="p-6 text-gray-500">Loading…</p>;
   if (real && !me) return <SignIn onDone={() => { window.location.hash = 'today'; load(); }} />;
   if (landing) return <Tour clients={clients} />;
-  if (sample && me && !me.demo_in) return <SignIn demo onDone={() => { window.location.hash = 'today'; load(); }} />;  // the demo's pages open after its login
+  if (sample && me && !me.demo_in) return <SignIn demo onDone={() => { if (splitHash(window.location.hash).path !== 'judge') window.location.hash = 'today'; load(); }} />;  // the demo's pages open after its login
   const shell = (children, current = page?.path ?? 'cases') => <Shell pages={pages} current={current} account={account}>{children}</Shell>;
   if (page?.component) return shell(
     <PageError key={page.path}>
