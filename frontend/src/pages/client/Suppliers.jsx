@@ -6,7 +6,7 @@ import { safeDecode, splitHash } from '../../route';
 import StatTile from '../../components/ui/StatTile';
 import { STATUS, WORKFLOW } from '../../status';
 import Headline from '../../components/ui/Headline';
-import { Chips, Page, TABS, amount, btn, caseLink, col, date, isZero, money, plural, useData, when } from '../shared';
+import { Chips, Page, TABS, amount, btn, caseLink, col, date, dmy, isZero, money, plural, useData, when } from '../shared';
 
 export function Suppliers() {
   const hash = useHash();
@@ -68,9 +68,9 @@ function Supplier({ name }) {
             <section aria-labelledby="sup-filing" className="space-y-1">
               <h2 id="sup-filing" className="font-bold text-gray-900">Filing record</h2>
               {data.filing.filed.length ? data.filing.filed.map((f) => (
-                <p key={f.period} className="text-sm text-gray-700">Sales return (GSTR-1) for {f.period} filed on {date(f.on)}.</p>
+                <p key={f.period} className="text-sm text-gray-700">Sales return (GSTR-1) for {f.period} filed on {dmy(f.on)}.</p>
               )) : <p className="text-sm text-gray-700">No GSTR-1 filing date for this supplier in GSTR-2B.</p>}
-              {data.filing.registration && <p className="text-sm text-gray-700">Registration: {data.filing.registration === 'Cancelled' ? `Cancelled from ${date(data.filing.since)}` : data.filing.registration} (simulated portal check)</p>}
+              {data.filing.registration && <p className="text-sm text-gray-700">Registration: {data.filing.registration === 'Cancelled' ? `Cancelled from ${dmy(data.filing.since)}` : data.filing.registration} (simulated portal check)</p>}
             </section>
           )}
           {Number(data.hold) > 0 && (
