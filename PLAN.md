@@ -24,7 +24,7 @@ our prepared list (no GSP access). Real data never goes through the free Gemini 
 | 4 | **Go live** | Runs on an always-on host with saved storage and a daily backup; live keys only in the host's settings; HTTPS; the real-data checks (paid AI key, consent) hold; sign-up limited to invited CAs; a restart loses nothing | Host account and payment; a paid AI key | Started: invite-only sign-up (`SIGNUP_CODES`), paid-key gate hardened, no free-tier fallback with real data (`shai/real-month`). Host, backup not started | |
 | 5 | **Field run** | One real CA runs one real client through all of it (upload, questions to real staff, replies, CA decisions, read-back), following [docs/field-run.md](docs/field-run.md) and filling its two sheets; everything that broke is fixed; the slide numbers and the CA's price choice written up | The CA and the shop, with signed consent | Not started | |
 | 6 | **Freeze and submit** | Build frozen on `main`; video recorded; deck updated with the field-run result; README says what is real and what is manual (GST portal) | Recording, submitting | Not started | |
-| 6a | Review six compliance rules | Source-backed examples and cautious dashboard outputs | Independent CA validation | Implemented locally, validation pending | Codex |
+| 6a | Review six compliance rules | Source-backed examples and cautious dashboard outputs | Independent CA validation | Merged 14 Dec (#133); cards keep `verify_before_release: true` until a CA validates them | Codex |
 
 **Phases left: 3** (build: 4).
 
@@ -81,17 +81,17 @@ From 1 Dec Dakshan leads the build; Sachin's started tasks moved to him (see the
 | 30 Nov – 3 Dec | Certified copy of *Shaurya Alloys* (P&H HC, CWP-34296-2024): check paras 103(vi) and 103(iv) against `itc.evidence_pack@2`; then the 13 cards marked `verify_before_release` against CBIC text | Dakshan | Started 29 Nov: findings in `docs/legal-check.md`; judgment text still needed |
 | 1–8 Dec | Deck: cost numbers, the ask, accuracy result; pick the persona (see Known gaps) | Dakshan | Draft deck built 30 Nov (13 slides, Claude artifact; link in the Progress log); placeholders: problem numbers, the ask, real-bill accuracy |
 | Anytime | Native speakers to check the Hindi, Kannada and Tamil messages | Dakshan | Started 29 Nov: sheet in `docs/native-check.md`; live translations in `docs/native-check-texts.md` (30 Nov) |
-| 13 Dec | Credit notes (W4), the credit-note sign fix and the demo's "Try to break it" panel (`docs/superpowers/specs/2026-12-12-credit-notes-and-break-it-design.md`) | Dakshan | Built on `dakshan/credit-notes`; not merged |
+| 13 Dec | Credit notes (W4), the credit-note sign fix and the demo's "Try to break it" panel (`docs/superpowers/specs/2026-12-12-credit-notes-and-break-it-design.md`) | Dakshan | Merged |
 | By the final | CA field check: one CA, 12 cases, by hand and with Vouchsafe (`docs/field-check.md`) | Dakshan | Sheet ready; not run |
 | By 13 Dec | CA field comparison: send the CA and shop asks, run 12 real no-bill cases (`docs/real-cases.md`), one results page + slide | Dakshan | Asks drafted; consent Part 2 ready; loader built. Not sent |
 | Before the deck | Decide the price: AI + voice cost ≈ ₹13 per shop a month vs ₹20 per client at ₹499/25 | Dakshan | Open |
 | Before 9 Dec | Phone session: café path live on Telegram (timed), pull the Wi-Fi mid-run, print the W3 evidence pack once | Dakshan | Open (the pack was checked as a PDF 10 Dec, not on paper) |
 | Anytime | W2 amount mismatch: books vs portal side by side, the differing cells highlighted | Dakshan | Done 1 Dec (#35) |
 | Anytime | Why 2 of 6 Telegram sends took ~50 s (text first, then the voice upload); needs the bot keys and the demo chat | *open* | Not started |
-| 13 Dec | Auth page: Supabase accounts, a demo login, the demo opens after it | Dakshan | Built on `dakshan/auth-page` (13 Dec); the PR is not opened. Live demo login checked against the real project |
-| 13 Dec | Twelve features, phase 1: cases in money order, supplier filing record, hidden-instruction test, Evidence page, three-year limit and GSTR-3B lock (`docs/superpowers/plans/2026-12-13-twelve-features.md`) | Dakshan | Built on `dakshan/quick-wins` (13 Dec); PR not opened |
-| 13 Dec | Twelve features, phase 2: owner morning note, rent reverse charge, 17(5) check, notice reader | Dakshan | Built on `dakshan/owner-and-law` (13 Dec); PR not opened |
-| 13 Dec | Twelve features, phase 3: bulk GSTIN check, IMS undo, MSME pay-by list | Dakshan | Built on `dakshan/depth` (13 Dec); PR not opened |
+| 13 Dec | Auth page: Supabase accounts, a demo login, the demo opens after it | Dakshan | Merged |
+| 13 Dec | Twelve features, phase 1: cases in money order, supplier filing record, hidden-instruction test, Evidence page, three-year limit and GSTR-3B lock (`docs/superpowers/plans/2026-12-13-twelve-features.md`) | Dakshan | Merged 13–14 Dec (#129, #130) |
+| 13 Dec | Twelve features, phase 2: owner morning note, rent reverse charge, 17(5) check, notice reader | Dakshan | Merged 13–14 Dec (#129, #130) |
+| 13 Dec | Twelve features, phase 3: bulk GSTIN check, IMS undo, MSME pay-by list | Dakshan | Merged 13–14 Dec (#129, #130) |
 | 9–10 Dec | Full rehearsals; a helper holds the phone as Manju (or Dakshan plays both) | Dakshan | |
 | 11–12 Dec | Record the video | Dakshan | |
 | 13 Dec | Submit | Dakshan | |
@@ -524,13 +524,13 @@ owner sign-in in a browser. **Not done:** dark appearance. **Next:** review, com
   client); IMS buttons read "Record: … in IMS" and say the CA applies it on the GST portal; Still missing uses Book
   GST / GSTR-2B GST / Held back; Return pack's "Claimable as filed, if your CA agrees"; Today rows don't repeat who.
 - **Not done:** Today's layout (one primary count, quieter totals strip) beyond the row text; on the demo date most
-  clients show GSTR-3B "6 days ago", which a jury may read as a practice behind on filings.
+  clients show GSTR-3B "6 days ago", which a visitor may read as a practice behind on filings.
 
 ### 2026-12-09 (first-load messages) · Dakshan
 
 - #92 and #93 merged and live. On Render, Today's first load took about 7 s and a client's first case about 10 s
   (about 0.2 s after). Today and the case panel now say they're loading instead of showing an empty panel.
-- **Not checked:** the timings again on Render after this deploy. Opening the demo once before a jury session still
+- **Not checked:** the timings again on Render after this deploy. Opening the demo once before a demo session still
   avoids the wait.
 
 ### 2026-12-09 (whole practice, phase 3: languages, landing, guide) · Dakshan
@@ -1037,7 +1037,7 @@ owner sign-in in a browser. **Not done:** dark appearance. **Next:** review, com
 - Screens done the same day: landing page with sign-in / sign-up, client switcher with *Sample client*, sign-out;
   demo-only buttons hidden in real mode (approve reads *Approve (the owner agreed)*; typing a reply becomes *Record
   a reply* for one heard by phone). Clicked through: sign-up, sample client, approve, server restart (still signed
-  in, case still waiting for the reply); demo mode unchanged. Rival names removed from PLAN and README.
+  in, case still waiting for the reply); demo mode unchanged.
 - **Next:** merge, then Phase 2 (client setup) and Phase 3 (real messaging) can run side by side.
 - Known limit: in real mode the simulated portal's state (IMS actions) is in memory; the cases themselves are saved.
   Phase 2 replaces the portal with the client's uploaded GSTR-2B.
@@ -1129,9 +1129,9 @@ owner sign-in in a browser. **Not done:** dark appearance. **Next:** review, com
   field-test row, the price decision. Layout not previewed.
 - **Left:** CA ask; café path live on Telegram; Wi-Fi pull; print layout on paper; slow Telegram sends.
 
-### 2026-11-30 (jury features) · Dakshan (with Claude)
+### 2026-11-30 (first-look features) · Dakshan (with Claude)
 
-- Built the ideas a jury sees, on branch `dakshan/jury-features`:
+- Built the first-look features:
   - **Guard demo button** (`GET /api/cases/{id}/guard-test`): changes one amount in the waiting text and runs the
     real number check on a copy; the case is untouched.
   - **JanAI Café assisted path:** CA option "Send a JanAI Café helper to check" on W1 hand-offs (once per case);
@@ -1293,7 +1293,7 @@ owner sign-in in a browser. **Not done:** dark appearance. **Next:** review, com
 ### 2026-11-29 · Dakshan (with Claude)
 - Demo script drafted (branch `dakshan/demo-script`): `docs/DEMO.md`, 5 minutes, built from what the dashboard
   shows today (each step driven through the API to get the real texts and buttons). Setup checklist, what to do
-  when something breaks, likely judge questions.
+  when something breaks, likely questions.
 - **Not rehearsed:** "never ordered" by voice (the script's W1 answer) has not been run live; nor the whole 5
   minutes. The ask and the cost numbers in the opening still come from the deck.
 - **Next:** one full timed run of the script with the phone; then record the video.

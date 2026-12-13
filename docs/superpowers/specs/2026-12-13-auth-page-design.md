@@ -1,7 +1,7 @@
 # Auth page with Supabase accounts and a demo login
 
 ## Why
-The public site has no way to sign in or sign up, and a juror should see a normal sign-in moment. Accounts made on
+The public site has no way to sign in or sign up, and a visitor should see a normal sign-in moment. Accounts made on
 the public server today would vanish on every deploy (Render's free disk is wiped). Supabase keeps them.
 
 ## Goals
@@ -9,7 +9,7 @@ the public server today would vanish on every deploy (Render's free disk is wipe
   "Use the demo login" button that fills them in.
 - Passwords are checked by Supabase Auth, called from our server (approach B below). The browser never sees a key.
 - The demo login opens a private copy of the sample practice for that browser (the existing `/api/demo/start` path).
-  Two jurors on the same demo login never see each other's clicks.
+  Two visitors on the same demo login never see each other's clicks.
 - Create account on the public site makes a real Supabase account, then shows "Your account is ready. We'll set up
   your practice and send you the link." No practice opens there.
 - On the product server (`--real`), sign-in and sign-up also go through Supabase; sessions, clients and team roles

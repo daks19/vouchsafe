@@ -21,7 +21,7 @@ single-case presentation.
 - Every language: each client speaks its own language; nothing defaults to one regional language.
 - Sri Lakshmi's files in `data/synthetic/` and every existing test stay unchanged and green.
 - Don't touch rule-card facts, `guard.py`, approval hashing, `dashboard.py` `main()`'s public-host checks, `Dockerfile`.
-- No rival names or rival research in the repo, commits or PRs. No AI attribution in commits or PRs.
+- No AI attribution in commits or PRs.
 - One branch and one PR per phase (`dakshan/whole-practice` for phase 1); stage files by name; every PR updates
   PLAN.md (Progress log) and CHANGELOG.md `[Unreleased]`.
 - Checks before every PR: `uv run pytest -q`, `cd frontend && npm test && npm run build`, a browser click-through.

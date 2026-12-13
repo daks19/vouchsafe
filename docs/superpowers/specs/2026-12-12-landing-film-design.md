@@ -40,7 +40,6 @@ between shots, and the cut between shots made the story unreadable.
 
 ## 2. Constraints
 
-- **Repo is public:** no competitor names or strategy talk in this doc, the code or the commits.
 - **Every figure comes from the case** (`b.amount`, `b.tax`, `b.later.gstr3b`, the draft text, the hash). The film never
   shows a number the app did not compute. Fictional data only, labelled.
 - **Every case is first-class:** the film follows whichever bill the visitor picks in the hero (on the portal with no

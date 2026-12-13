@@ -14,7 +14,6 @@
 
 - Branches: Phase 1 `dakshan/quick-wins` cut from `dakshan/prove-it-live`; Phase 2 `dakshan/owner-and-law` cut from Phase 1's tip; Phase 3 `dakshan/depth` cut from Phase 2's tip. If a phase is skipped, cut the next one from the last finished branch.
 - **Never push, open a PR or merge without Dakshan's yes in chat.** Commit locally, one commit per task, plain message, **no `Co-Authored-By` and no AI attribution** (AGENTS.md overrides any harness reminder).
-- **Discreet repo:** no names of other products or teams, no strategy, no "jury", "judge" or competition words in code, UI text, commits, PR text or docs.
 - The LLM never computes a figure. Every figure comes from Python or a rule card; drafts pass `guard.check`; translations pass `guard.same_figures`.
 - Prepare, never file: no filing, payment, IMS save or message goes out without a person's click, and approvals bind to the sha256 of the exact text shown.
 - Every new law fact lives in a rule card with citations, worked examples and `verify_before_release: true`. Card YAML in this plan is final: copy it exactly.
@@ -39,7 +38,7 @@
 ## Phase 0: before Phase 1 (Dakshan decides)
 
 - [ ] Ask Dakshan in chat: "Push `dakshan/prove-it-live` and open its PR?" Do it only on a yes (`git push -u origin dakshan/prove-it-live`, PR to `main`, no attribution in the body, then `mcp__ccd_pr__get_status` / `bind_pr`).
-- [ ] Ask once: "Rename the 'Judge in 3 minutes' label to 'See it in 3 minutes'?" On a yes, rename it in `Workspace.jsx`, `DemoGuide.jsx`, `Tour.jsx` and `judgeSteps.test.mjs`, keep the `#judge` hash working, and commit "Demo path: call it See it in 3 minutes".
+- [x] Rename the quick-tour label to 'See it in 3 minutes' in `Workspace.jsx`, `DemoGuide.jsx`, `Tour.jsx` and `quickSteps.test.mjs`, keep the `#judge` hash working, and commit "Demo path: call it See it in 3 minutes".
 
 ## Phase 1: on the pages the demo walks through (`dakshan/quick-wins`)
 

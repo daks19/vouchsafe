@@ -154,7 +154,7 @@ Three AI reviews of this log disagreed in places. What we kept:
 
 - **Roster is fine.** The rules want 4 students; SPEC names 4. Only confirm the names match the
   registration. (Claude's audit called this an emergency; it was wrong.)
-- **Keep Telegram.** Tell judges exactly what is live (Telegram + Sarvam voice) and what is simulated (portal,
+- **Keep Telegram.** Say exactly what is live (Telegram + Sarvam voice) and what is simulated (portal,
   supplier). Twilio is optional, after the core path works. Don't put unverified Meta error codes in the pitch.
 - **Privacy: billing alone is not the fix.** Paid Gemini stops Google training on the data, but it does not give
   consent, does not cover the Groq fallback, and the Gemini API needs users 18+. Before any real bill: a paid
@@ -198,7 +198,7 @@ Three AI reviews of this log disagreed in places. What we kept:
 
 ## 8. Open questions worth a second opinion
 
-1. **Telegram vs WhatsApp for the pitch.** Will judges mark down a Telegram demo for an India-first product whose
+1. **Telegram vs WhatsApp for the pitch.** Will viewers mark down a Telegram demo for an India-first product whose
    users live on WhatsApp? Is "channel is a plug-in; production on verified WhatsApp" convincing, or should we also
    try the Twilio WhatsApp sandbox?
 2. **Is the CA dashboard the right next piece**, ahead of collecting real bills for the accuracy number?

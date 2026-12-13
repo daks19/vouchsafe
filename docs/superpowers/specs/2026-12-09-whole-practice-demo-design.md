@@ -10,7 +10,7 @@ On top of that, the landing page's main button (three times), its phone preview,
 example all lead to one invoice, Chamundi Packaging CP/7781.
 
 Dakshan's direction (9 Dec): build a production-ready product that highlights cases, not a project around a single
-case. The final round needs a functional product for real CAs and shops, not a demo prototype. A judge opening the
+case. The final round needs a functional product for real CAs and shops, not a demo prototype. A visitor opening the
 public demo should see a CA's whole practice on a working day and be able to open any client and any case.
 
 ## Goals
@@ -46,7 +46,7 @@ public demo should see a CA's whole practice on a working day and be able to ope
 ## Constraints
 
 - AGENTS.md rules hold: the LLM never computes, money is `Decimal`, unclear means null, prepare never file, label every
-  simulation, every language, fictional data only, no rival names, plain short wording.
+  simulation, every language, fictional data only, plain short wording.
 - The public demo (Render, Docker, offline) redeploys from `main`. It must start without keys and without network
   access to an AI service.
 - Tests run offline. The existing Sri Lakshmi data and its tests (`data/synthetic/*.json`, `expected_matches.json`)
@@ -122,7 +122,7 @@ public demo should see a CA's whole practice on a working day and be able to ope
 - Demo guide: steps name a role and workflow ("a missing-bill case waiting for the owner") and pick the case from live
   `/api/today` data, across clients. Presenter cues stay; no case ID is written into the steps.
 - Conversations' empty-state example and DEMO.md are rewritten to match.
-- The paused judge challenge (stashed on 9 Dec) can return later on the same live-case picking.
+- The paused challenge mode (stashed on 9 Dec) can return later on the same live-case picking.
 
 ## Phases (each a branch and a PR, each checked in the browser)
 
@@ -140,10 +140,10 @@ public demo should see a CA's whole practice on a working day and be able to ope
 
 - **15 clients:** Sri Lakshmi plus the 14 already named in `portfolio.json`, with their cities and languages.
 - **One demo date for all clients:** the scenario's 26 Nov 2026, so deadlines and "days left" agree across the practice.
-- **Reset resets the whole practice**, not only the client on screen, so a judge or presenter always starts from the
+- **Reset resets the whole practice**, not only the client on screen, so a visitor or presenter always starts from the
   same mid-month state.
 - **Each visitor gets their own practice** on the public demo: the first request without a demo session builds a
-  fresh copy of the mid-month practice and sets a cookie for it, so two judges clicking at once never see each other's
+  fresh copy of the mid-month practice and sets a cookie for it, so two visitors clicking at once never see each other's
   approvals. Copies expire after 2 hours idle, with a cap on live copies and on copies per IP per day; past the cap a
   visitor gets a plain "the demo is busy, try again in a few minutes" page. Fallback if a copy doesn't fit the host's
   memory (measured in phase 2): one shared practice that resets itself after 30 minutes with no clicks.
