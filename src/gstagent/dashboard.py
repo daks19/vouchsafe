@@ -38,7 +38,7 @@ from gstagent import assistant, ca_queue, credit, data, extract, gstin, guard, i
 from gstagent import live_ai as live_ai_mod
 from gstagent.cash_line import cash_line
 from gstagent import today as today_page
-from gstagent import ewaybill, gstr3b, priority, stress, trace
+from gstagent import evidence, ewaybill, gstr3b, priority, stress, trace
 from gstagent.agent import cases as agent_cases, demo, reply
 from gstagent.rules.logic import rupees
 from gstagent.agent.graph import RULES, Agent, _dd, ca_problem, stamp, filed_diffs, guard_demo
@@ -1328,6 +1328,10 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         return got
 
     app.get("/api/proof")(proof)
+
+    @app.get("/api/evidence")
+    def evidence_page():
+        return {"matching": evidence.matching(shop), **proof()}
 
     @app.get("/api/costs")
     def costs():

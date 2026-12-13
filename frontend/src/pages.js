@@ -1,6 +1,6 @@
 // Every page, once: the menu, the routes and Ctrl K search read this list. A new page is one line.
 // mode: 'demo' | 'real' | 'both'. No component: the client workspace, which App renders itself.
-import { AlertCircle, ArrowLeftRight, FileSpreadsheet, Route, Briefcase, CalendarDays, Camera, FileCheck2, Fingerprint, Gauge, Gavel, Inbox, Percent, Settings as Cog, ListChecks, MessageSquare, Smartphone, Sun, Truck, Users } from 'lucide-react';
+import { AlertCircle, ArrowLeftRight, FileSpreadsheet, Route, Briefcase, CalendarDays, Camera, FileCheck2, Fingerprint, Gauge, ShieldCheck, Gavel, Inbox, Percent, Settings as Cog, ListChecks, MessageSquare, Smartphone, Sun, Truck, Users } from 'lucide-react';
 import { lazy } from 'react';
 import OwnerView from './pages/work/OwnerView';
 import { Portfolio } from './pages/work/Portfolio';
@@ -19,6 +19,7 @@ const Eway = lazyPage(() => import('./pages/tools/Eway'), 'Eway');
 const Tds = lazyPage(() => import('./pages/tools/Tds'), 'Tds');
 const Conversations = lazyPage(() => import('./pages/records/Conversations'), 'Conversations');
 const Impact = lazyPage(() => import('./pages/records/Impact'), 'Impact');
+const Evidence = lazyPage(() => import('./pages/records/Evidence'), 'Evidence');
 const Trace = lazyPage(() => import('./pages/records/Trace'), 'Trace');
 const Audit = lazyPage(() => import('./pages/records/Audit'), 'Audit');
 const Settings = lazyPage(() => import('./pages/Settings'), 'Settings');
@@ -44,6 +45,7 @@ export const PAGES = [
   { path: 'tds', title: 'TDS', group: 'Tools', mode: 'both', icon: Percent, component: Tds },
   { path: 'conversations', title: 'Conversations', group: 'Records', mode: 'both', icon: MessageSquare, component: Conversations },
   { path: 'impact', title: 'Impact', group: 'Records', mode: 'both', icon: Gauge, component: Impact },
+  { path: 'evidence', title: 'Evidence', group: 'Records', mode: 'both', icon: ShieldCheck, component: Evidence },
   { path: 'trace', title: 'Trace a bill', group: 'Records', mode: 'both', icon: Route, component: Trace },
   { path: 'audit', title: 'Audit trail', group: 'Records', mode: 'both', icon: Fingerprint, component: Audit },
   { path: 'settings', title: 'Settings', group: 'Admin', mode: 'both', icon: Cog, component: Settings },
