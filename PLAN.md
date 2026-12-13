@@ -169,6 +169,12 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+**14 Dec (Dakshan, agent): wrap-up.** All twelve features, live AI, the rule-card fixes (PR 133), voice typing that records and
+transcribes where the browser has no speech service (PR 131) and the secret-file fix (PR 132) are on `main`. The demo redeploys
+from `main`. Unverified: Sarvam with Brave's audio format beyond one try; the Lyzr path beyond one text call; the seven rule
+cards stay `verify_before_release: true` and no CA has validated them. The owner lines were read by one person fluent in three of
+the ten languages. Next: nothing required; minor leftovers are in the review notes.
+
 **13 Dec (Codex) · Six compliance rule corrections.** Local branch `dakshan/rule-review-fixes` from
 `79ba09b`. Updated cards, API, register import, notices, rent, bill checks and deadlines. Original cards
 archived unchanged. Two fictional confirmations demonstrate the payment screen. All 49 Python test modules
