@@ -246,6 +246,16 @@ def proof() -> dict:
             "real_or_not": [{"part": a, "status": b, "how": c} for a, b, c in REAL_OR_NOT]}
 
 
+class PageFiles(StaticFiles):
+    """The built page. Hashed files under /assets/ never change, so they may be kept; the page, sw.js and the rest must be
+    rechecked every time, or a browser guesses how long to keep them and a returning visitor sees the old site."""
+
+    async def get_response(self, path, scope):
+        r = await super().get_response(path, scope)
+        r.headers["Cache-Control"] = "public, max-age=31536000, immutable" if path.startswith("assets/") else "no-cache"
+        return r
+
+
 def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
              classify: Callable[[str, str], str] | None = None,
              read_photo: Callable[[bytes, str], str] | None = None,
@@ -1341,7 +1351,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
             return {"cases": len(s["cases"])}
 
     if DIST.is_dir():
-        app.mount("/", StaticFiles(directory=DIST, html=True), name="page")
+        app.mount("/", PageFiles(directory=DIST, html=True), name="page")
     return app
 
 

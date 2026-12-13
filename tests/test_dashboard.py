@@ -551,3 +551,15 @@ def test_a_follow_up_asks_about_its_own_bill_only(client):
 def test_the_owner_sees_the_shared_message_once(client):
     drafts = [c for c in client.get("/api/owner?lang=en-IN").json()["cards"] if c.get("case_id") in (BE1, BE2)]
     assert len(drafts) == 1 and drafts[0]["invoice_no"] == "BE/5633, BE/6074"
+
+
+def test_page_is_rechecked_but_built_files_are_kept(client, tmp_path, monkeypatch):
+    (tmp_path / "assets").mkdir()
+    (tmp_path / "index.html").write_text("<p>hi</p>")
+    (tmp_path / "sw.js").write_text("//")
+    (tmp_path / "assets" / "app-abc123.js").write_text("//")
+    monkeypatch.setattr(dashboard, "DIST", tmp_path)
+    c = TestClient(dashboard.make_app(lang="ta-IN"))
+    assert c.get("/").headers["cache-control"] == "no-cache"
+    assert c.get("/sw.js").headers["cache-control"] == "no-cache"
+    assert "immutable" in c.get("/assets/app-abc123.js").headers["cache-control"]
