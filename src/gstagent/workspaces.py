@@ -25,7 +25,6 @@ from typing import Callable
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, JSONResponse
-from fastapi.staticfiles import StaticFiles
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
 
@@ -34,7 +33,7 @@ from gstagent import today as today_page
 from gstagent.accounts import SESSION_DAYS, AccountError, Store, Throttle
 from gstagent.agent.cases import CAFE_HELPER
 from gstagent.channels import live, telegram
-from gstagent.dashboard import ROLE_HEADER, USER_HEADER, proof, shop_only
+from gstagent.dashboard import ROLE_HEADER, USER_HEADER, PageFiles, proof, shop_only
 from gstagent.mock_gstn.app import make_portal
 from gstagent.practice import bill_read, bills, samples, start_up
 from gstagent.uploads import UploadError, preview_gstr2b, preview_register, read_gstr2b, read_purchase_register
@@ -875,8 +874,8 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
         if practice is None:  # a real install opens on sign-in, so not on the demo landing drawn ahead of the script
             page = without_first_paint((dist / "index.html").read_text(encoding="utf-8"))
             for path in ("/", "/index.html"):
-                app.get(path, include_in_schema=False)(lambda: HTMLResponse(page))
-        app.mount("/", StaticFiles(directory=dist, html=True), name="page")
+                app.get(path, include_in_schema=False)(lambda: HTMLResponse(page, headers={"Cache-Control": "no-cache"}))
+        app.mount("/", PageFiles(directory=dist, html=True), name="page")
 
     async def router(scope, receive, send):
         """/api/w/<client id>/<rest> -> that client's workspace at /api/<rest>, for its own CA only."""
