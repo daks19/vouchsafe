@@ -38,7 +38,7 @@ from gstagent import assistant, ca_queue, credit, data, extract, gstin, guard, i
 from gstagent import live_ai as live_ai_mod
 from gstagent.cash_line import cash_line
 from gstagent import today as today_page
-from gstagent import ewaybill, gstr3b, stress, trace
+from gstagent import ewaybill, gstr3b, priority, stress, trace
 from gstagent.agent import cases as agent_cases, demo, reply
 from gstagent.rules.logic import rupees
 from gstagent.agent.graph import RULES, Agent, _dd, ca_problem, stamp, filed_diffs, guard_demo
@@ -539,6 +539,10 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         rows = portfolio.ranked([mine] + portfolio.sample_clients(shop.period, shop.today))
         return today_page.build(rows, [(mine, cases_now)], shop.today)
 
+    def claim_by(f: dict):
+        d = next((x for x in deadlines(f, today_here(), shop.profile) if x["rule"] == "itc.time_limit_16_4"), None)
+        return date.fromisoformat(d["date"]) if d else None
+
     @app.get("/api/cases")
     def cases():
         with lock:
@@ -553,8 +557,12 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
                 rows.append({"case_id": cid, "workflow": c["workflow"], "status": st, "outcome": v["outcome"],
                              "title": f"{f.get('supplier', f['ctin'])} {f.get('invoice_no', '')}".strip(),
                              "stake": {"label": sk[0], "amount": rupees(sk[1])} if sk else None,
+                             "stake_amount": sk[1] if sk else None, "claim_by": claim_by(f),
                              # other bills whose draft is this exact message: one answer covers them all
                              "also": [s["cases"][o]["facts"]["invoice_no"] for o in s["agent"].shared(cid) if o in s["cases"]]})
+            p = shop.profile
+            rows = [{k: v for k, v in r.items() if k not in ("stake_amount", "claim_by")} for r in priority.order(
+                rows, portfolio.gstr3b_due(p.scheme.value, p.state_code, shop.period), today_here())]
             return {"cases": rows, "readiness": {"resolved": sum(r["status"] == "resolved" for r in rows),
                                                  "total": len(rows)},
                     "at_stake": rupees(m["at_stake"]) if m["at_stake"] else None,

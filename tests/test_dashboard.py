@@ -621,3 +621,10 @@ def test_a_scripted_reply_is_never_sent_to_the_ai_and_leaves_no_note(live_client
 def test_live_ai_off_changes_nothing(client):
     r = client.post("/api/ask", json={"question": "what needs me", "lang": "en-IN"}).json()
     assert "answered_by" not in r and not r["live"]
+
+
+def test_cases_come_in_money_order_with_a_reason(client):
+    rows = client.get("/api/cases").json()["cases"]
+    assert sorted(r["rank"] for r in rows) == list(range(len(rows)))
+    assert all(r["why_first"] for r in rows) and not any("stake_amount" in r or "claim_by" in r for r in rows)
+    assert min(rows, key=lambda r: r["rank"])["status"] in ("waiting_approval", "waiting_ca", "needs_retry")

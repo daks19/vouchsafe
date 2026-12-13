@@ -14,6 +14,7 @@ export const GROUPS = {
 };
 const RANK = (s) => (GROUPS.you.has(s) ? 0 : GROUPS.others.has(s) ? 1 : 2);
 const SORTS = {
+  money: { label: 'Most at stake first', by: (a, b) => a.rank - b.rank },
   needs: { label: 'Needs you first', by: (a, b) => RANK(a.status) - RANK(b.status) || a.title.localeCompare(b.title) },
   supplier: { label: 'Supplier A–Z', by: (a, b) => a.title.localeCompare(b.title) },
   workflow: { label: 'Workflow', by: (a, b) => a.workflow.localeCompare(b.workflow) || a.title.localeCompare(b.title) },
@@ -25,7 +26,7 @@ const n = (k, word) => `${k} ${word}${k === 1 ? '' : 's'}`;
 export default function CaseQueue({ cases, readiness, atStake, parts, selectedId, onSelect, group, onGroup, loading = false }) {
   const [query, setQuery] = useState('');
   const setGroup = onGroup;
-  const [sort, setSort] = useState('needs');
+  const [sort, setSort] = useState('money');
 
   const counts = useMemo(() => Object.fromEntries(Object.entries(GROUPS).map(([k, g]) => [k, cases.filter((c) => g.has(c.status)).length])), [cases]);
   const shown = useMemo(() => {
@@ -106,6 +107,7 @@ export default function CaseQueue({ cases, readiness, atStake, parts, selectedId
                 <td className="px-5 py-4 max-sm:block max-sm:pb-1">
                   <span className="block font-display text-lg font-semibold leading-snug text-gray-900">{c.title}</span>
                   <span className="mt-0.5 block text-sm text-gray-600">{WORKFLOW[c.workflow]?.issue}</span>
+                  {sort === 'money' && c.why_first && <span className="mt-0.5 block text-sm text-gray-700">{c.why_first}</span>}
                   {c.also?.length > 0 && <span className="mt-0.5 block text-sm text-accent-800">One message with {c.also.join(', ')}</span>}
                 </td>
                 <td className="w-44 px-5 py-4 text-right align-top max-sm:block max-sm:w-auto max-sm:pt-0 max-sm:text-left">
