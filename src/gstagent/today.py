@@ -50,7 +50,7 @@ def reason(v: dict, status: str) -> str:
 def action(v: dict, status: str) -> str:
     """The button's words: what the person finds on opening the case."""
     wf, w = v["workflow"], v.get("waiting") or {}
-    replied = any(e["kind"] == "shop.replied" for e in v["timeline"])
+    replied = any(e["kind"] in ("shop.replied", "owner.replied") for e in v["timeline"])
     if status == "needs_retry":
         return "Try the step again"
     if status in ("waiting_ca", "waiting_approval"):
@@ -58,6 +58,8 @@ def action(v: dict, status: str) -> str:
             return "Review evidence"
         if wf == "W1" and replied:
             return "Review shop reply"
+        if wf == "W4":  # a credit note: the owner is asked what it was for, then the CA decides in IMS
+            return "Decide the credit note" if status == "waiting_ca" or replied else "Review owner question"
         if status == "waiting_ca":
             return "Check amounts" if v["facts"].get("problem") == "amount_mismatch" else "Check missing bill"
         if w.get("action") == "ca_handoff":
@@ -84,18 +86,19 @@ def item(client: dict, v: dict, status: str) -> dict:
 # how a reply was read, in the words the case page uses (frontend caseWords.js READ_AS)
 READ_AS = {"arrived": "arrived", "still_coming": "still coming", "never_ordered": "never ordered",
            "partly_arrived": "only part came", "returned": "sent back", "other_branch": "another branch",
-           "unclear": "unclear"}
+           "discount": "a discount", "not_known": "not known to the owner", "unclear": "unclear"}
 
 
 def replies(client: dict, v: dict, voice: list[str]) -> list[dict]:
     """The case's replies from the shop and the supplier, with how each was read."""
     out, tl = [], v["timeline"]
     for i, e in enumerate(tl):
-        if e["kind"] == "shop.replied":
+        if e["kind"] in ("shop.replied", "owner.replied"):
             read = next((x["summary"] for x in tl[i + 1:] if x["kind"] == "reply.understood"), None)
             how = ("voice note, turned into text; " if e["summary"] in voice else "") + \
                   (f"read as “{READ_AS.get(read, read)}”" if read else "not read yet")
-            out.append({"from": v["facts"].get("to") or "the shop", "role": "shop", "said": e["summary"], "how": how,
+            out.append({"from": v["facts"].get("to") or "the shop", "role": "owner" if e["kind"] == "owner.replied" else "shop",
+                        "said": e["summary"], "how": how,
                         "at": e["at"]})
         elif e["kind"] == "supplier.replied":
             out.append({"from": v["facts"].get("supplier") or "the supplier", "role": "supplier",
