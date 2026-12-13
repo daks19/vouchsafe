@@ -668,3 +668,19 @@ def test_an_assistant_cannot_mark_a_notice_ready(client):
     got = client.post("/api/notices", content=sample_notice(client), headers={"content-type": "image/png"}).json()
     r = client.post("/api/notices/N001/ready", json={"sha256": got["cover_sha256"]}, headers={"x-vouchsafe-role": "assistant"})
     assert r.status_code == 403
+
+
+def test_every_supplier_gstin_is_checked_once_and_recorded(client):
+    got = client.post("/api/suppliers/check").json()
+    assert got["simulated"] is True and got["rows"] and all(r["valid"] in (True, False) for r in got["rows"])
+    names = [r["gstin"] for r in got["rows"]]
+    assert len(names) == len(set(names))
+    cp = next(r for r in got["rows"] if r["gstin"] == "29CHCFC7955B1Z0")
+    assert (cp["registration"], cp["since"]) == ("Cancelled", "2026-07-01")
+    audit = client.get("/api/audit").json()
+    assert [e["case_id"] for e in audit["events"] if e["kind"] == "ca.gstins_checked"] == ["SUPPLIERS"]
+    assert client.post("/api/audit/verify", json=audit).json()["ok"] is True
+
+
+def test_an_assistant_cannot_run_the_gstin_check(client):
+    assert client.post("/api/suppliers/check", headers={"x-vouchsafe-role": "assistant"}).status_code == 403

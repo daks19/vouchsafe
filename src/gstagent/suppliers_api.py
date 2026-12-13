@@ -4,6 +4,9 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal
+from typing import Callable
+
+from gstagent import gstin
 
 AGES = (("0-30", 30), ("31-60", 60), ("61+", None))  # days since the invoice date, upper bound included
 
@@ -77,6 +80,24 @@ def filing(records: list, status: dict | None) -> dict:
     filed = [{"period": f"{p[:2]}-{p[2:]}", "on": d.isoformat()} for p, d in sorted(seen, key=lambda x: x[1])]
     return {"filed": filed, "registration": (status or {}).get("status"), "since": (status or {}).get("effective_from"),
             "simulated": True}
+
+
+def check_all(named: dict[str, str], records: list, status_of: Callable[[str], dict]) -> list[dict]:
+    """Every supplier GSTIN checked in one go: its check digit, its registration status (simulated portal) and the last
+    date GSTR-2B shows it filed GSTR-1. `named`: GSTIN as captured -> supplier name. A GSTIN that fails its check digit
+    is never looked up. Facts only: a late filing is not a verdict."""
+    filed: dict[str, date] = {}
+    for r in records:
+        if r.supfildt and r.supfildt > filed.get(r.ctin, date.min):
+            filed[r.ctin] = r.supfildt
+    out = []
+    for raw, name in named.items():
+        g = gstin.check(raw)
+        st = status_of(g.gstin) if g.valid else None
+        out.append({"supplier": name, "gstin": raw, "valid": g.valid, "registration": st["status"] if st else None,
+                    "since": st["effective_from"] if st else None,
+                    "filed_gstr1_on": filed[g.gstin].isoformat() if g.valid and g.gstin in filed else None})
+    return sorted(out, key=lambda r: (r["valid"], r["registration"] != "Cancelled", r["supplier"]))
 
 
 def totals(vs: list[dict]) -> dict:

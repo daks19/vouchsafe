@@ -1374,6 +1374,18 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
             vs = suppliers_api.vendors(rows, names, s["cases"], {c: view(c) for c in s["cases"]}, today_here())
             return {"suppliers": vs, "totals": suppliers_api.totals(vs)}
 
+    @app.post("/api/suppliers/check")
+    def check_suppliers(request: Request):
+        """Every supplier GSTIN in the books, photos and GSTR-2B: check digit, simulated registration status, last GSTR-1 date."""
+        ca_only(request)
+        with lock:
+            records = data.portal_records_from_2b(shop.gstr2b())
+            named = {p.ctin: p.trdnm for p in records}
+            named.update({b.supplier_gstin_raw: b.supplier_name for b in shop.books() + s["seen"]})
+            rows = suppliers_api.check_all(named, records, lambda g: portal.get(f"/mock-gstn/suppliers/{g}").json())
+            note("SUPPLIERS", "ca.gstins_checked", f"Checked {len(rows)} supplier GSTINs against the simulated portal")
+            return {"rows": rows, "simulated": True}
+
     def due_rows() -> list[dict]:
         p = shop.profile
         return deadlines_api.upcoming(shop.period, p.scheme.value, p.state_code, today_here())

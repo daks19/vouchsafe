@@ -27,3 +27,16 @@ def test_hold_counts_only_what_the_supplier_can_fix():
     got = suppliers_api.page("S", [row("missing_in_2b", "100"), row("amount_mismatch", "50"), row("missing_in_books", "30")],
                              {}, {}, [], date(2026, 11, 19))
     assert got["hold"] == "150"
+
+
+def test_check_all_puts_a_wrong_check_digit_first_then_cancelled_and_never_looks_up_a_wrong_one():
+    good, cancelled = "29CHCFC7955B1Z0", "29SMBPN4622B1ZW"
+    asked = []
+    status = lambda g: asked.append(g) or ({"status": "Cancelled", "effective_from": "2026-07-01"} if g == cancelled
+                                           else {"status": "Active", "effective_from": None})
+    rows = suppliers_api.check_all({good: "Chamundi", cancelled: "Nandi", "29CHCFC7955B1Z1": "Typo Traders"},
+                                   [rec(good, "1", fil=date(2026, 11, 11)), rec(good, "2", fil=date(2026, 12, 2))], status)
+    assert [(r["supplier"], r["valid"], r["registration"]) for r in rows] == [
+        ("Typo Traders", False, None), ("Nandi", True, "Cancelled"), ("Chamundi", True, "Active")]
+    assert rows[1]["since"] == "2026-07-01" and rows[2]["filed_gstr1_on"] == "2026-12-02" and rows[0]["filed_gstr1_on"] is None
+    assert "29CHCFC7955B1Z1" not in asked
