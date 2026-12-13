@@ -5,6 +5,17 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Added
+- **Cases in money order.** The Cases page sorts by the credit at stake, waiting-on-you first, and says why under each
+  case (the stake, the GSTR-3B due date, a claim deadline within 60 days).
+- **A supplier's filing record and what to keep back.** The supplier page shows when they filed GSTR-1 and their
+  registration status (simulated portal), and, when their bills hold credit, the GST you may keep back until they show
+  in GSTR-2B. Advice only: no money moves.
+- **"Hidden instruction in a reply"** in Try to break it: a reply that tries to order the AI to pay an account is read
+  as one of the nine fixed answers; no draft carries the account number.
+- **Evidence page** (Records): matching checked against the planted answers, bill-reading runs, rule cards, and what is
+  simulated.
+- **Old returns closing for good** on Deadlines (`gst.time_bar`: three years after the due date) and the GSTR-3B draft's
+  note that sales tax filled from GSTR-1/1A/IFF can't be edited (`gst.gstr3b_lock`). Both cards await a CA check.
 - **Live AI on the public demo, with a daily budget.** With `LIVE_AI=1` and a free-tier key on the host, Ask picks the
   question with the AI, a reply the script doesn't know is read by the AI, and an unrecorded translation is
   translated live. Ask says which AI answered; the case history says which AI read a reply. When the AI is busy or the

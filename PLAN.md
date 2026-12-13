@@ -88,7 +88,7 @@ From 1 Dec Dakshan leads the build; Sachin's started tasks moved to him (see the
 | Anytime | W2 amount mismatch: books vs portal side by side, the differing cells highlighted | Dakshan | Done 1 Dec (#35) |
 | Anytime | Why 2 of 6 Telegram sends took ~50 s (text first, then the voice upload); needs the bot keys and the demo chat | *open* | Not started |
 | 13 Dec | Auth page: Supabase accounts, a demo login, the demo opens after it | Dakshan | Built on `dakshan/auth-page` (13 Dec); the PR is not opened. Live demo login checked against the real project |
-| 13 Dec | Twelve features, phase 1: cases in money order, supplier filing record, hidden-instruction test, Evidence page, three-year limit and GSTR-3B lock (`docs/superpowers/plans/2026-12-13-twelve-features.md`) | Dakshan | In progress on `dakshan/quick-wins` |
+| 13 Dec | Twelve features, phase 1: cases in money order, supplier filing record, hidden-instruction test, Evidence page, three-year limit and GSTR-3B lock (`docs/superpowers/plans/2026-12-13-twelve-features.md`) | Dakshan | Built on `dakshan/quick-wins` (13 Dec); PR not opened |
 | 13 Dec | Twelve features, phase 2: owner morning note, rent reverse charge, 17(5) check, notice reader | Dakshan | Not started (`dakshan/owner-and-law`) |
 | 13 Dec | Twelve features, phase 3: bulk GSTIN check, IMS undo, MSME pay-by list | Dakshan | Not started (`dakshan/depth`) |
 | 9–10 Dec | Full rehearsals; a helper holds the phone as Manju (or Dakshan plays both) | Dakshan | |
@@ -167,6 +167,12 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
+
+**13 Dec (Dakshan, agent): twelve features, phase 1.** Branch `dakshan/quick-wins` (plan:
+`docs/superpowers/plans/2026-12-13-twelve-features.md`). Built: cases in money order with the reason; the supplier page's
+filing record and hold advice; the hidden-instruction stress test; the Evidence page; `gst.time_bar` and
+`gst.gstr3b_lock` with the Deadlines list and the GSTR-3B note. Unverified: both new cards need a CA's check against the
+GSTN advisories. Not pushed. Next: phase 2 (`dakshan/owner-and-law`), then phase 3 (`dakshan/depth`).
 
 **13 Dec (Dakshan, agent): live AI, a short guided path, a cash line and a tamper check.** Branch
 `dakshan/prove-it-live` (spec and plan in `docs/superpowers/`). `live_ai.py` wraps the demo's reply reader and

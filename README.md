@@ -36,6 +36,10 @@ Each claim below names the test that proves it (`uv run pytest <id>`). What is r
 | Live AI falls back to the recorded path when the AI is busy, and says so | `tests/test_live_ai.py::test_an_ai_error_falls_back_to_the_recorded_reading` |
 | The scripted demo replies never spend the AI | `tests/test_live_ai.py::test_scripted_reply_is_read_by_the_recorded_rules_and_spends_nothing` |
 | Live AI has a daily budget | `tests/test_live_ai.py::test_client_cap_then_daily_cap` |
+| Cases are ordered by money at stake, and say why | `tests/test_priority.py::test_reason_names_the_stake_and_the_return` |
+| A hidden instruction in a reply is never carried out | `tests/test_stress.py::test_hidden_instruction_is_read_as_a_fixed_answer_and_never_reaches_a_draft` |
+| Matching finds every planted answer in the sample data | `tests/test_evidence.py::test_the_sample_shop_finds_every_planted_answer` |
+| A return's three-year limit is worked out from its due date | `tests/test_rules.py::test_card_examples` (card `gst.time_bar`), `tests/test_deadlines_closing.py::test_a_monthly_shop_has_six_in_order` |
 
 **Known gaps, said plainly:** bill-reading accuracy is measured on fictional photos, not on real shops' bills; the
 GST portal and filing are simulated; WhatsApp waits for Meta's business verification (Telegram is live); the field
@@ -46,7 +50,7 @@ answers from recorded readings and says so).
 
 ```bash
 uv sync
-uv run pytest -q                                    # 777 tests: rule cards, matcher, guard, mock portal, bill pipeline, agent, languages, channels, dashboard
+uv run pytest -q                                    # 805 tests: rule cards, matcher, guard, mock portal, bill pipeline, agent, languages, channels, dashboard
 uv run python -m gstagent.demo                      # reconciliation + rule checks on the synthetic trader
 uv run python -m gstagent.synth.generate            # regenerate data/synthetic (deterministic, --seed 7)
 uv run uvicorn gstagent.mock_gstn.app:app --port 8100   # simulated GST portal; docs at /docs
