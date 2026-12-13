@@ -19,10 +19,16 @@ def today() -> datetime.date:
     return datetime.datetime.now(datetime.timezone.utc).date()
 
 
+def has_key() -> bool:
+    """A free-tier key to use, and a free-tier provider chosen (never the paid Claude or Lyzr key)."""
+    llm.load_dotenv()
+    return os.environ.get("LLM_PROVIDER", "gemini").strip().lower() in ("gemini", "groq") and bool(
+        os.environ.get("GEMINI_API_KEY") or os.environ.get("GROQ_API_KEY"))
+
+
 def enabled() -> bool:
     """LIVE_AI=1 on the host, and a free-tier key to use."""
-    llm.load_dotenv()
-    return os.environ.get("LIVE_AI") == "1" and bool(os.environ.get("GEMINI_API_KEY") or os.environ.get("GROQ_API_KEY"))
+    return os.environ.get("LIVE_AI") == "1" and has_key()
 
 
 class Budget:
@@ -72,9 +78,11 @@ class Live:
 
     @staticmethod
     def _run(fn: Callable, *args):
+        fut = _POOL.submit(fn, *args)
         try:
-            return _POOL.submit(fn, *args).result(timeout=TIMEOUT)
+            return fut.result(timeout=TIMEOUT)
         except concurrent.futures.TimeoutError as e:
+            fut.cancel()  # still queued behind slow calls: never make a call nobody will see
             raise llm.Busy(f"no answer in {TIMEOUT} s") from e
 
     def classify(self, question: str, text: str) -> str:

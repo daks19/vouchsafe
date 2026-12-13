@@ -999,7 +999,8 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         note, by = None, "keyword match"
         spend = real or (lv is not None and lv.budget.take(client_id))
         try:
-            out = assistant.answer(body.question, ctx, live=spend)
+            out = live_ai_mod.Live._run(assistant.answer, body.question, ctx, True) if lv and spend \
+                else assistant.answer(body.question, ctx, live=spend)
             if spend:
                 by = f"{llm.LAST or 'the AI'}: it only picked the question; Vouchsafe wrote the answer from its own figures"
         except llm.LLMError:  # no key or the AI is busy: the keyword match still answers the common questions
@@ -1015,8 +1016,8 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
                     raise llm.LLMError("translation changed a figure")
                 out = {**out, "text": t, "english": out["text"]}
             except llm.LLMError:
-                note = "Shown in English: this translation needs the live AI."
-        return {**out, "lang": body.lang if "english" in out else "en-IN", "note": note, "live": real or spend, "answered_by": by}
+                note = "Shown in English: the AI is busy or its limit for today is reached." if lv else "Shown in English: this translation needs the live AI."
+        return {**out, "lang": body.lang if "english" in out else "en-IN", "note": note, "live": real or spend, **({"answered_by": by} if lv else {})}
 
     def recon_rows() -> list[dict]:
         books, records, matches, _ = snapshot()
@@ -1391,7 +1392,7 @@ def main(argv: list[str] | None = None) -> int:
             telegram.setting(name)
     llm.load_dotenv()
     public = a.host != "127.0.0.1"
-    a.live_ai = (a.live_ai or live_ai_mod.enabled()) and not a.real  # the product uses --live and a paid key instead
+    a.live_ai = (a.live_ai or os.environ.get("LIVE_AI") == "1") and live_ai_mod.has_key() and not (a.real or a.live)  # the product uses --live and a paid key
     if a.live_ai and data.SCENARIO["real"]:
         ap.error("live AI on the free tier is for the fictional demo only: real cases need --live with a paid key")
     if public and not a.real and (a.live or a.channel != "none" or data.SCENARIO["real"]):

@@ -620,4 +620,4 @@ def test_a_scripted_reply_is_never_sent_to_the_ai_and_leaves_no_note(live_client
 
 def test_live_ai_off_changes_nothing(client):
     r = client.post("/api/ask", json={"question": "what needs me", "lang": "en-IN"}).json()
-    assert r["answered_by"] == "keyword match" and not r["live"]
+    assert "answered_by" not in r and not r["live"]

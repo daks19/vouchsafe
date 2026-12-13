@@ -107,3 +107,11 @@ def test_enabled_needs_the_flag_and_a_key(monkeypatch):
     assert not live_ai.enabled()
     monkeypatch.setenv("GEMINI_API_KEY", "x")
     assert live_ai.enabled()
+
+
+def test_a_paid_provider_never_counts_as_a_free_key(monkeypatch):
+    monkeypatch.setattr(llm, "load_dotenv", lambda *a, **k: None)
+    monkeypatch.setenv("GEMINI_API_KEY", "x")
+    monkeypatch.setenv("LIVE_AI", "1")
+    monkeypatch.setenv("LLM_PROVIDER", "claude")
+    assert not live_ai.enabled()

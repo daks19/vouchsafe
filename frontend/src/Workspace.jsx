@@ -32,7 +32,7 @@ export default function Workspace({ account }) {
   const [busy, setBusy] = useState(false);
   // the demo guide's step, or null when closed; kept for the tab, since its cases are on several clients
   const [judge, setJudgeState] = useState(() => {  // the judges' short path (#judge), not the presenter's
-    if (splitHash(window.location.hash).path === 'judge') { sessionStorage.setItem('guide-mode', 'judge'); sessionStorage.setItem('guide', 0); sessionStorage.removeItem('guide-picks'); }
+    if (demo && splitHash(window.location.hash).path === 'judge') { sessionStorage.setItem('guide-mode', 'judge'); sessionStorage.setItem('guide', 0); sessionStorage.removeItem('guide-picks'); }
     return sessionStorage.getItem('guide-mode') === 'judge';
   });
   const [guide, setGuideState] = useState(() => { const g = sessionStorage.getItem('guide'); return g === null ? null : Number(g); });
