@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from gstagent import language
 
-SENT = ("shop.asked", "supplier.messaged")
+SENT = ("shop.asked", "owner.messaged", "supplier.messaged")
+REPLIED = ("shop.replied", "owner.replied", "supplier.replied")  # the owner answers on a credit note (W4)
 
 
 def messages(views: dict[str, dict], people: dict[str, tuple[str, str]]) -> list[dict]:
@@ -20,7 +21,7 @@ def messages(views: dict[str, dict], people: dict[str, tuple[str, str]]) -> list
                     continue  # one message for several bills: listed once, under the bill it went out with
                 out.append({"at": e["at"], "case_id": cid, "person": m["to"], "text": m["text"], "direction": "sent",
                             "lang": m["lang"], "language": language.LANGUAGES.get(m["lang"], m["lang"])})
-            elif e["kind"] in ("shop.replied", "supplier.replied"):  # a supplier's reply is a note on its case
+            elif e["kind"] in REPLIED:  # a supplier's reply is a note on its case
                 out.append({"at": e["at"], "case_id": cid, "person": who, "text": e["summary"], "direction": "reply",
                             "lang": lang, "language": language.LANGUAGES.get(lang, lang)})
     return sorted(out, key=lambda m: m["at"], reverse=True)
