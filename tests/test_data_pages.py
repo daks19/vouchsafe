@@ -183,6 +183,12 @@ def test_settings_show_the_business_people_languages_and_ai(monkeypatch):
     assert TestClient(dashboard.make_app()).get("/api/settings").json()["ai"]["paid"]
 
 
+def test_settings_say_the_live_ai_is_on_when_the_public_demo_uses_it(monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "gemini")
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    assert TestClient(dashboard.make_app(live_ai=True)).get("/api/settings").json()["ai"]["live"] is True
+
+
 def test_the_demo_keeps_only_the_latest_bill_photos(monkeypatch):
     monkeypatch.setattr(dashboard, "DEMO_PHOTOS", 1)
     with TestClient(dashboard.make_app()) as c:

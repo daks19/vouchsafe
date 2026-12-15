@@ -1489,7 +1489,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
                              "turnover": str(p.prior_year_turnover), "period": shop.period,
                              "language": language.LANGUAGES.get(app_lang, app_lang)},  # the language messages go out in
                 "people": [{"who": who, "language": language.LANGUAGES.get(code, code)} for who, code in people],
-                "ai": {"live": real, "provider": provider, "model": os.environ.get("LLM_MODEL") or None,
+                "ai": {"live": real or lv is not None, "provider": provider, "model": os.environ.get("LLM_MODEL") or None,
                        "paid": os.environ.get("PAID_LLM") == "yes"},
                 "role": request.headers.get(ROLE_HEADER)}  # who is looking: ca, assistant or owner (none in the demo)
 
