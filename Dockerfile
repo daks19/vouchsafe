@@ -14,6 +14,7 @@ COPY src ./src
 RUN uv sync --frozen --no-dev
 COPY data/synthetic ./data/synthetic
 COPY tests/fixtures/bills ./tests/fixtures/bills
+COPY tests/fixtures/notices ./tests/fixtures/notices
 COPY --from=web /app/frontend/dist ./frontend/dist
 ENV PORT=7860
 EXPOSE 7860
