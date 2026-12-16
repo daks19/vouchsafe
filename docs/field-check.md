@@ -1,7 +1,7 @@
 # CA field check
 
 A one-page protocol and result sheet. The team runs it with one practising CA; no code runs it. Nothing from it is
-claimed (in the README, PLAN.md or the deck) until a session has been run and the sheet below is filled in.
+claimed (in the README or the deck) until a session has been run and the sheet below is filled in.
 
 ## Before the session
 
@@ -62,5 +62,5 @@ as __ of 12, and write out every disagreement in full.
 
 ## After the session
 
-The result goes in PLAN.md's Progress log, then the README proof section and the deck. Name the CA only if they
+The result goes in the CHANGELOG, then the README proof section and the deck. Name the CA only if they
 agree in writing. If no CA could be reached in time, nothing is claimed.

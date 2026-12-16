@@ -1,7 +1,7 @@
 # Legal check of rule cards (before the final demo)
 
 Sachin, started 29 Nov 2026. Findings only: Dakshan changes the card files. A card's facts are never edited in place;
-a fix means a new card version with its own window, citations and examples (AGENTS.md).
+a fix means a new card version with its own window, citations and examples.
 
 **How checked**
 - **Source read:** checked today against a primary or official source, or against several write-ups that agree.

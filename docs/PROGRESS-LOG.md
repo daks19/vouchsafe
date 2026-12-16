@@ -1,12 +1,12 @@
 # Vouchsafe: progress and decisions log
 
 > **Old: a snapshot from 27 Nov, kept for the reasoning behind early decisions.** For where things stand now, read
-> [PLAN.md](../PLAN.md) and [CHANGELOG.md](../CHANGELOG.md).
+> [CHANGELOG.md](../CHANGELOG.md).
 
 Written 27 Nov 2026 to brief other AI agents and reviewers before the next build step. It covers what exists,
 what has been tested live, every important decision and why, the mistakes we made, and what comes next.
-Repo: github.com/daks19/vouchsafe. Source of truth for the product: [SPEC.md](SPEC.md). Build plan:
-[../PLAN.md](../PLAN.md). Change history: [../CHANGELOG.md](../CHANGELOG.md).
+Repo: github.com/daks19/vouchsafe. Source of truth for the product: [SPEC.md](SPEC.md).
+Change history: [../CHANGELOG.md](../CHANGELOG.md).
 
 ## 1. What Vouchsafe is
 
@@ -184,7 +184,7 @@ Three AI reviews of this log disagreed in places. What we kept:
    owner's "what is being filed in your name" read-back; phone-sized shop screen.
 7. After the prototype: WhatsApp once a registered business is verified (or via a WhatsApp provider).
 
-## 7. Rules every agent must keep (from AGENTS.md)
+## 7. Rules every agent must keep (the repo's working rules)
 
 1. The LLM never computes; every figure comes from a rule card or Python. The number guard blocks the rest.
 2. Never send unmasked PAN or GSTIN to the LLM in text.
