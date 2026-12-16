@@ -69,14 +69,16 @@ A LangGraph agent messages the owner or the supplier in any of **11 Indian langu
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TB
     subgraph IN["📥 What the CA uploads"]
+        direction LR
         A["Bill photos"]
         B["Purchase register<br/>(CSV)"]
         C["GSTR‑2B<br/>(JSON)"]
     end
 
     subgraph CORE["⚙️ Deterministic core"]
+        direction LR
         D["Vision read<br/><i>extract.py</i>"]
         E["Validators<br/><i>validate.py · gstin.py</i>"]
         F["Matcher<br/><i>matcher.py</i>"]
@@ -84,12 +86,14 @@ flowchart LR
     end
 
     subgraph AGENT["🤖 Agent (LangGraph)"]
+        direction LR
         H["Case per mismatch<br/>W1 · W2 · W3 · W4"]
         I{"Human<br/>approval"}
         J["Message in the<br/>person's language"]
     end
 
     subgraph OUT["📤 For the CA"]
+        direction LR
         K["Dashboard<br/>queue · evidence · audit"]
         L["GSTR‑3B Table 4 draft<br/>e‑way bill draft"]
     end
