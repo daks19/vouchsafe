@@ -33,6 +33,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.testclient import TestClient
 from pydantic import BaseModel, Field
 
+from gstagent import ledger
 from gstagent import audit_api, conversations_api, deadlines_api, reconcile_api, rules_api, suppliers_api
 from gstagent import assistant, ca_queue, credit, data, extract, gstin, guard, impact, language, llm, meter, owner, portfolio, readback, tally
 from gstagent import live_ai as live_ai_mod
@@ -199,6 +200,13 @@ class EwayDraft(BaseModel):
     generate_on: datetime
 
 
+class ChatDraft(BaseModel):
+    person: str = Field(min_length=1, max_length=100)
+    text: str = Field(min_length=1, max_length=1000)
+
+class ChatConfirm(BaseModel):
+    token: str
+
 class Ask(BaseModel):
     question: str = Field(min_length=1, max_length=500)
     lang: str = "en-IN"
@@ -287,7 +295,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
              shop: data.Shop = data.SAMPLE, send: Callable[[dict], str] | None = None,
              translate: Callable[[str, str], str] | None = None,
              ask_owner: Callable[[str, list[tuple[str, str]]], str] | None = None, client_id: int = 0,
-             live_ai: bool = False) -> FastAPI:
+             live_ai: bool = False, phone_send: Callable[[str, str], str] | None = None) -> FastAPI:
     """One client's workspace. `mode="real"` keeps cases in `db` across restarts and turns off the demo-only actions;
     `portal_app` gives the workspace its own simulated portal (each client needs its own); `send` delivers approved
     messages to the right person's linked chat (the product) instead of the demo chat. `live_ai` is the public
@@ -332,7 +340,8 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         if saved:  # written aside, then swapped in: a crash mid-write never leaves a broken file
             part = saved_f.with_suffix(".part")
             part.write_text(json.dumps({"seen": [b.model_dump(mode="json") for b in s["seen"]], "notes": s["notes"],
-                                        "unread": s["unread"], "reads": s["reads"], "notices": s["notices"], "confirmed": s["confirmed"], "confirmed_by": s.get("confirmed_by")}))
+                                        "unread": s["unread"], "reads": s["reads"], "notices": s["notices"], "confirmed": s["confirmed"], "confirmed_by": s.get("confirmed_by"), "sales": s["sales"], "ledger_history": s["ledger_history"],
+                                        "inbox": s["inbox"], "voice": s["voice"]}))
             part.replace(saved_f)
 
     def photo_cases() -> dict:
@@ -391,11 +400,16 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
                 elif c.get("settled"):
                     s["cases"][cid] = {**s["cases"][cid], "settled": None}
             known_f.write_text(json.dumps(s["cases"]))
-        s["voice"], s["last_error"], s["notes"] = {}, None, kept.get("notes", {})  # notes: dashboard events per case
+        s["voice"], s["last_error"], s["notes"] = kept.get("voice", {}), None, kept.get("notes", {})  # notes: dashboard events per case
         s["readback"], s["confirmed"] = None, kept.get("confirmed")  # last read-back shown; the hash the owner said yes to
         s["confirmed_by"] = kept.get("confirmed_by")
         s["readback_sent"] = None  # (hash, how) of the read-back last sent to the owner's phone
         s["ims_queue"] = {}  # key -> the CA's IMS choice, waiting to be pushed
+        s["sales"] = kept.get("sales", {})
+        s["ledger_history"] = kept.get("ledger_history", [])
+        s["inbox"] = kept.get("inbox", [])
+        s["chat_drafts"] = {}
+        s["ask_voice"] = {}  # bounded, workspace-local cache of guarded answers
         s["asked"] = {}  # token -> (case id, approval hash): a draft sent to the owner's phone for their tap
         for c in s["cases"].values():
             s["agent"].open(c)
@@ -503,10 +517,34 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
                 if m["type"] == "audio":
                     s["voice"].setdefault(cid, []).append(text)
                 s["agent"].answer(cid, text)
+                save()
                 s["last_error"] = None
             except Exception as e:  # noqa: BLE001 - e.g. the LLM is busy; the page offers "Try again"
                 log.exception("answering %s failed", cid)
                 s["last_error"] = f"Reply to {cid} not read: {e}"
+
+    def phone_inbox(person: str, label: str, message: dict, reader=None) -> bool:
+        """Retain a linked phone's unassigned text/voice without treating it as invoice evidence."""
+        if message.get("type") not in ("text", "audio"):
+            return False
+        key = hashlib.sha256(f"{message.get('from')}:{message.get('id')}".encode()).hexdigest()
+        with lock:
+            if any(r["id"] == key for r in s["inbox"]):
+                return True
+        try:
+            text = (reader(message) if reader else live.heard(message)).strip()[:4000]
+        except live.ERRORS:
+            return False
+        if not text:
+            return False
+        with lock:
+            if any(r["id"] == key for r in s["inbox"]):
+                return True
+            s["inbox"].append({"id": key, "person": person, "label": label, "text": text,
+                               "direction": "reply", "source": "simulated phone text" if message.get("simulated") else ("phone voice" if message["type"] == "audio" else "phone text"),
+                               "at": datetime.now().astimezone().isoformat()})
+            save()
+        return True
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -523,6 +561,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
             s["notes"].setdefault(case_id, []).append(stamp(kind, text, demo_day))
             save()
 
+    app.state.phone_inbox = phone_inbox
     app.state.on_message = on_message
     app.state.on_button = on_button
     app.state.note = note
@@ -832,6 +871,11 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
             skipped: list[dict] = []
             at = date.today().isoformat() if mode == "real" else shop.today.isoformat()
             pid = f"IMG{len(s['seen']) + 1:03d}" if result.bill else f"U{len(s['unread']) + 1:03d}"
+            if result.bill:
+                n = len(s["seen"]) + 1
+                while pid in s["reads"] or any(b.id == pid for b in s["seen"]):
+                    n += 1
+                    pid = f"IMG{n:03d}"
             s["reads"][pid] = {"at": at, "media_type": media_type, "read": result.read.model_dump(),
                                "einvoice": result.einvoice, "filename": filename}
             if saved:
@@ -896,7 +940,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
                               {key(p): p for p in records}, ims_saved())[0]
 
     @app.get("/api/readback")
-    def get_readback():
+    def get_readback(request: Request):
         """What the CA is preparing to file, in the owner's language, for the owner to confirm."""
         with lock:
             text, run_now = readback_en(), s["run"]
@@ -905,7 +949,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         with lock:
             same_run(run_now)
             s["readback"] = rb
-            return readback_view()
+            return {**readback_view(), "voice_id": issue_voice(rb["text"], rb["lang"], request)}
 
     def readback_view() -> dict:
         rb, sent = s["readback"], s["readback_sent"]
@@ -1064,17 +1108,17 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         try:
             with meter.on_case(f"{client_id}:voice typing"):
                 words, _ = voice.transcribe(audio, kind)
-        except (voice.VoiceError, live.ERRORS) as e:
-            raise HTTPException(502, f"Could not turn the recording into text ({e}). Type instead.") from None
+        except live.ERRORS:
+            raise HTTPException(502, "Could not turn the recording into text. Type instead.") from None
         return {"text": words.strip()}
 
     @app.post("/api/ask")
-    def ask(body: Ask):
+    def ask(body: Ask, request: Request):
         """A question about this client's month, answered from the figures above; never files, pays or sends."""
         if body.lang not in language.LANGUAGES:
             raise HTTPException(422, "Unknown language.")
         with lock:
-            ctx = ask_context()
+            ctx, run_now = ask_context(), s["run"]
         note, by = None, "keyword match"
         spend = real or (lv is not None and lv.budget.take(client_id))
         try:
@@ -1096,7 +1140,196 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
                 out = {**out, "text": t, "english": out["text"]}
             except llm.LLMError:
                 note = "Shown in English: the AI is busy or its limit for today is reached." if lv else "Shown in English: this translation needs the live AI."
-        return {**out, "lang": body.lang if "english" in out else "en-IN", "note": note, "live": real or spend, **({"answered_by": by} if lv else {})}
+        actual_lang = body.lang if "english" in out else "en-IN"
+        with lock:
+            same_run(run_now)
+            voice_id = issue_voice(out["text"], actual_lang, request)
+        return {**out, "lang": actual_lang, "note": note, "live": real or spend, "voice_id": voice_id,
+                **({"answered_by": by} if lv else {})}
+
+    def issue_voice(text: str, actual_lang: str, request: Request) -> str | None:
+        """Store only server-produced text from an existing checked result, never client-supplied prose."""
+        if not (real or lv is not None) or not 0 < len(text) <= voice.MAX_CHARS or actual_lang not in voice.TTS_LANGS:
+            return None
+        with lock:
+            cache = s["ask_voice"]
+            while len(cache) >= 16:
+                del cache[next(iter(cache))]
+            token = secrets.token_urlsafe(24)
+            cache[token] = {"text": text, "lang": actual_lang, "user": request.headers.get(USER_HEADER),
+                            "audio": None, "busy": False}
+            return token
+
+    @app.post("/api/ask/audio/{token}")
+    def ask_audio(token: str, request: Request):
+        """Read exactly the guarded answer aloud, never arbitrary text or a new decision."""
+        with lock:
+            entry = s["ask_voice"].get(token)
+            if not entry or entry["user"] != request.headers.get(USER_HEADER):
+                raise HTTPException(404, "This answer has expired. Ask again or read the transcript.")
+            if entry["audio"] is not None:
+                return Response(entry["audio"], media_type="audio/ogg", headers={"Cache-Control": "no-store"})
+            if entry["busy"]:
+                raise HTTPException(409, "Audio is being prepared. Try again.")
+            if not real and (lv is None or not lv.budget.take(client_id)):
+                raise HTTPException(429, "The demo voice allowance is used. Read the transcript instead.")
+            entry["busy"] = True
+        try:
+            with meter.on_case(f"{client_id}:ask voice"):
+                audio = voice.speak(entry["text"], entry["lang"])
+            if not audio or len(audio) > 2_000_000:
+                raise voice.VoiceError("Invalid audio response")
+        except live.ERRORS:
+            raise HTTPException(502, "Voice is unavailable. Read the transcript instead.") from None
+        else:
+            with lock:
+                if s["ask_voice"].get(token) is not entry:
+                    raise HTTPException(404, "This answer has expired.")
+                entry["audio"] = audio
+        finally:
+            with lock:
+                entry["busy"] = False
+        return Response(audio, media_type="audio/ogg", headers={"Cache-Control": "no-store"})
+
+    def ledger_log(action: str, entry: dict, request: Request) -> None:
+        s["ledger_history"].append({"action": action, "entry": entry, "by": who(request),
+                                    "at": datetime.now().astimezone().isoformat()})
+
+    def ledger_view() -> dict:
+        books, _, matches, _ = snapshot()
+        statuses = {m.book_id: m.status.value for m in matches if m.book_id}
+        purchases = [ledger.purchase(b, match=statuses.get(b.id), manual_intake=b.id.startswith("M-")) for b in books]
+        sales = [r for r in s["sales"].values() if not r.get("void")]
+        return {"purchases": purchases, "sales": sales, "purchase_totals": ledger.totals(purchases),
+                "sales_totals": ledger.totals(sales), "history": s["ledger_history"], "period": shop.period}
+
+    @app.get("/api/ledger")
+    def get_ledger():
+        with lock:
+            return ledger_view()
+
+    def check_ledger_item(body: ledger.Entry, purchase=False):
+        if body.invoice_date.strftime("%m%Y") != shop.period:
+            raise HTTPException(422, "Enter an invoice from this workspace's period.")
+        if body.gstin:
+            g = gstin.check(body.gstin)
+            if not g.valid or g.gstin != body.gstin:
+                raise HTTPException(422, "GSTIN must match the printed, valid GSTIN exactly.")
+        elif purchase:
+            raise HTTPException(422, "A purchase must have a supplier GSTIN.")
+        if body.igst and (body.cgst or body.sgst):
+            raise HTTPException(422, "IGST and local tax cannot be entered together.")
+        if body.cgst != body.sgst:
+            raise HTTPException(422, "Check the CGST and SGST amounts.")
+        if abs(body.igst + body.cgst + body.sgst - body.taxable * body.rate / 100) > Decimal("1"):
+            raise HTTPException(422, "Tax and taxable value do not agree with the entered rate.")
+
+    @app.post("/api/ledger/sales")
+    def create_sale(body: ledger.Entry, request: Request):
+        ca_only(request)
+        check_ledger_item(body)
+        with lock:
+            if any(r["invoice_no"].casefold() == body.invoice_no.casefold() and r["doc_type"] == body.doc_type.value
+                   and not r.get("void") for r in s["sales"].values()):
+                raise HTTPException(409, "That sales document is already recorded.")
+            sid = "S-" + secrets.token_hex(8)
+            r = ledger.row(body, id=sid, version=1, source="manual")
+            s["sales"][sid] = r
+            ledger_log("sale added", r, request)
+            save()
+            return r
+
+    @app.put("/api/ledger/sales/{sid}")
+    def update_sale(sid: str, body: ledger.SalesChange, request: Request):
+        ca_only(request)
+        check_ledger_item(body)
+        with lock:
+            prior = s["sales"].get(sid)
+            if not prior or prior.get("void"):
+                raise HTTPException(404, "No such active sale.")
+            if prior["version"] != body.version:
+                raise HTTPException(409, "Sale changed; refresh before editing.")
+            if any(r["id"] != sid and r["invoice_no"].casefold() == body.invoice_no.casefold()
+                   and r["doc_type"] == body.doc_type.value and not r.get("void") for r in s["sales"].values()):
+                raise HTTPException(409, "That sales document is already recorded.")
+            r = ledger.row(body, id=sid, version=prior["version"] + 1, source="manual")
+            s["sales"][sid] = r
+            ledger_log("sale corrected", r, request)
+            save()
+            return r
+
+    @app.post("/api/ledger/sales/{sid}/void")
+    def void_sale(sid: str, body: ledger.Remove, request: Request):
+        ca_only(request)
+        with lock:
+            prior = s["sales"].get(sid)
+            if not prior or prior.get("void"):
+                raise HTTPException(404, "No such active sale.")
+            if prior["version"] != body.version:
+                raise HTTPException(409, "Sale changed; refresh before voiding.")
+            r = {**prior, "void": True, "version": prior["version"] + 1}
+            s["sales"][sid] = r
+            ledger_log("sale voided", r, request)
+            save()
+            return r
+
+    @app.post("/api/ledger/purchases")
+    def create_purchase(body: ledger.Entry, request: Request):
+        ca_only(request)
+        check_ledger_item(body, purchase=True)
+        if body.doc_type.value != "INV":
+            raise HTTPException(422, "Manual intake supports purchase invoices only. Use the register for credit/debit notes.")
+        g = gstin.check(body.gstin)
+        split = RULES.evaluate("gst.tax_split", body.invoice_date, supplier_state=g.state_code,
+                               place_of_supply=shop.profile.state_code, igst=body.igst, cgst=body.cgst, sgst=body.sgst)
+        if not split.value["ok"]:
+            raise HTTPException(422, split.explanation)
+        with lock:
+            books, records, _, _ = snapshot()
+            if any(gstin.check(b.supplier_gstin_raw).gstin == body.gstin and norm_inv(b.invoice_no) == norm_inv(body.invoice_no)
+                   and b.doc_type == body.doc_type for b in books):
+                raise HTTPException(409, "Purchase already present; correct it through the source register.")
+            b = BookEntry(id="M-" + secrets.token_hex(8), supplier_gstin_raw=body.gstin, supplier_name=body.party,
+                          invoice_no=body.invoice_no, invoice_date=body.invoice_date, doc_type=body.doc_type,
+                          taxable_value=body.taxable, rate=body.rate, igst=body.igst, cgst=body.cgst, sgst=body.sgst,
+                          source="manual")
+            matches = [m for m in reconcile(books + [b], records, RULES, agent_cases.period_start(shop.period))
+                       if m.book_id == b.id]
+            # Do not let a manual ledger entry clear an existing W1 decision.
+            s["seen"].append(b)
+            for c in agent_cases.from_matches(matches, [b], records, shop.period, lang, shop, skipped=s["skipped"]):
+                s["cases"][c["case_id"]] = c
+                s["agent"].open(c)
+            r = ledger.purchase(b, match=matches[0].status.value if matches else None)
+            ledger_log("purchase entered", r, request)
+            save()
+            if saved:
+                known_f.write_text(json.dumps(s["cases"]))
+            return r
+
+    @app.post("/api/ledger/purchases/{bid}/void")
+    def void_manual_purchase(bid: str, request: Request):
+        ca_only(request)
+        with lock:
+            b = next((b for b in s["seen"] if b.id == bid and b.id.startswith("M-")), None)
+            if b is None:
+                raise HTTPException(404, "Only manual purchases can be voided here.")
+            _, _, matches, _ = snapshot()
+            ms = [m for m in matches if m.book_id == bid]
+            case_id = f"W2:{bid}"
+            v = view(case_id) if case_id in s["cases"] else None
+            if any(m.portal_key for m in ms) or (v and ((v["waiting"] or {}).get("type") != "approval" or v["outbox"])):
+                raise HTTPException(409, "This purchase has a linked portal record or progressed case. Review with the CA; do not delete the evidence.")
+            s["seen"].remove(b)
+            s["skipped"] = [x for x in s["skipped"] if x["bill_id"] != bid]
+            if v:
+                s["cases"][case_id]["settled"] = "Manual purchase voided by the CA before sending a question."
+                s["notes"].setdefault(case_id, []).append(stamp("ledger.purchase_voided", who(request), demo_day))
+            ledger_log("manual purchase voided", ledger.purchase(b), request)
+            save()
+            if saved:
+                known_f.write_text(json.dumps(s["cases"]))
+            return {"ok": True}
 
     def recon_rows() -> list[dict]:
         books, records, matches, _ = snapshot()
@@ -1358,6 +1591,23 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         got = notice_mod.check(notice_mod.NoticeRead.model_validate(n["read"]), shop.profile, today_here())
         return {"id": nid, "at": n["at"], "filename": n["filename"], **got, "ready": n.get("ready")}
 
+    def notice_with_voice(nid: str, request: Request) -> dict:
+        n = notice_view(nid)
+        r = n["reply"]
+        # Existing checked outputs, not model-written legal advice or a fresh deadline calculation.
+        parts = [n["what"] or "The notice type needs verification.", r["explanation"], n["adds_up_text"]]
+        if r.get("review"):
+            parts.append("Verify the reply date and any extension before acting.")
+        if n["gstin_ok"] is not True:
+            parts.append("Check that this notice belongs to this business.")
+        if n["unclear"]:
+            parts.append("Some fields were not read clearly: " + ", ".join(n["unclear"]) + ".")
+        if n["gather"]:
+            parts.append("Documents to gather: " + "; ".join(n["gather"]) + ".")
+        parts.append("For CA review. Nothing has been filed or paid.")
+        text = "\n".join(parts)
+        return {**n, "voice_text": text, "voice_id": issue_voice(text, "en-IN", request)}
+
     @app.get("/api/notices")
     def get_notices():
         with lock:
@@ -1400,12 +1650,12 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
             nid = f"N{len(s['notices']) + 1:03d}"
             s["notices"][nid] = {"at": today_here().isoformat(), "filename": filename, "read": read.model_dump()}
             save()
-            return notice_view(nid)
+            return notice_with_voice(nid, request)
 
     @app.get("/api/notices/{nid}")
-    def get_notice(nid: str):
+    def get_notice(nid: str, request: Request):
         with lock:
-            return notice_view(nid)
+            return notice_with_voice(nid, request)
 
     @app.post("/api/notices/{nid}/ready")
     def notice_ready(nid: str, body: Confirm, request: Request):
@@ -1417,7 +1667,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
                 raise HTTPException(409, "The draft changed since it was shown. Open it again.")
             s["notices"][nid]["ready"] = {"sha256": v["cover_sha256"], "by": who(request), "at": today_here().isoformat()}
             note(f"NOTICE:{nid}", "ca.notice_ready", f"Reply to {v['form']} {v['reference_no']} marked ready to file on the GST portal")
-            return notice_view(nid)
+            return notice_with_voice(nid, request)
 
     @app.get("/api/suppliers")
     def get_suppliers():
@@ -1485,13 +1735,68 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         """Every message sent and reply heard, newest first (call under the lock)."""
         people = {cid: (c["facts"].get("to") or c["facts"].get("supplier") or "",  # who was asked: their replies
                         c["facts"].get("lang") or lang) for cid, c in s["cases"].items()}
-        views = {c: (v := view(c)) | {"timeline": v["timeline"] + s["notes"].get(c, [])} for c in s["cases"]}
+        views = {c: (v := view(c)) | {"timeline": v["timeline"] + s["notes"].get(c, []),
+                                       "voice_replies": s["voice"].get(c, [])} for c in s["cases"]}
         return conversations_api.messages(views, people)
 
     @app.get("/api/conversations")
     def get_conversations():
         with lock:
-            return {"messages": all_messages()}
+            return {"messages": all_messages(), "inbox": list(reversed(s["inbox"])),
+                    "run": s["run"], "waiting": [cid for cid in s["cases"] if (view(cid)["waiting"] or {}).get("type") == "reply"],
+                    "can_reply": mode == "demo" or phone_send is not None, "demo": mode == "demo"}
+
+    @app.post("/api/conversations/demo-message")
+    def demo_message(body: ChatDraft, request: Request):
+        demo_only()
+        ca_only(request)
+        if body.person != "receiver":
+            raise HTTPException(422, "Rehearsal uses the fictional shop receiver only.")
+        phone_inbox("receiver", "Fictional shop receiver", {"id": secrets.token_hex(8), "from": "demo",
+                     "type": "text", "text": body.text, "simulated": True})
+        return {"ok": True}
+
+    @app.post("/api/conversations/draft")
+    def chat_draft(body: ChatDraft, request: Request):
+        ca_only(request)
+        text = body.text.strip()
+        if not text:
+            raise HTTPException(422, "Write a reply first.")
+        with lock:
+            recent = next((r for r in reversed(s["inbox"]) if r["person"] == body.person), None)
+            if not recent:
+                raise HTTPException(404, "No such linked conversation.")
+            if mode != "demo" and phone_send is None:
+                raise HTTPException(409, "Telegram is not enabled.")
+            token = secrets.token_urlsafe(24)
+            while len(s["chat_drafts"]) >= 32:
+                s["chat_drafts"].pop(next(iter(s["chat_drafts"])))
+            draft = {"token": token, "person": body.person, "label": recent["label"], "text": text,
+                     "user": who(request)}
+            s["chat_drafts"][token] = draft
+            return {k: v for k, v in draft.items() if k != "user"}
+
+    @app.post("/api/conversations/send")
+    def chat_send(body: ChatConfirm, request: Request):
+        ca_only(request)
+        with lock:
+            draft = s["chat_drafts"].get(body.token)
+            if not draft or draft["user"] != who(request):
+                raise HTTPException(409, "Draft expired. Preview it again.")
+            del s["chat_drafts"][body.token]
+            run_now = s["run"]
+        try:
+            how = phone_send(draft["person"], draft["text"]) if phone_send else "simulated channel"
+        except live.ERRORS:
+            raise HTTPException(502, "Message could not be confirmed sent. Check the phone before retrying.") from None
+        with lock:
+            same_run(run_now)
+            msg = {k: draft[k] for k in ("person", "label", "text")}
+            msg.update(id=secrets.token_hex(16), direction="sent", source=how,
+                       at=datetime.now().astimezone().isoformat(), approved_by=who(request))
+            s["inbox"].append(msg)
+            save()
+            return msg
 
     @app.get("/api/settings")
     def get_settings(request: Request):

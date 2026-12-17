@@ -762,3 +762,48 @@ def test_the_telegram_demo_uses_recorded_texts_before_the_ai(monkeypatch):
     assert called == []
     c.post(f"/api/cases/{cid}/approve", json={"approve": True, "sha256": c.get(f"/api/cases/{cid}").json()["waiting"]["sha256"]})
     assert called == []  # the hand-off to the CA is recorded too
+
+
+def test_ask_audio_reads_only_the_guarded_answer_and_caches(live_client, monkeypatch):
+    monkeypatch.setattr(assistant, "ask_json", lambda *a, **k: '{"intent":"needs_me","name":""}')
+    heard = []
+    monkeypatch.setattr(dashboard.voice, "speak", lambda text, lang: heard.append((text, lang)) or b"OggS")
+    a = live_client.post("/api/ask", json={"question": "What needs me?", "lang": "en-IN"}).json()
+    assert a["voice_id"]
+    path = "/api/ask/audio/" + a["voice_id"]
+    assert live_client.post(path, headers={dashboard.USER_HEADER: "another user"}).status_code == 404
+    assert live_client.post("/api/ask/audio/unissued").status_code == 404
+    for _ in range(2):
+        r = live_client.post(path, json={"text": "invented tax figure"})
+        assert r.status_code == 200 and r.content == b"OggS"
+        assert r.headers["cache-control"] == "no-store"
+    assert heard == [(a["text"], a["lang"])]
+
+
+def test_ask_audio_fails_closed_when_voice_unavailable(live_client, monkeypatch):
+    monkeypatch.setattr(assistant, "ask_json", lambda *a, **k: '{"intent":"due","name":""}')
+    def fail(*a):
+        raise dashboard.voice.VoiceError("provider error with sensitive text")
+    monkeypatch.setattr(dashboard.voice, "speak", fail)
+    a = live_client.post("/api/ask", json={"question": "When due?"}).json()
+    r = live_client.post("/api/ask/audio/" + a["voice_id"])
+    assert r.status_code == 502 and "sensitive text" not in r.text
+
+
+def test_offline_ask_does_not_issue_paid_voice_token(client):
+    a = client.post("/api/ask", json={"question": "What needs me?"}).json()
+    assert a["text"] and a["voice_id"] is None
+
+
+def test_notice_and_return_audio_read_the_displayed_checked_text(live_client, monkeypatch):
+    heard = []
+    monkeypatch.setattr(dashboard.voice, "speak", lambda text, lang: heard.append((text, lang)) or b"OggS")
+    n = live_client.post("/api/notices", content=sample_notice(live_client), headers={"content-type":"image/png"}).json()
+    assert n["reply"]["explanation"] in n["voice_text"] and n["adds_up_text"] in n["voice_text"]
+    assert live_client.post("/api/ask/audio/" + n["voice_id"]).status_code == 200
+    rb = live_client.get("/api/readback").json()
+    assert rb["voice_id"]
+    assert live_client.post("/api/ask/audio/" + rb["voice_id"]).status_code == 200
+    assert heard == [(n["voice_text"], "en-IN"), (rb["text"], rb["lang"])]
+    assert not rb["confirmed"]
+    assert n["ready"] is None

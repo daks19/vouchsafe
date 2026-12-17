@@ -865,3 +865,23 @@ def test_guessing_through_create_account_is_throttled(tmp_path, supabase, monkey
         assert TestClient(app).post("/api/auth/signup", json={**body, "password": "guess-pass1"}).status_code == 400
     r = TestClient(app).post("/api/auth/signup", json={**body, "password": "longpass1"})
     assert r.status_code == 400 and "Too many tries" in r.json()["detail"]
+
+
+def test_general_phone_inbox_reply_is_linked_and_isolated(bot):
+    app, tg = bot
+    a = signed_up(app)
+    cid = a.post("/api/clients/sample").json()["id"]
+    b = signed_up(app, "other@ca.in")
+    other = b.post("/api/clients/sample").json()["id"]
+    link(app, a, cid, "owner", "111")
+    app.on_message({**text("111", "Can we review the month?"), "id": "15"})
+    assert "accountant's inbox" in tg.out[-1][1]
+    path = ws(cid, "conversations")
+    inbox = a.get(path).json()["inbox"]
+    assert len(inbox) == 1 and inbox[0]["person"] == "owner"
+    assert b.get(path).status_code == 404 and b.get(ws(other, "conversations")).json()["inbox"] == []
+    draft = a.post(path + "/draft", json={"person":"owner","text":"Please bring the register."}).json()
+    assert a.post(path + "/send", json={"token":draft["token"]}).status_code == 200
+    assert tg.out[-1][:2] == ("111", "Please bring the register.")
+    assert a.get(path).json()["inbox"][0]["source"] == "Telegram text"
+    assert a.post(path + "/send", json={"token":draft["token"]}).status_code == 409

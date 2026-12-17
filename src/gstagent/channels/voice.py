@@ -63,7 +63,9 @@ def speak(text: str, lang: str) -> bytes:
 
 def transcribe(audio: bytes, mime: str = "audio/ogg") -> tuple[str, str | None]:
     """A voice reply in any Indian language -> (transcript, detected language code)."""
-    out = _post("speech-to-text", files={"file": ("reply.ogg", audio, mime.split(";")[0])},
+    mime = mime.split(";")[0]
+    ext = {"audio/webm": "webm", "audio/mp4": "m4a", "audio/wav": "wav", "audio/mpeg": "mp3"}.get(mime, "ogg")
+    out = _post("speech-to-text", files={"file": (f"reply.{ext}", audio, mime)},
                 data={"model": STT_MODEL, "mode": "transcribe", "language_code": "unknown"})
     meter.record("listening", "sarvam", STT_MODEL, audio_bytes=len(audio))
     return out["transcript"], out.get("language_code")

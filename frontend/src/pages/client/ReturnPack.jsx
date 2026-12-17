@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { clientPageHref, getReadback, route } from '../../api';
 import DataTable from '../../components/ui/DataTable';
 import { htmlLang } from '../../status';
+import ReadAloud from '../../components/ui/ReadAloud';
 import Headline from '../../components/ui/Headline';
 import MoneyFlow from '../../components/pictures/MoneyFlow';
 import { NextLink, Page, amount, caseLink, col, date, isZero, money, monthOf, orDash, useData } from '../shared';
@@ -79,7 +80,8 @@ export function ReturnPack() {
       {back && (
         <section className="card p-4">
           <h2 className="mb-2 font-bold text-gray-900">In the owner's words</h2>
-          <p lang={htmlLang(back.lang)} className="whitespace-pre-line text-sm text-gray-900">{back.text}</p>
+          <p lang={htmlLang(back.lang)} className="whitespace-pre-line text-sm text-gray-900 mb-3">{back.text}</p>
+          <ReadAloud key={back.sha256} text={back.text} lang={back.lang} voiceId={back.voice_id} label="Listen to return read-back" />
         </section>
       )}
     </Page>

@@ -42,7 +42,7 @@ log = logging.getLogger("gstagent.workspaces")
 COOKIE = "vs_session"
 AS_COOKIE = "vs_as"  # practice demo only: the visitor tries their own practice as an assistant
 # what an owner (read-only) may still POST: questions and calculations that change nothing
-OWNER_POSTS = ("/api/ask", "/api/rules/", "/api/eway/draft", "/api/audit/verify")
+OWNER_POSTS = ("/api/transcribe", "/api/ask", "/api/rules/", "/api/eway/draft", "/api/audit/verify")
 SAMPLE_NAME = "Sri Lakshmi Agro Traders (sample)"
 MAX_UPLOAD = 20_000_000
 SCHEMES = ("regular_monthly", "regular_qrmp")
@@ -165,6 +165,17 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
         """A real client's cases go through an AI service only with a paid key; the sample is fictional."""
         return not ai or paid or fictional(client)
 
+    def inbox_sender(client: dict):
+        if channel != "telegram":
+            return None
+        def send(person: str, text: str) -> str:
+            chat = store.chat_for(client["id"], person)
+            if chat is None:
+                raise tg.TelegramError("This person is no longer linked.")
+            tg.send_text(text, chat_id=chat)
+            return "Telegram text"
+        return send
+
     def owner_phone(client: dict):
         """Ask this client's owner on their own linked chat, with buttons; None without Telegram."""
         if channel != "telegram":
@@ -183,7 +194,7 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
         if practice is None:
             return workspace(mode="real", db=str(var / f"client-{client['id']}.db"), portal_app=make_portal(shop),
                              shop=shop, send=sender(client), channel=channel, lang=shop.profile.preferred_language,
-                             ask_owner=owner_phone(client), client_id=client["id"])
+                             ask_owner=owner_phone(client), client_id=client["id"], phone_send=inbox_sender(client))
         lang = sample_lang if client["kind"] == "sample" and sample_lang else shop.profile.preferred_language
         on_stage = [False]  # the start-up's messages stay simulated; the presenter's go to the demo chat
 
@@ -376,24 +387,35 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
             return say(chat, "This chat isn't linked to a business yet. Ask your accountant for your link.")
         waiting = [(r["client_id"], cid) for r in roles for cid in waiting_on(r["client_id"], r["person"])]
         swiped = store.case_of_message(chat, m["reply_to"]) if m.get("reply_to") else None
-        if swiped and (swiped["client_id"], swiped["case_id"]) in waiting:
-            waiting = [(swiped["client_id"], swiped["case_id"])]  # they answered that exact question
+        if swiped:
+            waiting = [(swiped["client_id"], swiped["case_id"])] if (swiped["client_id"], swiped["case_id"]) in waiting else []
+            # A reply to a closed question must never be attributed to some other waiting invoice.
         if len(waiting) > 1:
             return say(chat, "Several questions are waiting for you. Swipe the one you are answering and reply to it.")
         if waiting:
             client_id, case_id = waiting[0]
             return space_for(store.client_by_id(client_id)).state.on_message(m, case_id)
-        for r in roles:  # a supplier writing back: kept on their open case for the CA to read
+        for r in (roles if len(roles) == 1 and not swiped else []):  # supplier note, never an ambiguous cross-client message
             c = store.client_by_id(r["client_id"])
             if not (r["person"].startswith("supplier:") and c and shop_of(c).ready() and ai_ok(c)):
                 continue
             ws, ctin = space_for(c).state, r["person"].removeprefix("supplier:")
             for cid, case in ws.scenario["cases"].items():
                 if case["workflow"] == "W2" and case["facts"]["ctin"] == ctin:
-                    said = m["text"] if m["type"] == "text" else "(a voice message)"
+                    try:
+                        if m["type"] not in ("text", "audio"):
+                            break
+                        said = live.heard(m, tg)
+                    except live.ERRORS:
+                        return say(chat, "Could not read the message. Please type it instead.")
                     ws.note(cid, "supplier.replied", f"{r['label']} wrote: {said}")
                     return say(chat, "Thank you. Your message is with the accountant.")
-        say(chat, "Thank you. Nothing is waiting for your answer right now.")
+        if len(roles) == 1:
+            r = roles[0]
+            c = store.client_by_id(r["client_id"])
+            if c and shop_of(c).ready() and ai_ok(c) and space_for(c).state.phone_inbox(r["person"], r["label"], m, reader=lambda item: live.heard(item, tg)):
+                return say(chat, "Your message is in the accountant's inbox.")
+        say(chat, "Nothing is waiting for your answer. If linked to several businesses, contact your accountant directly.")
 
     def on_stage(m: dict) -> None:
         """The sample practice on stage: the phone is the one demo chat. An owner's tap goes to its client; a reply

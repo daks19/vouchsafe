@@ -1,23 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Loader2, MessageSquareText, Mic, Send, Square, X } from 'lucide-react';
-import { call, caseHref, getCases, post, transcribe } from '../../api';
+import { Loader2, MessageSquareText, Mic, Send, Square, X, Volume2 } from 'lucide-react';
+import { call, getCases, post } from '../../api';
 import LiveRegion from '../ui/LiveRegion';
 import { suggestFor } from '../../askSuggest';
 import { splitHash } from '../../route';
 import { LANGUAGE, htmlLang } from '../../status';
 
-// Voice typing: the browser's own speech recognition, so no key and no audio sent by us. Absent in some browsers (Brave
-// blocks it), so the microphone shows only where it exists.
-// Where the browser has none (Brave) or can't reach it (Linux Chromium builds), the page records up to 12 s and the server
-// turns it into text (Sarvam).
-const canRecord = () => typeof window !== 'undefined' && !!window.MediaRecorder && !!navigator.mediaDevices?.getUserMedia;
-const engine = () => (typeof window !== 'undefined' ? window.SpeechRecognition || window.webkitSpeechRecognition : undefined);
-const VOICE_ERROR = {
-  'not-allowed': "The microphone is blocked. Allow it from the address bar, or type instead.",
-  'service-not-allowed': "Voice typing isn't available in this browser. Type instead.",
-  network: "Voice typing needs a connection to the browser's speech service. Type instead.",
-  'no-speech': "Didn't hear anything. Try again.",
-};
+import useVoiceInput from '../../hooks/useVoiceInput';
+import useVoicePlayback from '../../hooks/useVoicePlayback';
 
 // Ask Vouchsafe: questions about the client on screen, answered from Vouchsafe's own figures (src/gstagent/assistant.py).
 export default function Ask({ className }) {  // keyed by the client on screen, so a client change starts a clean log
@@ -25,54 +15,13 @@ export default function Ask({ className }) {  // keyed by the client on screen, 
   const input = useRef(null);
   const [q, setQ] = useState('');
   const [lang, setLang] = useState('en-IN');
-  const [listening, setListening] = useState(false);
-  const [voiceNote, setVoiceNote] = useState('');
-  const heard = useRef(null);
-  const stopVoice = () => heard.current?.abort();
-  useEffect(() => stopVoice, []);
-  const record = async () => {
-    setVoiceNote(''); setListening(true);
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const rec = new MediaRecorder(stream), chunks = [];
-      const stop = setTimeout(() => rec.state === 'recording' && rec.stop(), 12000);
-      rec.ondataavailable = (e) => chunks.push(e.data);
-      rec.onstop = async () => {
-        clearTimeout(stop); stream.getTracks().forEach((x) => x.stop());
-        heard.current = null; setListening(false);
-        try {
-          const { text } = await transcribe(new Blob(chunks, { type: rec.mimeType || 'audio/webm' }));
-          if (text) setQ(text); else setVoiceNote("Didn't catch that. Try again, or type.");
-        } catch (e) { setVoiceNote(e.message); }
-        input.current?.focus();
-      };
-      heard.current = { stop: () => rec.state === 'recording' && rec.stop(), abort: () => { clearTimeout(stop); rec.ondataavailable = rec.onstop = null; rec.state === 'recording' && rec.stop(); stream.getTracks().forEach((x) => x.stop()); } };
-      rec.start();
-    } catch { setListening(false); setVoiceNote(VOICE_ERROR['not-allowed']); }
-  };
-  const speak = () => {
-    if (listening) { heard.current?.stop(); return; }
-    if (!engine()) { record(); return; }
-    const r = new (engine())();
-    let got = false, failed = false;
-    r.lang = lang;  // speak in the language the answer comes in
-    r.interimResults = true;
-    r.onresult = (e) => { got = true; setQ([...e.results].map((x) => x[0].transcript).join(' ').trim()); };
-    r.onerror = (e) => {
-      failed = true;
-      if ((e.error === 'network' || e.error === 'service-not-allowed') && canRecord()) { record(); return; }  // Brave: the browser's service is off
-      setVoiceNote(VOICE_ERROR[e.error] ?? 'Voice typing stopped. Type instead.');
-    };
-    r.onend = () => {  // some browsers end silently when the microphone is refused
-      if (failed && canRecord()) return;  // record() carries on
-      if (!got && !failed) setVoiceNote("Didn't catch that. Check the microphone is allowed, or type instead.");
-      setListening(false); input.current?.focus();
-    };
-    heard.current = r;
-    setVoiceNote('');
-    setListening(true);
-    r.start();
-  };
+  const voice = useVoiceInput({ lang, onText: setQ });
+  const playback = useVoicePlayback();
+  const [autoRead, setAutoRead] = useState(false);
+  const autoReadRef = useRef(false);
+  const listening = voice.phase === 'listening';
+  const capturing = voice.phase !== 'idle';
+  const closeVoice = () => { voice.cancel(); playback.stop(); };
   const [log, setLog] = useState([]);  // {id, q, a | error} newest last
   const [pending, setPending] = useState(null);  // the question being answered
   const [said, setSaid] = useState('');
@@ -92,7 +41,8 @@ export default function Ask({ className }) {  // keyed by the client on screen, 
   };
   const send = async (text) => {
     const question = text.trim();
-    if (!question || pending) return;
+    if (!question || pending || capturing) return;
+    playback.stop();
     const id = ++newest.current;
     setPending(question); setSaid('');
     try {
@@ -101,6 +51,7 @@ export default function Ask({ className }) {  // keyed by the client on screen, 
       setLog((l) => [...l, { id, q: question, a }]);
       setSaid(a.text.split('\n')[0]);
       setQ('');
+      if (autoReadRef.current && dialog.current?.open) playback.play(id, a);
     } catch (e) {
       if (id !== newest.current) return;
       setLog((l) => [...l, { id, q: question, error: e.message }]);
@@ -120,7 +71,7 @@ export default function Ask({ className }) {  // keyed by the client on screen, 
       <button type="button" onClick={open} className={className}>
         <MessageSquareText aria-hidden="true" className="h-4 w-4" /><span>Ask</span>
       </button>
-      <dialog ref={dialog} onClose={stopVoice} aria-labelledby="ask-title" className="m-0 ml-auto flex h-dvh max-h-dvh w-[min(30rem,100vw)] flex-col p-0 shadow-xl backdrop:bg-black/30 [&:not([open])]:hidden">
+      <dialog ref={dialog} onClose={closeVoice} aria-labelledby="ask-title" className="m-0 ml-auto flex h-dvh max-h-dvh w-[min(30rem,100vw)] flex-col p-0 shadow-xl backdrop:bg-black/30 [&:not([open])]:hidden">
         <div className="flex items-start justify-between gap-3 border-b border-gray-200 p-4">
           <div>
             <h2 id="ask-title" className="text-lg font-bold text-gray-900">Ask about {about.name ?? 'this client'}{about.period && `, ${about.period}`}</h2>
@@ -133,10 +84,11 @@ export default function Ask({ className }) {  // keyed by the client on screen, 
           <LiveRegion text={said} />
           {log.length === 0 && (
             <div className="space-y-2">
+              <button type="button" onClick={() => send('Give me my compliance briefing')} disabled={Boolean(pending) || capturing} className="flex w-full items-center gap-2 rounded-lg border border-accent-300 bg-accent-50 p-3 text-sm font-semibold text-accent-800 disabled:opacity-50"><Volume2 className="h-4 w-4" /> Today's compliance briefing</button>
               <p className="text-sm font-semibold text-gray-800">Try:</p>
               <ul className="flex flex-wrap gap-2">
                 {suggestions.map((s) => (
-                  <li key={s}><button type="button" onClick={() => send(s)} disabled={Boolean(pending)}
+                  <li key={s}><button type="button" onClick={() => send(s)} disabled={Boolean(pending) || capturing}
                     className="min-h-9 rounded-full border border-gray-300 bg-white px-3 text-left text-sm text-gray-800 hover:border-accent-500 hover:bg-accent-50">{s}</button></li>
                 ))}
               </ul>
@@ -148,10 +100,15 @@ export default function Ask({ className }) {  // keyed by the client on screen, 
               {x.error ? (
                 <p role="alert" className="flex flex-wrap items-center gap-3 rounded-lg bg-red-50 p-3 text-sm text-red-800">
                   <span>{x.error}</span>
-                  <button type="button" onClick={() => retry(x)} disabled={Boolean(pending)} className="min-h-8 rounded-lg border border-red-300 bg-white px-3 font-semibold text-red-900">Retry</button>
+                  <button type="button" onClick={() => retry(x)} disabled={Boolean(pending) || capturing} className="min-h-8 rounded-lg border border-red-300 bg-white px-3 font-semibold text-red-900">Retry</button>
                 </p>) : (
                 <div className="max-w-[95%] space-y-2 rounded-2xl rounded-bl-sm border border-gray-200 bg-white p-3">
                   <p lang={htmlLang(x.a.lang)} className="whitespace-pre-line text-sm text-gray-900">{x.a.text}</p>
+                  <button type="button" disabled={capturing} onClick={() => playback.playing === x.id ? playback.stop() : playback.play(x.id, x.a)}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-semibold text-gray-800">
+                    {playback.playing === x.id ? <Square className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+                    {playback.playing === x.id ? 'Stop audio' : 'Listen to answer'}
+                  </button>
                   {x.a.rows && (
                     <table className="w-full text-sm">
                       <caption className="sr-only">The same answer as a table</caption>
@@ -203,20 +160,27 @@ export default function Ask({ className }) {  // keyed by the client on screen, 
           <div className="flex gap-2">
             <label htmlFor="ask-q" className="sr-only">Your question</label>
             <input id="ask-q" ref={input} value={q} onChange={(e) => setQ(e.target.value)} maxLength={500}
-                   placeholder={listening ? 'Listening…' : "Ask about this client's month"} className="form-input-base min-w-0 flex-1" />
-            {(engine() || canRecord()) && (
-              <button type="button" onClick={speak} aria-pressed={listening} aria-label={listening ? 'Stop listening' : 'Speak your question'}
+                   placeholder={listening ? 'Listening…' : voice.phase === 'transcribing' ? 'Transcribing…' : "Ask about this client's month"} className="form-input-base min-w-0 flex-1" />
+            {voice.available && (
+              <button type="button" onClick={() => { playback.stop(); voice.toggle(); }} disabled={Boolean(pending)} aria-pressed={capturing} aria-label={capturing ? 'Stop or cancel dictation' : 'Speak your question'}
                       className={`inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg border px-2.5 ${listening ? 'border-accent-800 bg-accent-800 text-white' : 'border-gray-300 bg-white text-gray-800 hover:bg-gray-50'}`}>
-                {listening ? <Square aria-hidden="true" className="h-4 w-4" /> : <Mic aria-hidden="true" className="h-4 w-4" />}
+                {capturing ? <Square aria-hidden="true" className="h-4 w-4" /> : <Mic aria-hidden="true" className="h-4 w-4" />}
               </button>
             )}
-            <button type="submit" disabled={Boolean(pending) || !q.trim()} aria-label="Ask"
+            <button type="submit" disabled={Boolean(pending) || capturing || !q.trim()} aria-label="Ask"
                     className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-accent-600 px-3 text-sm font-semibold text-white hover:bg-accent-700 disabled:opacity-50">
               <Send aria-hidden="true" className="h-4 w-4" />
             </button>
           </div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label className="flex items-center gap-2 text-xs font-medium text-gray-700">
+              <input type="checkbox" checked={autoRead} onChange={e => { autoReadRef.current = e.target.checked; setAutoRead(e.target.checked); if (!e.target.checked) playback.stop(); }} /> Read answers aloud
+            </label>
+            <p role="status" className="text-xs text-gray-600">{playback.note}</p>
+          </div>
+          <p className="text-xs text-gray-600">Dictation uses your browser or Sarvam. Review the words before sending.</p>
           <div className="flex items-center justify-between gap-3">
-            <p role="status" className="min-w-0 text-xs text-gray-700">{voiceNote}</p>
+            <p role="status" className="min-w-0 text-xs text-gray-700">{voice.note || (voice.phase === 'permission' ? 'Waiting for microphone permission…' : '')}</p>
             <label className="flex shrink-0 items-center gap-1.5 text-xs text-gray-600">Answer in
               <select value={lang} onChange={(e) => setLang(e.target.value)} className="rounded border-0 bg-transparent py-0.5 pe-1 text-xs font-semibold text-gray-700 hover:underline">
                 {Object.entries(LANGUAGE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}

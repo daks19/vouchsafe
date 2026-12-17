@@ -19,6 +19,7 @@ from gstagent.llm import LLMError, ask_json
 from gstagent.rules.logic import rupees
 
 INTENTS = {
+    "brief": "a compliance briefing for this client, including cases needing attention, credit and return date",
     "open_total": "how much GST credit is in question on open cases",
     "claim": "how much input tax credit can be claimed this month",
     "needs_me": "which cases need the CA now",
@@ -39,6 +40,7 @@ SCHEMA = {"type": "object", "properties": {"intent": {"type": "string", "enum": 
           "required": ["intent", "name"], "additionalProperties": False}
 WORDS = [  # offline: the first that matches wins (English and common Hinglish words)
     ("act", r"\b(file|pay|submit|reject|accept|send|approve it|do it)\b"),
+    ("brief", r"\b(briefing|monthly review|daily brief|compliance summary)\b"),
     ("due", r"\b(due|deadline|last date|when)\b"),
     ("needs_me", r"\b(need|needs|pending|waiting on me|todo|to do|my turn|urgent)\b"),
     ("missing", r"\b(missing|not reported|not in (gstr-?)?2b|unreported)\b"),
@@ -50,6 +52,8 @@ WORDS = [  # offline: the first that matches wins (English and common Hinglish w
 def route(question: str, ctx: dict, live: bool) -> tuple[str, dict | None]:
     """(intent, the case it is about). Live: the AI picks from INTENTS; it sees the question and supplier names only."""
     case = _cases(question, ctx)
+    if question.strip().lower() == "give me my compliance briefing":
+        return "brief", None  # deterministic shortcut, even when the AI is unavailable
     if live:
         names = sorted({c["supplier"] for c in ctx["cases"] if c["supplier"]})
         text = ask_json([{"type": "text", "text": (
@@ -110,6 +114,10 @@ def _table(columns: list[str], rows: list[list[str]], hrefs: list[str | None]) -
 def _extras(intent: str, ctx: dict, cs) -> tuple[list[dict], dict | None]:
     """The records an answer rests on, and its rows as a small table. Every value is already in `ctx`."""
     page = lambda label, href: {"label": label, "href": href, "kind": "page"}
+    if intent == "brief":
+        records = [source for key in ("needs_me", "open_total", "claim", "due")
+                   for source in _extras(key, ctx, None)[0]]
+        return list({r["href"]: r for r in records}.values()), None
     if intent == "needs_me":
         mine = [c for c in ctx["cases"] if c["status"] in YOU]
         rows = [[c["title"], c["reason"], rupees(c["stake"]) if c["stake"] is not None else "–"] for c in mine[:5]]
@@ -229,7 +237,14 @@ def _other(ctx, _):
             "a supplier's case, missing bills and the due date.", [])
 
 
-WRITE = {"open_total": _open_total, "claim": _claim, "needs_me": _needs_me, "case": _case_answer,
+def _brief(ctx, _):
+    # Reuse guarded deterministic writers; no separate calculation or new claim.
+    parts = [_needs_me(ctx, None), _open_total(ctx, None), _claim(ctx, None), _due(ctx, None)]
+    links = {link["href"]: link for _, refs in parts for link in refs}
+    return "\n\n".join(text for text, _ in parts), list(links.values())
+
+
+WRITE = {"brief": _brief, "open_total": _open_total, "claim": _claim, "needs_me": _needs_me, "case": _case_answer,
          "missing": _missing, "due": _due, "act": _act, "other": _other}
 
 

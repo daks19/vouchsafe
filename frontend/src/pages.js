@@ -6,6 +6,7 @@ import OwnerView from './pages/work/OwnerView';
 import { Portfolio } from './pages/work/Portfolio';
 import Today from './pages/work/Today';
 
+const Ledger = lazyPage(() => import('./pages/client/Ledger'), 'Ledger');
 const Bills = lazyPage(() => import('./pages/client/Bills'), 'Bills');
 const Reconcile = lazyPage(() => import('./pages/client/Reconcile'), 'Reconcile');
 const Missing = lazyPage(() => import('./pages/client/Missing'), 'Missing');
@@ -33,6 +34,7 @@ export const PAGES = [
   { path: 'owner', title: 'Owner view', group: 'Work', mode: 'both', icon: Smartphone, component: OwnerView },
   { path: 'portfolio', title: 'Portfolio', group: 'Work', mode: 'both', icon: Briefcase, component: Portfolio },
   { path: 'bills', title: 'Bill inbox', group: 'Client', mode: 'both', icon: Camera, component: Bills },
+  { path: 'ledger', title: 'Sales & purchases', group: 'Client', mode: 'both', icon: FileSpreadsheet, component: Ledger },
   { path: 'reconcile', title: 'Reconciliation', group: 'Client', mode: 'both', icon: ArrowLeftRight, component: Reconcile },
   { path: 'missing', title: 'Still missing', group: 'Client', mode: 'both', icon: AlertCircle, component: Missing },
   { path: 'ims', title: 'IMS board', group: 'Client', mode: 'both', icon: Inbox, component: Ims },

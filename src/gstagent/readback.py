@@ -82,6 +82,8 @@ def items(matches: list[Match], bills: dict[str, BookEntry], cases: list[dict]) 
     out = []
     for c in cases:
         f = c["facts"]
+        if c["workflow"] == "W2" and c["case_id"].partition(":")[2] not in bills:
+            continue  # a voided purchase keeps its case history but no longer counts in the register
         k = f"{f['ctin']}|{f['invoice_no']}" if c["workflow"] == "W1" else None
         if k in matched and k not in rejected:
             continue  # its bill came in later: counted with the bills that match, or with the cancelled supplier's

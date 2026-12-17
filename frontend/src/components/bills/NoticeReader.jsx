@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { call, post, route, uploadNotice } from '../../api';
+import ReadAloud from '../ui/ReadAloud';
 import { btn, dmy, money, useData } from '../../pages/shared';
 
 const GSTIN = { true: "Made out to this client's GSTIN.", false: "Made out to another GSTIN: check it is this client's notice.", null: 'GSTIN not read clearly.' };
@@ -62,6 +63,11 @@ export default function NoticeReader() {
           <p className={`text-sm font-semibold ${n.adds_up === false ? 'text-red-700' : 'text-gray-900'}`}>{n.adds_up_text}</p>
           {n.unclear.length > 0 && <p className="text-sm text-amber-900">Not read clearly: {n.unclear.join(', ')}.</p>}
           {n.gather.length > 0 && (<div><h3 className="font-semibold text-gray-900">What to gather</h3><ul className="list-disc pl-5 text-sm text-gray-800">{n.gather.map((g) => <li key={g}>{g}</li>)}</ul></div>)}
+          {n.voice_text && <details className="rounded-lg border border-gray-200 p-3">
+            <summary className="cursor-pointer text-sm font-semibold text-gray-900">Listen to notice explanation</summary>
+            <p className="mt-2 mb-3 whitespace-pre-line text-sm text-gray-800">{n.voice_text}</p>
+            <ReadAloud key={n.voice_id || n.id} text={n.voice_text} voiceId={n.voice_id} label="Play explanation" />
+          </details>}
           <div>
             <h3 className="font-semibold text-gray-900">Covering reply (draft)</h3>
             <pre className="mt-1 whitespace-pre-wrap rounded-lg bg-gray-50 p-3 text-sm text-gray-900">{n.cover}</pre>

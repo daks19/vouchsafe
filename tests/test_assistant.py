@@ -104,3 +104,11 @@ def test_answers_carry_their_sources_and_rows(client):
     total = ask(client, "How much GST is in question?")
     assert [r[2] for r in total["rows"]["rows"]] == ["₹27,477", "₹11,160", "₹38,637"]
     assert total["sources"][0]["href"] == "#return-pack"
+
+
+def test_briefing_combines_existing_guarded_answers(client):
+    a = ask(client, "Give me my compliance briefing")
+    assert a["intent"] == "brief"
+    for q in ("What needs me now?", "How much GST is in question?", "How much can we claim this month?", "When is the next return due?"):
+        assert ask(client, q)["text"] in a["text"]
+    assert len({r["href"] for r in a["sources"]}) == len(a["sources"])
