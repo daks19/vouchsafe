@@ -128,6 +128,7 @@ export default function Shell({ pages, current, account, children }) {
   // on a wide screen the occasional groups start folded; the one you are in stays open
   const folded = (g) => FOLDS.includes(g) && !unfolded[g] && here?.group !== g;
 
+  const openTabsKey = `vs-open-tabs-${account?.me.id ?? 'offline'}`;
   return (
     <div className="max-[639px]:pb-20">
       {/* a button, not a link: the address's "#" names the page here */}
@@ -209,7 +210,10 @@ export default function Shell({ pages, current, account, children }) {
         </ul>
         <p className="mt-2 px-1 text-xs text-gray-600">↑ ↓ to move, Enter to open, Esc to close</p>
       </dialog>
-      <div ref={main} className="min-w-0"><Tabs key={tabsKey()} storeKey={tabsKey()} pages={pages} /><div ref={body} tabIndex={-1} className="vt-page pb-24 focus:outline-none">{children}</div></div>
+      <div ref={main} className="min-w-0">
+        <Tabs key={openTabsKey} storeKey={openTabsKey} pages={pages} account={account} />
+        <div ref={body} tabIndex={-1} className="vt-page pb-24 focus:outline-none">{children}</div>
+      </div>
       </div>
       <Ask key={tabsKey()} className="no-print fixed bottom-6 right-6 z-40 inline-flex h-14 items-center gap-2 rounded-full bg-[var(--ink)] px-5 font-semibold text-[var(--paper)] shadow-lg hover:bg-accent-900 max-[639px]:bottom-24 max-[639px]:right-4 max-[639px]:w-14 max-[639px]:justify-center max-[639px]:px-0 max-[639px]:[&>span]:sr-only" />
     </div>

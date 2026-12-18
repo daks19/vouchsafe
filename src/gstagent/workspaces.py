@@ -110,7 +110,7 @@ def without_first_paint(page: str) -> str:
 
 def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "none", tg=telegram,
                   ai: bool = False, paid: bool = False, practice: list[dict] | None = None,
-                  sample_lang: str | None = None, warm: bool = False) -> FastAPI:
+                  sample_lang: str | None = None, warm: bool = False, own: bool = False) -> FastAPI:
     """`var` holds the accounts database and one cases database per client. `workspace(**kw)` builds a client's
     workspace (the dashboard's `make_app` with the run's settings). With `channel="telegram"` each person linked to a
     client gets that client's messages in their own chat; `tg` is the Telegram module (a fake in tests). `ai` says the
@@ -119,7 +119,8 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
 
     With `practice` (the specs in data/synthetic/practice.json) this is the public demo instead: no sign-up, and each
     visitor gets their own copy of the sample practice, its workspaces in demo mode, each client started mid-month.
-    `sample_lang` is the sample shop's language there; `warm` builds a new copy's workspaces in the background."""
+    `sample_lang` is the sample shop's language there; `warm` builds a new copy's workspaces in the background;
+    `own` (local only) lets the visitor add their own client beside the sample ones."""
     var.mkdir(parents=True, exist_ok=True)
     store, throttle = Store(var / "accounts.db"), Throttle()
     spaces: dict[int, FastAPI] = {}
@@ -258,7 +259,7 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
         client = store.client_of(signed_in(request)["id"], client_id)
         if client is None:
             raise HTTPException(404, "No such client.")
-        if client["kind"] == "sample" and not looking:
+        if fictional(client) and not looking:
             raise HTTPException(409, "The sample client's files can't be changed. Add your own client.")
         if client["role"] == "owner":
             raise HTTPException(403, OWNER_READ_ONLY)
@@ -281,7 +282,7 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
         return data.SAMPLE.today if practice is not None else date.today()
 
     def fixed() -> None:
-        if practice is not None:
+        if practice is not None and not own:
             raise HTTPException(403, FIXED)
 
     def drop(user_id: int) -> None:
@@ -456,7 +457,7 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
         if practice is not None:
             return {"mode": "real", "sample": True, "signup_code": False, "lang": sample_lang,  # the stage's language
                     "demo_login": {"email": supa.demo_email(), "password": supa.demo_password()},  # public on purpose
-                    "signup_open": supa.configured()}
+                    "signup_open": supa.configured(), **({"own": True} if own else {})}  # own: the visitor adds a client
         return {"mode": "real", "signup_code": bool(os.environ.get("SIGNUP_CODES", "").strip())}
 
     @app.post("/api/demo/start")
@@ -664,7 +665,7 @@ def make_real_app(var: Path, workspace: Callable[..., FastAPI], channel: str = "
             shop = shop_of(c)
             with spaces_lock:
                 ws = spaces.get(c["id"])
-            if ws is None and practice is not None:
+            if ws is None and practice is not None and (fictional(c) or shop.ready()):  # a visitor's client: once its files are in
                 ws = space_for(c)  # fictional and offline: open every client of the practice
             cases = None
             if ws is not None:

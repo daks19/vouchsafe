@@ -169,6 +169,23 @@ New code in `src/gstagent/agent/` (LangGraph, SQLite checkpointer, `interrupt()`
 Newest first. One entry per work session, by whoever did the work (person or agent): what changed, where it was
 left, and what the next person should do first. Keep each entry to a few lines; details go in CHANGELOG.md.
 
+**19 Dec (Codex).** Added a landing shortcut to the AI safeguards and raised the test panel to the current case action in the walkthrough. Kept Tally visible while its bill count loads.
+
+**19 Dec (Codex).** Consolidated the active demo in `gst-agent-landing` on port 8000, including the Tally export and upstream runtime fixes. Older local worktrees are filed under `archive/vouchsafe`.
+
+**19 Dec (Codex).** Made walkthrough safeguard scenarios and their results easier to read without changing how the simulations run.
+
+**19 Dec (Codex).** Opened all workspace routes, reconciled the primary jury figures for both sample clients, and added source notes and audit limits to `docs/DEMO.md`.
+
+**19 Dec (Codex).** Replaced the filing navigation row with persistent page and case tabs. Sidebar selections open or activate a tab, and client-scoped tabs return to their saved client.
+
+**18 Dec (Codex).** Connected the filing screens for the jury run. Today surfaces the top decision, cases link to their invoice comparison, and the draft's ITC source opens the relevant bills in the return pack.
+
+**18 Dec (Codex).** Moved proof and both walkthrough entry points to the landing page and kept rehearsal controls in the walkthroughs. Normal Cases keeps its workflow actions and a brief simulation notice.
+
+**18 Dec (Codex).** Fixed case switching so the pane stays in sync with the selected invoice and opens at the top.
+Verified row switching on local ports 8000 and 8001 and open-tab switching on 8001.
+
 **14 Dec (Dakshan, agent): wrap-up.** All twelve features, live AI, the rule-card fixes (PR 133), voice typing that records and
 transcribes where the browser has no speech service (PR 131) and the secret-file fix (PR 132) are on `main`. The demo redeploys
 from `main`. Unverified: Sarvam with Brave's audio format beyond one try; the Lyzr path beyond one text call; the seven rule

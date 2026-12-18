@@ -34,7 +34,7 @@ from fastapi.testclient import TestClient
 from pydantic import BaseModel, Field
 
 from gstagent import audit_api, conversations_api, deadlines_api, reconcile_api, rules_api, suppliers_api
-from gstagent import assistant, ca_queue, credit, data, extract, gstin, guard, impact, language, llm, meter, owner, portfolio, readback
+from gstagent import assistant, ca_queue, credit, data, extract, gstin, guard, impact, language, llm, meter, owner, portfolio, readback, tally
 from gstagent import live_ai as live_ai_mod
 from gstagent.cash_line import cash_line
 from gstagent import today as today_page
@@ -298,6 +298,15 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
     classify = classify or (reply.classify if real else lv.classify if lv else demo.offline_classify)
     # the scenario's drafts are the same on every Reset, so translate each once (Reset was ~40 s)
     translate = translate or (functools.cache(language.translate) if real else lv.translate if lv else demo.offline_translate)
+    if mode == "demo" and not live_llm and real:  # the fictional demo with the phone on: recordings first, so starting
+        live_classify, live_translate = classify, translate  # 15 clients spends no AI call (a free tier refuses a burst)
+        classify = lambda q, text: demo.offline_classify(q, text) if text in demo.SCRIPTED else live_classify(q, text)  # noqa: E731
+
+        def translate(text: str, lang: str) -> str:
+            try:
+                return demo.offline_translate(text, lang)
+            except LLMError:
+                return live_translate(text, lang)
     read_photo = read_photo or (extract.call_claude if real else replay_sample)
     deliver = send or (shop_only(live.deliver) if channel == "telegram" else None)
     # the owner approves on their own phone: a message with Send / Don't send buttons (the demo: the demo chat)
@@ -717,11 +726,6 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
         """Make one fault happen on this case (SIMULATED) and show what caught it and how the agent recovered."""
         if mode != "demo":
             raise HTTPException(404, "Not found")
-        with lock:
-            known(cid)
-        if body.fault not in {b["id"] for b in stress.available(stress_view(cid))}:
-            raise HTTPException(409, "That doesn't fit this case now. Reload the page.")
-
         def locked(fn: Callable[[], dict]) -> dict:
             with lock:
                 return fn()
@@ -744,7 +748,10 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
             refuse_next_save=lambda on=True: portal.post("/mock-gstn/events/refuse-next-save",
                                                          params={"on": str(on).lower()}).raise_for_status(),
             restart=restart, facts=facts, note=lambda text: note(cid, "stress.simulated", text))
-        with lock:  # the whole press: no other click or Telegram reply runs while a fault is armed
+        with lock:  # validate and run against the same state
+            known(cid)
+            if body.fault not in {b["id"] for b in stress.available(stress_view(cid))}:
+                raise HTTPException(409, "This test no longer fits the current case step.")
             return stress.run(body.fault, ctx, lambda f: armed.update(fault=f))
 
     @app.get("/api/cases/{cid:path}/history")
@@ -1444,6 +1451,20 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
                 "rows": due_rows(), "closing": deadlines_api.closing(shop.profile.scheme.value, shop.profile.state_code, today_here()),
                 "msme": deadlines_api.msme(shop.books() + seen, shop.suppliers(), today_here())}
 
+    def tally_export():
+        with lock:
+            return tally.purchase_xml(snapshot()[0], shop.profile, shop.period)
+
+    @app.get("/api/tally")
+    def get_tally_summary():
+        return tally_export()[1]
+
+    @app.get("/api/tally.xml")
+    def get_tally_xml():
+        xml, _ = tally_export()
+        return Response(xml, media_type="application/xml",
+                        headers={"Content-Disposition": f'attachment; filename="vouchsafe-{shop.period}-purchases.xml"'})
+
     @app.get("/api/deadlines.ics")
     def get_ics():
         text = deadlines_api.ics(due_rows(), shop.profile.trade_name or shop.profile.legal_name)
@@ -1489,7 +1510,7 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
                              "turnover": str(p.prior_year_turnover), "period": shop.period,
                              "language": language.LANGUAGES.get(app_lang, app_lang)},  # the language messages go out in
                 "people": [{"who": who, "language": language.LANGUAGES.get(code, code)} for who, code in people],
-                "ai": {"live": real, "provider": provider, "model": os.environ.get("LLM_MODEL") or None,
+                "ai": {"live": real or lv is not None, "provider": provider, "model": os.environ.get("LLM_MODEL") or None,
                        "paid": os.environ.get("PAID_LLM") == "yes"},
                 "role": request.headers.get(ROLE_HEADER)}  # who is looking: ca, assistant or owner (none in the demo)
 
@@ -1593,6 +1614,8 @@ def main(argv: list[str] | None = None) -> int:
                     help="0.0.0.0 to serve publicly: the offline sample demo, or the product (--real) invite-only")
     ap.add_argument("--real", action="store_true", help="the product: CAs sign in and see only their own clients")
     ap.add_argument("--var", default="var", help="with --real: folder for accounts and saved cases")
+    ap.add_argument("--only", nargs="*", metavar="SLUG",
+                    help="the demo with only these sample clients (none if empty); the visitor adds their own client too")
     a = ap.parse_args(argv)
     if a.channel == "telegram":  # fail now, not on the first click; the product messages linked chats, not a demo chat
         for name in ("TELEGRAM_BOT_TOKEN",) if a.real else live.SETTINGS["telegram"]:
@@ -1602,7 +1625,7 @@ def main(argv: list[str] | None = None) -> int:
     a.live_ai = (a.live_ai or os.environ.get("LIVE_AI") == "1") and live_ai_mod.has_key() and not (a.real or a.live)  # the product uses --live and a paid key
     if a.live_ai and data.SCENARIO["real"]:
         ap.error("live AI on the free tier is for the fictional demo only: real cases need --live with a paid key")
-    if public and not a.real and (a.live or a.channel != "none" or data.SCENARIO["real"]):
+    if public and not a.real and (a.live or a.channel != "none" or data.SCENARIO["real"] or a.only is not None):
         ap.error("a public host serves the offline sample demo only: no keys, no real messages, no real data "
                  "(the product is --real)")
     if public and a.real:  # the product on a server: invited CAs only, and real bills only through a paid AI key
@@ -1619,12 +1642,15 @@ def main(argv: list[str] | None = None) -> int:
         app = make_real_app(Path(a.var), functools.partial(make_app, live_llm=a.live, live_ai=a.live_ai), channel=a.channel,
                             ai=a.live or a.channel != "none", paid=os.environ.get("PAID_LLM") == "yes")
     elif (data.DEFAULT_DIR / "practice.json").exists():  # the demo: a sample CA practice, one copy per visitor
+        practice = json.loads((data.DEFAULT_DIR / "practice.json").read_text())
+        if unknown := set(a.only or ()) - {s["slug"] for s in practice}:
+            ap.error(f"no such sample client: {', '.join(sorted(unknown))}")
         import tempfile
 
         from gstagent.workspaces import make_real_app
         app = make_real_app(Path(tempfile.mkdtemp(prefix="vouchsafe-demo-")), functools.partial(make_app, live_llm=a.live, live_ai=a.live_ai),
-                            channel=a.channel, practice=json.loads((data.DEFAULT_DIR / "practice.json").read_text()),
-                            sample_lang=a.lang, warm=True)
+                            channel=a.channel, practice=[s for s in practice if a.only is None or s["slug"] in a.only],
+                            sample_lang=a.lang, warm=True, own=a.only is not None)
     else:  # a folder of real cases (docs/real-cases.md): one shop
         app = make_app(a.lang, a.channel, a.live, live_ai=a.live_ai)
     # behind the HTTPS proxy (deploy/compose.yml): trust its X-Forwarded-Proto so sign-in cookies are marked Secure

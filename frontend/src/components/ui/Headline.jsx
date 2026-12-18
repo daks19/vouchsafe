@@ -5,7 +5,7 @@ import React from 'react';
 export const INK = { danger: 'bg-red-600', warning: 'bg-amber-500', success: 'bg-emerald-600', info: 'bg-accent-500', neutral: 'bg-gray-300' };
 const TEXT = { danger: 'text-red-700', warning: 'text-amber-800', success: 'text-emerald-700' };
 
-export default function Headline({ eyebrow, lead, figures = [], split }) {
+export default function Headline({ eyebrow, lead, figures = [], split, action }) {
   const parts = (split ?? []).filter((p) => p.count > 0);
   const total = parts.reduce((n, p) => n + p.count, 0);  // no bar when every count is zero
   return (
@@ -27,6 +27,7 @@ export default function Headline({ eyebrow, lead, figures = [], split }) {
             ))}
           </dl>
         )}
+        {action && <div className="flex flex-wrap items-center gap-2">{action}</div>}
       </div>
       {total > 0 && (
         <div className="border-t border-gray-200 bg-gray-50/60 px-4 py-2.5 sm:px-5 sm:py-3">

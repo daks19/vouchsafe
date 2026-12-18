@@ -5,6 +5,13 @@ All notable changes to this project. Newest first. Dates are when the work lande
 ## [Unreleased]
 
 ### Fixed
+- Added a landing shortcut to the AI safeguard test and made the Tally action visible while the export count loads.
+- Safeguard simulations validate the current case step before running and report the hand-off only when it is present.
+- Walkthrough safeguard tests explain each scenario and show its result before the audit detail.
+- Hide table counts during loading and distinguish Vendor chase reconciliation differences from open-case GST at stake.
+- Sidebar pages and cases now open in one persistent tab row. Closing an active tab selects its neighbour.
+- Moved product proof and walkthrough entry points to the landing page. Case rehearsal controls appear only in an open walkthrough, and Cases shows one quiet GST simulation notice.
+- Switching cases replaces the detail pane and opens the selected invoice at the top.
 - **Six compliance rules, pending independent CA review.** Archived earlier interpretations and added corrected,
   versioned cards. Rent uses the receipt date and supplier/property locations. Composition history, uncertain
   tax points, unverified ITC and non-standard cases are explicit. GSTR-3B guidance is table-specific.
@@ -15,6 +22,8 @@ All notable changes to this project. Newest first. Dates are when the work lande
   historical composition relief and missing service evidence. No filing, payment or portal integration added.
 
 ### Added
+- Download an import file for Tally from the Return pack. Nothing is posted automatically.
+- Added client-scoped filing navigation, an urgent next action on Today, and direct links between bill reviews, invoice comparisons, cases, the return pack, and the GSTR-3B draft.
 - **Voice typing in Ask works in Brave and other browsers without a speech service.** The page records up to 12 seconds
   and the server turns it into text (Sarvam). Where the browser has its own service, that is still used. On the public
   demo it needs `SARVAM_API_KEY` and live AI, and each recording uses one of the day's live calls.

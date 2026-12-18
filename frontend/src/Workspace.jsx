@@ -1,18 +1,19 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { BadgeCheck, CheckCircle2, Loader2, MousePointerClick, Presentation } from 'lucide-react';
-import { caseAction, caseHref, getCase, getCases, getClients, post, resetPractice } from './api';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { CheckCircle2, Loader2, MousePointerClick } from 'lucide-react';
+import { caseAction, caseHref, clientPageHref, getCase, getCases, getClients, post, resetPractice } from './api';
 import People from './components/clients/People';
 import ClientList from './components/clients/ClientList';
 import CaseQueue, { GROUPS } from './components/case/CaseQueue';
 import CaseDetail from './components/case/CaseDetail';
+import { READ_AS } from './components/case/caseWords';
 import DemoControls from './components/demo/DemoControls';
 import StressTest from './components/demo/StressTest';
+import { QUICK_STEPS } from './components/demo/quickSteps';
 import BillUpload from './components/bills/BillUpload';
 import ReadBack from './components/bills/ReadBack';
 import { CostsAndJobs, ImsList, NotChased } from './components/bills/Worklists';
 import DemoGuide from './components/demo/DemoGuide';
-import Proof from './components/landing/Proof';
-import { caseFromHash, transition, useHash } from './pages/work/Today';
+import { caseFromHash, useHash } from './pages/work/Today';
 import { ClientSwitcher } from './components/shell/AccountBar';
 import { setHashParam, splitHash } from './route';
 
@@ -22,34 +23,52 @@ const POLL_MS = 2000;
 
 // One client's workspace. `account` is set in real mode (signed-in CA); the demo has none.
 export default function Workspace({ account }) {
-  const demo = !account || account.sample;  // the sample practice keeps the demo's buttons
+  const demo = !account || account.sample;
+  const simulationNotice = demo && account?.client?.kind !== 'client' ? 'Sample workspace · Simulated GST data' : 'GST portal data is simulated';
+  const hash = useHash();
+  const { path, params } = splitHash(hash);
+  const guideEntry = path === 'quick';
+  const guideParam = params.get('guide');
+  // Only walkthrough links carry guide mode. Opening a regular case or page exits it.
+  const guided = demo && (guideEntry || (path.startsWith('case/') && ['quick', 'presenter'].includes(guideParam)));
+  const guideMode = guideParam === 'presenter' ? 'presenter' : 'quick';
   const [data, setData] = useState(null);
   const [clients, setClients] = useState([]);
   const [selectedId, setSelectedId] = useState(() => caseFromHash()?.case ?? null);
-  const [detail, setDetail] = useState(null);
+  const [loadedDetail, setDetail] = useState(null);
+  const detail = loadedDetail?.case_id === selectedId ? loadedDetail : null;
+  const currentCase = useRef(selectedId);
   const [error, setError] = useState(null);
   const [toast, setToast] = useState(null);
   const [busy, setBusy] = useState(false);
-  // the demo guide's step, or null when closed; kept for the tab, since its cases are on several clients
-  const [quick, setQuickState] = useState(() => {  // the short path (#quick), not the presenter's
-    if (demo && splitHash(window.location.hash).path === 'quick') { sessionStorage.setItem('guide-mode', 'quick'); sessionStorage.setItem('guide', 0); sessionStorage.removeItem('guide-picks'); }
-    return sessionStorage.getItem('guide-mode') === 'quick';
-  });
-  const [guide, setGuideState] = useState(() => { const g = sessionStorage.getItem('guide'); return g === null ? null : Number(g); });
-  const setGuide = (g, asQuick = quick) => {
-    if (g === null) { ['guide', 'guide-picks', 'guide-mode'].forEach((k) => sessionStorage.removeItem(k)); } else {
-      sessionStorage.setItem('guide', g);
-      if (asQuick !== quick) sessionStorage.removeItem('guide-picks');
-      sessionStorage.setItem('guide-mode', asQuick ? 'quick' : 'presenter');
-    }
-    setQuickState(g === null ? false : asQuick);
-    setGuideState(g);
+  const startStep = guideMode === 'quick' ? Math.max(0, QUICK_STEPS.findIndex((step) => step.id === params.get('step') && step.id)) : 0;
+  const [guideStep, setGuideStep] = useState(() => guideEntry ? startStep : Number(sessionStorage.getItem('guide') ?? 0));
+  const guide = guided ? guideStep : null;
+  useEffect(() => {
+    if (!guideEntry || !guided) return;
+    sessionStorage.setItem('guide', String(startStep));
+    setGuideStep(startStep);
+  }, [guideEntry, guided, startStep]);
+  const setGuide = (step) => {
+    sessionStorage.setItem('guide', step);
+    setGuideStep(step);
   };
-  const [proof, setProof] = useState(false);
+  const closeGuide = () => { window.location.hash = caseFromHash()?.case ? path : 'cases'; };
   const showParam = () => { const g = splitHash(window.location.hash).params.get('show'); return GROUPS[g] ? g : null; };
   const [group, setGroupState] = useState(() => showParam() ?? 'all');  // the case list's filter; the tiles set it too
   // the filter is kept in the address of the cases page (#cases?show=you), so Back from a case returns to it
-  const setGroup = (g) => { setGroupState(g); if (splitHash(window.location.hash).path === 'cases') setHashParam('show', g, 'all'); };
+  const setGroup = (g) => {
+    setGroupState(g);
+    if (path === 'cases') setHashParam('show', g, 'all');
+    const active = data?.cases.find((c) => c.case_id === selectedId);
+    if (!active || GROUPS[g].has(active.status)) return;
+    if (path.startsWith('case/')) {
+      window.location.hash = clientPageHref('cases', g === 'all' ? {} : { show: g });
+    } else {
+      setSelectedId(null);
+      setDetail(null);
+    }
+  };
   const [headerH, setHeaderH] = useState(0);  // the sticky header's height: the case panel sticks just below it
   const watching = useRef(null);
   const header = useCallback((el) => {  // measured as soon as the header is in the page, and again when it wraps
@@ -61,31 +80,36 @@ export default function Workspace({ account }) {
   }, []);
   // a chosen case gets its own address, so it opens as a tab and Back returns to the last one
   const select = (id) => {
-    if (id) { window.location.hash = caseHref(id); if (window.innerWidth < 900) window.scrollTo(0, 0); } else setSelectedId(null);
+    if (id) window.location.hash = caseHref(id);
+    else setSelectedId(null);
   };
-  const hash = useHash();
   useEffect(() => {
     const c = caseFromHash()?.case;
     if (c) setSelectedId(c);
-    else if (splitHash(window.location.hash).path === 'cases') { setSelectedId(null); setDetail(null); const g = showParam(); if (g) setGroupState(g); }
+    else if (splitHash(window.location.hash).path === 'cases') { setSelectedId(null); setDetail(null); setGroupState(showParam() ?? 'all'); }
   }, [hash]);  // eslint-disable-line react-hooks/exhaustive-deps
 
-  const shown = useRef(null);  // the case the panel last showed: a different one slides in
+  useLayoutEffect(() => {
+    currentCase.current = selectedId;
+    if (selectedId && window.innerWidth < 900) window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [selectedId]);
+
   const refresh = useCallback(async () => {
     if (document.hidden) return;  // a background tab doesn't poll
     const same = (d) => (prev) => (JSON.stringify(prev) === JSON.stringify(d) ? prev : d);  // nothing new: no re-render
     try {
       const d = await getCases();
       setData(same(d));
+      if (currentCase.current !== selectedId) return;
       if (selectedId) {
-        const d = await getCase(selectedId);
-        if (shown.current === selectedId) setDetail(same(d));  // a poll of the same case: no motion
-        else { shown.current = selectedId; transition(() => setDetail(d)); }
-      } else shown.current = null;
+        const nextDetail = await getCase(selectedId);
+        if (currentCase.current !== selectedId) return;
+        setDetail(same(nextDetail));
+      }
       setError(null);
     } catch (e) {
       if (e.status === 401 && account) account.onSignedOut();
-      else setError(e.message);
+      else if (currentCase.current === selectedId) setError(e.message);
     }
   }, [selectedId, account]);
 
@@ -119,15 +143,19 @@ export default function Workspace({ account }) {
       refresh();
     }
   };
-  const on = (action) => (body) => act(async () => (await caseAction(selectedId, action, body))?.timeline?.at(-1)?.summary ?? 'Done.');
+  const on = (action) => (body) => act(async () => {
+    const said = (await caseAction(selectedId, action, body))?.timeline?.at(-1)?.summary;
+    return said ? (READ_AS[said] ?? said).replace(/\.\.(?=\s|$)/g, '.') : 'Done.';
+  });
 
   const cases = data?.cases ?? [];
   // on a wide screen, open the first case that needs you (the address is left alone, so Back and tabs are unchanged)
   useEffect(() => {
     if (selectedId || guide !== null || window.innerWidth < 900 || caseFromHash()) return;
-    const first = [...cases].sort((a, b) => a.title.localeCompare(b.title)).find((c) => GROUPS.you.has(c.status));
+    const shown = cases.filter((c) => GROUPS[group].has(c.status));
+    const first = shown.find((c) => GROUPS.you.has(c.status)) ?? shown[0];
     if (first) setSelectedId(first.case_id);
-  }, [data, selectedId, guide]);  // eslint-disable-line react-hooks/exhaustive-deps
+  }, [data, selectedId, guide, group]);  // eslint-disable-line react-hooks/exhaustive-deps
   // the next case waiting on the CA or owner, other than the one on screen (the queue's own order)
   const mine = cases.find((c) => c.case_id !== selectedId && ['waiting_approval', 'waiting_ca', 'needs_retry'].includes(c.status));
   const nextHref = mine ? caseHref(mine.case_id) : null;
@@ -137,8 +165,7 @@ export default function Workspace({ account }) {
 
   return (
     <div className="min-h-screen">
-      {guide !== null && <DemoGuide step={guide} setStep={setGuide} quick={quick} onClose={() => setGuide(null)} />}
-      {proof && <Proof onClose={() => setProof(false)} />}
+      {guide !== null && <DemoGuide step={guide} setStep={setGuide} mode={guideMode} fresh={guideEntry} onClose={closeGuide} />}
       {error && <div role="alert" className="bg-red-50 text-red-700 text-sm px-6 py-2">{error}</div>}
       {busy && (
         <div role="status" className="no-print fixed bottom-24 right-6 z-50 animate-fade-in-up inline-flex items-center gap-2 rounded-full bg-accent-800 px-4 py-2 text-sm font-semibold text-white shadow-lg">
@@ -159,24 +186,7 @@ export default function Workspace({ account }) {
       <header ref={header} className={`material no-print border-b border-gray-200 px-6 py-2 flex flex-wrap items-center gap-x-4 gap-y-2 ${guide === null ? 'min-[900px]:sticky min-[900px]:top-0 z-30' : ''} ${selectedId && guide === null ? 'max-[899px]:hidden' : ''}`}>
         <h1 className="text-[1.75rem] font-bold leading-tight tracking-tight text-gray-900 focus:outline-none">Cases</h1>
         {account && <ClientSwitcher account={account} />}
-        <div className="ml-auto flex items-center gap-2">
-          <button type="button" onClick={() => setProof(true)}
-                  className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-sm font-semibold text-gray-700 hover:bg-gray-50">
-            <BadgeCheck className="w-4 h-4" />Proof
-          </button>
-          {demo && guide === null && (
-            <>
-              <button type="button" onClick={() => setGuide(0, true)}
-                      className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-sm font-semibold text-gray-700 hover:bg-gray-50">
-                <Presentation className="w-4 h-4" />See it in 3 minutes
-              </button>
-              <button type="button" onClick={() => setGuide(0, false)}
-                      className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-sm font-semibold text-gray-700 hover:bg-gray-50">
-                <Presentation className="w-4 h-4" />Demo guide
-              </button>
-            </>
-          )}
-        </div>
+        <p className="ml-auto text-xs text-gray-600">{simulationNotice}</p>
       </header>
       <main className={`p-6 grid gap-5 grid-cols-1 animate-fade-in-up min-[900px]:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] ${demo && !account ? 'min-[1440px]:grid-cols-[224px_minmax(0,1.2fr)_minmax(0,1fr)]' : ''}`}>
         {!account && <div className="hidden min-[1440px]:block"><ClientList clients={clients} /></div>}
@@ -186,26 +196,28 @@ export default function Workspace({ account }) {
             <summary className="min-h-11 cursor-pointer select-none px-5 py-3 text-sm font-semibold text-gray-800">More for this client: add a bill photo, read-back, bills not chased, IMS list, costs</summary>
             <div className="space-y-5 px-1 pb-3">
               <BillUpload busy={busy} act={act} onOpen={select} />
-              <ReadBack busy={busy} act={act} demo={demo} />
+              <ReadBack busy={busy} act={act} />
               <NotChased rows={data?.not_chased} />
               <ImsList busy={busy} act={act} />
               <CostsAndJobs busy={busy} act={act} />
             </div>
           </details>
         </section>
-        <section style={guide === null ? { '--stick': `${headerH + 16}px` } : undefined}
-                 className={`vt-case card p-5 space-y-5 self-start min-[900px]:sticky min-[900px]:overflow-y-auto ${!selectedId && guide === null ? 'max-[899px]:hidden' : ''} ${guide === null ? 'min-[900px]:top-[var(--stick)] min-[900px]:max-h-[calc(100vh-var(--stick)-1rem)]'
+        <section key={selectedId ?? ''} style={guide === null ? { '--stick': `${headerH + 16}px` } : undefined}
+                 className={`card p-5 space-y-5 self-start min-[900px]:sticky min-[900px]:overflow-y-auto ${!selectedId && guide === null ? 'max-[899px]:hidden' : ''} ${guide === null ? 'min-[900px]:top-[var(--stick)] min-[900px]:max-h-[calc(100vh-var(--stick)-1rem)]'
           : 'min-[900px]:top-28 min-[900px]:max-h-[calc(100vh-8rem)]' /* below the demo guide strip */}`} aria-label="Case detail">
-          {selectedId && guide === null && (
-            <a href={`#cases${group === 'all' ? '' : `?show=${group}`}`} className="no-print -mb-2 inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-accent-700 underline min-[900px]:hidden">← Back to the cases</a>
-          )}
+          {selectedId && guide === null && <div className="no-print -mb-2 min-[900px]:hidden">
+            <a href={clientPageHref('cases', group === 'all' ? {} : { show: group })} className="inline-flex min-h-10 items-center text-sm font-semibold text-accent-700 underline">← Back to the cases</a>
+            <p className="text-xs text-gray-600">{simulationNotice}</p>
+          </div>}
           {detail
-            ? <CaseDetail key={detail.case_id} detail={detail} busy={busy} channel={data?.channel} demo={demo}
+            ? <CaseDetail key={detail.case_id} detail={detail} busy={busy} channel={data?.channel} demo={demo} guided={guide !== null}
                           onApprove={(approve, sha256, more) => on('approve')({ approve, sha256, ...more })}
                           onAskOwner={() => act(async () => { await caseAction(selectedId, 'ask-owner'); return "Sent to the owner's phone: they tap Send or Don't send."; })}
                           onDecide={on('decide')} onRetry={() => on('retry')()} onCheck={() => on('check')({ run: data?.run })}
                           nextHref={nextHref}
-                          controls={waits && <DemoControls detail={detail} busy={busy} demo={demo} {...replies} />} />
+                          safeguards={demo && <StressTest key={detail.case_id} detail={detail} busy={busy} act={act} />}
+                          controls={waits && <DemoControls detail={detail} busy={busy} demo={guide !== null} {...replies} />} />
             : selectedId && !error  // on an error the alert says why; no endless spinner
               ? <div role="status" className="flex flex-col items-center gap-3 py-10 text-center text-gray-600">  {/* a client's first open sets up its month: seconds, not a blank */}
                   <Loader2 aria-hidden="true" className="h-8 w-8 animate-spin text-accent-700 motion-reduce:animate-none" />
@@ -216,9 +228,10 @@ export default function Workspace({ account }) {
                 <span aria-hidden="true" className="grid h-12 w-12 place-items-center rounded-full bg-accent-100 text-accent-700"><MousePointerClick className="w-6 h-6" /></span>
                 <p className="text-base font-medium">Select a case to see what it is waiting for.</p>
               </div>}
-          {demo && detail && <StressTest key={detail.case_id} detail={detail} busy={busy} act={act} />}
-          <DemoControls detail={waits ? null : detail} busy={busy} demo={demo} {...replies}
-                        onReset={() => window.confirm(account?.sample ? 'Start every client of the practice over?' : 'Start every case over?') && act(async () => { await (account?.sample ? resetPractice() : post('/api/reset')); setDetail(null); setSelectedId(null); window.location.hash = 'cases'; })} />
+          {guide !== null && <>
+            <DemoControls busy={busy}
+                          onReset={() => window.confirm(account?.sample ? 'Start every client of the practice over?' : 'Start every case over?') && act(async () => { await (account?.sample ? resetPractice() : post('/api/reset')); setDetail(null); setSelectedId(null); window.location.hash = 'cases'; })} />
+          </>}
         </section>
       </main>
       {/* every simulation is labelled: a quiet line at the foot of the page */}
@@ -228,7 +241,7 @@ export default function Workspace({ account }) {
         {!data ? 'Loading…'
           : data.channel === 'telegram' ? (account && !account.sample ? 'Telegram messages are real and go only to people linked on the People page.' : 'Telegram messages are real and go only to the demo chat.')
           : 'Messages are simulated.'}
-        {data?.llm && ` · Last AI answer: ${data.llm}`}
+        {guide !== null && data?.llm && ` · Last AI answer: ${data.llm}`}
       </p>
     </div>
   );

@@ -109,14 +109,18 @@ def test_portal_refuses_returns_case_to_ca(client):
 def test_supplier_silent_hands_to_ca(client):
     approve(client, W2)
     assert case(client, W2)["waiting"]["type"] == "event"
-    lines_ok(press(client, W2, "supplier_silent"))
+    response = press(client, W2, "supplier_silent")
+    lines_ok(response)
+    assert response.json()["lines"]["recovered"] == "The hand-off to the CA waits for approval."
     w = case(client, W2)["waiting"]
     assert w["type"] == "approval" and w["action"] == "ca_handoff"
 
 
 def test_unclear_twice_hands_to_ca(client):
     to_reply(client)
-    lines_ok(press(client, W1, "unclear_twice"))
+    response = press(client, W1, "unclear_twice")
+    lines_ok(response)
+    assert response.json()["lines"]["recovered"] == "The hand-off to the CA waits for approval."
     w = case(client, W1)["waiting"]
     assert w["type"] == "approval" and w["action"] == "ca_handoff"
 
@@ -126,6 +130,15 @@ def test_restart_keeps_the_waiting_approval(client):
     lines_ok(press(client, W1, "restart"))
     assert case(client, W1)["waiting"] == before["waiting"]
     assert approve(client, W1).status_code == 200
+
+
+def test_restart_restores_a_case_waiting_for_a_reply(client):
+    to_reply(client)
+    waiting = case(client, W1)["waiting"]
+    response = press(client, W1, "restart")
+    lines_ok(response)
+    assert waiting["type"] == "reply" and case(client, W1)["waiting"] == waiting
+    assert response.json()["lines"]["recovered"] == "The saved waiting step was restored."
 
 
 def test_stress_button_refused_when_state_does_not_fit(client):

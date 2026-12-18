@@ -14,7 +14,7 @@ const tool = 'inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-
 
 // `detail(row)`: the row opens in place to show more; Escape closes it and returns to its button.
 // `search`: the search box's placeholder; with it the box always shows, without it only past 8 rows.
-export default function DataTable({ columns, rows, name, empty = 'Nothing here.', emptyAction, rowKey, onOpen, openLabel = 'Open', loading, detail, detailLabel = 'Compare', search }) {
+export default function DataTable({ columns, rows, name, empty = 'Nothing here.', emptyAction, rowKey, linkedRow, onOpen, openLabel = 'Open', loading, detail, detailLabel = 'Compare', search }) {
   const [sort, setSort] = useState(null);  // [key, 1 | -1]
   // the search lives in the address (?q=), so Back returns to the same rows
   const [query, setTyped] = useState(() => splitHash(window.location.hash).params.get('q') ?? '');
@@ -28,7 +28,7 @@ export default function DataTable({ columns, rows, name, empty = 'Nothing here.'
     setOpen(null);
   };
   const q = query.trim().toLowerCase();
-  const linked = rowKey ? splitHash(window.location.hash).params.get('row') : null;  // #missing?row=BE/6074: a row Ask pointed at
+  const linked = rowKey ? linkedRow ?? splitHash(window.location.hash).params.get('row') : null;
   const mark = useRef(null);
   const focused = useRef(false);
   useEffect(() => {  // once, when the linked row first shows
@@ -68,7 +68,7 @@ export default function DataTable({ columns, rows, name, empty = 'Nothing here.'
           <Search aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
           <input className="form-input-base w-full py-1.5 text-sm" style={{ paddingLeft: '2rem' }} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={search || 'Search'} />
         </label>
-        <span className="text-sm text-gray-600" role="status">{shown.length} of {rows.length}</span></>}
+        {!loading && <span className="text-sm text-gray-600" role="status">{shown.length} of {rows.length}</span>}</>}
         <button type="button" className={`${tool} ml-auto`} onClick={csv}><Download aria-hidden="true" className="h-4 w-4" />CSV</button>
         <button type="button" className={tool} onClick={() => window.print()}><Printer aria-hidden="true" className="h-4 w-4" />Print</button>
       </div>

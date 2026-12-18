@@ -9,6 +9,10 @@ export const setWorkspace = (clientId) => { workspace = clientId == null ? null 
 export const clientOnScreen = () => client;  // real mode: the client id the workspace calls go to
 export const tabsKey = () => `vs-tabs-${workspace ?? 'demo'}`;  // each client keeps its own open tabs
 export const caseHref = (caseId) => `#case/${client}/${id(caseId)}`;  // a case of the client on screen
+export function clientPageHref(page, params = {}) {
+  const query = new URLSearchParams(client ? { client, ...params } : params).toString();
+  return `#${page}${query ? `?${query}` : ''}`;
+}
 export const route = (path) => (workspace && !/^\/api\/(auth|me|mode|clients|portfolio|today|demo|team)\b/.test(path) ? workspace + path.slice(4) : path);
 
 // A data call answered "signed out": the session or demo practice is gone. App decides what happens next.

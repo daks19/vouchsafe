@@ -18,14 +18,14 @@ export function ClientPick({ account, id = 'client-pick', className = 'w-auto ma
 
 // the client's own actions (the picker itself is in the app's header)
 export function ClientSwitcher({ account }) {
-  if (account.sample || !account.clients.length) return null;
+  if ((account.sample && !account.own) || !account.clients.length) return null;  // own: a local demo that takes the visitor's client
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm text-gray-600">
       <>  {/* the sample practice is fixed: no people to link, no files, no new clients */}
-        {account.client?.ready && <button type="button" className={pill} onClick={account.onPeople}><Users className="w-4 h-4" />People</button>}
+        {account.client?.ready && !account.sample && <button type="button" className={pill} onClick={account.onPeople}><Users className="w-4 h-4" />People</button>}
         {account.client?.kind === 'client' && <button type="button" className={pill} onClick={account.onFiles}><FolderUp className="w-4 h-4" />Files</button>}
         <button type="button" className={pill} onClick={account.onAddClient}><Plus className="w-4 h-4" />Add client</button>
-        <button type="button" className={pill} onClick={account.onAddSample}><Plus className="w-4 h-4" />Sample client</button>
+        {!account.sample && <button type="button" className={pill} onClick={account.onAddSample}><Plus className="w-4 h-4" />Sample client</button>}
       </>
     </div>
   );

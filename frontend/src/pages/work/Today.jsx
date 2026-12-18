@@ -1,10 +1,11 @@
-import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
 import { MessageSquareText } from 'lucide-react';
-import { getToday } from '../../api';
+import { clientPageHref, getToday } from '../../api';
 import { istDate, istTime } from '../../status';
 import { routeFor, safeDecode, setHashParam, splitHash } from '../../route';
 import Headline from '../../components/ui/Headline';
+import { NextLink } from '../shared';
 
 const POLL_MS = 10000;
 
@@ -22,7 +23,7 @@ window.addEventListener('hashchange', () => {
   const before = current;
   current = window.location.hash;
   const notify = () => listeners.forEach((f) => f());
-  // A new page slides in. Opening a case doesn't move the page: its panel slides once the case has loaded (App).
+  // A new page slides in. Case selection swaps the detail pane in place.
   const path = (h) => splitHash(h).path;
   const moved = pageOf(before) !== pageOf(current) || (path(before) !== path(current) && !current.startsWith('#case/'));
   if (moved) transition(notify); else notify();
@@ -58,8 +59,7 @@ const button = 'inline-flex min-h-10 items-center justify-center whitespace-nowr
 const happened = (reason) => { const why = reason.startsWith('A step failed') ? reason : reason.slice(reason.indexOf(': ') + 2); return why[0].toUpperCase() + why.slice(1); };
 
 // One row answers: which invoice, what happened, and what can I do. The heading above says who acts next.
-// `lead`: the one row to start with. It alone gets the filled button, so it stands out from the rest.
-function Row({ title, sub, amount, label, href, action, lead }) {
+function Row({ title, sub, amount, label, href, action }) {
   return (
     <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_7rem_12.5rem] sm:px-5">
       <div className="min-w-0">
@@ -67,13 +67,13 @@ function Row({ title, sub, amount, label, href, action, lead }) {
         <p className="text-sm text-gray-600">{sub}</p>
       </div>
       <p className="text-right">{amount && <><span className="block font-display text-lg font-bold leading-tight tabular-nums text-gray-900">{amount}</span><span className="block text-xs text-gray-600">{label}</span></>}</p>
-      {href && <a href={href} className={`${button} col-span-2 sm:col-span-1 ${lead ? 'bg-accent-800 text-white hover:bg-accent-900' : 'border border-gray-300 bg-white text-gray-800 hover:bg-gray-50'}`}>{action}</a>}
+      {href && <a href={href} className={`${button} col-span-2 border border-gray-300 bg-white text-gray-800 hover:bg-gray-50 sm:col-span-1`}>{action}</a>}
     </li>
   );
 }
 
-const CaseRow = ({ x, lead }) => (
-  <Row href={x.link} action={x.action} lead={lead}
+const CaseRow = ({ x }) => (
+  <Row href={x.link} action={x.action}
        title={x.invoice_no ? <><span className="font-mono text-accent-700">{x.invoice_no}</span>{x.supplier && ` · ${x.supplier}`}</> : x.supplier}
        sub={`${x.client}. ${happened(x.reason)}`} amount={x.amount_text} label={x.amount_label} />
 );
@@ -85,11 +85,11 @@ const byDue = (items) => items.reduce((groups, x) => {
   return groups;
 }, []);
 
-function Rows({ items, lead = false }) {
-  return byDue(items).map((g, gi) => (
+function Rows({ items }) {
+  return byDue(items).map((g) => (
     <React.Fragment key={g.days ?? 'none'}>
       {g.days != null && <h3 className={`border-y border-gray-200 bg-gray-50 px-4 py-2 font-display text-sm font-bold sm:px-5 ${g.days <= 7 ? 'text-[var(--stamp)]' : 'text-gray-700'}`}>GSTR-3B due {g.days === 1 ? 'tomorrow' : inDays(g.days)} · {cases(g.rows.length)}</h3>}
-      <ul className="stagger divide-y divide-gray-100">{g.rows.map((x, i) => <CaseRow key={`${x.client_id}:${x.case_id}`} x={x} lead={lead && gi === 0 && i === 0} />)}</ul>
+      <ul className="stagger divide-y divide-gray-100">{g.rows.map((x) => <CaseRow key={`${x.client_id}:${x.case_id}`} x={x} />)}</ul>
     </React.Fragment>
   ));
 }
@@ -107,12 +107,12 @@ export default function Today({ demo }) {
   const set = (k, v) => { setHashParam(k, v ?? '', ''); setTick((n) => n + 1); };
   const heading = useRef(null);
   useEffect(() => { heading.current?.focus({ preventScroll: true }); }, []);
+  const load = useCallback(() => getToday().then((d) => { setData(d); setError(null); }).catch((e) => setError(e.message)), []);
   useEffect(() => {
-    const load = () => getToday().then((d) => { setData(d); setError(null); }).catch((e) => setError(e.message));
     load();
     const t = setInterval(load, POLL_MS);
     return () => clearInterval(t);
-  }, []);
+  }, [load]);
 
   const week = new Set(data?.due_this_week ?? []);
   const every = data ? [...data.needs_you, ...data.waiting] : [];
@@ -130,6 +130,7 @@ export default function Today({ demo }) {
   const counted = (key) => (data?.counted_only ?? []).filter((c) => c.waiting?.[key] > 0);
   const next = data?.deadlines.find((d) => d.days_left >= 0);
   const key = view === 'week' ? 'you' : view ?? 'you';
+  const nextDecision = (view === 'week' ? lists.week : lists.you)[0];
   const link = 'font-semibold text-accent-700 underline';
 
   return (
@@ -139,11 +140,11 @@ export default function Today({ demo }) {
         {data && <p className="text-sm text-gray-600">
           {day(data.today)}{demo && ' (demo date)'}
         </p>}
-        <a href={demo ? '#cases' : '#'} className={`${button} ml-auto border border-gray-300 bg-white text-gray-700 hover:bg-gray-50`}>Client workspace</a>
       </header>
-      {error && <p role="alert" className="bg-red-50 px-6 py-2 text-sm text-red-700">{error}</p>}
-      <main className="mx-auto w-full max-w-5xl space-y-5 px-4 py-6 sm:px-6" aria-busy={!data}>
-        {data && (() => {
+      {error && <p role="alert" className="flex flex-wrap items-center gap-3 bg-red-50 px-6 py-2 text-sm text-red-700">{error}
+        <button type="button" onClick={load} className="font-semibold underline">Try again</button></p>}
+      <main className="mx-auto w-full max-w-6xl space-y-5 px-4 py-6 sm:px-6" aria-busy={!data && !error}>
+        {data ? (() => {
           const by = new Set(lists.you.map((x) => x.client)).size;
           const d = only ? due : next;
           const when = d && (d.days_left === 0 ? 'today' : d.days_left === 1 ? 'tomorrow' : `in ${d.days_left} days`);
@@ -151,9 +152,17 @@ export default function Today({ demo }) {
             d ? ` GSTR-3B is due ${when}${only ? '' : ` for ${d.clients.length} client${d.clients.length === 1 ? '' : 's'}`}.` : ''}`;
           return (
             // the counts per person are on the buttons below, once
-            <Headline eyebrow={only ? `${chosen?.client ?? 'This client'} · open cases` : `Your practice · ${data.scope.clients} clients`} lead={lead} />
+            <Headline eyebrow={only ? `${chosen?.client ?? 'This client'} · open cases` : `Your practice · ${data.scope.clients} clients`} lead={lead}
+              action={nextDecision ? (
+                <div>
+                  <NextLink href={nextDecision.link}>{nextDecision.action}</NextLink>
+                  <p className="mt-1.5 text-xs text-gray-600">{nextDecision.client} · {nextDecision.invoice_no ?? nextDecision.supplier}</p>
+                </div>
+              ) : <NextLink href={clientPageHref('return-pack', only ? { client: only } : {})}>Open return pack</NextLink>} />
           );
-        })()}
+        })() : !error && <div role="status" className="card flex min-h-28 items-center gap-3 px-5 py-4 text-sm text-gray-700">
+          <span className="skeleton h-9 w-9 shrink-0 rounded-lg" aria-hidden="true" />Loading case priorities and filing deadlines…
+        </div>}
         {/* the client and period sit above the rows they control */}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <label className="flex items-center gap-2 text-sm font-semibold text-gray-800">Client
@@ -186,8 +195,8 @@ export default function Today({ demo }) {
               <h2 id="queue-h" className="border-b border-gray-100 px-4 py-3 text-base font-bold text-gray-900 sm:px-5">
                 {VIEWS[view ?? 'you'].title}
               </h2>
-              {!data ? <p role="status" className="px-5 py-6 text-sm text-gray-600">Loading every client's cases… The first visit takes a few seconds while each client's month is set up.</p>
-                : lists[view ?? 'you'].length > 0 ? <Rows items={lists[view ?? 'you']} lead={key === 'you'} />
+              {!data ? <p className="px-5 py-6 text-sm text-gray-600">{error ? 'Case priorities will appear when the connection recovers.' : 'Opening the case queue…'}</p>
+                : lists[view ?? 'you'].length > 0 ? <Rows items={lists[view ?? 'you']} />
                   : only && every.some((x) => x.client_id !== only)
                     ? <p className="flex flex-wrap items-center gap-3 px-5 py-6 text-sm text-gray-700">No rows match this client in this view. <button type="button" className={link} onClick={() => set('c', null)}>Show all clients</button></p>
                     : <p className="px-5 py-6 text-sm text-gray-700">{VIEWS[view ?? 'you'].empty}{view === 'week' && next && ` The next one is ${day(next.date)}, ${inDays(next.days_left)}.`}</p>}

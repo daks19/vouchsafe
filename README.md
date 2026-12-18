@@ -120,6 +120,7 @@ state → re-snap). Their `.reply.json` files are recorded model answers (update
 | `src/gstagent/readback.py` | Owner's read-back before filing: what matches, what's held back and why, computed in Python; the translation must carry the same numbers. |
 | `src/gstagent/today.py`, `portfolio.py` | What needs the CA now across every client; the client list with who each waits on. |
 | `src/gstagent/credit.py` | Every money total computed once, so the Return pack, Owner view, Cases and Ask never disagree. |
+| `src/gstagent/tally.py` | Builds an import file for Tally from purchase bills. Nothing is posted automatically. |
 | `src/gstagent/trace.py` | One case from the bill to the audit trail, each step with its source. |
 | `src/gstagent/bill_checks.py` | The bill review's checklist: pass, fail, check or can't tell. |
 | `src/gstagent/gstr3b.py`, `ewaybill.py` | A GSTR-3B draft and a draft e-way bill from figures we already have; nothing is filed. |

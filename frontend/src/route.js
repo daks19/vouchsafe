@@ -22,6 +22,19 @@ export function tabFor(hash) {
   if (path.startsWith('supplier/')) return 'suppliers';
   return path;
 }
+
+// A tab keeps the client's address even after the sidebar picker moves to another client.
+export function tabHref(hash, clientId) {
+  const { path, params } = splitHash(hash);
+  const page = tabFor(hash);
+  const target = path === 'quick' || path === 'demo' || !path ? 'cases' : path;
+  params.delete('guide');
+  if (clientId && !['today', 'portfolio'].includes(page) && !path.startsWith('case/') && !params.has('client')) {
+    params.set('client', clientId);
+  }
+  const query = params.toString();
+  return `#${target}${query ? `?${query}` : ''}`;
+}
 // Which page a hash shows. null: no page (the demo's landing page). Case links and #demo open the cases page.
 export function routeFor(hash, real) {
   const { path } = splitHash(hash);

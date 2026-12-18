@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, MessageCircle, Send, Loader2, RefreshCw, RotateCw, ShieldAlert, Smartphone, Printer, CheckCircle2, Circle } from 'lucide-react';
-import { getHistory, guardTest } from '../../api';
+import { clientPageHref, getHistory, guardTest } from '../../api';
 import Timeline from './Timeline';
 import DecisionPanel from './DecisionPanel';
 import PhoneChat from './PhoneChat';
@@ -69,7 +69,7 @@ function HistoryFingerprint({ caseId, n }) {
 }
 
 // What is being approved, and the buttons. The label of the first button is what the demo guide points at.
-function Approval({ w, also, can, busy, onApprove, onAskOwner, channel, caseId, demo }) {
+function Approval({ w, also, can, busy, onApprove, onAskOwner, channel, caseId, demo, guided }) {
   const phone = can && !demo && w.action === 'message' && phoneOf(w.to);  // never in the demo: its numbers are made up
   const byHand = () => {  // open WhatsApp with the text filled in; the person presses Send there
     window.open(`https://wa.me/${phone}?text=${encodeURIComponent(w.text)}`, '_blank', 'noopener');
@@ -88,7 +88,7 @@ function Approval({ w, also, can, busy, onApprove, onAskOwner, channel, caseId, 
       </div></div>
       {can && <div className="sticky bottom-0 z-10 flex flex-wrap gap-2 bg-amber-50 py-1 max-[639px]:bottom-[4.5rem] pb-[max(0.25rem,env(safe-area-inset-bottom))] print:static">
         <button type="button" disabled={busy} onClick={() => onApprove(true, w.sha256)} className={`${BTN.primary} whitespace-nowrap`}>
-          {busy ? <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Send className="w-4 h-4" aria-hidden="true" />}{w.approver === 'CA' ? 'Approve as CA' : w.action === 'ca_handoff' ? 'Send to the CA (owner approves)' : demo ? 'Approve as owner (demo)' : 'Approve (the owner agreed)'}
+          {busy ? <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Send className="w-4 h-4" aria-hidden="true" />}{w.approver === 'CA' ? 'Approve as CA' : w.action === 'ca_handoff' ? 'Send to the CA (owner approves)' : demo ? 'Approve as owner' : 'Approve (the owner agreed)'}
         </button>
         <button type="button" disabled={busy} onClick={() => onApprove(false, w.sha256)} className={BTN.secondary}>Decline</button>
         {channel === 'telegram' && w.approver !== 'CA' && (
@@ -134,7 +134,7 @@ function Said({ d }) {
   );
 }
 
-export default function CaseDetail({ detail: d, busy, onApprove, onAskOwner, onDecide, onRetry, onCheck, channel, demo = true, nextHref = null, controls = null }) {
+export default function CaseDetail({ detail: d, busy, onApprove, onAskOwner, onDecide, onRetry, onCheck, channel, demo = true, guided = false, nextHref = null, controls = null, safeguards = null }) {
   const f = d.facts, w = d.waiting, step = nextStep(d), amount = amountOf(f);
   const soonest = d.deadlines?.length ? [...d.deadlines].sort((a, b) => a.days_left - b.days_left)[0] : null;
   const history = d.timeline.map((e) => ({ at: e.at, text: historyLine(e, f), source: sourceOf(e) })).filter((x) => x.text);
@@ -190,7 +190,8 @@ export default function CaseDetail({ detail: d, busy, onApprove, onAskOwner, onD
             </p>
             <div className="flex flex-wrap items-baseline justify-between gap-x-4">
               <p className="text-base font-semibold tabular-nums">{amount}</p>
-              <p className="no-print flex flex-wrap gap-x-3 text-sm"><a className="font-semibold text-accent-700 underline" href={`#trace?case=${encodeURIComponent(d.case_id)}`}>Trace this bill</a>
+              <p className="no-print flex flex-wrap gap-x-3 text-sm">{f.invoice_no && ['W1', 'W2'].includes(d.workflow) && <a className="font-semibold text-accent-700 underline" href={clientPageHref('reconcile', { row: f.invoice_no, case: d.case_id })}>Compare in reconciliation</a>}
+                <a className="font-semibold text-accent-700 underline" href={clientPageHref('trace', { case: d.case_id })}>Trace this bill</a>
                 {f.ctin && f.tax && d.workflow !== 'W4' && <a className="font-semibold text-accent-700 underline" href={`#notices?case=${encodeURIComponent(d.case_id)}`}>Check 37A for this bill</a>}</p>
             </div>
           </div>
@@ -211,25 +212,29 @@ export default function CaseDetail({ detail: d, busy, onApprove, onAskOwner, onD
         {step.why && !step.blocked && <p className={`text-sm ${w?.type === 'ca_decision' ? 'no-print' : ''}`}>{step.why}</p>}
         {step.tone === 'done' && (
           <div className="animate-pop space-y-2 text-sm">
-            <p className="flex flex-wrap items-center gap-1.5 font-semibold">{React.createElement(STATUS[d.status]?.icon ?? CheckCircle2, { className: 'h-4 w-4', 'aria-hidden': 'true' })}{d.status === 'declined' ? 'Nothing was sent: ' : 'Recorded for '}{f.invoice_no ? `${f.invoice_no}, ` : ''}{f.supplier} (simulated portal)</p>
+            <p className="flex flex-wrap items-center gap-1.5 font-semibold">{React.createElement(STATUS[d.status]?.icon ?? CheckCircle2, { className: 'h-4 w-4', 'aria-hidden': 'true' })}{d.status === 'declined' ? 'Nothing was sent: ' : 'Recorded for '}{f.invoice_no ? `${f.invoice_no}, ` : ''}{f.supplier}</p>
             <p className="flex flex-wrap gap-x-4 gap-y-1">
               <a className="font-semibold text-accent-700 underline" href={`#audit?case=${encodeURIComponent(d.case_id)}`}>See {f.invoice_no ?? 'this case'} in the audit trail</a>
               {d.workflow === 'W3' && <button type="button" className="font-semibold text-accent-700 underline" onClick={() => window.print()}>Print the evidence pack</button>}
-              {nextHref ? <a className={`${BTN.primary} no-underline`} href={nextHref}>Next case that needs you</a>
-                : <span>Nothing else needs you. <a className="font-semibold text-accent-700 underline" href="#today">Back to Today</a></span>}
+                <a className={`${BTN.primary} no-underline`} href={nextHref ?? clientPageHref('return-pack')}>
+                  {nextHref ? 'Next case that needs you' : 'Open return pack'}
+                </a>
             </p>
           </div>
         )}
-        {w?.type === 'approval' && <Approval w={w} also={d.also} can={d.can_approve !== false} busy={busy} onApprove={onApprove} onAskOwner={onAskOwner} channel={channel} caseId={d.case_id} demo={demo} />}
+        {w?.type === 'approval' && <Approval w={w} also={d.also} can={d.can_approve !== false} busy={busy} onApprove={onApprove} onAskOwner={onAskOwner} channel={channel} caseId={d.case_id} demo={demo} guided={guided} />}
         {w?.type === 'ca_decision' && d.can_approve !== false && <DecisionPanel key={w.sha256} waiting={w} busy={busy} onDecide={onDecide} />}
         {w?.type === 'event' && onCheck && (
           <button type="button" disabled={busy} onClick={onCheck} className={BTN.primary}><RefreshCw className="w-4 h-4" aria-hidden="true" />Check again</button>
         )}
         {controls}
+        {step.tone === 'others' && nextHref && !guided && <a className="no-print inline-flex min-h-9 items-center font-semibold text-accent-700 underline" href={nextHref}>Next case that needs you</a>}
         {d.status === 'needs_retry' && (
           <button type="button" disabled={busy} onClick={onRetry} className={BTN.primary}><RotateCw className="w-4 h-4" aria-hidden="true" />Try again</button>
         )}
       </section>
+
+      {safeguards}
 
       {d.compare && (
         <div>
@@ -255,7 +260,7 @@ export default function CaseDetail({ detail: d, busy, onApprove, onAskOwner, onD
         </div>
       )}
 
-      <PhoneChat detail={d} channel={channel} demo={demo} />
+      <PhoneChat detail={d} channel={channel} />
 
       {d.workflow === 'W3' && d.snapshots.length > 0 && (
         <div>

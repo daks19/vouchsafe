@@ -491,3 +491,33 @@ def test_demo_login_without_supabase_needs_no_password(tmp_path):
     c = TestClient(practice_app(tmp_path))
     assert c.post("/api/auth/signin", json={"email": DEMO["email"], "password": "anything"}).status_code == 200
     assert c.get("/api/me").json()["demo_in"] is True
+
+
+def test_a_small_demo_takes_the_visitors_own_files(tmp_path):
+    """--only: the demo login, the chosen sample clients, and the visitor's own client and uploads beside them."""
+    import csv
+    import io
+    import json as js
+
+    two = [s for s in PRACTICE if s["slug"] in ("shree-balaji-hardware", "godavari-rice-mill")]
+    c = visitor(make_real_app(tmp_path, functools.partial(make_app), practice=two, own=True))
+    assert sorted(ids(c)) == ["Godavari Rice Mill", "Shree Balaji Hardware"]
+    assert c.get("/api/mode").json()["own"] is True  # the page shows Add client and Files
+    assert c.put(f"/api/clients/{ids(c)['Godavari Rice Mill']}/books", content="x").status_code == 409  # samples stay fixed
+    r = c.post("/api/clients", json={"trade_name": "Sri Lakshmi Agro Traders", "gstin": "29KEMPR1791C1ZW",
+                                      "period": "102026", "language": "hi-IN", "receiver": "Manju"})
+    assert r.status_code == 200, r.text
+    cid = r.json()["id"]
+    assert c.get("/api/today").status_code == 200  # a client with no files yet doesn't break Today
+    two_b = js.loads((data.DEFAULT_DIR / "gstr2b_102026.json").read_text())
+    for s in two_b["data"]["docdata"]["b2b"]:
+        s["inv"] = [i for i in s["inv"] if i["inum"] in ("CP/7781", "SGT/5704")]
+    two_b["data"]["docdata"] = {"b2b": [s for s in two_b["data"]["docdata"]["b2b"] if s["inv"]]}
+    rows = list(csv.DictReader(io.StringIO((data.DEFAULT_DIR.parents[1] / "tests/fixtures/uploads/purchase_register.csv").read_text())))
+    out = io.StringIO()
+    w = csv.DictWriter(out, fieldnames=rows[0].keys())
+    w.writeheader()
+    w.writerows(r for r in rows if r["invoice_no"] == "SGT/5704")
+    assert c.put(f"/api/clients/{cid}/gstr2b", content=js.dumps(two_b)).status_code == 200
+    assert c.put(f"/api/clients/{cid}/books", content=out.getvalue()).status_code == 200
+    assert case_rows(c, cid) == {"W1:29CHCFC7955B1Z0|CP/7781": "waiting_approval"}
