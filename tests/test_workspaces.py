@@ -167,6 +167,24 @@ def test_a_client_opens_cases_from_its_uploaded_files(tmp_path):
     assert "Kaveri Textiles" in a.get(ws(cid, f"cases/W2:{bid('TSW/1489')}")).json()["waiting"]["text"]  # own name
 
 
+def test_tally_download_uses_the_clients_uploaded_books(tmp_path):
+    from xml.etree import ElementTree
+
+    a = signed_up(real(tmp_path))
+    cid = a.post("/api/clients", json=NEW).json()["id"]
+    assert a.get(ws(cid, "tally.xml")).status_code == 409
+    assert a.put(f"/api/clients/{cid}/gstr2b", content=data.SAMPLE.gstr2b_file().read_bytes()).status_code == 200
+    assert a.put(f"/api/clients/{cid}/books", content=REGISTER).status_code == 200
+    response = a.get(ws(cid, "tally.xml"))
+    assert response.status_code == 200
+    root = ElementTree.fromstring(response.content)
+    assert root.findtext(".//SVCURRENTCOMPANY") == NEW["trade_name"]
+    summary = a.get(ws(cid, "tally")).json()
+    assert len(root.findall(".//VOUCHER")) == summary["vouchers"] == 38
+    skipped, = summary["skipped"]
+    assert skipped["reason"] == "Credit note is not exported."
+
+
 def monthly(register: bytes, gstins=("29BTGPB9133V1ZT", "29XOJFU2199D1ZD")) -> bytes:
     """The register with a supplier_filing column: these suppliers file monthly."""
     head, *rows = register.decode().strip().splitlines()

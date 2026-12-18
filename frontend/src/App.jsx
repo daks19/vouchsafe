@@ -41,6 +41,7 @@ export default function App() {
   const [version, setVersion] = useState(0); // new files restart the client's workspace on the server
   const [error, setError] = useState(null);
   const [sample, setSample] = useState(false);  // the public demo: a private copy of the sample practice
+  const [own, setOwn] = useState(false);  // a local demo (--only) that takes the visitor's own client
   const hash = useHash();  // '#today', or '#case/<client>/<case>' from the Today page
 
   const choose = (id, list = clients) => {
@@ -51,7 +52,7 @@ export default function App() {
     try {
       const got = await getMode();
       const m = got.mode;
-      setMode(m); setSample(Boolean(got.sample));
+      setMode(m); setSample(Boolean(got.sample)); setOwn(Boolean(got.own));
       if (m !== 'real') return;
       let u = await getMe().catch((e) => { if (e.status === 401) return null; throw e; });
       if (!u && got.sample) { await startDemo(); u = await getMe(); }  // no sign-in: this visitor's own practice
@@ -61,7 +62,8 @@ export default function App() {
       setClients(cs);
       // a shop owner's account opens on the shop's own screen; a CA keeps the page asked for
       if (cs.length && cs.every((c) => c.role === 'owner') && ['', '#today'].includes(window.location.hash)) window.location.hash = 'owner';
-      const want = caseFromHash()?.client ?? lastClient.get();
+      const requested = Number(splitHash(window.location.hash).params.get('client'));
+      const want = caseFromHash()?.client ?? (requested || lastClient.get());
       if (cs.length) choose(cs.some((c) => c.id === want) ? want : cs[0].id, cs);
     } catch (e) {
       setError(e.message);
@@ -80,8 +82,21 @@ export default function App() {
   const signedOut = () => { setWorkspace(null); setClientId(null); setClients([]); setView(null); setMe(null); };
   const added = (c) => { const list = [...clients.filter((x) => x.id !== c.id), c]; setClients(list); choose(c.id, list); };
   const account = me && {
-    sample, me, clients, clientId, client: clients.find((c) => c.id === clientId),
-    onSwitch: (id) => choose(id),
+    sample, own, me, clients, clientId, client: clients.find((c) => c.id === clientId),
+    onSwitch: (id) => {
+      const { path, params } = splitHash(hash);
+      const page = routeFor(hash, true);
+      if (page === 'today' || page === 'portfolio') { choose(id); return; }
+      if (path === page) {
+        params.delete('row');
+        params.delete('case');
+        params.delete('focus');
+        params.set('client', id);
+        window.location.hash = `${page}?${params}`;
+      } else {
+        window.location.hash = `${page}?client=${id}`;
+      }
+    },
     onSignedOut: sample ? () => window.location.reload() : signedOut,  // a dropped practice copy: start a fresh one
     onSignOut: () => signOut().finally(sample ? () => { window.location.hash = ''; window.location.reload(); } : signedOut),  // the demo goes back to its front page
     onAddClient: () => setView('add'),

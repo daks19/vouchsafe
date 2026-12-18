@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowLeftRight, Camera, ListChecks, ScanText } from 'lucide-react';
-import { caseHref, clientOnScreen, getClients, route, uploadBill } from '../../api';
+import { caseHref, clientOnScreen, clientPageHref, getClients, route, uploadBill } from '../../api';
 import BillUpload from '../../components/bills/BillUpload';
 import DataTable from '../../components/ui/DataTable';
 import { useHash } from '../work/Today';
 import { safeDecode } from '../../route';
 import Badge from '../../components/ui/Badge';
-import { CHECK_RESULT, Page, TABS, amount, btn, caseLink, col, date, dmy, money, useData } from '../shared';
+import { CHECK_RESULT, NextLink, Page, TABS, amount, btn, caseLink, col, date, dmy, money, useData } from '../shared';
 
 const FIELD = { supplier_name: 'Supplier', supplier_gstin: 'Supplier GSTIN', buyer_gstin: 'Buyer GSTIN', doc_type: 'Document type',
   invoice_no: 'Invoice number', invoice_date: 'Invoice date', invoice_date_printed: 'Date as printed', place_of_supply: 'Place of supply (state code)',
@@ -22,10 +22,15 @@ function BillReview({ id }) {
   const { data, error, failed, load } = useData(`/api/bills/${encodeURIComponent(id)}`);
   const photo = route(`/api/bills/${encodeURIComponent(id)}/photo`);
   const g = data?.gstin;
+  const invoice = data?.fields.find((field) => field.key === 'invoice_no' && !field.unclear)?.value;
   const names = Object.fromEntries(TABS);
   return (
     <Page title={`Bill ${id}`} sub="The photo beside what was read from it. Unclear fields stay blank: ask the shop for a clearer photo." error={error} failed={failed} retry={load}
-          actions={<a className={`${btn} inline-flex items-center`} href="#bills">Back to the bill inbox</a>}>
+          actions={<>
+            <a className={`${btn} inline-flex items-center`} href={clientPageHref('bills')}>Back to bill inbox</a>
+            {data?.case_id ? <NextLink href={caseHref(data.case_id)}>Open case</NextLink>
+              : data?.match && invoice && <NextLink href={clientPageHref('reconcile', { row: invoice, focus: 'invoice' })}>Compare in reconciliation</NextLink>}
+          </>}>
       {data && (
         <div className="grid items-start gap-4 lg:grid-cols-2">
           <figure className="card p-2 2xl:sticky 2xl:top-2">
@@ -38,7 +43,6 @@ function BillReview({ id }) {
           <div className="space-y-4">
             <section className={`rounded-lg p-3 text-sm ${data.case_id || !data.read ? 'bg-amber-50 text-amber-900' : 'bg-emerald-50 text-emerald-800'}`} aria-label="What came of it">
               <p className="font-semibold">{data.outcome}</p>
-              {data.case_id && <a className="font-semibold text-accent-700 underline" href={caseHref(data.case_id)}>Open its case</a>}
             </section>
             <section className="card p-4" aria-labelledby="read">
               <h2 id="read" className="mb-2 font-bold text-gray-900">Read from the photo</h2>
@@ -140,6 +144,7 @@ function BillInbox() {
   };
   const read = async (name) => {
     const r = await fetch(route(`/api/bills/samples/${name}`));
+    if (!r.ok) throw new Error('The sample bill could not be loaded. Try again or add a bill photo.');
     await uploadBill(new File([await r.blob()], `${name}.png`, { type: 'image/png' }));
   };
   const sample = (name) => act(() => read(name));
@@ -147,8 +152,10 @@ function BillInbox() {
   const [elsewhere, setElsewhere] = useState(null);  // the demo client whose sample photos are made out to it
   useEffect(() => { getClients().then((cs) => setElsewhere(cs.find((c) => c.kind === 'sample' && String(c.id) !== String(clientOnScreen())) ?? null)).catch(() => {}); }, []);
   return (
-    <Page title="Bill inbox" sub="Every bill photo from the shop, and what came of it." error={error} failed={failed} retry={load}>
+    <Page title="Bill inbox" sub="Add bills and review the fields, checks, and match results." error={error} failed={failed} retry={load}
+          actions={<NextLink href={clientPageHref('reconcile')}>Open reconciliation</NextLink>}>
       <BillUpload busy={busy} act={act} onOpen={() => {}} />
+      {busy && <p role="status" className="text-sm font-semibold text-gray-700">Reading the bill and checking the fields…</p>}
       {data?.samples?.length > 0 && (
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Try a sample bill">
           <span className="text-sm text-gray-700">No photo to hand? Add a sample bill to this client (fictional):</span>

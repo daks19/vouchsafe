@@ -3,8 +3,8 @@ import DataTable from '../../components/ui/DataTable';
 import { useHash } from '../work/Today';
 import { setHashParam, splitHash } from '../../route';
 import Headline from '../../components/ui/Headline';
-import { caseHref } from '../../api';
-import { ACTION, Chips, Page, TABS, caseLink, col, dmy, isZero, money, monthOf, plural, shortDate, useData } from '../shared';
+import { caseHref, clientPageHref } from '../../api';
+import { ACTION, Chips, NextLink, Page, TABS, caseLink, col, dmy, isZero, money, monthOf, plural, shortDate, useData } from '../shared';
 
 const SPLIT_TONE = { matched: 'success', partly: 'info', amount_mismatch: 'warning', missing_in_2b: 'danger', missing_in_books: 'danger', duplicate_in_books: 'warning' };
 const TONE = { matched: 'bg-emerald-50 text-emerald-800', partly: 'bg-emerald-50 text-emerald-800', amount_mismatch: 'bg-amber-50 text-amber-900',
@@ -104,30 +104,50 @@ export function Reconcile() {
   const [, setTick] = useState(0);
   const params = splitHash(window.location.hash).params;
   const asked = params.get('status');
+  const invoice = params.get('row');
+  const caseId = params.get('case');
   const rows = data?.rows ?? [];
   const problem = (r) => !['matched', 'partly'].includes(r.status);
   const problems = rows.filter(problem);
   // a link to one row shows everything, so the row is there; so does a month with nothing wrong
-  const usual = params.get('row') || (data && !problems.length) ? 'all' : 'attention';
+  const usual = invoice || (data && !problems.length) ? 'all' : 'attention';
   const tab = asked === 'attention' || TABS.some(([k]) => k === asked) ? asked : usual;
   const setTab = (k) => { setHashParam('status', k, usual); setTick((n) => n + 1); };
+  const matchingCase = Boolean(caseId && rows.some((r) => r.case_id === caseId));
+  const fromCase = caseId && invoice;
+  const focused = Boolean(invoice && (fromCase || params.get('focus') === 'invoice'));
+  const focusedRows = focused ? rows.filter((r) => matchingCase ? r.case_id === caseId : [r.books?.invoice_no, r.gstr2b?.invoice_no].includes(invoice)) : null;
+  const visibleRows = focusedRows ?? (tab === 'all' ? rows : tab === 'attention' ? problems : rows.filter((r) => r.status === tab));
+  const linkedRow = focused && focusedRows.length !== 1 ? '' : matchingCase ? caseId : invoice;
+  const rowKey = matchingCase ? (r) => r.case_id
+    : (r) => r.gstr2b?.invoice_no === invoice ? invoice : (r.books ?? r.gstr2b).invoice_no;
   const side = (k, f, label) => col(`${k}.${f}`, label, (r) => r[k]?.[f], { hide: true });
   return (
-    <Page title="Reconciliation" sub="The shop's purchase register beside GSTR-2B. Only what differs is highlighted." error={error} failed={failed} retry={load}>
-      {data && m && (
+    <Page title="Reconciliation" sub="Compare the purchase register with GSTR-2B and resolve differences." error={error} failed={failed} retry={load}
+          actions={<NextLink href={fromCase ? caseHref(caseId) : clientPageHref('cases', problems.length ? { show: 'you' } : {})}>
+            {fromCase ? 'Back to case' : 'Review cases'}
+          </NextLink>}>
+      {!focused && data && m && (
         <Headline eyebrow={`${monthOf(data.period)} · books beside GSTR-2B`}
                   lead={problems.length ? `${rows.length - problems.length} of ${plural(rows.length, 'invoice')} match GSTR-2B. ${problems.length} need a look.` : `All ${plural(rows.length, 'invoice')} match GSTR-2B.`}
-                  figures={[{ label: 'Ready to claim', value: money(m.ready.gst), tone: 'success', href: '#return-pack' },
-                    ...(isZero(m.held.gst) ? [] : [{ label: 'Held back', value: money(m.held.gst), tone: 'warning', href: '#return-pack' }]),
-                    ...(isZero(m.portal_only.gst) ? [] : [{ label: 'On the portal, no bill', value: money(m.portal_only.gst), tone: 'danger', href: '#missing' }]),
+                  figures={[{ label: 'Ready to claim', value: money(m.ready.gst), tone: 'success', href: clientPageHref('return-pack', { line: 'ready' }) },
+                    ...(isZero(m.held.gst) ? [] : [{ label: 'Held back', value: money(m.held.gst), tone: 'warning', href: clientPageHref('return-pack') }]),
+                    ...(isZero(m.portal_only.gst) ? [] : [{ label: 'On the portal, no bill', value: money(m.portal_only.gst), tone: 'danger', href: clientPageHref('missing') }]),
                     ...(isZero(m.later.gst) ? [] : [{ label: 'Comes in a later month', value: money(m.later.gst) }])]}
                   split={TABS.filter(([k]) => k !== 'all').map(([k, label]) => ({ key: k, label, tone: SPLIT_TONE[k], count: rows.filter((r) => r.status === k).length }))} />
       )}
-      {data?.summary && <Summary lines={data.summary} tab={tab} setTab={setTab} />}
-      <Chips value={tab} onPick={setTab} options={[['attention', 'Needs attention', problems.length], ...TABS.map(([k, label]) => [k, label,
-        k === 'all' ? rows.length : rows.filter((r) => r.status === k).length, k === 'partly' ? 'Matched, but the invoice number or date is written differently' : undefined])]} />
-      <DataTable name="reconciliation" loading={loading} rowKey={(r) => (r.books ?? r.gstr2b).invoice_no} detail={(r) => <Compare r={r} />}
-                 empty={rows.length ? <>No invoices with this result. <button type="button" className="font-semibold text-accent-700 underline" onClick={() => setTab('all')}>Show all {rows.length}</button></> : 'No purchase records for this period yet.'} rows={tab === 'all' ? rows : tab === 'attention' ? problems : rows.filter((r) => r.status === tab)} search="Search supplier or invoice" detailLabel={(r) => (r.status === 'duplicate_in_books' ? ACTION.duplicate_in_books : 'Compare')} columns={[
+      {focused ? <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-sm font-semibold text-gray-900">Invoice {invoice}</h2>
+        <a href={clientPageHref('reconcile', { status: 'all' })} className="text-sm font-semibold text-accent-700 underline">View all invoices</a>
+      </div> : <>
+        {data?.summary && <Summary lines={data.summary} tab={tab} setTab={setTab} />}
+        <Chips value={tab} onPick={setTab} options={[['attention', 'Needs attention', problems.length], ...TABS.map(([k, label]) => [k, label,
+          k === 'all' ? rows.length : rows.filter((r) => r.status === k).length, k === 'partly' ? 'Matched, but the invoice number or date is written differently' : undefined])]} />
+      </>}
+      <DataTable key={caseId ?? invoice ?? 'all'} name="reconciliation" loading={loading} linkedRow={linkedRow} rowKey={rowKey}
+                 detail={(r) => <Compare r={r} />}
+                 empty={focused ? 'This invoice does not appear in reconciliation for this period.' : rows.length ? <>No invoices with this result. <button type="button" className="font-semibold text-accent-700 underline" onClick={() => setTab('all')}>Show all {rows.length}</button></> : 'No purchase records for this period yet.'}
+                 rows={visibleRows} search={!focused && 'Search supplier or invoice'} detailLabel={(r) => (r.status === 'duplicate_in_books' ? ACTION.duplicate_in_books : 'Compare')} columns={[
         col('invoice', 'Invoice', (r) => `${r.supplier} ${r.books?.invoice_no ?? ''} ${r.gstr2b?.invoice_no ?? ''}`, { render: (r) => <Invoice r={r} /> }),
         col('result', 'Result', (r) => NAMES[r.status] ?? r.status, { render: (r) => <span className={`font-semibold ${RESULT_TONE[r.status] ?? 'text-gray-600'}`}>{NAMES[r.status] ?? r.status}</span> }),
         col('gst', 'GST', (r) => (r.books ?? r.gstr2b).tax, { render: (r) => <Gst r={r} /> }),

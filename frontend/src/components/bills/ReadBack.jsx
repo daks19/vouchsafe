@@ -4,7 +4,7 @@ import { confirmReadback, getReadback, sendReadback } from '../../api';
 import { LANGUAGE, htmlLang } from '../../status';
 
 // Before the CA files: the owner reads, in their own language, what is being prepared in their name.
-export default function ReadBack({ busy, act, demo = true }) {
+export default function ReadBack({ busy, act }) {
   const [rb, setRb] = useState(null);
   const open = () => act(async () => setRb(await getReadback()));
   const btn = 'inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold disabled:opacity-50';
@@ -38,10 +38,10 @@ export default function ReadBack({ busy, act, demo = true }) {
                 <Smartphone className="w-4 h-4" />Send to the owner's phone (voice)
               </button>}
           {rb.confirmed
-            ? <p className="flex items-center gap-1.5 text-sm font-semibold text-emerald-700"><CheckCircle2 className="w-4 h-4" />Owner confirmed. Ready for CA filing (SIMULATED).</p>
+            ? <p className="flex items-center gap-1.5 text-sm font-semibold text-emerald-700"><CheckCircle2 className="w-4 h-4" />Owner confirmation recorded.</p>
             : <button type="button" className={`${btn} bg-accent-600 text-white hover:bg-accent-700`} disabled={busy}
                       onClick={() => act(async () => setRb(await confirmReadback(rb.sha256)))}>
-                <CheckCircle2 className="w-4 h-4" />{demo ? 'Owner confirms (demo)' : 'The owner confirmed'}
+                <CheckCircle2 className="w-4 h-4" />Record owner confirmation
               </button>}
         </div>
       )}

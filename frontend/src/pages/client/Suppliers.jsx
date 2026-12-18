@@ -37,7 +37,7 @@ function VendorChase() {
   const rows = data?.suppliers ?? [];
   const flagged = rows.filter((r) => Number(r.problems));
   return (
-    <Page title="Vendor chase list" sub="Credit at risk per supplier and every message sent. A late filing is not a sign of fraud." error={error} failed={failed} retry={load}
+    <Page title="Vendor chase list" sub="GST differences in reconciliation and the supplier follow-up history. The totals include differences on closed cases." error={error} failed={failed} retry={load}
           actions={<button type="button" disabled={busy} className={btn} onClick={runCheck}>{busy ? 'Checking…' : 'Check every supplier GSTIN'}</button>}>
       {err && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{err}</p>}
       {checked && (
@@ -52,15 +52,15 @@ function VendorChase() {
         </section>
       )}
       {data?.totals && (() => { const t = data.totals; return (
-        <Headline eyebrow="Credit at risk, by how old the bill is"
+        <Headline eyebrow="GST differences by invoice age"
                   lead={t.with_problems ? `${t.with_problems} of ${plural(t.suppliers, 'supplier')} ${t.with_problems === 1 ? 'has' : 'have'} a bill that does not match GSTR-2B.` : `All ${plural(t.suppliers, 'supplier')} match GSTR-2B this month.`}
-                  figures={[{ label: 'Credit at risk', value: money(t.at_risk), tone: isZero(t.at_risk) ? undefined : 'warning' },
+                  figures={[{ label: 'GST differences', value: money(t.at_risk), tone: isZero(t.at_risk) ? undefined : 'warning' },
                     ...AGES.map(([k, label]) => ({ label, value: isZero(t.by_age[k]) ? '–' : money(t.by_age[k]), tone: k === '61+' && !isZero(t.by_age[k]) ? 'danger' : undefined }))]} />
       ); })()}
       {flagged.length > 0 && <Chips value={all ? 'all' : 'problem'} onPick={(k) => setAll(k === 'all')} options={[['problem', 'With a problem', flagged.length], ['all', 'All suppliers', rows.length]]} />}
       <DataTable name="suppliers" loading={loading} rows={all ? rows : flagged} empty="No supplier has a problem bill this month." emptyAction={{ label: 'See Reconciliation', href: '#reconcile' }} onOpen={(r) => { window.location.hash = supplierHref(r.supplier); }} openLabel={(r) => (Number(r.problems) ? 'Review follow-ups' : 'See bills')} columns={[
         col('supplier', 'Supplier', undefined, { render: (r) => <a className="font-semibold text-accent-700 underline" href={supplierHref(r.supplier)}>{r.supplier}</a> }),
-        col('at_risk', 'Credit at risk', (r) => Number(r.at_risk), { render: (r) => <span className="tabular-nums">{risk(r)}</span> }),
+        col('at_risk', 'GST difference', (r) => Number(r.at_risk), { render: (r) => <span className="tabular-nums">{risk(r)}</span> }),
         col('status', 'Filing'), col('contact', 'Last contact', contact),
         // the counts and the ageing stay in the CSV; each bill's age is on the supplier's page
         col('bills', 'Bills', undefined, { hide: true }), col('problems', 'With a problem', undefined, { hide: true }),

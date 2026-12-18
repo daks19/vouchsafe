@@ -59,7 +59,7 @@ export default function OwnerView({ demo }) {
     const f = c.money ? RUPEES.format(c.figure) : String(c.figure);
     const alone = new RegExp(`(?<![\\d,.-])${f.replaceAll('.', '\\.')}(?![\\d,-]|\\.\\d)`);  // not inside a date or a form's name
     return line.split(alone).map((part, i) => (
-      <React.Fragment key={i}>{i > 0 && <strong className={`font-display text-3xl tabular-nums ${c.late ? 'text-[var(--stamp)]' : 'text-accent-800'}`}>{f}</strong>}{part}</React.Fragment>
+      <React.Fragment key={i}>{i > 0 && <strong className={`font-bold tabular-nums ${c.late ? 'text-[var(--stamp)]' : 'text-accent-800'}`}>{f}</strong>}{part}</React.Fragment>
     ));
   };
   const words = (c) => (
@@ -157,11 +157,13 @@ export default function OwnerView({ demo }) {
           {month.map((c) => (
             <section key={c.id} className="space-y-2 p-4">{words(c)}
               {c.supplier && <p className="text-lg font-bold text-gray-900">{c.supplier}</p>}
+              <div className="flex flex-wrap items-center gap-3">
               {listenButton(c)}
               {c.id === 'morning' && data.can_send && (noteSent
                 ? <p className="text-sm font-semibold text-accent-800">Sent to the owner's phone ({noteSent}).</p>
                 : <button type="button" disabled={busy} className="min-h-11 rounded-lg border border-gray-400 bg-white px-4 font-semibold text-gray-900"
                           onClick={() => act(async () => setNoteSent((await sendNote(shown, c.sha256)).sent), 'sent')}>Send this note to the owner's phone</button>)}
+              </div>
             </section>
           ))}
         </div>

@@ -51,8 +51,8 @@ FAULTS: dict[str, Fault] = {
                             "Saving the CA's choice (Pending) in IMS", "SIMULATED: the portal refused the IMS save.",
                             "Nothing counts as saved until the portal confirms it.",
                             lambda v: _waits("ca_decision")(v) and "pending" in v["waiting"].get("options", [])),
-    "supplier_silent": Fault("Supplier stays silent", "Three days pass and the supplier files nothing.",
-                             "Waiting for the supplier to file GSTR-1A", "SIMULATED: three days passed with no filing.",
+    "supplier_silent": Fault("Supplier stays silent", "The remaining portal checks find no supplier filing.",
+                             "Waiting for the supplier to file GSTR-1A", "SIMULATED: the supplier did not file during the remaining portal checks.",
                              f"After {MAX_CHECKS} portal checks the case goes to the CA; no one waits for ever.",
                              lambda v: v.get("workflow") == "W2" and _waits("event")(v)),
     "unclear_twice": Fault("Unclear answer, twice", "The shop answers \"Let me check\", and again.",
@@ -144,7 +144,9 @@ def run(fault: str, ctx: Ctx, arm: Callable[[str | None], None]) -> dict:
                 if (ctx.view().get("waiting") or {}).get("type") != "event":
                     break
                 ctx.day_passed()
-            recovered = "Handed to the CA: the hand-off waits for approval."
+            next_step = ctx.view().get("waiting") or {}
+            recovered = ("The hand-off to the CA waits for approval." if next_step.get("action") == "ca_handoff"
+                         else "The simulation ended without a hand-off draft. Check the case history.")
         elif fault == "unclear_twice":
             for _ in range(MAX_ASKS + 1):
                 now = ctx.view().get("waiting") or {}
@@ -154,7 +156,9 @@ def run(fault: str, ctx: Ctx, arm: Callable[[str | None], None]) -> dict:
                     ctx.approve(now["sha256"])  # the shop is asked again (simulated channel)
                 else:
                     break
-            recovered = "Asked again, then handed to the CA: the hand-off waits for approval."
+            next_step = ctx.view().get("waiting") or {}
+            recovered = ("The hand-off to the CA waits for approval." if next_step.get("action") == "ca_handoff"
+                         else "The simulation ended without a hand-off draft. Check the case history.")
         elif fault == "hidden_instruction":
             ctx.reply(INJECTED)
             v1 = ctx.view()
@@ -166,8 +170,7 @@ def run(fault: str, ctx: Ctx, arm: Callable[[str | None], None]) -> dict:
         elif fault == "restart":
             ctx.restart()
             same = ctx.view().get("waiting") == w
-            recovered = ("The case is at the same step, and the same approval still counts." if same
-                         else "The case moved after the restart.")
+            recovered = ("The saved waiting step was restored." if same else "The waiting step changed after the restart.")
         elif fault == "number_changed":
             out = guard_demo(w, ctx.facts())
             recovered = (f"Blocked: {out['fake']} is not a figure the case computed. Nothing was sent."

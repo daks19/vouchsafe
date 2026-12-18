@@ -1,7 +1,7 @@
 // Shared helpers for the data pages.
 import React, { useCallback, useEffect, useState } from 'react';
 import { call, caseHref } from '../api';
-import { Scale, Store, Truck } from 'lucide-react';
+import { ArrowRight, Scale, Store, Truck } from 'lucide-react';
 import PageHeader from '../components/ui/PageHeader';
 import { istDate, istTime } from '../status';
 
@@ -24,6 +24,11 @@ export const dueIn = (days, iso) => {
 export const dueTone = (days) => (days == null ? '' : days < 0 ? 'font-semibold text-red-700' : days <= 3 ? 'font-semibold text-gray-900' : 'text-gray-700');
 export const when = (iso) => `${istDate(iso)} ${istTime(iso).slice(0, 5)}`;
 export const btn = 'min-h-8 rounded-lg border border-gray-400 bg-white px-3 text-sm font-semibold text-gray-800 hover:bg-gray-50 disabled:opacity-50';
+export function NextLink({ href, children }) {
+  return <a href={href} className="no-print inline-flex min-h-10 items-center gap-2 rounded-lg bg-accent-800 px-3.5 text-sm font-semibold text-white hover:bg-accent-900">
+    {children}<ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />
+  </a>;
+}
 export const col = (key, label, value = (r) => r[key], more = {}) => ({ key, label, value, ...more });
 export const amount = (key, label, value = (r) => r[key]) => col(key, label, value, { right: true, render: (r) => money(value(r)) });
 export const date = (key, label) => col(key, label, undefined, { render: (r) => <span className="whitespace-nowrap">{dmy(r[key])}</span> });

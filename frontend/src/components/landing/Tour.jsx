@@ -74,7 +74,7 @@ function Numbers({ onProof }) {
           </dl>
         )}
         <button type="button" onClick={onProof} className="mt-4 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-accent-700 underline">
-          <FileSearch className="h-4 w-4" aria-hidden="true" />What is real and what is simulated
+          <FileSearch className="h-4 w-4" aria-hidden="true" />View proof
         </button>
       </div>
     </section>
@@ -120,8 +120,12 @@ export default function Tour({ clients = [] }) {
                 ))}
               </div>
             </fieldset>
-            <p className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2"><a href={OPEN_HREF} className={`${primary} btn-press`}>Open the demo</a>
-              <a href="#quick" className="inline-flex min-h-11 items-center font-semibold text-accent-700 underline">See it in 3 minutes</a></p>
+            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2">
+              <a href={OPEN_HREF} className={`${primary} btn-press`}>Open the demo</a>
+              <a href="#quick" className="inline-flex min-h-11 items-center font-semibold text-accent-700 underline">See it in 3 minutes</a>
+              <a href="#quick?step=safeguards" className="inline-flex min-h-11 items-center font-semibold text-accent-700 underline">Test AI safeguards</a>
+              <a href="#quick?guide=presenter" className="inline-flex min-h-11 items-center font-semibold text-accent-700 underline">Demo guide</a>
+            </div>
             <p className="mt-3 text-sm text-gray-600">All data is fictional and the GST portal is simulated.</p>
           </div>
           <div className="min-w-0">

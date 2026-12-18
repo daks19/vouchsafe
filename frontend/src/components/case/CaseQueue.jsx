@@ -3,6 +3,7 @@ import { Search, X } from 'lucide-react';
 import Badge from '../ui/Badge';
 import Readiness from '../ui/Readiness';
 import { STATUS, WORKFLOW } from '../../status';
+import { clientPageHref } from '../../api';
 
 // Which statuses each filter chip covers. "Needs you" first is also the default order.
 export const GROUPS = {
@@ -12,10 +13,8 @@ export const GROUPS = {
   others: { label: 'Waiting on others', has: (s) => ['waiting_reply', 'waiting_supplier'].includes(s) },
   done: { label: 'Resolved', has: (s) => ['resolved', 'declined'].includes(s) },
 };
-const RANK = (s) => (GROUPS.you.has(s) ? 0 : GROUPS.others.has(s) ? 1 : 2);
 const SORTS = {
-  money: { label: 'Most at stake first', by: (a, b) => a.rank - b.rank },
-  needs: { label: 'Needs you first', by: (a, b) => RANK(a.status) - RANK(b.status) || a.title.localeCompare(b.title) },
+  priority: { label: 'Work priority', by: (a, b) => a.rank - b.rank },
   supplier: { label: 'Supplier A–Z', by: (a, b) => a.title.localeCompare(b.title) },
   workflow: { label: 'Workflow', by: (a, b) => a.workflow.localeCompare(b.workflow) || a.title.localeCompare(b.title) },
 };
@@ -26,7 +25,7 @@ const n = (k, word) => `${k} ${word}${k === 1 ? '' : 's'}`;
 export default function CaseQueue({ cases, readiness, atStake, parts, selectedId, onSelect, group, onGroup, loading = false }) {
   const [query, setQuery] = useState('');
   const setGroup = onGroup;
-  const [sort, setSort] = useState('money');
+  const [sort, setSort] = useState('priority');
 
   const counts = useMemo(() => Object.fromEntries(Object.entries(GROUPS).map(([k, g]) => [k, cases.filter((c) => g.has(c.status)).length])), [cases]);
   const shown = useMemo(() => {
@@ -47,7 +46,7 @@ export default function CaseQueue({ cases, readiness, atStake, parts, selectedId
             {parts && <span className="block text-xs font-normal text-gray-600">
               {[parts.held_bills > 0 && `${parts.held} held back on ${n(parts.held_bills, 'bill')}`,
                 parts.portal_bills > 0 && `${parts.portal_only} on ${n(parts.portal_bills, 'portal invoice')} with no bill`].filter(Boolean).join(', ')}
-              {' · '}<a href="#return-pack" className="font-semibold text-accent-700 underline">What these mean</a></span>}
+              {' · '}<a href={clientPageHref('return-pack')} className="font-semibold text-accent-700 underline">See return pack</a></span>}
           </h2>
           <label className="relative ml-auto min-w-[8rem] flex-1 max-w-xs">
             <span className="sr-only">Search cases</span>
@@ -95,6 +94,7 @@ export default function CaseQueue({ cases, readiness, atStake, parts, selectedId
           {shown.map((c) => {
             const st = STATUS[c.status] ?? { label: c.status, variant: 'neutral' };
             const selected = c.case_id === selectedId;
+            const note = c.stake ? c.why_first?.split(' · ').slice(1).join(' · ') : c.why_first;
             return (
               <tr
                 key={c.case_id}
@@ -107,7 +107,7 @@ export default function CaseQueue({ cases, readiness, atStake, parts, selectedId
                 <td className="px-5 py-4 max-sm:block max-sm:pb-1">
                   <span className="block font-display text-lg font-semibold leading-snug text-gray-900">{c.title}</span>
                   <span className="mt-0.5 block text-sm text-gray-600">{WORKFLOW[c.workflow]?.issue}</span>
-                  {sort === 'money' && c.why_first && <span className="mt-0.5 block text-sm text-gray-700">{c.why_first}</span>}
+                  {sort === 'priority' && note && <span className="mt-0.5 block text-sm text-gray-700">{note}</span>}
                   {c.also?.length > 0 && <span className="mt-0.5 block text-sm text-accent-800">One message with {c.also.join(', ')}</span>}
                 </td>
                 <td className="w-44 px-5 py-4 text-right align-top max-sm:block max-sm:w-auto max-sm:pt-0 max-sm:text-left">

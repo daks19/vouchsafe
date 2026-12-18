@@ -22,6 +22,17 @@ def client():
     TestClient(mock_app).post("/mock-gstn/reset")
 
 
+def test_tally_attachment_matches_the_summary(client):
+    from xml.etree import ElementTree
+
+    response = client.get("/api/tally.xml")
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "application/xml"
+    assert response.headers["content-disposition"] == 'attachment; filename="vouchsafe-102026-purchases.xml"'
+    summary = client.get("/api/tally").json()
+    assert len(ElementTree.fromstring(response.content).findall(".//VOUCHER")) == summary["vouchers"] > 0
+
+
 def run_id(c):  # which run of the scenario the page loaded; Reset starts a new one
     return c.get("/api/cases").json()["run"]
 
@@ -731,3 +742,23 @@ def test_voice_typing_says_so_when_the_daily_allowance_is_spent(monkeypatch):
     monkeypatch.setattr(live_ai, "BUDGET", live_ai.Budget(daily=0))
     c = TestClient(dashboard.make_app(lang="ta-IN", live_ai=True))
     assert c.post("/api/transcribe", content=b"x", headers={"content-type": "audio/webm"}).status_code == 429
+
+
+def test_the_telegram_demo_uses_recorded_texts_before_the_ai(monkeypatch):
+    """With the phone on (--channel telegram), the demo still uses its recorded translations and reads its scripted
+    replies by rule: starting 15 clients must not spend a live AI call on them (a free tier refuses the burst)."""
+    from gstagent.agent import demo as agent_demo
+    called = []
+    monkeypatch.setattr(dashboard.language, "translate", lambda text, lang: called.append("translate") or text)
+    monkeypatch.setattr(dashboard.reply, "classify", lambda q, text: called.append("classify") or "unclear")
+    TestClient(mock_app).post("/mock-gstn/reset")
+    c = TestClient(dashboard.make_app(lang="hi-IN", channel="telegram"))
+    cid, w = next((x["case_id"], c.get(f"/api/cases/{x['case_id']}").json()["waiting"])
+                  for x in c.get("/api/cases").json()["cases"] if x["case_id"].startswith("W1:"))
+    assert w["text"] != w["text_en"]  # the recorded Hindi
+    run = c.get("/api/cases").json()["run"]
+    c.post(f"/api/cases/{cid}/approve", json={"approve": True, "sha256": w["sha256"]}).raise_for_status()
+    c.post(f"/api/cases/{cid}/reply", json={"run": run, "text": agent_demo.REPLIES["hi-IN"]}).raise_for_status()
+    assert called == []
+    c.post(f"/api/cases/{cid}/approve", json={"approve": True, "sha256": c.get(f"/api/cases/{cid}").json()["waiting"]["sha256"]})
+    assert called == []  # the hand-off to the CA is recorded too
