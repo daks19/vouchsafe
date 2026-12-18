@@ -39,8 +39,8 @@ def build(period: str, real: bool, books, money: dict, views: list[dict], status
          else "One case per mismatch the rules found."},
         {"label": "GST at stake on open cases", "value": f"{rupees(money['at_stake'])} on {len(money['stake_by_case'])} cases",
          "n": len(money["stake_by_case"]),
-         "method": f"Held back {rupees(held['gst'])} on {_n(held['bills'], 'bill')}, plus {rupees(portal['gst'])} on "
-                   f"{_n(portal['bills'], 'portal invoice')} with no bill; the same figure as the Cases page."},
+         "method": f"Held back by open cases {rupees(held['gst'])} on {_n(held['bills'], 'bill')}, plus {rupees(portal['gst'])} on "
+                   f"{_n(portal['bills'], 'portal invoice')} with no bill; the same figure as the Cases page. Bills held by a settled case still show as held back in the Return pack."},
         {"label": "Messages sent after a person approved", "value": f"{len(sent)}" + (f" in {', '.join(langs)}" if langs else ""),
          "n": len(sent), "method": "Counted from each case's sent messages; nothing goes out without an approval."},
         {"label": "Replies read", "value": str(replies), "n": replies,
