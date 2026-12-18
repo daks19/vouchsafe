@@ -1,21 +1,194 @@
-# Vouchsafe (gst-agent)
+<div align="center">
 
-An agent that runs a micro business's GST close, from the shop's bill photos to a CA-ready pack.
-It chases the suppliers whose filings put the owner's input credit at risk, explains to the owner in
-their own language what is about to be filed in their name, and **stops at the line where a professional files**.
+<img src="frontend/public/logo.png" width="96" alt="Vouchsafe logo" />
 
-> **Status (12 Dec 2026): working prototype.** A CA signs in, adds a client, and uploads its GSTR-2B, purchase
-> register and bill photos. A bill photo goes through an LLM's vision (Gemini by default, `extract.py`), Python
-> validators (`validate.py`) and the matcher + rule cards; each mismatch opens a case. A LangGraph agent (`agent/`)
-> runs the three workflows, asking the right person in their own language (text or voice), and waits for approval
-> before every outward action; every hand-off waits for the CA's decision on the dashboard (`dashboard.py` +
-> `frontend/`), which also drafts GSTR-3B Table 4 and e-way bills. The public demo is a sample practice of 15
-> fictional clients. What is real, simulated or done by hand: [below](#what-is-real-simulated-or-done-by-hand).
+# Vouchsafe
 
-Build plan: [PLAN.md](PLAN.md) · Demo script: [docs/DEMO.md](docs/DEMO.md) · Rules for contributors and AI agents: [AGENTS.md](AGENTS.md) · Changes: [CHANGELOG.md](CHANGELOG.md)
+### The GST close for India's micro businesses — from a shop's bill photos to a CA‑ready pack.
 
-**Try it:** https://vouchsafe-demo.onrender.com (offline demo: fictional data, simulated GST portal and messages.
-It sleeps when idle, so the first visit can take up to a minute.)
+*It reads the bills, finds what the GST portal disagrees with, asks the right person in their own language,
+and **stops at the line where a professional files.***
+
+<br/>
+
+[![Live demo](https://img.shields.io/badge/▶_Live_demo-vouchsafe--demo.onrender.com-1f3d2b?style=for-the-badge)](https://vouchsafe-demo.onrender.com)
+
+![Python](https://img.shields.io/badge/Python-3.12-1f3d2b?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-backend-1f3d2b?logo=fastapi&logoColor=white)
+![LangGraph](https://img.shields.io/badge/LangGraph-agent-1f3d2b)
+![React](https://img.shields.io/badge/React_19-Vite_+_Tailwind_4-1f3d2b?logo=react&logoColor=white)
+![Languages](https://img.shields.io/badge/languages-11_Indian-1f3d2b)
+![Tests](https://img.shields.io/badge/tests-pytest-1f3d2b?logo=pytest&logoColor=white)
+
+<sub>The demo is a sample practice of 15 fictional clients with a simulated GST portal. It sleeps when idle — the first visit can take up to a minute.</sub>
+
+</div>
+
+<br/>
+
+<p align="center">
+  <img src="docs/screenshots/landing.png" alt="Vouchsafe landing page: one bill followed through the gap between the shop's books and the GST portal" width="100%" />
+</p>
+
+## Why it exists
+
+A kirana, a hardware shop, a rice mill: each one's input tax credit depends on **its suppliers** filing correctly.
+When a supplier forgets, keys the wrong amount, or has its registration cancelled from a past date, the shop loses
+credit it already paid for — and usually finds out months later, from a notice.
+
+The Chartered Accountant who files for forty such shops cannot chase every supplier, translate every question, or
+re-check every bill by hand. **Vouchsafe does the chasing, the asking and the checking — and leaves every decision and
+every filing to the CA.**
+
+<table>
+<tr>
+<td width="33%" valign="top">
+
+#### 🧾 Reads every bill
+Bill photos → an LLM's vision reads fixed fields with a confidence each → Python validators check the GSTIN
+checksum, the tax split and the arithmetic. An e‑invoice QR is read without AI and overrides the model.
+
+</td>
+<td width="33%" valign="top">
+
+#### 🔎 Matches against GSTR‑2B
+A four‑tier matcher plus effective‑dated **rule cards** compare the shop's books with what the portal holds.
+Each mismatch becomes a **case**, ranked by the money at stake.
+
+</td>
+<td width="33%" valign="top">
+
+#### 🗣️ Asks in their language
+A LangGraph agent messages the owner or the supplier in any of **11 Indian languages**, by text or voice
+(Telegram + Sarvam), and waits for a human approval before anything goes out.
+
+</td>
+</tr>
+</table>
+
+## How it works
+
+```mermaid
+flowchart TB
+    subgraph IN["📥 What the CA uploads"]
+        direction LR
+        A["Bill photos"]
+        B["Purchase register<br/>(CSV)"]
+        C["GSTR‑2B<br/>(JSON)"]
+    end
+
+    subgraph CORE["⚙️ Deterministic core"]
+        direction LR
+        D["Vision read<br/><i>extract.py</i>"]
+        E["Validators<br/><i>validate.py · gstin.py</i>"]
+        F["Matcher<br/><i>matcher.py</i>"]
+        G["Rule cards<br/><i>rules/cards/*.yaml</i>"]
+    end
+
+    subgraph AGENT["🤖 Agent (LangGraph)"]
+        direction LR
+        H["Case per mismatch<br/>W1 · W2 · W3 · W4"]
+        I{"Human<br/>approval"}
+        J["Message in the<br/>person's language"]
+    end
+
+    subgraph OUT["📤 For the CA"]
+        direction LR
+        K["Dashboard<br/>queue · evidence · audit"]
+        L["GSTR‑3B Table 4 draft<br/>e‑way bill draft"]
+    end
+
+    A --> D --> E --> F
+    B --> F
+    C --> F
+    G -. "every figure" .-> F
+    F --> H --> I
+    I -- "approved, exact text" --> J --> H
+    H --> K --> L
+    L -. "a person files" .-> M(["🏛️ GST portal"])
+
+    style I fill:#1f3d2b,color:#fff
+    style M fill:#f4f1ea,stroke:#1f3d2b,stroke-dasharray: 4 4
+```
+
+### The four workflows
+
+| | When | What the agent does | Hands to the CA when |
+|---|---|---|---|
+| **W1** | A bill is on the GST portal but **not in the shop's books** | Asks the shop, in its own language, whether it arrived | The reply is unclear twice — it never guesses |
+| **W2** | A bill is in the books but **the supplier hasn't reported it** | Chases the supplier for a GSTR‑1A correction, re‑checks the portal | The portal still disagrees after three checks |
+| **W3** | A supplier's **registration was cancelled from a past date** | Builds an evidence pack: what proof exists, what is missing | Always — the CA decides |
+| **W4** | A supplier issues a **credit note** | Prepares the IMS choice with the credit to reduce, per tax head | Always — the CA decides in IMS |
+
+### The approval gate
+
+Nothing leaves Vouchsafe without a person approving **the exact text** that will be sent. Change one word or one
+rupee, and the approval no longer counts.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant M as Matcher + rule cards
+    participant A as Agent
+    participant G as Number guard
+    participant CA as CA / owner
+    participant P as Shop or supplier
+
+    M->>A: Mismatch → open a case
+    A->>A: Draft the question (LLM translates, never computes)
+    A->>G: Every figure in the draft
+    G-->>A: Only figures the case computed pass
+    A->>CA: Show the exact text, hash‑bound
+    CA-->>A: Approve
+    A->>P: Send (Telegram · voice · simulated outbox)
+    P-->>A: Reply, read back into a fixed answer
+    A->>CA: Recommendation on the dashboard
+    Note over CA: The CA decides. A person files.
+```
+
+## A look inside
+
+<table>
+<tr>
+<td width="50%">
+<img src="docs/screenshots/cases.png" alt="Cases page: open cases ranked by GST at stake, with one case open showing the question waiting for approval" />
+<p align="center"><b>Cases</b> — ranked by GST at stake, each one with the next step and who it's waiting on.</p>
+</td>
+<td width="50%">
+<img src="docs/screenshots/owner.png" alt="Owner view in Tamil: the message to the shop owner, with Send and Don't send buttons" />
+<p align="center"><b>Owner view</b> — the shop owner reads and approves in their own language (here, Tamil).</p>
+</td>
+</tr>
+<tr>
+<td colspan="2">
+<img src="docs/screenshots/return-pack.png" alt="Return pack: GST ready to claim, held back amounts, and a flow of where the month's GST goes" />
+<p align="center"><b>Return pack</b> — where the month's GST goes: ready to claim, held back, and why.</p>
+</td>
+</tr>
+</table>
+
+## Design rules
+
+> [!IMPORTANT]
+> 1. **The LLM never computes.** Every figure comes from a rule card; `guard.check()` blocks anything else.
+> 2. **Profile gate first.** Monthly, QRMP or composition; individual or firm; prior‑year turnover. A rule that does
+>    not apply stays silent (e.g. no contractor TDS for a proprietor below ₹1 crore).
+> 3. **Rules are effective‑dated and tested.** A card version carries its window, citations and worked examples;
+>    `pytest` runs every example.
+> 4. **Prepare, never file.** The ceiling is "ready for CA filing". Every outward action waits for human approval.
+> 5. **Label every simulation.** Mock endpoints return `X-Simulated: true` and a `_simulated` banner.
+
+## Tech stack
+
+| Layer | Built with |
+|---|---|
+| Agent | LangGraph (one thread per case, SQLite checkpoints, hash‑bound approval pauses, append‑only audit chain) |
+| Backend | Python 3.12 · FastAPI · Pydantic · `Decimal` for all money · `uv` |
+| Bill reading | Gemini (default) or Claude vision · `zxing-cpp` for e‑invoice QR codes |
+| Rules | YAML rule cards with citations, effective windows and worked examples |
+| Channels | Telegram bot · WhatsApp Cloud API adapter · Sarvam speech‑to‑text / text‑to‑speech |
+| Frontend | React 19 · Vite · Tailwind CSS 4 · Recharts · lucide icons |
+| Deploy | Docker · Caddy · Render (public demo) |
 
 ## Check the claims yourself
 
@@ -53,7 +226,11 @@ GST portal and filing are simulated; WhatsApp waits for Meta's business verifica
 run with a CA has not happened yet; live AI on the public demo uses a free tier, so it can be busy (the demo then
 answers from recorded readings and says so).
 
-## Quick start
+
+## Run it locally
+
+Needs Python 3.12 with [uv](https://docs.astral.sh/uv/), and Node 20+ for the dashboard.
+
 
 ```bash
 uv sync
@@ -95,7 +272,10 @@ Fixture bills (`tests/fixtures/bills/`): `nandi_missing_in_2b` (supplier hasn't 
 `chamundi_matches_2b` (matches the 2B-only record → nothing to review), `kaveri_wrong_split` (IGST inside one
 state → re-snap). Their `.reply.json` files are recorded model answers (updated 10 Dec to add item rows), replayed offline in tests.
 
-## Layout
+
+<details>
+<summary><b>📁 Code layout</b></summary>
+
 
 | Path | What it is |
 |---|---|
@@ -133,17 +313,13 @@ state → re-snap). Their `.reply.json` files are recorded model answers (update
 | `data/real_cases/` | Git-ignored: a CA's real month for the field test (`docs/real-cases.md`). Never committed. |
 | `Dockerfile` | The public demo: offline dashboard, sample data, no keys (deployed on Render from `main`). |
 
-## Design rules
 
-1. **The LLM never computes.** Every figure comes from a rule card; `guard.check()` blocks anything else.
-2. **Profile gate first.** Monthly, QRMP or composition; individual or firm; prior-year turnover. A rule that
-   does not apply stays silent (e.g. no contractor TDS for a proprietor below ₹1 crore).
-3. **Rules are effective-dated and tested.** A card version carries its window, citations and worked examples.
-   `pytest` runs every example.
-4. **Prepare, never file.** The ceiling is "ready for CA filing (simulated)". Every outward action waits for human approval.
-5. **Label every simulation.** Mock endpoints return `X-Simulated: true` and a `_simulated` banner.
+</details>
 
-## Rule cards
+<details>
+<summary><b>📜 Rule cards and synthetic scenarios</b></summary>
+
+### Rule cards
 
 | Rule | Versions | Notes |
 |---|---|---|
@@ -202,7 +378,7 @@ Source checks include [Rule 47A](https://www.gstcouncil.gov.in/sites/default/fil
 and the [MSMED Act, sections 2 and 15](https://www.indiacode.nic.in/bitstream/123456789/19412/1/msme_act_2006.pdf).
 The active cards give the statutory references. Tests include `tests/test_rule_review.py` and the worked examples.
 
-## Synthetic scenarios (`data/synthetic/expected_matches.json`)
+### Synthetic scenarios (`data/synthetic/expected_matches.json`)
 
 All names, GSTINs (checksum-valid), phone numbers and amounts are fictional.
 
@@ -224,19 +400,8 @@ All names, GSTINs (checksum-valid), phone numbers and amounts are fictional.
 | invoice in 2B with no bill | Ask the owner; Pending; Reject only after CA review |
 | e-way bills | One normal, one near expiry (extension window), one detained over a one-character vehicle typo (Circular 64 para 5(f)) |
 
-## Pattern ledger (provenance)
 
-Ideas we borrowed are listed here. All code in this repo is our own; the
-dashboard's small UI parts are adapted from IPO SHERPA, built by members of this team (credited in each file).
-
-| Idea | Seen in | How we implemented it |
-|---|---|---|
-| Schema as single source of truth; deterministic checks with citation and fix steps; seeded demo data; "professional signs off" gate | IPO SHERPA (cjagadheesh/Automated-IPO-Drafter) | `models.py`, rule cards with citations, `synth/`, approval model |
-| Dashboard UI kit (card, badge, stat tile, theme), readiness arc, audit-trail layout | IPO SHERPA (same team) | `frontend/src/components/ui/` (with `Readiness.jsx`), `components/case/Timeline.jsx`, `index.css`; SEBI/ICDR wording removed |
-| Tiered reconciliation with a reason per row | KedarDamale/Automated-Reconcillation | `matcher.py` (4 tiers, stdlib only) |
-| Degrade gracefully when services fail | DoAideAi/GSTBot | `llm.py` falls back between providers; the offline demo replays recorded answers |
-| GSTIN position-14 OCR repair | TrustBill AI (IJERT, May 2026) | `gstin.py`, but only when the checksum passes and never for D/C GSTINs |
-| "No model ever produces a figure" | Pucca (idea credit; source not found) | `guard.py` |
+</details>
 
 ## What is real, simulated or done by hand
 
@@ -268,6 +433,22 @@ Reject) are taken on the portal from Vouchsafe's prepared list; a person files e
   the request goes out like any W1 message (demo chat only) and the helper's reply runs the same W1 steps.
 - **Filing**: never. Simulated hand-off only.
 
-## Next steps
 
-The build plan, who owns what, and the latest progress are in [PLAN.md](PLAN.md). Kept there only, so it can't drift.
+## Pattern ledger (provenance)
+
+Ideas we borrowed are listed here. All code in this repo is our own; the
+dashboard's small UI parts are adapted from IPO SHERPA, built by members of this team (credited in each file).
+
+| Idea | Seen in | How we implemented it |
+|---|---|---|
+| Schema as single source of truth; deterministic checks with citation and fix steps; seeded demo data; "professional signs off" gate | IPO SHERPA (cjagadheesh/Automated-IPO-Drafter) | `models.py`, rule cards with citations, `synth/`, approval model |
+| Dashboard UI kit (card, badge, stat tile, theme), readiness arc, audit-trail layout | IPO SHERPA (same team) | `frontend/src/components/ui/` (with `Readiness.jsx`), `components/case/Timeline.jsx`, `index.css`; SEBI/ICDR wording removed |
+| Tiered reconciliation with a reason per row | KedarDamale/Automated-Reconcillation | `matcher.py` (4 tiers, stdlib only) |
+| Degrade gracefully when services fail | DoAideAi/GSTBot | `llm.py` falls back between providers; the offline demo replays recorded answers |
+| GSTIN position-14 OCR repair | TrustBill AI (IJERT, May 2026) | `gstin.py`, but only when the checksum passes and never for D/C GSTINs |
+| "No model ever produces a figure" | Pucca (idea credit; source not found) | `guard.py` |
+
+
+---
+
+<p align="center"><sub>Vouchsafe prepares; a person files. Every figure in the demo is fictional and every portal is simulated.</sub></p>

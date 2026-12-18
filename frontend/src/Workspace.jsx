@@ -143,6 +143,7 @@ export default function Workspace({ account }) {
       refresh();
     }
   };
+  // the toast is the last timeline line: a reply code reads as words, and no line ends in two full stops
   const on = (action) => (body) => act(async () => {
     const said = (await caseAction(selectedId, action, body))?.timeline?.at(-1)?.summary;
     return said ? (READ_AS[said] ?? said).replace(/\.\.(?=\s|$)/g, '.') : 'Done.';
@@ -216,7 +217,6 @@ export default function Workspace({ account }) {
                           onAskOwner={() => act(async () => { await caseAction(selectedId, 'ask-owner'); return "Sent to the owner's phone: they tap Send or Don't send."; })}
                           onDecide={on('decide')} onRetry={() => on('retry')()} onCheck={() => on('check')({ run: data?.run })}
                           nextHref={nextHref}
-                          safeguards={demo && <StressTest key={detail.case_id} detail={detail} busy={busy} act={act} />}
                           controls={waits && <DemoControls detail={detail} busy={busy} demo={guide !== null} {...replies} />} />
             : selectedId && !error  // on an error the alert says why; no endless spinner
               ? <div role="status" className="flex flex-col items-center gap-3 py-10 text-center text-gray-600">  {/* a client's first open sets up its month: seconds, not a blank */}
@@ -228,10 +228,9 @@ export default function Workspace({ account }) {
                 <span aria-hidden="true" className="grid h-12 w-12 place-items-center rounded-full bg-accent-100 text-accent-700"><MousePointerClick className="w-6 h-6" /></span>
                 <p className="text-base font-medium">Select a case to see what it is waiting for.</p>
               </div>}
-          {guide !== null && <>
-            <DemoControls busy={busy}
-                          onReset={() => window.confirm(account?.sample ? 'Start every client of the practice over?' : 'Start every case over?') && act(async () => { await (account?.sample ? resetPractice() : post('/api/reset')); setDetail(null); setSelectedId(null); window.location.hash = 'cases'; })} />
-          </>}
+          {demo && detail && <StressTest key={`stress-${detail.case_id}`} detail={detail} busy={busy} act={act} />}
+          <DemoControls detail={waits ? null : detail} busy={busy} demo={demo} {...replies}
+                        onReset={() => window.confirm(account?.sample ? 'Start every client of the practice over?' : 'Start every case over?') && act(async () => { await (account?.sample ? resetPractice() : post('/api/reset')); setDetail(null); setSelectedId(null); window.location.hash = 'cases'; })} />
         </section>
       </main>
       {/* every simulation is labelled: a quiet line at the foot of the page */}
