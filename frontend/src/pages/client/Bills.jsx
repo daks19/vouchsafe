@@ -145,7 +145,7 @@ function BillInbox() {
   const read = async (name) => {
     const r = await fetch(route(`/api/bills/samples/${name}`));
     if (!r.ok) throw new Error('The sample bill could not be loaded. Try again or add a bill photo.');
-    await uploadBill(new File([await r.blob()], `${name}.png`, { type: 'image/png' }));
+    await uploadBill(new File([await r.blob()], `${name}.png`, { type: 'image/png' }), { recordedSample: true });
   };
   const sample = (name) => act(() => read(name));
   const reviewed = data?.bills.find((b) => b.photo_id);
@@ -158,7 +158,7 @@ function BillInbox() {
       {busy && <p role="status" className="text-sm font-semibold text-gray-700">Reading the bill and checking the fields…</p>}
       {data?.samples?.length > 0 && (
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Try a sample bill">
-          <span className="text-sm text-gray-700">No photo to hand? Add a sample bill to this client (fictional):</span>
+          <span className="text-sm text-gray-700">Add a fictional bill using its recorded AI read. Vouchsafe checks and matches the fields now.</span>
           {data.samples.map((x) => (
             <button key={x.name} type="button" disabled={busy} onClick={() => sample(x.name)}
                     className="min-h-8 rounded-full border border-gray-400 px-3 text-sm text-gray-800 hover:bg-gray-50 disabled:opacity-50">{x.label}</button>

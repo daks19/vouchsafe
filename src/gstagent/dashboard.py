@@ -848,8 +848,10 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
                     "compare": compare(facts) if v["workflow"] == "W2" else None}
 
     @app.post("/api/bills")
-    async def add_bill(request: Request):
+    async def add_bill(request: Request, recorded_sample: bool = False):
         """A bill photo: read it, check it, match it. A bill the supplier hasn't reported opens a W2 case."""
+        if recorded_sample:
+            demo_only()
         media_type = request.headers.get("content-type", "").split(";")[0]
         if media_type not in extract.MEDIA_TYPES.values():
             raise HTTPException(415, "Send a PNG, JPEG or WebP photo, or a PDF.")
@@ -862,7 +864,8 @@ def make_app(lang: str = "ta-IN", channel: str = "none", live_llm: bool = False,
             run_now, seen = s["run"], list(s["seen"])
         try:  # the vision call takes seconds: outside the lock, so the page keeps refreshing
             with meter.on_case(f"{client_id}:bill photos"):
-                result = ca_queue.process(image, media_type, call=read_photo, seen=seen, shop=shop)
+                result = ca_queue.process(image, media_type, call=replay_sample if recorded_sample else read_photo,
+                                          seen=seen, shop=shop)
         except llm.LLMError as e:
             raise HTTPException(502, f"Could not read the photo: {e}") from None
         with lock:
@@ -1914,10 +1917,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--live", action="store_true", help="the LLM translates and reads replies (key in .env)")
     ap.add_argument("--live-ai", action="store_true",
                     help="the fictional demo with live AI for Ask, replies and translations (free key; or LIVE_AI=1)")
-    ap.add_argument("--port", type=int, default=8000)
+    ap.add_argument("--port", type=int, help="default: 8000, or 8001 for local --real")
     ap.add_argument("--host", default="127.0.0.1",
                     help="0.0.0.0 to serve publicly: the offline sample demo, or the product (--real) invite-only")
     ap.add_argument("--real", action="store_true", help="the product: CAs sign in and see only their own clients")
+    ap.add_argument("--demo-uploads", action="store_true", help="local demo: add fictional clients and files alongside all samples")
     ap.add_argument("--var", default="var", help="with --real: folder for accounts and saved cases")
     ap.add_argument("--only", nargs="*", metavar="SLUG",
                     help="the demo with only these sample clients (none if empty); the visitor adds their own client too")
@@ -1927,6 +1931,8 @@ def main(argv: list[str] | None = None) -> int:
             telegram.setting(name)
     llm.load_dotenv()
     public = a.host != "127.0.0.1"
+    if a.demo_uploads and (public or a.real):
+        ap.error("--demo-uploads is only for the local sample demo")
     a.live_ai = (a.live_ai or os.environ.get("LIVE_AI") == "1") and live_ai_mod.has_key() and not (a.real or a.live)  # the product uses --live and a paid key
     if a.live_ai and data.SCENARIO["real"]:
         ap.error("live AI on the free tier is for the fictional demo only: real cases need --live with a paid key")
@@ -1955,11 +1961,12 @@ def main(argv: list[str] | None = None) -> int:
         from gstagent.workspaces import make_real_app
         app = make_real_app(Path(tempfile.mkdtemp(prefix="vouchsafe-demo-")), functools.partial(make_app, live_llm=a.live, live_ai=a.live_ai),
                             channel=a.channel, practice=[s for s in practice if a.only is None or s["slug"] in a.only],
-                            sample_lang=a.lang, warm=True, own=a.only is not None)
+                            sample_lang=a.lang, warm=True, own=a.demo_uploads or a.only is not None)
     else:  # a folder of real cases (docs/real-cases.md): one shop
         app = make_app(a.lang, a.channel, a.live, live_ai=a.live_ai)
     # behind the HTTPS proxy (deploy/compose.yml): trust its X-Forwarded-Proto so sign-in cookies are marked Secure
-    uvicorn.run(app, host=a.host, port=a.port, log_level="warning", proxy_headers=True,
+    port = a.port if a.port is not None else (8001 if a.real and not public else 8000)
+    uvicorn.run(app, host=a.host, port=port, log_level="warning", proxy_headers=True,
                 forwarded_allow_ips=os.environ.get("FORWARDED_ALLOW_IPS", "127.0.0.1"))
     return 0
 

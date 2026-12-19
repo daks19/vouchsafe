@@ -353,6 +353,27 @@ def test_bill_photo_refuses_other_files_and_unknown_photos_offline(client):
     assert r.status_code == 502 and "--live" in r.json()["detail"]
 
 
+def test_recorded_bill_sample_bypasses_live_ocr_but_opens_reconciliation_case(monkeypatch):
+    TestClient(mock_app).post("/mock-gstn/reset")
+    def live_reader(*_):
+        pytest.fail("The recorded sample must not call the live OCR provider")
+
+    monkeypatch.setattr(dashboard.extract, "call_claude", live_reader)
+    c = TestClient(dashboard.make_app(lang="en-IN", live_llm=True))
+    r = c.post("/api/bills?recorded_sample=true", headers={"content-type": "image/png"},
+               content=(dashboard.SAMPLE_BILLS / "nandi_missing_in_2b.png").read_bytes())
+    assert r.status_code == 200
+    assert r.json()["case_id"] == "W2:IMG001"
+    assert r.json()["rows"][0]["issue"] == "Supplier has not reported this bill"
+    assert c.post("/api/bills?recorded_sample=true", headers={"content-type": "image/png"},
+                  content=b"not the recorded sample").status_code == 502
+
+
+def test_recorded_bill_sample_is_demo_only(tmp_path):
+    c = TestClient(dashboard.make_app(mode="real", db=str(tmp_path / "c.db")))
+    assert c.post("/api/bills?recorded_sample=true").status_code == 403
+
+
 def test_guard_test_blocks_a_changed_amount_and_changes_nothing(client):
     before = case(client, W1)
     r = client.get(f"/api/cases/{W1}/guard-test")

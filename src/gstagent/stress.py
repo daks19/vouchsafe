@@ -83,10 +83,11 @@ FAULTS: dict[str, Fault] = {
 
 def available(v: dict) -> list[dict]:
     """The buttons that make sense for this case now. A fault that could not happen here is not offered."""
-    if v.get("outcome"):
+    waiting = v.get("waiting")
+    if v.get("outcome") or not waiting:
         return []
     out = [{"id": k, "label": f.label, "what": f.what} for k, f in FAULTS.items() if f.fits(v)]
-    if v.get("waiting", {}).get("type") == "approval" and not any(c.isdigit() for c in v["waiting"].get("text", "")):
+    if waiting.get("type") == "approval" and not any(c.isdigit() for c in waiting.get("text", "")):
         out = [b for b in out if b["id"] != "number_changed"]
     return out
 

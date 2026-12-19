@@ -88,7 +88,7 @@ function Approval({ w, also, can, busy, onApprove, onAskOwner, channel, caseId, 
       </div></div>
       {can && <div className="sticky bottom-0 z-10 flex flex-wrap gap-2 bg-amber-50 py-1 max-[639px]:bottom-[4.5rem] pb-[max(0.25rem,env(safe-area-inset-bottom))] print:static">
         <button type="button" disabled={busy} onClick={() => onApprove(true, w.sha256)} className={`${BTN.primary} whitespace-nowrap`}>
-          {busy ? <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Send className="w-4 h-4" aria-hidden="true" />}{w.approver === 'CA' ? 'Approve as CA' : w.action === 'ca_handoff' ? 'Send to the CA (owner approves)' : demo ? 'Approve as owner' : 'Approve (the owner agreed)'}
+          {busy ? <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Send className="w-4 h-4" aria-hidden="true" />}{w.approver === 'CA' ? 'Approve as CA' : w.action === 'ca_handoff' ? 'Send to the CA (owner approves)' : w.action === 'ims_pending' ? 'Approve Pending in IMS' : demo ? 'Approve as owner' : 'Approve (the owner agreed)'}
         </button>
         <button type="button" disabled={busy} onClick={() => onApprove(false, w.sha256)} className={BTN.secondary}>Decline</button>
         {channel === 'telegram' && w.approver !== 'CA' && (
@@ -142,13 +142,25 @@ export default function CaseDetail({ detail: d, busy, onApprove, onAskOwner, onD
   // After any change (an action here, or a reply arriving by phone), say what happened and who moves next.
   // If the button that was pressed is gone, focus goes to the next step's heading rather than the top of the page.
   const [said, setSaid] = useState('');
-  const seen = useRef({ n: d.timeline.length, status: d.status });
+  const seen = useRef({ events: d.timeline, status: d.status });
   const nextRef = useRef(null);
   useEffect(() => {
     const was = seen.current;
-    seen.current = { n: d.timeline.length, status: d.status };
-    if (was.n === d.timeline.length && was.status === d.status) return;
-    const fresh = d.timeline.slice(was.n).map((e) => historyLine(e, f)).filter(Boolean);
+    seen.current = { events: d.timeline, status: d.status };
+    if (was.events.length === d.timeline.length && was.status === d.status) return;
+    // New case events can arrive before the existing dashboard notes in the merged history.
+    const previous = new Map();
+    for (const event of was.events) {
+      const key = JSON.stringify(event);
+      previous.set(key, (previous.get(key) ?? 0) + 1);
+    }
+    const fresh = d.timeline.filter((event) => {
+      const key = JSON.stringify(event);
+      const count = previous.get(key) ?? 0;
+      if (count === 0) return true;
+      previous.set(key, count - 1);
+      return false;
+    }).map((e) => historyLine(e, f)).filter(Boolean);
     setSaid(`${[...fresh, `Now: ${step.who}`].join('. ')}.`);
     const a = document.activeElement;
     if (!a || a === document.body || !a.isConnected || a.disabled) nextRef.current?.focus();

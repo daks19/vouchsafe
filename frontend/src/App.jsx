@@ -80,7 +80,13 @@ export default function App() {
   }, [hash, clients]);  // eslint-disable-line react-hooks/exhaustive-deps
 
   const signedOut = () => { setWorkspace(null); setClientId(null); setClients([]); setView(null); setMe(null); };
-  const added = (c) => { const list = [...clients.filter((x) => x.id !== c.id), c]; setClients(list); choose(c.id, list); };
+  const added = (c) => {
+    const list = [...clients.filter((x) => x.id !== c.id), c];
+    setClients(list);
+    // Leave the previous case link so it cannot reselect the old client on upload.
+    if (c.id !== clientId) window.location.hash = `cases?client=${c.id}`;
+    else choose(c.id, list);
+  };
   const account = me && {
     sample, own, me, clients, clientId, client: clients.find((c) => c.id === clientId),
     onSwitch: (id) => {
@@ -126,7 +132,7 @@ export default function App() {
     </PageError>);  // another client: fresh data; another page: a fresh chance to load
   if (!real) return shell(<Loading><Workspace /></Loading>);
   if (view === 'add') return shell(
-    <><Bar account={account} /><AddClient onAdded={added} onCancel={() => (clientId == null ? setView(null) : choose(clientId))} /></>
+    <><Bar account={account} /><AddClient demo={sample} onAdded={added} onCancel={() => (clientId == null ? setView(null) : choose(clientId))} /></>
   );
   if (clientId == null) return shell(
     <><Bar account={account} />

@@ -18,14 +18,17 @@ No case is fixed: the speaker picks from **Today**, so any client can be shown.
    with `<LANG>` = the language the phone-holder speaks. The demo guide's W1 step opens a client served in that
    language (and the sample shop, Sri Lakshmi, is served in it too). `ta-IN` is rehearsed live; use another only
    after a live run in it.
+   For the local Tamil rehearsal with onboarding, run `uv run python -m gstagent.dashboard --lang ta-IN --channel telegram --demo-uploads --port 8002`.
+   Open http://localhost:8002/#demo, then **Cases → Add client**. Use fictional data only. Confirm the JSON and CSV previews individually, then choose **Open the cases**. The built-in clients stay read-only for file replacement.
 4. Open http://localhost:8000. It opens on the landing page (a good backdrop while people sit down); click **Open the CA's day**, or open http://localhost:8000/#today directly. The small line at the foot of the **Cases** page must say Telegram messages are real (not "Messages are simulated") and show "Last AI answer: …".
    Start it 2 minutes before going on: start-up takes 15–20 s when Gemini is busy, and the page won't load until
    it's up.
 5. Open any client and click **Reset scenario** once (it asks first; it resets the whole practice). Today must show
    18 decisions across the clients on 19 Nov 2026, the day before October's GSTR-3B is due. On stage, only messages the speaker approves reach the phone.
 6. On the phone: Telegram open on the demo chat, volume up, mic allowed.
-7. Have the sample photo `tests/fixtures/bills/nandi_missing_in_2b.png` on the desktop, ready to pick. In this
-   mode the AI reads it live (about 10 s).
+7. For the timed run, open **Bill inbox** for **Sri Lakshmi Agro Traders** and choose **Nandi: missing in GSTR-2B**.
+   The page labels the recorded AI read, then runs the bill checks and reconciliation. To demonstrate live OCR,
+   upload `tests/fixtures/bills/nandi_missing_in_2b.png` using **Add a bill photo**. Live reading can take over a minute.
 
 **Demo guide.** Open *Demo guide* on the landing page for the on-screen script and the offline reply and day controls.
 Use Next and Back to move through cases. The guide highlights the next button and shows what to say. You click each
@@ -57,7 +60,7 @@ For a short workspace walkthrough, open **Today** and take the priority case. Us
 | Time | Do | Say (in your own words) |
 |---|---|---|
 | 0:00–0:20 | Dashboard on screen. | "A small trader buys from 25 suppliers. Every month, GSTR-2B and IMS show what the suppliers reported. When a supplier's record and the shop's bills don't agree, the trader loses input tax credit, or accepts a bill for goods that never came. Today an accountant sorts this by phone, one client at a time." |
-| 0:20–0:50 | On **Cases**, open **More for this client**, click **Add a bill photo**, pick the Nandi photo. Point at the fields, the confidence, the rule and its citation; a new case *Nandi Hardware NH/2291* opens on the right with a message to the supplier. | "The shop sends a photo of a bill. The model only reads it: every field, with how sure it is; unclear means blank, never a guess. Python checks the GSTIN, the tax split and the sums. Then a tested rule card says what's wrong, with the section of the Act: this supplier hasn't reported the bill, ₹2,610 of credit at risk. The model never works out a number. And a case is already open to chase the supplier." |
+| 0:20–0:50 | Open **Bill inbox** for **Sri Lakshmi Agro Traders** and click **Nandi: missing in GSTR-2B**. Click **Review** to show the fields, confidence and rule citation, then **Open case** for *Nandi Hardware NH/2291*. | "This is a recorded AI read of a fictional bill photo. The model reads each field and gives its confidence. Vouchsafe checks the GSTIN, tax split and sums live. The supplier hasn't reported the bill, so ₹2,610 of credit is at risk and there's already a case to chase it." |
 | 0:50–2:20 | **W1.** Open **Today**. Press **Review question** on a row that says *no bill in the books*, from a client whose language the phone-holder speaks (the demo guide picks one in `--lang`; the case shows the language; Kaveri Textiles is Tamil). Show the message in that language with the English below it. Click **Approve as owner**. | "Here an invoice is on the portal, but the shop has no bill. Before it's deemed accepted, the agent asks the person who receives goods, in their language, by voice. It drafts; the owner approves the exact text." |
 | | The phone plays the voice note. The phone-holder answers **by voice, in that language: "No, we never ordered this."** | "The shop's staff just answer out loud." |
 | | The reply appears on the case with what it was read as. The agent drafts a hand-off to the CA. Read out: *"One staff answer is not proof. The CA decides whether to reject it in IMS."* Click **Send to the CA (owner approves)**. | "It never rejects by itself and never calls the supplier a fraud. One 'no' from staff goes to the accountant." |

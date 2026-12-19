@@ -82,6 +82,17 @@ def test_send_fails_sends_nothing_and_try_again_sends_once(client):
     assert len(case(client, W1)["outbox"]) == 1
 
 
+def test_safeguards_panel_stays_available_during_send_retry(client):
+    assert press(client, W1, "send_fails").status_code == 200
+    response = client.get(f"/api/stress/{W1}")
+    assert response.status_code == 200
+    assert response.json() == {"buttons": [], "simulated": True}
+    assert press(client, W1, "send_fails").status_code == 409
+    assert client.post(f"/api/cases/{W1}/retry").status_code == 200
+    assert "ai_down" in buttons(client, W1)
+    assert len(case(client, W1)["outbox"]) == 1
+
+
 def test_approve_twice_runs_once(client):
     lines_ok(press(client, W1, "approve_twice"))
     assert len(case(client, W1)["outbox"]) == 1

@@ -50,8 +50,11 @@ export default function SignIn({ onDone, demo = false }) {
   // the shared demo login in one click; an offline server takes any password
   const useDemo = () => { setCreating(false); setForm({ ...form, email: demoLogin.email, password: demoLogin.password || 'demo' }); go(demoLogin.email, demoLogin.password || 'demo', false); };
 
-  useEffect(() => {  // #quick: the shared demo login, without a click
-    if (demo && demoLogin && !auto.current && splitHash(window.location.hash).path === 'quick') { auto.current = true; useDemo(); }
+  useEffect(() => {  // links that explicitly enter the sample workspace use the shared demo login
+    if (demo && demoLogin && !auto.current && ['demo', 'quick'].includes(splitHash(window.location.hash).path)) {
+      auto.current = true;
+      useDemo();
+    }
   }, [demoLogin]);  // eslint-disable-line react-hooks/exhaustive-deps
 
   const field = (k, label, type, autoComplete) => (

@@ -10,7 +10,7 @@ const SCHEMES = { regular_monthly: 'Regular, monthly returns', regular_qrmp: 'Re
 const lastMonth = () => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
 
 // A new client: their business details. Their files are uploaded on the next screen.
-export function AddClient({ onAdded, onCancel }) {
+export function AddClient({ demo = false, onAdded, onCancel }) {
   const [f, setF] = useState({ trade_name: '', gstin: '', month: lastMonth(), language: '', receiver: '', scheme: 'regular_monthly' });
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -36,6 +36,7 @@ export function AddClient({ onAdded, onCancel }) {
     <main className="px-6 py-8 flex justify-center animate-fade-in-up">
       <form className="card w-full max-w-lg p-6 space-y-4" onSubmit={submit}>
         <h2 className="text-xl font-display font-bold text-gray-900">Add a client</h2>
+        {demo && <p className="text-sm text-gray-700">Use fictional details and files only. This practice is temporary. Approved messages may reach the demo phone.</p>}
         <label className={label}>Business name
           <input className="form-input-base mt-1 w-full" required value={f.trade_name} onChange={set('trade_name')} />
         </label>

@@ -44,6 +44,7 @@ export function nextStep(d) {
   }
   if (w?.type === 'approval') {
     if (w.approver === 'CA') return { who: 'Your decision', why: 'Read the text below, then approve or decline it.', tone: 'you', turn: 'you' };
+    if (w.action === 'ims_pending') return { who: 'Approve keeping this invoice Pending in IMS', why: 'Approval records Pending on the simulated portal while the goods are on their way.', tone: 'you', turn: 'owner' };
     // the task, said once where it is done: what is approved and for whom
     return { who: w.action === 'ca_handoff' ? 'Approve handing this to the CA' : d.workflow === 'W1' ? 'Approve question to the shop' : d.workflow === 'W4' ? 'Approve question to the owner' : 'Approve supplier message', turn: 'owner',
              why: w.action === 'ca_handoff' ? 'The owner approves handing this case to you.'
